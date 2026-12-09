@@ -1,0 +1,207 @@
+import { DEFAULT_SETTINGS } from './types';
+import type { Active, BodyEntry, CardioEntry, Checkin, Session, Settings, Snapshot, Template } from './types';
+
+export const BACKUP_APP = 'load';
+export const BACKUP_VERSION = 2;
+const DB_NAME = 'load-db';
+const DB_STORE = 'state';
+const DB_KEY = 'snapshot';
+
+export function emptySnapshot(): Snapshot {
+    return {
+        settings: { ...DEFAULT_SETTINGS },
+        sessions: [], templates: [], body: [], checkins: [], cardio: [], active: null,
+        updatedAt: 0,
+    };
+}
+
+export function withDefaults(s: Partial<Settings> | null | undefined): Settings {
+    return { ...DEFAULT_SETTINGS, ...(s && typeof s === 'object' ? s : {}) };
+}
+
+/** Repairs a stored snapshot so a half-written or older record cannot crash the app. */
+export function normalizeSnapshot(raw: unknown): Snapshot {
+    const base = emptySnapshot();
+    if (!raw || typeof raw !== 'object') return base;
+    const s = raw as Partial<Snapshot>;
+    const sessions = Array.isArray(s.sessions)
+        ? s.sessions.filter((x): x is Session => !!x && typeof x === 'object' && Array.isArray((x as Session).entries)).map((x) => ({
+            ...x,
+            entries: x.entries.filter((e) => !!e && typeof e.exId === 'string' && Array.isArray(e.sets)).map((e) => ({
+                ...e,
+                sets: e.sets.map((set) => ({ ...set, kind: set.kind === 'warmup' ? 'warmup' as const : 'work' as const })),
+            })),
+        }))
+        : [];
+    const active = s.active && typeof s.active === 'object' && s.active.session && Array.isArray(s.active.session.entries) && s.active.session.entries.length
+        ? (s.active as Active) : null;
+    return {
+        settings: withDefaults(s.settings),
+        sessions: sessions.sort((a, b) => b.at - a.at),
+        templates: Array.isArray(s.templates) ? s.templates.filter((t): t is Template => !!t && Array.isArray(t.entries)) : [],
+        body: Array.isArray(s.body) ? s.body.filter((b): b is BodyEntry => !!b && typeof b.d === 'string') : [],
+        checkins: Array.isArray(s.checkins) ? s.checkins.filter((c): c is Checkin => !!c && typeof c.d === 'string') : [],
+        cardio: Array.isArray(s.cardio) ? s.cardio.filter((c): c is CardioEntry => !!c && typeof c.id === 'string') : [],
+        active,
+        updatedAt: typeof s.updatedAt === 'number' ? s.updatedAt : 0,
+    };
+}
+
+/* ---------------- IndexedDB ---------------- */
+
+function openDb(): Promise<IDBDatabase> {
+    return new Promise((resolve, reject) => {
+        const w = window as unknown as { indexedDB?: IDBFactory };
+        if (!w.indexedDB) { reject(new Error('no-indexeddb')); return; }
+        const req = w.indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || new Error('open-failed'));
+        req.onblocked = () => reject(new Error('blocked'));
+    });
+}
+
+export async function idbLoad(): Promise<Snapshot | null> {
+    const db = await openDb();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(DB_STORE, 'readonly');
+        const req = tx.objectStore(DB_STORE).get(DB_KEY);
+        req.onsuccess = () => {
+            db.close();
+            resolve(req.result ? normalizeSnapshot(req.result) : null);
+        };
+        req.onerror = () => { db.close(); reject(req.error || new Error('read-failed')); };
+    });
+}
+
+export async function idbSave(snapshot: Snapshot): Promise<void> {
+    const db = await openDb();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(DB_STORE, 'readwrite');
+        tx.objectStore(DB_STORE).put(snapshot, DB_KEY);
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror = () => { db.close(); reject(tx.error || new Error('write-failed')); };
+        tx.onabort = () => { db.close(); reject(tx.error || new Error('write-aborted')); };
+    });
+}
+
+export async function idbClear(): Promise<void> {
+    const db = await openDb();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(DB_STORE, 'readwrite');
+        tx.objectStore(DB_STORE).delete(DB_KEY);
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror = () => { db.close(); reject(tx.error || new Error('clear-failed')); };
+    });
+}
+
+export async function idbAvailable(): Promise<boolean> {
+    try {
+        const db = await openDb();
+        db.close();
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+/* ---------------- backup file ---------------- */
+
+export type BackupCounts = { sessions: number; templates: number; body: number; checkins: number; cardio: number };
+
+export function countOf(s: Snapshot): BackupCounts {
+    return { sessions: s.sessions.length, templates: s.templates.length, body: s.body.length, checkins: s.checkins.length, cardio: s.cardio.length };
+}
+
+export function makeBackup(s: Snapshot): string {
+    return JSON.stringify({
+        app: BACKUP_APP,
+        version: BACKUP_VERSION,
+        exportedAt: new Date().toISOString(),
+        data: {
+            settings: s.settings, sessions: s.sessions, templates: s.templates,
+            body: s.body, checkins: s.checkins, cardio: s.cardio, active: s.active,
+        },
+    }, null, 1);
+}
+
+export type ParseResult = { ok: true; snapshot: Snapshot; version: number } | { ok: false; error: string };
+
+/** Validates a backup before anything is written. Accepts this app's file and the older flat export. */
+export function parseBackup(text: string): ParseResult {
+    let raw: unknown;
+    try {
+        raw = JSON.parse(text);
+    } catch {
+        return { ok: false, error: 'json' };
+    }
+    if (!raw || typeof raw !== 'object') return { ok: false, error: 'shape' };
+    const obj = raw as Record<string, unknown>;
+    const version = typeof obj.version === 'number' ? obj.version : 1;
+    const data = (obj.data && typeof obj.data === 'object' ? obj.data : obj) as Record<string, unknown>;
+    const hasAny = ['sessions', 'templates', 'body', 'checkins', 'cardio', 'settings'].some((k) => k in data);
+    if (!hasAny) return { ok: false, error: 'shape' };
+    if ('sessions' in data && !Array.isArray(data.sessions)) return { ok: false, error: 'sessions' };
+    if (version > BACKUP_VERSION) return { ok: false, error: 'newer' };
+    const snapshot = normalizeSnapshot({
+        settings: data.settings, sessions: data.sessions, templates: data.templates,
+        body: data.body, checkins: data.checkins, cardio: data.cardio, active: data.active,
+        updatedAt: Date.now(),
+    });
+    return { ok: true, snapshot, version };
+}
+
+export type MergeSummary = { sessions: number; templates: number; body: number; checkins: number; cardio: number };
+
+/** Union by stable id (sessions, templates, cardio) or by date (body, checkins). Never replaces. */
+export function mergeSnapshot(current: Snapshot, incoming: Snapshot): { next: Snapshot; added: MergeSummary } {
+    const sessionIds = new Set(current.sessions.map((s) => s.id));
+    const templateIds = new Set(current.templates.map((t) => t.id));
+    const cardioIds = new Set(current.cardio.map((c) => c.id));
+    const bodyDates = new Set(current.body.map((b) => b.d));
+    const checkDates = new Set(current.checkins.map((c) => c.d));
+    const newSessions = incoming.sessions.filter((s) => !sessionIds.has(s.id));
+    const newTemplates = incoming.templates.filter((t) => !templateIds.has(t.id));
+    const newCardio = incoming.cardio.filter((c) => !cardioIds.has(c.id));
+    const newBody = incoming.body.filter((b) => !bodyDates.has(b.d));
+    const newCheckins = incoming.checkins.filter((c) => !checkDates.has(c.d));
+    const next: Snapshot = {
+        settings: { ...current.settings },
+        sessions: [...current.sessions, ...newSessions].sort((a, b) => b.at - a.at),
+        templates: [...current.templates, ...newTemplates],
+        body: [...current.body, ...newBody].sort((a, b) => b.d.localeCompare(a.d)),
+        checkins: [...current.checkins, ...newCheckins].sort((a, b) => b.d.localeCompare(a.d)),
+        cardio: [...current.cardio, ...newCardio].sort((a, b) => b.at - a.at),
+        active: current.active,
+        updatedAt: Date.now(),
+    };
+    return { next, added: { sessions: newSessions.length, templates: newTemplates.length, body: newBody.length, checkins: newCheckins.length, cardio: newCardio.length } };
+}
+
+/** One-time read of the previous build's mirrored localStorage keys. */
+export function migrateLegacy(): Snapshot | null {
+    try {
+        const w = window as unknown as { localStorage?: Storage };
+        if (!w.localStorage) return null;
+        const get = (k: string) => {
+            const raw = w.localStorage.getItem(k);
+            if (!raw) return null;
+            try { return JSON.parse(raw); } catch { return null; }
+        };
+        const chunks = [0, 1, 2, 3].map((i) => get(`load.v1.s${i}`)).filter(Array.isArray) as Session[][];
+        const sessions = chunks.flat();
+        const settings = get('load.v1.settings');
+        const templates = get('load.v1.templates');
+        const body = get('load.v1.body');
+        const checkins = get('load.v1.checkins');
+        const cardio = get('load.v1.cardio');
+        const active = get('load.v1.active');
+        if (!sessions.length && !settings) return null;
+        return normalizeSnapshot({ settings, sessions, templates, body, checkins, cardio, active, updatedAt: Date.now() });
+    } catch {
+        return null;
+    }
+}

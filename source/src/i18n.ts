@@ -2,6 +2,66 @@ import type { Lang } from './lib/types';
 
 type Dict = Record<string, [string, string]>;
 
+/* Arabic counted nouns: singular, dual, plural (3-10), zero. 11 and above take the
+   singular again, which is why the "many" case reuses the singular form. */
+export type CountKind = 'exercise' | 'session' | 'set' | 'rep' | 'day' | 'week' | 'minute';
+
+const AR_COUNT: Record<CountKind, { s: string; d: string; p: string; z: string }> = {
+    exercise: { s: 'تمرين', d: 'تمرينان', p: 'تمارين', z: 'لا تمارين' },
+    session: { s: 'حصة', d: 'حصتان', p: 'حصص', z: 'لا حصص' },
+    set: { s: 'مجموعة', d: 'مجموعتان', p: 'مجموعات', z: 'لا مجموعات' },
+    rep: { s: 'عدّة', d: 'عدّتان', p: 'عدّات', z: 'لا عدّات' },
+    day: { s: 'يوم', d: 'يومان', p: 'أيام', z: 'لا أيام' },
+    week: { s: 'أسبوع', d: 'أسبوعان', p: 'أسابيع', z: 'لا أسابيع' },
+    minute: { s: 'دقيقة', d: 'دقيقتان', p: 'دقائق', z: 'لا دقائق' },
+};
+
+const EN_COUNT: Record<CountKind, [string, string]> = {
+    exercise: ['exercise', 'exercises'],
+    session: ['session', 'sessions'],
+    set: ['set', 'sets'],
+    rep: ['rep', 'reps'],
+    day: ['day', 'days'],
+    week: ['week', 'weeks'],
+    minute: ['minute', 'minutes'],
+};
+
+/** The noun form that stands next to a number that is shown separately. */
+export function countLabel(lang: Lang, n: number, kind: CountKind): string {
+    if (lang === 'en') return n === 1 ? EN_COUNT[kind][0] : EN_COUNT[kind][1];
+    const f = AR_COUNT[kind];
+    if (n === 0) return f.p;
+    if (n === 1) return f.s;
+    if (n === 2) return f.d;
+    if (n <= 10) return f.p;
+    return f.s;
+}
+
+/** The whole phrase, number included: "٣ تمارين" but "تمرينان" and "لا تمارين". */
+export function countPhrase(lang: Lang, n: number, kind: CountKind): string {
+    if (lang === 'en') return `${n} ${n === 1 ? EN_COUNT[kind][0] : EN_COUNT[kind][1]}`;
+    const f = AR_COUNT[kind];
+    if (n === 0) return f.z;
+    if (n === 1) return f.s === 'عدّة' ? 'عدّة واحدة' : f.s === 'مجموعة' ? 'مجموعة واحدة' : f.s === 'حصة' ? 'حصة واحدة' : f.s === 'دقيقة' ? 'دقيقة واحدة' : `${f.s} واحد`;
+    if (n === 2) return f.d;
+    if (n <= 10) return `${n} ${f.p}`;
+    return `${n} ${f.s}`;
+}
+
+/** Arabic dual already contains the number, so the card shows the word on its own. */
+export function dualText(lang: Lang, n: number, dual: string): string | undefined {
+    return lang === 'ar' && n === 2 ? dual : undefined;
+}
+
+/** Streak label: the adjective agrees with the day form. */
+export function streakLabel(lang: Lang, n: number): string {
+    if (lang === 'en') return 'day streak';
+    if (n === 2) return 'يومان متتاليان';
+    if (n >= 3 && n <= 10) return 'أيام متتالية';
+    return 'يوم متتالي';
+}
+
+
 const T: Dict = {
     appName: ['LOAD', 'LOAD'],
     tagline: ['Evidence-first strength training', 'تدريب مقاومة مبني على الأساس العلمي'],
@@ -18,6 +78,8 @@ const T: Dict = {
     weekSets: ['Sets this week', 'مجموعات هذا الأسبوع'],
     streak: ['Day streak', 'أيام متتالية'],
     sessions: ['sessions', 'تمرين'],
+    kvSessions: ['Sessions', 'الحصص'],
+    kvExercises: ['Exercises', 'التمارين'],
     noData: ['Nothing logged yet.', 'لا يوجد سجل بعد.'],
     noDataHint: ['Pick muscle groups, choose exercises and start your first session.', 'اختر مجموعات عضلية، اختر التمارين، وابدأ أول تمرين.'],
     muscles: ['Muscle groups', 'المجموعات العضلية'],
@@ -187,6 +249,126 @@ const T: Dict = {
     workoutDone: ['Workout complete', 'انتهى التمرين'],
     seeSummary: ['See summary', 'شاهد الملخص'],
     soundOn: ['Sound on', 'الصوت مفعّل'],
+    tabPlans: ['Plans', 'خططي'],
+    resumeWorkout: ['Continue your workout', 'كمّل تمرينك'],
+    todaysSession: ['Today', 'النهارده'],
+    nextInPlan: ['Next in your plan', 'الحصة التالية في خطتك'],
+    suggested: ['Suggested first session', 'اقتراح لأول حصة'],
+    editSession: ['Edit session', 'عدّل الحصة'],
+    aboutMin: ['about', 'حوالي'],
+    minutesWord: ['min', 'دقيقة'],
+    exercisesWord: ['exercises', 'تمارين'],
+    startNext: ['Start next session', 'ابدأ الحصة التالية'],
+    choosePlan: ['Choose a plan', 'اختَر خطة'],
+    buildOwn: ['Build your own session', 'ابنِ حصة بنفسك'],
+    quickSetup: ['Quick setup', 'إعداد سريع'],
+    quickSetupIntro: ['Tell us what you have and how long you train, and the session fits it. You can skip this.', 'قول لنا معداتك ووقتك، والحصة تتبني على كده. تقدر تتخطى.'],
+    place: ['Place', 'المكان'],
+    placeGym: ['Gym', 'جيم'],
+    placeHome: ['Home', 'بيت'],
+    myEquipment: ['Your equipment', 'معداتك'],
+    timeQ: ['Session time', 'وقت الحصة'],
+    levelQ: ['Level', 'مستواك'],
+    skip: ['Skip', 'تخطّي'],
+    saveAsDefault: ['Make this my default', 'خليها الافتراضية'],
+    thisSessionOnly: ['This session only', 'للنهارده بس'],
+    weightsSets: ['Weights and sets', 'الأوزان والمجموعات'],
+    warmupShort: ['Warm-up', 'إحماء'],
+    workingSet: ['Working set', 'أساسية'],
+    warmupSet: ['Warm-up set', 'تسخين'],
+    lastTime: ['Last time', 'آخر مرة'],
+    firstTime: ['First time', 'أول مرة'],
+    logSet: ['Log set', 'سجّل المجموعة'],
+    undoLast: ['Undo last set', 'تراجع عن التسجيل الأخير'],
+    add30sec: ['+30s', '+٣٠ ثانية'],
+    perDumbbell: ['per dumbbell', 'لكل دمبل'],
+    perArm: ['per arm', 'لكل ذراع'],
+    perLeg: ['per leg', 'لكل رجل'],
+    seconds: ['seconds', 'ثانية'],
+    repsWord: ['reps', 'عدّات'],
+    swap: ['Swap', 'بدّل'],
+    swapTitle: ['Alternatives with the same movement', 'بدائل بنفس نمط الحركة'],
+    noSwap: ['No alternative with your equipment and level.', 'مفيش بديل بمعداتك ومستواك.'],
+    swapKeeps: ['The sets you already logged stay with this exercise.', 'المجموعات اللي سجلتها تفضل على التمرين ده.'],
+    sessionPlanTitle: ['Session plan', 'خطة الحصة'],
+    finishShort2: ['Finish session', 'إنهاء الحصة'],
+    restZero: ['No rest between sets', 'راحة صفر'],
+    workSetsCount: ['working sets', 'مجموعات أساسية'],
+    firstInvite: ['Your first session is one tap away.', 'أول حصة على بعد ضغطة.'],
+    firstInviteBody: ['Pick what you have, and LOAD builds a session that fits it.', 'اختار معداتك وLOAD يبني حصة مناسبة.'],
+    weekSummary: ['This week', 'ملخص الأسبوع'],
+    comparison: ['Versus last time', 'مقارنة بآخر أداء'],
+    cmpNone: ['Two comparable sessions on the same exercise are needed before a comparison is honest.', 'محتاج حصتين قابلين للمقارنة على نفس التمرين قبل ما نعرض مقارنة.'],
+    cmpRepsUp: ['Reps went up at the same weight', 'العدّات زادت بنفس الوزن'],
+    cmpWeightUp: ['Weight went up at the same reps', 'الوزن زاد بنفس العدّات'],
+    cmpBoth: ['Both weight and reps went up', 'الوزن والعدّات زادوا'],
+    cmpDown: ['Below the last time', 'أقل من المرة السابقة'],
+    cmpVolume: ['More load per set, with weight and reps moving in opposite directions', 'حجم أكبر للمجموعة، والوزن والعدّات اتحركوا في اتجاهين مختلفين'],
+    cmpSame: ['Same as last time', 'زي المرة السابقة'],
+    fromDate: ['from', 'من'],
+    backup: ['Backup', 'نسخة احتياطية'],
+    downloadBackup: ['Download a backup file', 'نزّل ملف نسخة احتياطية'],
+    backupNote: ['The file carries a version number and every record: sessions, the open session, templates, cardio, body and recovery, settings and the plan position. Import checks the file before writing anything.', 'الملف فيه رقم إصدار وكل السجلات: الحصص، الحصة المفتوحة، القوالب، الكارديو، القياسات والاستشفاء، الإعدادات وموضع الخطة. الاستيراد بيتحقق من الملف قبل أي كتابة.'],
+    importFile: ['Import a backup file', 'استورد ملف نسخة'],
+    mergeAdded: ['Added', 'تمت إضافة'],
+    importInvalid: ['That file is not a readable LOAD backup.', 'الملف ده مش نسخة LOAD مقروءة.'],
+    importNewer: ['That backup comes from a newer version of LOAD.', 'النسخة دي من إصدار أحدث من LOAD.'],
+    storageDevice: ['Saved on this device', 'محفوظ على الجهاز'],
+    storagePreview: ['Saved in the Instinct preview', 'محفوظ في معاينة Instinct'],
+    storageChecking: ['Checking storage', 'بيتحقق من التخزين'],
+    writeFailed: ['The last save failed. Nothing was lost from this screen.', 'آخر حفظ فشل. مفيش حاجة ضاعت من الشاشة.'],
+    retry: ['Retry', 'حاول تاني'],
+    clearTraining: ['Erase training data', 'امسح بيانات التدريب'],
+    clearTrainingNote: ['This deletes sessions, templates, cardio, measurements and the open session. Settings stay.', 'ده بيمسح الحصص والقوالب والكارديو والقياسات والحصة المفتوحة. الإعدادات تفضل.'],
+    clearAgain: ['Tap again to erase', 'اضغط تاني للمسح'],
+    cleared: ['Training data erased.', 'تم مسح بيانات التدريب.'],
+    sampleDataBtn: ['Load sample history', 'حمّل سجل تجريبي'],
+    sampleDataNote: ['For trying the progress screens. It adds synthetic sessions to this device only.', 'لتجربة شاشات التقدّم. بيضيف حصص اصطناعية على الجهاز ده بس.'],
+    planWeek: ['Week preview', 'معاينة الأسبوع'],
+    planNext: ['Next session', 'الحصة التالية'],
+    cycleDone: ['Cycle complete. The next one starts at the first day.', 'خلصت الدورة. اللي بعدها تبدأ من أول يوم.'],
+    planProgress: ['Session', 'الحصة'],
+    ofWord: ['of', 'من'],
+    myTemplates: ['My templates', 'قوالبي'],
+    noPlan: ['No plan chosen yet.', 'مفيش خطة مختارة لسه.'],
+    usePlan: ['Use this plan', 'استخدم الخطة'],
+    planMinutes: ['about', 'حوالي'],
+    searchHint: ['Search Arabic or English, or gym names', 'ابحث بالعربي أو الإنجليزي أو بلغة الجيم'],
+    noResults: ['No exercise matches.', 'مفيش تمرين مطابق.'],
+    addToSession: ['Add to session', 'أضف للحصة'],
+    needsLabel: ['Needs', 'محتاج'],
+    artNoteLabel: ['About the drawing', 'عن الرسم'],
+    youDontHave: ['Not available with your equipment', 'مش متاح بمعداتك'],
+    couldNotFill: ['The equipment and time only allow', 'المعدات والوقت مكفّوش غير'],
+    relaxHint: ['Add equipment or more time for a longer session.', 'زوّد معدات أو وقت لحصة أطول.'],
+    noWarmup: ['No warm-up sets', 'بدون إحماء'],
+    setTimer: ['Set timer', 'مؤقت المجموعة'],
+    resting: ['Rest', 'راحة'],
+    readyForSet: ['Ready', 'جاهز'],
+    logFirst: ['Log this set', 'سجّل المجموعة دي'],
+    sessionDone: ['Session complete', 'خلصت الحصة'],
+    seeProgress: ['See progress', 'شوف التقدّم'],
+    activeSession: ['Session in progress', 'حصة جارية'],
+    discardActive: ['Discard this session', 'اترك الحصة دي'],
+    totalVolumeKg: ['Volume', 'الحجم'],
+    swapDone: ['Swapped', 'تم التبديل'],
+    todayEquipment: ['Equipment today', 'معدات النهارده'],
+    todayTime: ['Time today', 'وقت النهارده'],
+    applyAndStart: ['Apply and start', 'طبّق وابدأ'],
+    sessionLength: ['Session length', 'مدة الحصة'],
+    estimated: ['estimated', 'تقديري'],
+    samePlan: ['From your plan', 'من خطتك'],
+    swapExercise: ['Swap exercise', 'بدّل التمرين'],
+    skipExercise2: ['Skip exercise', 'تخطَّ التمرين'],
+    progressNeedsSession: ['Log one session and the summary appears here.', 'سجّل حصة واحدة والملخص يظهر هنا.'],
+    bestSetNow: ['Best working set', 'أفضل مجموعة أساسية'],
+    planPosition: ['Plan position', 'موضع الخطة'],
+    startCycle: ['Start a new cycle', 'ابدأ دورة جديدة'],
+    cycle: ['Cycle', 'دورة'],
+    weekOf: ['Week of', 'أسبوع'],
+    planRest: ['Rest day', 'يوم راحة'],
+    planToday: ['Today', 'النهارده'],
+    dayNames: ['Sun Mon Tue Wed Thu Fri Sat', 'الأحد الاثنين الثلاثاء الأربعاء الخميس الجمعة السبت'],
 };
 
 export function tr(lang: Lang, key: string): string {

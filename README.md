@@ -4,21 +4,23 @@ LOAD is a strength training app that runs in the browser. English and Arabic (ri
 
 ## What it does
 
-- Exercise library: 77 exercises (68 resistance, 9 cardio). Resistance exercises show a two-frame illustration that alternates between the start and end position.
-- Workout builder: pick muscle groups and it generates exercises, with sets, reps, weight and rest you can edit.
+- Exercise library: 87 exercises (78 resistance, 9 cardio), searchable in Arabic and English, including common Arabic gym names. Resistance exercises show a two-frame illustration that alternates between the start and end position.
+- Two built-in programs (3 days and 4 days a week) and a workout builder: pick muscle groups and it generates exercises, with sets, reps, weight and rest you can edit.
 - Sessions: a set timer and rest timer, and set logging.
 - Cardio entries.
 - Progress dashboard with session, set and muscle-group counts.
-- Data is stored in the browser on your device (local storage). There is no server and no account. The app shows a "Not saved" banner if the browser blocks storage. It has export and import for backups.
+- Data is stored in the browser on your device (IndexedDB). There is no server and no account. The app shows a "Not saved" banner if the browser blocks storage. It has versioned export and import for backups.
 
 ## Files
 
-- `index.html`: the built single-file app. CSS, JavaScript, the Arabic font and all exercise images are inlined, so it makes no network requests. This is what GitHub Pages serves. No build step is needed.
+- `index.html`: the app's page. It loads the two files in `assets/`.
+- `assets/app.js`: the built app bundle. The Arabic font and the exercise images are inlined in it, so it makes no other network requests.
+- `assets/app.css`: the built stylesheet.
 - `source/src/`: the React and TypeScript source files the app was built from.
 
 ## About the source
 
-`source/src/` contains the source files only. The package manifest and bundler configuration that produced `index.html` are not included in this repository, so the source cannot be built from here as is. `index.html` is the working artifact.
+`source/src/` contains the source files only. The package manifest and bundler configuration that produced `assets/` are not included in this repository, so the source cannot be built from here as is. `index.html` and `assets/` are the working artifact.
 
 ## Credits
 

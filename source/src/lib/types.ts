@@ -1,10 +1,13 @@
 export type Lang = 'en' | 'ar';
 export type ThemeMode = 'system' | 'light' | 'dark';
 export type Unit = 'kg' | 'lb';
+export type Place = 'gym' | 'home';
 
 export type GroupId = 'chest' | 'back' | 'shoulders' | 'biceps' | 'triceps' | 'quads' | 'hams' | 'glutes' | 'calves' | 'forearms' | 'core' | 'cardio';
-export type EquipId = 'barbell' | 'dumbbell' | 'machine' | 'cable' | 'bodyweight' | 'band' | 'kettlebell' | 'other';
+export type EquipId = 'barbell' | 'dumbbell' | 'bench' | 'machine' | 'cable' | 'pullup-bar' | 'kettlebell' | 'band' | 'bodyweight';
+export type NeedId = 'barbell' | 'dumbbell' | 'bench' | 'incline-bench' | 'machine' | 'cable' | 'pullup-bar' | 'kettlebell' | 'band' | 'surface';
 export type Level = 'beginner' | 'intermediate' | 'advanced';
+export type Pattern = 'hpush' | 'vpush' | 'hpull' | 'vpull' | 'squat' | 'hinge' | 'lunge' | 'core' | 'arms' | 'shoulders' | 'calves' | 'other';
 
 export type Exercise = {
     id: string;
@@ -25,6 +28,17 @@ export type Exercise = {
     mistakes: { en: string[]; ar: string[] };
 };
 
+/** Editorial metadata added for the LOAD launch build, kept apart from the library records. */
+export type ExMeta = {
+    needs: NeedId[];
+    pattern: Pattern;
+    /** Arabic and English search synonyms, as typed in the gym. */
+    syn: string[];
+    /** True when the drawing shows the closest available frame rather than this exact movement. */
+    artNote?: boolean;
+    perSide?: boolean;
+};
+
 export type Settings = {
     lang: Lang;
     theme: ThemeMode;
@@ -34,11 +48,20 @@ export type Settings = {
     sound: boolean;
     vibrate: boolean;
     barStep: number;
+    /** What the trainee has access to. Used by the session builder. */
+    equipment: EquipId[];
+    place: Place;
+    timeMin: number;
+    level: Level;
+    onboarded: boolean;
+    planId: string | null;
+    planDay: number;
+    planCycle: number;
 };
 
-export type SetLog = { reps: number; weight: number; rir: number; at: number; done: boolean };
+export type SetLog = { reps: number; weight: number; rir: number; at: number; done: boolean; kind: 'warmup' | 'work' };
 export type SessionEntry = { exId: string; sets: SetLog[]; target: [number, number]; rest: number; active: number };
-export type Session = { id: string; at: number; end?: number; name: string; entries: SessionEntry[] };
+export type Session = { id: string; at: number; end?: number; name: string; entries: SessionEntry[]; planId?: string; planDay?: number };
 
 export type TemplateEntry = { exId: string; sets: number; warmup: number; reps: [number, number]; weight: number; rest: number; active: number };
 export type Template = { id: string; name: string; at: number; entries: TemplateEntry[] };
@@ -58,9 +81,32 @@ export type Active = {
     startedAt: number;
 };
 
+export type ProgramDay = { id: string; name: { en: string; ar: string }; entries: TemplateEntry[] };
+export type Program = {
+    id: string;
+    name: { en: string; ar: string };
+    desc: { en: string; ar: string };
+    level: Level;
+    equipment: EquipId[];
+    minutes: number;
+    days: ProgramDay[];
+};
+
+export type Snapshot = {
+    settings: Settings;
+    sessions: Session[];
+    templates: Template[];
+    body: BodyEntry[];
+    checkins: Checkin[];
+    cardio: CardioEntry[];
+    active: Active | null;
+    updatedAt: number;
+};
+
 export const GROUPS: GroupId[] = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'quads', 'hams', 'glutes', 'calves', 'forearms', 'core', 'cardio'];
-export const EQUIPMENT: EquipId[] = ['barbell', 'dumbbell', 'machine', 'cable', 'bodyweight', 'band', 'kettlebell', 'other'];
+export const EQUIPMENT: EquipId[] = ['barbell', 'dumbbell', 'bench', 'machine', 'cable', 'pullup-bar', 'kettlebell', 'band', 'bodyweight'];
 export const LEVELS: Level[] = ['beginner', 'intermediate', 'advanced'];
+export const NEEDS: NeedId[] = ['barbell', 'dumbbell', 'bench', 'incline-bench', 'machine', 'cable', 'pullup-bar', 'kettlebell', 'band', 'surface'];
 
 export const MUSCLE_LABEL: Record<string, { en: string; ar: string }> = {
     pecs: { en: 'Chest', ar: 'الصدر' },
@@ -87,4 +133,7 @@ export const MUSCLE_LABEL: Record<string, { en: string; ar: string }> = {
 export const DEFAULT_SETTINGS: Settings = {
     lang: 'en', theme: 'system', unit: 'kg', defaultRest: 120, activeSet: 40,
     sound: true, vibrate: true, barStep: 2.5,
+    equipment: ['barbell', 'dumbbell', 'bench', 'machine', 'cable', 'pullup-bar', 'kettlebell', 'band', 'bodyweight'],
+    place: 'gym', timeMin: 45, level: 'beginner', onboarded: false,
+    planId: null, planDay: 0, planCycle: 1,
 };

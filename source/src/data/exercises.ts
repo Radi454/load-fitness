@@ -1159,6 +1159,156 @@ export const EXERCISES: Exercise[] = [
             ar: ['احتساب تنزه بطيء كحجم تدريبي.', 'إضافة مشي كثير حتى يتأثر استشفاء الحديد.'],
         },
     },
+    {
+        id: 'lat-pulldown-overhand', ek: '0096', group: 'back', eq: 'cable', level: 'beginner',
+        primary: ['lats'], secondary: ['biceps', 'midback'], tier: 1,
+        why: { en: 'Trains the lats with a long range and controlled load', ar: 'يشغّل اللاتس بمدى حركة طويل وحمل متحكم فيه' },
+        reps: [8, 12], unit: 'reps', rest: 120,
+        name: { en: 'Overhand lat pulldown', ar: 'سحب عالي بالبار بقبضة علوية' },
+        steps: {
+            en: ['Grip the bar slightly wider than shoulder width, palms facing away, and sit with the thighs fixed under the pad.', 'Pull the bar to the upper chest by driving the elbows down, keeping the torso tall and only slightly leaning back.', 'Let the bar rise until the arms are straight and the shoulder blades travel up, then repeat.'],
+            ar: ['امسك البار أوسع من عرض الكتفين والكفان للخارج، واجلس والفخذان مثبتان تحت الوسادة.', 'اسحب البار إلى أعلى الصدر بدفع الكوعين لأسفل مع جذع مشدود وميل بسيط للخلف.', 'اترك البار يصعد حتى تستقيم الذراعان وتتحرك لوحتا الكتف لأعلى، ثم كرر.'],
+        },
+        mistakes: {
+            en: ['Pulling behind the neck, which forces the shoulders into an awkward position.', 'Using body swing and a big backward lean to move weight the lats cannot hold.'],
+            ar: ['السحب خلف الرقبة فيضع الكتفين في وضع غير مريح.', 'استخدام تأرجح الجسم والميل الكبير للخلف لتحريك وزن لا يتحمله اللاتس.'],
+        },
+    },
+    {
+        id: 'incline-dumbbell-press', ek: '0080', group: 'chest', eq: 'dumbbell', level: 'beginner',
+        primary: ['pecs'], secondary: ['frontdelts', 'triceps'], tier: 1,
+        why: { en: 'Loads the upper chest with a free path for the shoulders', ar: 'يحمّل أعلى الصدر بمسار حر للكتفين' },
+        reps: [8, 12], unit: 'reps', rest: 150,
+        name: { en: 'Incline dumbbell press', ar: 'بنش مائل بالدمبل' },
+        steps: {
+            en: ['Set the bench to 15-30 degrees and start with the dumbbells at the upper chest, palms forward.', 'Press up and slightly inward until the arms are straight over the upper chest.', 'Lower under control until you feel a stretch across the chest, keeping the elbows under the wrists.'],
+            ar: ['اضبط البنش على 15-30 درجة وابدأ والدمبل عند أعلى الصدر والكفان للأمام.', 'ادفع لأعلى وللداخل قليلاً حتى تستقيم الذراعان فوق أعلى الصدر.', 'أنزل بتحكم حتى تشعر بشد في الصدر مع بقاء الكوع تحت الرسغ.'],
+        },
+        mistakes: {
+            en: ['Setting the incline so steep that the front delts take over.', 'Letting the dumbbells drift toward the neck instead of over the upper chest.'],
+            ar: ['رفع زاوية الميل كثيراً فيتولى الكتف الأمامي الحمل.', 'انحراف الدمبل ناحية الرقبة بدلاً من أعلى الصدر.'],
+        },
+    },
+    {
+        id: 'one-arm-dumbbell-row', ek: '0026', group: 'back', eq: 'dumbbell', level: 'beginner',
+        primary: ['lats', 'midback'], secondary: ['biceps', 'reardelts'], tier: 1,
+        why: { en: 'One side at a time with support, easy on the lower back', ar: 'جانب واحد في كل مرة مع دعم، ولطيف على أسفل الظهر' },
+        reps: [8, 12], unit: 'reps', rest: 120,
+        name: { en: 'One-arm dumbbell row', ar: 'تجديف دمبل بذراع واحدة' },
+        steps: {
+            en: ['Put one hand and knee on a bench, back flat and the dumbbell hanging under the shoulder. Reps are counted per arm.', 'Pull the dumbbell toward the hip by driving the elbow back, keeping the torso still.', 'Lower until the arm is straight and the shoulder blade reaches forward, then finish the set on the other arm.'],
+            ar: ['ضع يداً ورُكبة على البنش والظهر مستوٍ والدمبل معلق تحت الكتف. العدّات تُحسب لكل ذراع.', 'اسحب الدمبل ناحية الحوض بدفع الكوع للخلف مع ثبات الجذع.', 'أنزل حتى تستقيم الذراع وتتحرك لوحة الكتف للأمام، ثم أكمل المجموعة بالذراع الأخرى.'],
+        },
+        mistakes: {
+            en: ['Rotating the torso to heave the weight up.', 'Shrugging the shoulder toward the ear instead of pulling the elbow back.'],
+            ar: ['تدوير الجذع لرفع الوزن بالتهويد.', 'رفع الكتف ناحية الأذن بدلاً من سحب الكوع للخلف.'],
+        },
+    },
+    {
+        id: 'pec-deck', ek: '0056', group: 'chest', eq: 'machine', level: 'beginner',
+        primary: ['pecs'], secondary: ['frontdelts'], tier: 2,
+        why: { en: 'Fixed arc that isolates the chest without balancing', ar: 'مسار ثابت يعزل الصدر دون حاجة لموازنة' },
+        reps: [10, 15], unit: 'reps', rest: 90,
+        name: { en: 'Pec deck', ar: 'فراشة جهاز' },
+        steps: {
+            en: ['Set the seat so the handles sit at chest height, elbows slightly bent and fixed.', 'Bring the pads together by squeezing the chest, without shrugging the shoulders.', 'Open slowly until the chest stretches, then repeat.'],
+            ar: ['اضبط المقعد حتى تكون المقابض في مستوى الصدر والكوع مثنياً قليلاً وثابتاً.', 'قرّب الوسادتين بضم الصدر دون رفع الكتفين.', 'افتح ببطء حتى يتمدد الصدر، ثم كرر.'],
+        },
+        mistakes: {
+            en: ['Letting the shoulders roll forward at the squeeze.', 'Opening the arms far past a comfortable chest stretch.'],
+            ar: ['تدوير الكتفين للأمام عند الضم.', 'فتح الذراعين أبعد من شد مريح في الصدر.'],
+        },
+    },
+    {
+        id: 'barbell-hip-thrust', ek: '0109', group: 'glutes', eq: 'barbell', level: 'intermediate',
+        primary: ['glutes'], secondary: ['hams', 'core'], tier: 1,
+        why: { en: 'The strongest hip extension you can load safely', ar: 'أقوى دفع للحوض يمكن تحميله بأمان' },
+        reps: [8, 12], unit: 'reps', rest: 150,
+        name: { en: 'Barbell hip thrust', ar: 'دفع الحوض بالبار' },
+        steps: {
+            en: ['Sit with the upper back on a bench and the bar over the hips, feet flat and shoulder width.', 'Drive the hips up until the torso and thighs form a straight line, chin tucked and ribs down.', 'Lower until the hips are just short of the floor, then repeat.'],
+            ar: ['اجلس وأعلى ظهرك على البنش والبار فوق الحوض والقدمان مستويتان بعرض الكتف.', 'ادفع الحوض لأعلى حتى يصبح الجذع والفخذان في خط مستقيم مع ذقن مضموم وأضلاع لأسفل.', 'أنزل حتى يقترب الحوض من الأرض دون ملامستها، ثم كرر.'],
+        },
+        mistakes: {
+            en: ['Arching the lower back at the top instead of squeezing the glutes.', 'Pushing through the toes and losing the whole foot on the floor.'],
+            ar: ['تقويس أسفل الظهر في الأعلى بدلاً من ضم المؤخرة.', 'الدفع بأطراف القدمين وفقدان ثبات القدم كاملة.'],
+        },
+    },
+    {
+        id: 'bulgarian-split-squat', ek: '0129', group: 'quads', eq: 'dumbbell', level: 'intermediate',
+        primary: ['quads', 'glutes'], secondary: ['hams', 'core'], tier: 2,
+        why: { en: 'One leg at a time builds strength and balance with light load', ar: 'رجل واحدة في كل مرة تبني القوة والتوازن بحمل خفيف' },
+        reps: [8, 12], unit: 'reps', rest: 120,
+        name: { en: 'Bulgarian split squat', ar: 'سكوات بلغاري' },
+        steps: {
+            en: ['Stand about a step in front of a bench and place the top of the back foot on it. Reps are counted per leg; add weight only when balance is solid.', 'Lower straight down until the front thigh is close to parallel, keeping most of the weight on the front foot.', 'Drive up through the front foot without letting the knee cave inward.'],
+            ar: ['قف على مسافة خطوة من البنش وضع ظهر القدم الخلفية عليه. العدّات تُحسب لكل رجل، وأضف وزناً بعد ثبات التوازن.', 'أنزل لأسفل مباشرة حتى يقترب الفخذ الأمامي من الموازاة مع بقاء معظم الوزن على القدم الأمامية.', 'اصعد بدفع القدم الأمامية دون أن تدخل الركبة للداخل.'],
+        },
+        mistakes: {
+            en: ['Standing too close to the bench, which jams the front knee.', 'Loading heavy before the balance is reliable.'],
+            ar: ['الوقوف قريباً جداً من البنش فيُضغط على الركبة الأمامية.', 'زيادة الوزن قبل ثبات التوازن.'],
+        },
+    },
+    {
+        id: 'bodyweight-squat', ek: '0130', group: 'quads', eq: 'bodyweight', level: 'beginner',
+        primary: ['quads'], secondary: ['glutes', 'core'], tier: 2,
+        why: { en: 'Teaches the squat pattern with no equipment at all', ar: 'يعلّم حركة السكوات بدون أي معدات' },
+        reps: [12, 20], unit: 'reps', rest: 75,
+        name: { en: 'Bodyweight squat', ar: 'سكوات بوزن الجسم' },
+        steps: {
+            en: ['Stand with feet shoulder width, toes slightly out, arms forward for balance.', 'Sit down and back until the thighs are near parallel, knees tracking over the toes.', 'Stand up by pushing the floor away and finishing tall.'],
+            ar: ['قف والقدمان بعرض الكتف وأصابع القدم للخارج قليلاً والذراعان للأمام للتوازن.', 'انزل للخلف ولأسفل حتى يقترب الفخذ من الموازاة والركبة في اتجاه أصابع القدم.', 'اصعد بدفع الأرض بعيداً وانتهِ واقفاً مستقيماً.'],
+        },
+        mistakes: {
+            en: ['Letting the heels lift off the floor.', 'Rushing the reps until depth disappears.'],
+            ar: ['رفع الكعبين عن الأرض.', 'التسريع حتى يختفي عمق الحركة.'],
+        },
+    },
+    {
+        id: 'forearm-plank', icon: 'plank', group: 'core', eq: 'bodyweight', level: 'beginner',
+        primary: ['abs'], secondary: ['obliques', 'glutes'], tier: 1,
+        why: { en: 'Trains the trunk to resist extension under body weight', ar: 'يدرّب الجذع على مقاومة التمدد بوزن الجسم' },
+        reps: [30, 60], unit: 'sec', rest: 60,
+        name: { en: 'Forearm plank', ar: 'بلانك أمامي' },
+        steps: {
+            en: ['Rest on the forearms and toes, elbows under the shoulders.', 'Squeeze the glutes and pull the ribs down so the body is one straight line from head to heels.', 'Hold for the logged seconds and breathe; the set ends when the hips drop or the lower back sags.'],
+            ar: ['ارتكز على الساعدين وأطراف القدمين والكوع تحت الكتف.', 'اضمم المؤخرة واسحب الأضلاع لأسفل حتى يصبح الجسم خطاً مستقيماً من الرأس للكعب.', 'اثبت للثواني المسجلة وتنفس؛ تنتهي المجموعة عند هبوط الحوض أو تقويس أسفل الظهر.'],
+        },
+        mistakes: {
+            en: ['Letting the hips sag and the lower back arch.', 'Holding the breath to buy extra seconds.'],
+            ar: ['ترك الحوض يهبط وتقويس أسفل الظهر.', 'حبس النفس لكسب ثوانٍ إضافية.'],
+        },
+    },
+    {
+        id: 'incline-push-up', ek: '0077', group: 'chest', eq: 'bodyweight', level: 'beginner',
+        primary: ['pecs'], secondary: ['triceps', 'frontdelts'], tier: 2,
+        why: { en: 'A push-up you can do with good form before floor push-ups', ar: 'ضغط يمكنك أداؤه بشكل صحيح قبل ضغط الأرض' },
+        reps: [8, 15], unit: 'reps', rest: 90,
+        name: { en: 'Incline push-up', ar: 'ضغط مائل' },
+        steps: {
+            en: ['Place both hands on a stable raised surface, a little wider than the shoulders, and walk the feet back.', 'Lower the chest to the surface with the body in one line and the elbows about 45 degrees from the torso.', 'Press back up without letting the hips sag.'],
+            ar: ['ضع الكفين على سطح مرتفع ثابت أوسع قليلاً من الكتفين وارجع بالقدمين للخلف.', 'أنزل الصدر ناحية السطح والجسم في خط واحد والكوع بزاوية 45 درجة عن الجذع.', 'ادفع لأعلى دون ترك الحوض يهبط.'],
+        },
+        mistakes: {
+            en: ['Using a surface that slides or tips.', 'Only moving the head toward the surface instead of the chest.'],
+            ar: ['استخدام سطح ينزلق أو يتأرجح.', 'تحريك الرأس فقط ناحية السطح بدلاً من الصدر.'],
+        },
+    },
+    {
+        id: 'goblet-squat', ek: '0130', group: 'quads', eq: 'dumbbell', level: 'beginner',
+        primary: ['quads', 'glutes'], secondary: ['core'], tier: 1,
+        why: { en: 'A front-loaded squat that teaches depth with light weight', ar: 'سكوات أمامي يعلّم العمق بوزن خفيف' },
+        reps: [10, 15], unit: 'reps', rest: 105,
+        name: { en: 'Goblet squat', ar: 'جوبلت سكوات' },
+        steps: {
+            en: ['Hold one dumbbell or kettlebell at chest height with both hands, elbows tucked.', 'Squat down between the knees, keeping the chest tall and the heels down.', 'Stand up and finish with the ribs stacked over the hips.'],
+            ar: ['امسك دمبلاً واحداً أو كيتل بل عند الصدر بكلتا اليدين والكوع مضموم.', 'انزل بين الركبتين مع صدر مرفوع وكعبين ثابتين على الأرض.', 'اصعد وانتهِ والأضلاع فوق الحوض.'],
+        },
+        mistakes: {
+            en: ['Letting the weight pull the chest down.', 'Letting the knees collapse inward at the bottom.'],
+            ar: ['ترك الوزن يسحب الصدر لأسفل.', 'دخول الركبتين للداخل في أسفل الحركة.'],
+        },
+    },
 ];
 
 export const EX_BY_ID: Record<string, Exercise> = EXERCISES.reduce<Record<string, Exercise>>((acc, e) => { acc[e.id] = e; return acc; }, {});

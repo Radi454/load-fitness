@@ -1,3 +1,7 @@
+import a0080 from '../photos/ex/0080-a.webp';
+import b0080 from '../photos/ex/0080-b.webp';
+import a0130 from '../photos/ex/0130-a.webp';
+import b0130 from '../photos/ex/0130-b.webp';
 import a0006 from '../photos/ex/0006-a.webp';
 import b0006 from '../photos/ex/0006-b.webp';
 import a0011 from '../photos/ex/0011-a.webp';
@@ -204,4 +208,6 @@ export const EX_IMG: Record<string, [string, string]> = {
     '0288': [a0288, b0288],
     '0291': [a0291, b0291],
     '0292': [a0292, b0292],
+    '0080': [a0080, b0080],
+    '0130': [a0130, b0130],
 };

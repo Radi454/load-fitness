@@ -9,26 +9,26 @@ export function Card({ children, className = '' }: { children: React.ReactNode; 
 type BtnProps = {
     children: React.ReactNode; onClick?: () => void;
     variant?: 'primary' | 'ghost' | 'quiet' | 'danger'; size?: 'lg' | 'md' | 'sm';
-    disabled?: boolean; full?: boolean; ariaLabel?: string;
+    disabled?: boolean; full?: boolean; ariaLabel?: string; className?: string;
 };
-export function Btn({ children, onClick, variant = 'quiet', size = 'md', disabled, full, ariaLabel }: BtnProps) {
+export function Btn({ children, onClick, variant = 'quiet', size = 'md', disabled, full, ariaLabel, className = '' }: BtnProps) {
     return <button type="button" aria-label={ariaLabel} disabled={disabled} onClick={onClick}
-        className={`ld-btn ld-btn-${variant} ld-btn-${size}${full ? ' ld-btn-full' : ''}`}>{children}</button>;
+        className={`ld-btn ld-btn-${variant} ld-btn-${size}${full ? ' ld-btn-full' : ''} ${className}`}>{children}</button>;
 }
 
 export function Chip({ children, active, onClick }: { children: React.ReactNode; active?: boolean; onClick?: () => void }) {
     return <button type="button" aria-pressed={!!active} onClick={onClick} className={`ld-chip${active ? ' is-on' : ''}`}>{children}</button>;
 }
 
-export function Stat({ value, label, sub, tone }: { value: React.ReactNode; label: string; sub?: string; tone?: 'accent' }) {
+export function Stat({ value, valueText, label, sub, tone }: { value: React.ReactNode; valueText?: string; label: string; sub?: string; tone?: 'accent' }) {
     return <div className="ld-stat">
-        <div className={`ld-stat-v${tone === 'accent' ? ' is-accent' : ''}`} dir="ltr">{value}</div>
+        <div className={`ld-stat-v${tone === 'accent' ? ' is-accent' : ''}`} dir={valueText ? undefined : 'ltr'}>{valueText || value}</div>
         <div className="ld-stat-l">{label}</div>
         {sub ? <div className="ld-stat-s">{sub}</div> : null}
     </div>;
 }
 
-export function Num({ value, onChange, step = 1, min = 0, max = 999, suffix }: { value: number; onChange: (n: number) => void; step?: number; min?: number; max?: number; suffix?: string }) {
+export function Num({ value, onChange, step = 1, min = 0, max = 999, suffix, label }: { value: number; onChange: (n: number) => void; step?: number; min?: number; max?: number; suffix?: string; label?: string }) {
     const [draft, setDraft] = useState<string | null>(null);
     const set = (n: number) => onChange(Math.min(max, Math.max(min, Math.round(n * 100) / 100)));
     const commit = (raw: string) => {
@@ -37,7 +37,7 @@ export function Num({ value, onChange, step = 1, min = 0, max = 999, suffix }: {
         setDraft(null);
     };
     return <div className="ld-num" dir="ltr">
-        <button type="button" aria-label="minus" onClick={() => set(value - step)} className="ld-num-b">-</button>
+        <button type="button" aria-label={label ? `${label} -` : 'minus'} onClick={() => set(value - step)} className="ld-num-b">−</button>
         {draft === null
             ? <button type="button" className="ld-num-v" onClick={() => setDraft(String(value))}>{value}{suffix ? <span className="ld-num-s">{suffix}</span> : null}</button>
             : <input
@@ -46,12 +46,38 @@ export function Num({ value, onChange, step = 1, min = 0, max = 999, suffix }: {
                 inputMode="decimal"
                 autoFocus
                 value={draft}
-                aria-label="value"
+                aria-label={label || 'value'}
                 onChange={(e) => setDraft(e.target.value)}
                 onBlur={() => commit(draft)}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commit(draft); } }}
             />}
-        <button type="button" aria-label="plus" onClick={() => set(value + step)} className="ld-num-b">+</button>
+        <button type="button" aria-label={label ? `${label} +` : 'plus'} onClick={() => set(value + step)} className="ld-num-b">+</button>
+    </div>;
+}
+
+/** Large one-handed control: minus on the left, editable number, plus on the right. */
+export function Stepper({ value, onChange, step = 2.5, min = 0, max = 600, label, unit, decimals = 1 }: {
+    value: number; onChange: (n: number) => void; step?: number; min?: number; max?: number;
+    label: string; unit?: string; decimals?: number;
+}) {
+    const [draft, setDraft] = useState<string | null>(null);
+    const round = (n: number) => Math.round(n * 10 ** decimals) / 10 ** decimals;
+    const set = (n: number) => onChange(round(Math.min(max, Math.max(min, n))));
+    const commit = (raw: string) => {
+        const n = parseFloat(raw.replace(',', '.'));
+        if (Number.isFinite(n)) set(n);
+        setDraft(null);
+    };
+    return <div className="ld-stepper" dir="ltr">
+        <button type="button" className="ld-stepper-b" aria-label={`${label} −${step}`} onClick={() => set(value - step)}>−</button>
+        {draft === null
+            ? <button type="button" className="ld-stepper-v" aria-label={`${label}: ${value}${unit ? ' ' + unit : ''}. Tap to type`} onClick={() => setDraft(String(value))}>
+                <span className="ld-stepper-n">{value}</span>{unit ? <span className="ld-stepper-u">{unit}</span> : null}
+            </button>
+            : <input className="ld-stepper-i" type="text" inputMode="decimal" autoFocus value={draft} aria-label={label}
+                onChange={(e) => setDraft(e.target.value)} onBlur={() => commit(draft)}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commit(draft); } }} />}
+        <button type="button" className="ld-stepper-b" aria-label={`${label} +${step}`} onClick={() => set(value + step)}>+</button>
     </div>;
 }
 
@@ -62,9 +88,9 @@ export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boo
     </button>;
 }
 
-export function Seg<T extends string>({ options, value, onChange }: { options: { id: T; label: string }[]; value: T; onChange: (v: T) => void }) {
-    return <div className="ld-seg">{options.map((o) => (
-        <button key={o.id} type="button" onClick={() => onChange(o.id)} className={`ld-seg-b${o.id === value ? ' is-on' : ''}`}>{o.label}</button>
+export function Seg<T extends string>({ options, value, onChange, label }: { options: { id: T; label: string }[]; value: T; onChange: (v: T) => void; label?: string }) {
+    return <div className="ld-seg" role="group" aria-label={label}>{options.map((o) => (
+        <button key={o.id} type="button" onClick={() => onChange(o.id)} aria-pressed={o.id === value} className={`ld-seg-b${o.id === value ? ' is-on' : ''}`}>{o.label}</button>
     ))}</div>;
 }
 
@@ -101,26 +127,38 @@ export function Line({ points, height = 64, accent }: { points: number[]; height
 
 export function Figure({ ex, height = 168, playing = true }: { ex: Exercise; height?: number; playing?: boolean }) {
     const imgs = ex.ek ? EX_IMG[ex.ek] : undefined;
-    if (!imgs) return <div className="ld-fig-icon" style={{ height }}><Icon name={ex.icon || 'other'} /></div>;
+    if (!imgs) return <div className="ld-fig-icon" style={{ height }}><Icon name={ex.icon || 'other'} size={Math.round(height * 0.55)} /></div>;
     return <div className="ld-fig" style={{ height }} aria-hidden="true">
         <div className={`ld-fig-a${playing ? ' is-anim' : ''}`} style={{ WebkitMaskImage: `url(${imgs[0]})`, maskImage: `url(${imgs[0]})` }} />
         <div className={`ld-fig-b${playing ? ' is-anim' : ''}`} style={{ WebkitMaskImage: `url(${imgs[1]})`, maskImage: `url(${imgs[1]})` }} />
     </div>;
 }
 
+const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+
 export function Icon({ name, size = 28 }: { name: string; size?: number }) {
-    const s = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
     const paths: Record<string, React.ReactNode> = {
-        walk: <><circle cx="13" cy="5" r="2" {...s} /><path d="M12 8l-2 5 3 2 1 5M10 13l-3 3M15 15l2 5" {...s} /></>,
-        treadmill: <><path d="M4 17h11l3-9M7 17V9h4" {...s} /><circle cx="9" cy="6" r="1.6" {...s} /></>,
-        run: <><circle cx="14" cy="5" r="2" {...s} /><path d="M13 8l-3 4 3 2v6M10 12l-4 2M13 14l4 2" {...s} /></>,
-        bike: <><circle cx="7" cy="16" r="3.4" {...s} /><circle cx="18" cy="16" r="3.4" {...s} /><path d="M7 16l4-7h4l3 7M11 9h5" {...s} /></>,
-        rower: <><path d="M4 15h12l4-4M8 15V9M6 9h5" {...s} /><circle cx="16" cy="8" r="1.8" {...s} /></>,
-        elliptical: <><ellipse cx="12" cy="14" rx="7" ry="4" {...s} /><path d="M12 10V4M9 4h6" {...s} /></>,
-        stairs: <><path d="M4 19h4v-4h4v-4h4V7h4" {...s} /></>,
-        rope: <><path d="M5 6c3 8 11 8 14 0M5 6v3M19 6v3" {...s} /><circle cx="12" cy="17" r="2" {...s} /></>,
-        outdoor: <><path d="M4 19l5-9 3 5 3-7 5 11z" {...s} /></>,
-        other: <><circle cx="12" cy="12" r="7" {...s} /></>,
+        today: <><path d="M4 6h16v14H4z" {...S} /><path d="M4 10h16M8 4v4M16 4v4" {...S} /><path d="M9 14l2 2 4-4" {...S} /></>,
+        plans: <><path d="M5 4h11l3 3v13H5z" {...S} /><path d="M8 9h7M8 13h7M8 17h4" {...S} /></>,
+        library: <><path d="M4 5h6v14H4zM14 5h6v14h-6z" {...S} /><path d="M4 9h6M14 9h6" {...S} /></>,
+        progress: <><path d="M4 19V5M4 19h16" {...S} /><path d="M7 15l4-4 3 2 4-6" {...S} /></>,
+        settings: <><circle cx="12" cy="12" r="3" {...S} /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4" {...S} /></>,
+        plank: <><circle cx="7" cy="9" r="1.8" {...S} /><path d="M9 10l6 2 4-1M9 10l-2 6M11 11l2 6M15 12l1 5" {...S} /><path d="M4 18h16" {...S} /></>,
+        swap: <><path d="M4 8h12l-3-3M20 16H8l3 3" {...S} /></>,
+        undo: <><path d="M9 7L4 12l5 5" {...S} /><path d="M4 12h10a5 5 0 015 5v1" {...S} /></>,
+        play: <><path d="M8 5l11 7-11 7z" {...S} /></>,
+        check: <><path d="M5 12l4 4 10-10" {...S} /></>,
+        cardio: <><path d="M3 12h4l2-4 3 8 2-4h7" {...S} /></>,
+        walk: <><circle cx="13" cy="5" r="2" {...S} /><path d="M12 8l-2 5 3 2 1 5M10 13l-3 3M15 15l2 5" {...S} /></>,
+        treadmill: <><path d="M4 17h11l3-9M7 17V9h4" {...S} /><circle cx="9" cy="6" r="1.6" {...S} /></>,
+        run: <><circle cx="14" cy="5" r="2" {...S} /><path d="M13 8l-3 4 3 2v6M10 12l-4 2M13 14l4 2" {...S} /></>,
+        bike: <><circle cx="7" cy="16" r="3.4" {...S} /><circle cx="18" cy="16" r="3.4" {...S} /><path d="M7 16l4-7h4l3 7M11 9h5" {...S} /></>,
+        rower: <><path d="M4 15h12l4-4M8 15V9M6 9h5" {...S} /><circle cx="16" cy="8" r="1.8" {...S} /></>,
+        elliptical: <><ellipse cx="12" cy="14" rx="7" ry="4" {...S} /><path d="M12 10V4M9 4h6" {...S} /></>,
+        stairs: <><path d="M4 19h4v-4h4v-4h4V7h4" {...S} /></>,
+        rope: <><path d="M5 6c3 8 11 8 14 0M5 6v3M19 6v3" {...S} /><circle cx="12" cy="17" r="2" {...S} /></>,
+        outdoor: <><path d="M4 19l5-9 3 5 3-7 5 11z" {...S} /></>,
+        other: <><circle cx="12" cy="12" r="7" {...S} /></>,
     };
     return <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">{paths[name] || paths.other}</svg>;
 }
@@ -132,9 +170,23 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
         <div className="ld-sheet">
             <div className="ld-sheet-head">
                 <div className="ld-sheet-title">{title}</div>
-                <Btn size="sm" onClick={onClose} ariaLabel="close">x</Btn>
+                <Btn size="sm" onClick={onClose} ariaLabel="close">×</Btn>
             </div>
             <div className="ld-sheet-body">{children}</div>
         </div>
     </div>;
+}
+
+export function NavBar({ items, current, onGo, label }: {
+    items: { id: string; label: string; icon: string }[]; current: string; onGo: (id: string) => void; label: string;
+}) {
+    return <nav className="ld-nav" aria-label={label}>
+        {items.map((it) => (
+            <button key={it.id} type="button" onClick={() => onGo(it.id)} aria-current={current === it.id ? 'page' : undefined}
+                className={`ld-nav-b${current === it.id ? ' is-on' : ''}`}>
+                <span className="ld-nav-i"><Icon name={it.icon} size={22} /></span>
+                <span className="ld-nav-l">{it.label}</span>
+            </button>
+        ))}
+    </nav>;
 }

@@ -1,15 +1,28 @@
-import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocalState } from '@instinct/files';
-import type { Active, BodyEntry, CardioEntry, Checkin, Session, Settings, Template } from './types';
 import { DEFAULT_SETTINGS } from './types';
+import type { Active, BodyEntry, CardioEntry, Checkin, Session, Settings, Snapshot, Template } from './types';
+import {
+    emptySnapshot, idbLoad, idbSave, makeBackup, mergeSnapshot, migrateLegacy, normalizeSnapshot,
+    parseBackup, withDefaults,
+} from './storage';
+import type { MergeSummary } from './storage';
 
-const CHUNK = 22;
+const CHUNK = 20;
+const CHUNKS = 6;
 
-type Saved = { ready: boolean; message?: string };
+type KitMeta = {
+    settings: Settings; templates: Template[]; body: BodyEntry[]; checkins: Checkin[];
+    cardio: CardioEntry[]; active: Active | null; updatedAt: number;
+};
 
-type DB = {
+export type Backend = 'device' | 'preview' | 'checking';
+
+export type DB = {
     ready: boolean;
-    message: string;
+    backend: Backend;
+    writeError: string | null;
+    retryWrite: () => void;
     settings: Settings;
     sessions: Session[];
     templates: Template[];
@@ -19,6 +32,7 @@ type DB = {
     active: Active | null;
     activeBroken: boolean;
     setSettings: (s: Settings) => void;
+    patchSettings: (p: Partial<Settings>) => void;
     addSession: (s: Session) => void;
     deleteSession: (id: string) => void;
     setTemplates: (t: Template[]) => void;
@@ -26,128 +40,174 @@ type DB = {
     setCheckins: (c: Checkin[]) => void;
     setCardio: (c: CardioEntry[]) => void;
     setActive: (a: Active | null) => void;
-    replaceAll: (data: { sessions?: Session[]; templates?: Template[]; body?: BodyEntry[]; checkins?: Checkin[]; cardio?: CardioEntry[]; settings?: Settings }) => void;
+    replaceAll: (data: Partial<Snapshot>) => void;
+    clearTraining: () => void;
+    exportBackup: () => string;
+    importBackup: (text: string) => { ok: boolean; error?: string; added?: MergeSummary };
 };
 
 const Ctx = createContext<DB | null>(null);
 
-function readStored(key: string): string | null {
-    try {
-        const w = window as unknown as { localStorage?: Storage };
-        return w.localStorage ? w.localStorage.getItem(key) : null;
-    } catch {
-        return null;
-    }
-}
-
-export function useLocalMirror() {
-    return useCallback((key: string, value: unknown) => {
-        try {
-            const w = window as unknown as { localStorage?: Storage };
-            if (w.localStorage) w.localStorage.setItem(key, JSON.stringify(value));
-        } catch {
-            /* storage unavailable in the hosted frame; the viewer store is used instead */
-        }
-    }, []);
+function safeActive(a: Active | null): Active | null {
+    if (!a || typeof a !== 'object') return null;
+    if (!a.session || !Array.isArray(a.session.entries) || !a.session.entries.length) return null;
+    if (typeof a.ex !== 'number' || typeof a.set !== 'number') return null;
+    if (!a.session.entries[a.ex]) return null;
+    return a;
 }
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
-    const [settings, setSettingsRaw, sSaved] = useLocalState('load.v1.settings', DEFAULT_SETTINGS as Settings);
-    const [c0, setC0] = useLocalState('load.v1.s0', [] as Session[]);
-    const [c1, setC1] = useLocalState('load.v1.s1', [] as Session[]);
-    const [c2, setC2] = useLocalState('load.v1.s2', [] as Session[]);
-    const [c3, setC3] = useLocalState('load.v1.s3', [] as Session[]);
-    const [templates, setTemplates, tSaved] = useLocalState('load.v1.templates', [] as Template[]);
-    const [body, setBody, bSaved] = useLocalState('load.v1.body', [] as BodyEntry[]);
-    const [checkins, setCheckins, ckSaved] = useLocalState('load.v1.checkins', [] as Checkin[]);
-    const [cardio, setCardio, caSaved] = useLocalState('load.v1.cardio', [] as CardioEntry[]);
-    const [active, setActive, aSaved] = useLocalState('load.v1.active', null as Active | null);
-    const mirror = useLocalMirror();
-    const [localTick, setLocalTick] = useState(0);
-    const localRef = useRef<Record<string, unknown>>({});
+    const [meta, setMeta, metaSaved] = useLocalState('load.v2.meta', null as KitMeta | null);
+    const [k0, setK0, k0s] = useLocalState('load.v2.s0', [] as Session[]);
+    const [k1, setK1, k1s] = useLocalState('load.v2.s1', [] as Session[]);
+    const [k2, setK2, k2s] = useLocalState('load.v2.s2', [] as Session[]);
+    const [k3, setK3, k3s] = useLocalState('load.v2.s3', [] as Session[]);
+    const [k4, setK4, k4s] = useLocalState('load.v2.s4', [] as Session[]);
+    const [k5, setK5, k5s] = useLocalState('load.v2.s5', [] as Session[]);
 
-    const activeSafe = useMemo(() => {
-        const a = active as Active | null;
-        if (!a || typeof a !== 'object') return null;
-        if (!a.session || !Array.isArray(a.session.entries) || !a.session.entries.length) return null;
-        if (typeof a.ex !== 'number' || typeof a.set !== 'number') return null;
-        if (!a.session.entries[a.ex]) return null;
-        return a;
-    }, [active]);
+    const [snap, setSnap] = useState<Snapshot | null>(null);
+    const [backend, setBackend] = useState<Backend>('checking');
+    const [writeError, setWriteError] = useState<string | null>(null);
+    const hydrated = useRef(false);
+    const saveTimer = useRef<number | null>(null);
+    const lastSaved = useRef<string>('');
 
-    const activeBroken = !!active && !activeSafe;
-
-    const chunks = useMemo(() => [c0, c1, c2, c3], [c0, c1, c2, c3]);
-    const sessions = useMemo(() => {
-        const all: Session[] = [];
-        chunks.forEach((c) => { if (Array.isArray(c)) all.push(...c); });
-        return all.sort((a, b) => b.at - a.at);
-    }, [chunks]);
-
-    const addSession = useCallback((s: Session) => {
-        const merged = [s, ...(Array.isArray(c0) ? c0 : [])];
-        const keep = merged.slice(0, CHUNK);
-        const spill = merged.slice(CHUNK);
-        setC0(keep);
-        if (spill.length) {
-            const m1 = [...spill, ...(Array.isArray(c1) ? c1 : [])];
-            setC1(m1.slice(0, CHUNK));
-            const sp1 = m1.slice(CHUNK);
-            if (sp1.length) {
-                const m2 = [...sp1, ...(Array.isArray(c2) ? c2 : [])];
-                setC2(m2.slice(0, CHUNK));
-                const sp2 = m2.slice(CHUNK);
-                if (sp2.length) setC3([...sp2, ...(Array.isArray(c3) ? c3 : [])].slice(0, CHUNK));
+    /* Hydrate: device storage first, then the hosted viewer's store. */
+    useEffect(() => {
+        let alive = true;
+        (async () => {
+            try {
+                const fromIdb = await idbLoad();
+                if (!alive) return;
+                if (fromIdb && (fromIdb.sessions.length || fromIdb.templates.length || fromIdb.cardio.length || fromIdb.body.length || fromIdb.checkins.length || fromIdb.settings.onboarded)) {
+                    setBackend('device');
+                    hydrated.current = true;
+                    setSnap(fromIdb);
+                    return;
+                }
+                const legacy = migrateLegacy();
+                if (legacy && (legacy.sessions.length || legacy.settings.onboarded)) {
+                    setBackend('device');
+                    hydrated.current = true;
+                    setSnap(legacy);
+                    return;
+                }
+                setBackend('device');
+                hydrated.current = true;
+                setSnap(fromIdb || emptySnapshot());
+            } catch {
+                if (!alive) return;
+                setBackend('preview');
             }
+        })();
+        return () => { alive = false; };
+    }, []);
+
+    const kitReady = [metaSaved, k0s, k1s, k2s, k3s, k4s, k5s].every((s) => !s || s.ready !== false);
+
+    /* Hosted viewer fallback: hydrate from the viewer store once it is ready. */
+    useEffect(() => {
+        if (hydrated.current || backend !== 'preview' || !kitReady) return;
+        const chunks = [k0, k1, k2, k3, k4, k5].filter(Array.isArray) as Session[][];
+        const sessions = chunks.flat();
+        const fromKit = normalizeSnapshot({
+            settings: meta?.settings, templates: meta?.templates, body: meta?.body,
+            checkins: meta?.checkins, cardio: meta?.cardio, active: meta?.active,
+            sessions, updatedAt: meta?.updatedAt || 0,
+        });
+        hydrated.current = true;
+        setSnap(fromKit);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [backend, kitReady, meta, k0, k1, k2, k3, k4, k5]);
+
+    /* Persist. Device storage when it exists, and the viewer store when it does not. */
+    const persist = useCallback((next: Snapshot) => {
+        const stamp = JSON.stringify({ s: next.settings, n: next.sessions.length, t: next.templates.length, u: next.updatedAt });
+        if (stamp === lastSaved.current) return;
+        lastSaved.current = stamp;
+        if (backend === 'device') {
+            if (saveTimer.current) window.clearTimeout(saveTimer.current);
+            saveTimer.current = window.setTimeout(() => {
+                idbSave(next).then(() => setWriteError(null)).catch(() => setWriteError('write'));
+            }, 250);
+        } else if (backend === 'preview') {
+            const list = [...next.sessions].sort((a, b) => b.at - a.at);
+            setMeta({
+                settings: next.settings, templates: next.templates, body: next.body,
+                checkins: next.checkins, cardio: next.cardio, active: next.active, updatedAt: next.updatedAt,
+            });
+            [setK0, setK1, setK2, setK3, setK4, setK5].forEach((setter, i) => {
+                setter(list.slice(i * CHUNK, (i + 1) * CHUNK));
+            });
         }
-        mirror('load.v1.s0', [s, ...(Array.isArray(c0) ? c0 : [])].slice(0, CHUNK));
-    }, [c0, c1, c2, c3, setC0, setC1, setC2, setC3, mirror]);
+    }, [backend, setMeta, setK0, setK1, setK2, setK3, setK4, setK5]);
 
-    const deleteSession = useCallback((id: string) => {
-        const filter = (arr: Session[]) => (Array.isArray(arr) ? arr.filter((x) => x.id !== id) : []);
-        setC0(filter(c0)); setC1(filter(c1)); setC2(filter(c2)); setC3(filter(c3));
-    }, [c0, c1, c2, c3, setC0, setC1, setC2, setC3]);
+    useEffect(() => {
+        if (!snap || !hydrated.current) return;
+        persist(snap);
+    }, [snap, persist]);
 
-    const setSettings = useCallback((s: Settings) => {
-        setSettingsRaw(s);
-        mirror('load.v1.settings', s);
-        setLocalTick((n) => n + 1);
-    }, [setSettingsRaw, mirror]);
+    const update = useCallback((fn: (s: Snapshot) => Snapshot) => {
+        setSnap((cur) => {
+            const base = cur || emptySnapshot();
+            const next = fn(base);
+            return { ...next, updatedAt: Date.now() };
+        });
+    }, []);
 
-    const replaceAll = useCallback((data: { sessions?: Session[]; templates?: Template[]; body?: BodyEntry[]; checkins?: Checkin[]; cardio?: CardioEntry[]; settings?: Settings }) => {
-        if (data.sessions) {
-            const list = [...data.sessions].sort((a, b) => b.at - a.at);
-            setC0(list.slice(0, CHUNK));
-            setC1(list.slice(CHUNK, CHUNK * 2));
-            setC2(list.slice(CHUNK * 2, CHUNK * 3));
-            setC3(list.slice(CHUNK * 3, CHUNK * 4));
-        }
-        if (data.templates) setTemplates(data.templates);
-        if (data.body) setBody(data.body);
-        if (data.checkins) setCheckins(data.checkins);
-        if (data.cardio) setCardio(data.cardio);
-        if (data.settings) setSettings(data.settings);
-    }, [setC0, setC1, setC2, setC3, setTemplates, setBody, setCheckins, setCardio, setSettings]);
+    const setSettings = useCallback((s: Settings) => update((cur) => ({ ...cur, settings: withDefaults(s) })), [update]);
+    const patchSettings = useCallback((p: Partial<Settings>) => update((cur) => ({ ...cur, settings: withDefaults({ ...cur.settings, ...p }) })), [update]);
+    const addSession = useCallback((s: Session) => update((cur) => ({ ...cur, sessions: [s, ...cur.sessions].sort((a, b) => b.at - a.at) })), [update]);
+    const deleteSession = useCallback((id: string) => update((cur) => ({ ...cur, sessions: cur.sessions.filter((x) => x.id !== id) })), [update]);
+    const setTemplates = useCallback((t: Template[]) => update((cur) => ({ ...cur, templates: t })), [update]);
+    const setBody = useCallback((b: BodyEntry[]) => update((cur) => ({ ...cur, body: b })), [update]);
+    const setCheckins = useCallback((c: Checkin[]) => update((cur) => ({ ...cur, checkins: c })), [update]);
+    const setCardio = useCallback((c: CardioEntry[]) => update((cur) => ({ ...cur, cardio: c })), [update]);
+    const setActive = useCallback((a: Active | null) => update((cur) => ({ ...cur, active: a })), [update]);
+    const replaceAll = useCallback((data: Partial<Snapshot>) => update((cur) => normalizeSnapshot({ ...cur, ...data, updatedAt: Date.now() })), [update]);
+    const clearTraining = useCallback(() => update((cur) => ({
+        ...cur, sessions: [], templates: [], body: [], checkins: [], cardio: [], active: null,
+        settings: { ...cur.settings, planId: null, planDay: 0, planCycle: 1 },
+    })), [update]);
+    const exportBackup = useCallback(() => makeBackup(snap || emptySnapshot()), [snap]);
 
-    const saved: Saved[] = [sSaved, tSaved, bSaved, ckSaved, caSaved, aSaved];
-    const ready = saved.every((s) => !s || s.ready !== false);
-    const messages = saved.filter((s) => s && s.message).map((s) => String(s.message));
-    void localTick; void localRef;
+    const importBackup = useCallback((text: string) => {
+        const parsed = parseBackup(text);
+        if (!parsed.ok) return { ok: false, error: parsed.error };
+        let added: MergeSummary = { sessions: 0, templates: 0, body: 0, checkins: 0, cardio: 0 };
+        setSnap((cur) => {
+            const merged = mergeSnapshot(cur || emptySnapshot(), parsed.snapshot);
+            added = merged.added;
+            return merged.next;
+        });
+        return { ok: true, added };
+    }, []);
+
+    const retryWrite = useCallback(() => {
+        if (!snap) return;
+        lastSaved.current = '';
+        setWriteError(null);
+        persist({ ...snap, updatedAt: Date.now() });
+    }, [snap, persist]);
+
+    const activeSafe = useMemo(() => safeActive(snap?.active || null), [snap?.active]);
+    const activeBroken = !!snap?.active && !activeSafe;
 
     const value: DB = {
-        ready,
-        message: messages[0] || '',
-        settings: settings && typeof settings === 'object' ? { ...DEFAULT_SETTINGS, ...(settings as Settings) } : DEFAULT_SETTINGS,
-        sessions, templates: Array.isArray(templates) ? templates : [],
-        body: Array.isArray(body) ? body : [], checkins: Array.isArray(checkins) ? checkins : [],
-        cardio: Array.isArray(cardio) ? cardio : [], active: activeSafe, activeBroken,
-        setSettings, addSession, deleteSession,
-        setTemplates: (t) => { setTemplates(t); mirror('load.v1.templates', t); },
-        setBody: (b) => { setBody(b); mirror('load.v1.body', b); },
-        setCheckins: (c) => { setCheckins(c); mirror('load.v1.checkins', c); },
-        setCardio: (c) => { setCardio(c); mirror('load.v1.cardio', c); },
-        setActive: (a) => { setActive(a); mirror('load.v1.active', a); },
-        replaceAll,
+        ready: !!snap,
+        backend,
+        writeError,
+        retryWrite,
+        settings: snap ? snap.settings : { ...DEFAULT_SETTINGS },
+        sessions: snap ? snap.sessions : [],
+        templates: snap ? snap.templates : [],
+        body: snap ? snap.body : [],
+        checkins: snap ? snap.checkins : [],
+        cardio: snap ? snap.cardio : [],
+        active: activeSafe,
+        activeBroken,
+        setSettings, patchSettings, addSession, deleteSession, setTemplates, setBody, setCheckins, setCardio, setActive,
+        replaceAll, clearTraining, exportBackup, importBackup,
     };
     return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -156,13 +216,4 @@ export function useDB(): DB {
     const v = useContext(Ctx);
     if (!v) throw new Error('store missing');
     return v;
-}
-
-export function readBackup(): unknown {
-    try {
-        const raw = readStored('load.v1.backup');
-        return raw ? JSON.parse(raw) : null;
-    } catch {
-        return null;
-    }
 }

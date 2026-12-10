@@ -37,11 +37,13 @@ const ports = createFixturePorts({
     failSearch: params.get('fail') === 'search',
     storageUnavailable: params.get('fail') === 'storage',
     failWrite: params.get('fail') === 'write',
+    failWipe: params.get('fail') === 'wipe',
 });
 if (screen === 'card-empty' || screen === 'log-empty' || params.get('empty') === '1') {
     const date = keyOf(ports.now());
     for (const entry of ports.entriesFor(date)) void ports.log.remove(entry.id);
 }
+if (params.get('erased') === '1') void ports.backup.wipe();
 const todayKey = keyOf(ports.now());
 
 function Frame({ children }: { children: React.ReactNode }) {

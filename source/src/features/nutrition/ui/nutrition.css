@@ -88,6 +88,10 @@
     background: transparent; color: var(--ld-ink-2); font: inherit; font-size: 12px; cursor: pointer;
 }
 .ld-nt-act.is-danger { color: #c33a2c; border-color: #c33a2c47; }
+.ld-nt-danger { color: #c33a2c; border-color: #c33a2c47; }
+[data-ld-theme=dark] .ld-nt-danger { color: #ff8074; border-color: #ff807452; }
+.ld-nt-danger-solid { background: #c33a2c; border-color: #c33a2c; color: #fff; }
+[data-ld-theme=dark] .ld-nt-danger-solid { background: #ff8074; border-color: #ff8074; color: #17110f; }
 [data-ld-theme=dark] .ld-nt-act.is-danger { color: #ff8074; border-color: #ff807452; }
 .ld-nt-page-actions { display: flex; gap: 8px; }
 

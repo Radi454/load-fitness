@@ -1,0 +1,303 @@
+/* One implementation of the nutrition UI's ports, over path B's store and domain
+   and path A's catalog reader.
+
+   The UI calls only these; nothing here computes nutrition. Every number comes
+   from domain/calculate or domain/summarize, every store call from
+   features/nutrition/storage, and search from features/nutrition/catalog. */
+import { createCatalog, type Catalog } from '../features/nutrition/catalog';
+import {
+    calculatePortion, macroEnergyKcal, macroEnergyShareOf, parseAmountInput, summarizeDay,
+} from '../features/nutrition/domain';
+import { scaleNutrients } from '../features/nutrition/contracts/nutrients';
+import { basisUnit } from '../features/nutrition/contracts/foods';
+import type {
+    EntrySnapshot, FoodLogEntry, FoodRevision, MealSlot, Quantity, ResolvedQuantity,
+} from '../features/nutrition/contracts';
+import type { FoodSummary } from '../features/nutrition/contracts/foods';
+import type {
+    DayView, FoodRow, LoggedEntry, MealView, NutritionPorts, PortionPreview, SavedMealReview, SavedMealView,
+} from '../features/nutrition/ui';
+import { nutritionStore } from './nutrition-bridge';
+
+const MEALS: MealSlot[] = ['breakfast', 'lunch', 'dinner', 'snack'];
+
+let catalog: Catalog | null = null;
+
+export function nutritionCatalog(): Catalog {
+    if (!catalog) {
+        catalog = createCatalog({ baseUrl: 'data/nutrition/', storage: window.localStorage });
+    }
+    return catalog;
+}
+
+function newId(): string {
+    const c = globalThis.crypto as Crypto | undefined;
+    if (c && typeof c.randomUUID === 'function') return c.randomUUID();
+    return `e${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+}
+
+/* A row from the search index. The brand rides along when the index carries it,
+   and is null otherwise: a food without a brand is not a food with an empty one. */
+function rowOf(summary: FoodSummary, food: FoodRevision | null): FoodRow {
+    return {
+        foodId: summary.foodId,
+        revision: summary.revision,
+        name: { en: summary.name.en, ar: summary.name.ar },
+        preparation: summary.preparation,
+        valueStatus: summary.valueStatus,
+        brand: summary.brand ?? food?.brand ?? null,
+        unit: food ? basisUnit(food.basis) : 'g',
+        kcalPer100: food ? food.nutrients.energy_kcal ?? null : null,
+    };
+}
+
+/* A portion preview rebuilt from a frozen snapshot, for an entry whose catalog
+   revision is gone. Same shape as calculatePortion's, and the same arithmetic. */
+function previewFromSnapshot(snapshot: EntrySnapshot, resolved: ResolvedQuantity, quantity: Quantity): PortionPreview {
+    const nutrients = scaleNutrients(snapshot.nutrients, 100, resolved.amount);
+    const source = nutrients.energy_kcal;
+    const macro = macroEnergyKcal(nutrients);
+    const estimated = source === null || source === undefined;
+    return {
+        quantity,
+        resolved,
+        basis: snapshot.basis,
+        nutrients,
+        energy: {
+            kcal: estimated ? (macro ? macro.protein + macro.carb + macro.fat : null) : source,
+            estimatedFromMacros: estimated,
+        },
+        macroEnergyShare: macroEnergyShareOf(macro),
+    };
+}
+
+async function amountsOf(entry: FoodLogEntry): Promise<PortionPreview> {
+    try {
+        const food = await nutritionCatalog().get(entry.foodId, entry.foodRevision);
+        if (food) return await calculatePortion(food, entry.quantity);
+    } catch { /* the catalog is unreachable or the revision is gone */ }
+    return previewFromSnapshot(entry.snapshot, entry.resolved, entry.quantity);
+}
+
+function snapshotOf(food: FoodRevision): EntrySnapshot {
+    return {
+        name: { en: food.names.en, ar: food.names.ar },
+        preparation: food.preparation,
+        basis: food.basis,
+        nutrients: food.nutrients,
+        valueStatus: food.valueStatus,
+        source: food.source,
+    };
+}
+
+export function createNutritionPorts(): NutritionPorts {
+    const store = nutritionStore();
+    const now = () => new Date();
+
+    return {
+        now,
+
+        parseAmount(raw: string): number | null {
+            try {
+                const n = parseAmountInput(raw);
+                return Number.isFinite(n) && n > 0 ? n : null;
+            } catch {
+                return null;
+            }
+        },
+
+        settings: {
+            get: () => store.getSettings(),
+            async setTarget(kcal) {
+                const current = await store.getSettings();
+                await store.saveSettings({ ...current, targetKcal: kcal });
+            },
+            async setShowCard(show) {
+                const current = await store.getSettings();
+                await store.saveSettings({ ...current, showCard: show });
+            },
+        },
+
+        search: {
+            async search(query, limit) {
+                /* The index carries names only, so the row's unit and energy come
+                   from the food's shard. Shards are cached after the first read. */
+                const hits = await nutritionCatalog().search(query, limit);
+                return Promise.all(hits.map(async (hit) => {
+                    const food = await nutritionCatalog().get(hit.foodId, hit.revision).catch(() => null);
+                    return rowOf(hit, food);
+                }));
+            },
+            get: (foodId, revision) => nutritionCatalog().get(foodId, revision),
+            async recent(limit) {
+                const entries = await store.listBetween('0000-01-01', '9999-12-31');
+                const seen: string[] = [];
+                const out: FoodRow[] = [];
+                for (let i = entries.length - 1; i >= 0 && out.length < limit; i -= 1) {
+                    const e = entries[i];
+                    if (seen.includes(e.foodId)) continue;
+                    seen.push(e.foodId);
+                    const food = await nutritionCatalog().get(e.foodId, e.foodRevision).catch(() => null);
+                    if (food) {
+                        out.push(rowOf({
+                            foodId: food.foodId, revision: food.revision, name: { en: food.names.en, ar: food.names.ar },
+                            preparation: food.preparation, valueStatus: food.valueStatus, searchText: '',
+                        }, food));
+                    }
+                }
+                return out;
+            },
+        },
+
+        log: {
+            async day(date): Promise<DayView> {
+                const entries = await store.listByDate(date);
+                const logged: LoggedEntry[] = [];
+                for (const entry of entries) logged.push({ entry, amounts: await amountsOf(entry) });
+                const meals: MealView[] = MEALS.map((meal) => {
+                    const own = logged.filter((l) => l.entry.meal === meal);
+                    const known = own.map((l) => l.amounts.energy.kcal).filter((k): k is number => k !== null);
+                    return { meal, entries: own, kcal: own.length === 0 ? 0 : known.length === own.length ? known.reduce((a, b) => a + b, 0) : null };
+                });
+                const totals = summarizeDay(entries, { date });
+                return { date, meals, totals };
+            },
+            async add({ food, quantity, date, meal }) {
+                const amounts = await calculatePortion(food, quantity);
+                const entry: FoodLogEntry = {
+                    id: newId(),
+                    date,
+                    createdAt: now().toISOString(),
+                    meal,
+                    foodId: food.foodId,
+                    foodRevision: food.revision,
+                    quantity,
+                    resolved: amounts.resolved,
+                    snapshot: snapshotOf(food),
+                };
+                await store.addEntry(entry);
+            },
+            async update(id, change) {
+                const entry = await store.getEntry(id);
+                if (!entry) return;
+                let next = { ...entry };
+                if (change.date) next.date = change.date;
+                if (change.meal) next.meal = change.meal;
+                if (change.quantity) {
+                    const food = await nutritionCatalog().get(entry.foodId, entry.foodRevision).catch(() => null);
+                    /* With the revision gone the snapshot still scales, but only in
+                       its own unit: a new unit needs the density the food carried. */
+                    const amounts = food
+                        ? calculatePortion(food, change.quantity)
+                        : previewFromSnapshot(entry.snapshot, {
+                            unit: basisUnit(entry.snapshot.basis),
+                            amount: change.quantity.unit === basisUnit(entry.snapshot.basis) ? change.quantity.amount : entry.resolved.amount,
+                        }, change.quantity);
+                    next.quantity = change.quantity;
+                    next.resolved = amounts.resolved;
+                }
+                await store.updateEntry(next);
+            },
+            remove: (id) => store.deleteEntry(id).then(() => undefined),
+            /* Undo is the same entry id coming back, not a copy: a re-added copy
+               would be a second record of one meal. Do not "fix" this into a new id. */
+            restore: (entry) => store.addEntry(entry).then(() => undefined),
+            async repeat(entries, target) {
+                for (const entry of entries) {
+                    await store.addEntry({
+                        ...entry,
+                        id: newId(),
+                        date: target.date,
+                        meal: target.meal,
+                        createdAt: now().toISOString(),
+                    });
+                }
+            },
+        },
+
+        saved: {
+            async list(): Promise<SavedMealView[]> {
+                const meals = await store.listSavedMeals();
+                return meals.map((meal) => {
+                    const known = meal.items.map((i) => {
+                        const n = scaleNutrients(i.snapshot.nutrients, 100, i.resolved.amount);
+                        return n.energy_kcal ?? null;
+                    });
+                    return {
+                        meal,
+                        itemCount: meal.items.length,
+                        kcal: known.length === 0 ? 0 : known.every((k) => k !== null) ? (known as number[]).reduce((a, b) => a + b, 0) : null,
+                    };
+                });
+            },
+            async save({ name, entries }) {
+                await store.saveMeal({
+                    id: newId(),
+                    name,
+                    createdAt: now().toISOString(),
+                    items: entries.map((e) => ({
+                        foodId: e.foodId,
+                        foodRevision: e.foodRevision,
+                        quantity: e.quantity,
+                        resolved: e.resolved,
+                        snapshot: e.snapshot,
+                    })),
+                });
+            },
+            async review(mealId): Promise<SavedMealReview> {
+                const meal = await store.getSavedMeal(mealId);
+                if (!meal) return { items: [], kcal: 0 };
+                const items = [];
+                for (const item of meal.items) {
+                    const food = await nutritionCatalog().get(item.foodId, item.foodRevision).catch(() => null);
+                    const amounts = food
+                        ? await calculatePortion(food, item.quantity)
+                        : previewFromSnapshot(item.snapshot, item.resolved, item.quantity);
+                    items.push({ item, amounts });
+                }
+                const known = items.map((i) => i.amounts.energy.kcal).filter((k): k is number => k !== null);
+                return { items, kcal: items.length === 0 ? 0 : known.length === items.length ? known.reduce((a, b) => a + b, 0) : null };
+            },
+            async log({ mealId, date, meal, quantities }) {
+                const saved = await store.getSavedMeal(mealId);
+                if (!saved) return;
+                const items = [];
+                for (let i = 0; i < saved.items.length; i += 1) {
+                    const item = saved.items[i];
+                    const quantity = quantities[i] ?? item.quantity;
+                    const food = await nutritionCatalog().get(item.foodId, item.foodRevision).catch(() => null);
+                    const amounts = food
+                        ? await calculatePortion(food, quantity)
+                        : previewFromSnapshot(item.snapshot, item.resolved, quantity);
+                    items.push({ ...item, quantity, resolved: amounts.resolved });
+                }
+                await store.replayMeal({ ...saved, items }, { date, meal });
+            },
+            remove: (mealId) => store.deleteSavedMeal(mealId).then(() => undefined),
+        },
+
+        portion: {
+            async calculate(food, quantity) { return calculatePortion(food, quantity); },
+            async scaleFromSnapshot(snapshot, resolved) {
+                return previewFromSnapshot(snapshot, resolved, { amount: resolved.amount, unit: resolved.unit });
+            },
+        },
+
+        manual: {
+            /* Path B owns manual foods. Until it pushes that use case the UI gets
+               a refusal it can show, not a silent no-op. */
+            async create() {
+                throw new Error('manual food is not wired yet');
+            },
+        },
+    };
+}
+
+let sharedPorts: NutritionPorts | null = null;
+
+/* One ports object for the whole app: the store, the catalog and the clock are
+   shared, so the card, the page and the settings row see the same state. */
+export function nutritionPorts(): NutritionPorts {
+    if (!sharedPorts) sharedPorts = createNutritionPorts();
+    return sharedPorts;
+}

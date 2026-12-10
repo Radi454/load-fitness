@@ -232,7 +232,7 @@ function Shell() {
             {tab === 'progress' ? <Progress {...props} /> : null}
             {tab === 'settings' ? <SettingsScreen {...props} onBack={() => go('today')} /> : null}
             {tab === 'session' ? <SessionScreen {...props} /> : null}
-            {NUTRITION && tab === 'nutrition' ? <NutritionScreen {...props} onBack={() => go('today')} /> : null}
+            {NUTRITION && tab === 'nutrition' ? <NutritionScreen lang={lang} go={go} /> : null}
         </main>
         <div className="ld-navspace" aria-hidden="true" />
         <Sheet open={showNext} onClose={() => setShowNext(false)} title={nextPreview ? nextPreview.title : t('nextPreview')} subtitle={nextPreview ? nextPreview.sub : undefined}>

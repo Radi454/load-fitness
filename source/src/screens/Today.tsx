@@ -7,7 +7,8 @@ import { PROGRAM_BY_ID } from '../data/programs';
 import { cardioWeek, fmtDate, fmtMinutes, sessionStats, sessionVolume, sessionsThisWeek, setsByGroup, streakDays, weekStart } from '../lib/logic';
 import type { Lang, TemplateEntry } from '../lib/types';
 import { NUTRITION } from '../lib/features';
-import { todayKey, useDayTotals, useNutritionSettings } from '../lib/nutrition-bridge';
+import { nutritionPorts } from '../lib/nutrition-ports';
+import { NutritionCard } from '../features/nutrition/ui';
 import { GROUPS } from '../lib/types';
 import type { Go, ShellProps, T } from '../App';
 import { gLabel } from './shared';
@@ -98,7 +99,7 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
             <Btn variant="ghost" full onClick={() => go('plans')}>{t('planWeek')}</Btn>
         </Card> : null}
 
-        {NUTRITION ? <NutritionSlot t={t} go={go} /> : null}
+        {NUTRITION ? <NutritionCard lang={lang} ports={nutritionPorts()} onOpen={() => go('nutrition')} onAdd={() => go('nutrition')} /> : null}
 
         <div className="ld-stats3">
             <Stat value={sessionsThisWeek(db.sessions)} valueText={dualText(lang, sessionsThisWeek(db.sessions), 'حصتان')} label={sessionsThisWeek(db.sessions) === 2 && lang === 'ar' ? t('thisWeek') : countLabel(lang, sessionsThisWeek(db.sessions), 'session')} />
@@ -168,34 +169,4 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
 export function firstExerciseName(entries: TemplateEntry[], lang: 'en' | 'ar'): string {
     const ex = entries.length ? EX_BY_ID[entries[0].exId] : null;
     return ex ? ex.name[lang] : '';
-}
-
-/* The nutrition card under the workout: the day's calories, an optional target
-   the user wrote, and the one way into the log. With nothing logged yet it asks
-   for the first meal instead of showing a measured zero. Hidden from Settings. */
-function NutritionSlot({ t, go }: { t: T; go: Go }) {
-    const { settings, ready } = useNutritionSettings();
-    const { totals } = useDayTotals(todayKey());
-    if (!ready || !settings.showCard) return null;
-    const target = settings.targetKcal && settings.targetKcal > 0 ? settings.targetKcal : 0;
-    const num = (n: number) => new Intl.NumberFormat('en-US').format(n);
-    const figure = totals.kcal === null ? '—' : num(Math.round(totals.kcal));
-    const share = totals.kcal !== null && target > 0 ? Math.round((totals.kcal / target) * 100) : null;
-    return <Card>
-        <div className="ld-card-hrow">
-            <div className="ld-card-h">{t('nutritionTitle')}</div>
-            <button type="button" className="ld-mini-btn" onClick={() => go('nutrition')}>{t('openLog')}</button>
-        </div>
-        <div className="ld-lastrow">
-            <div>
-                <div className="ld-last-name">{t('kcalToday')}</div>
-                <div className="ld-last-meta" dir="ltr">
-                    {target > 0 ? `${figure} ${t('of')} ${num(target)} ${t('kcalWord')}` : `${figure} ${t('kcalWord')}`}
-                </div>
-            </div>
-            {share !== null ? <span className="ld-tag ld-tag-1" dir="ltr">{`${share}%`}</span> : null}
-        </div>
-        {totals.kcal === null && totals.entries > 0 ? <p className="ld-note-fine">{t('kcalIncomplete')}</p> : null}
-        <Btn variant="primary" size="lg" full onClick={() => go('nutrition')}>{totals.entries > 0 ? t('addFood') : t('firstMeal')}</Btn>
-    </Card>;
 }

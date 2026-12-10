@@ -91,6 +91,9 @@ export type FoodRevision = {
     preparation: Preparation;
     source: FoodSource;
     valueStatus: ValueStatus;
+    /** Brand for a product, null for a general food. A logged entry keeps the
+     *  brand it was logged with in its own snapshot. */
+    brand?: string | null;
     basis: Basis;
     /** Amounts on `basis`. `null` = unknown for this food. */
     nutrients: NutrientAmounts;
@@ -108,6 +111,8 @@ export type FoodSummary = {
     name: { en: string; ar: string | null };
     preparation: Preparation;
     valueStatus: ValueStatus;
+    /** Brand for a product, null for a general food. Absent is read as null. */
+    brand?: string | null;
     /** Canonical search text: names, aliases, digits normalised, no diacritics. */
     searchText: string;
 };

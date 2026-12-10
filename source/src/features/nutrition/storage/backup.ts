@@ -118,6 +118,8 @@ export type ImportResult = {
     counts: ImportCounts;
     settings: NutritionSettings;
     replacedSettings: boolean;
+    /** True when this database had already applied this operation id. */
+    alreadyApplied?: boolean;
 };
 
 export type ImportPreview = {
@@ -465,12 +467,21 @@ export async function previewNutritionImport(
     };
 }
 
-/** Applies a parsed backup. Restore replaces; merge adds what the device lacks. */
+/** The id of the last import this database applied. It is written inside the
+ *  same transaction as the data, which is what lets a resume tell "this restore
+ *  already landed" from "it has not started", instead of trying to import over
+ *  its own result and being refused. */
+export const NUTRITION_OP_KEY = 'nutrition.lastOp';
+
+/** Applies a parsed backup. Restore replaces; merge adds what the device lacks.
+ *  When `opId` is given and already recorded, nothing is written and the result
+ *  says the operation was already applied. */
 export async function applyNutritionImport(
     db: IDBDatabase,
     file: ParsedNutritionBackup,
     mode: RestoreMode,
     device: DeviceState,
+    opId?: string,
 ): Promise<ImportResult> {
     return runTransaction(db, [ENTRIES_STORE, MEALS_STORE, META_STORE, FOODS_STORE], 'readwrite', async (tx) => {
         const entries = tx.objectStore(ENTRIES_STORE);
@@ -480,6 +491,19 @@ export async function applyNutritionImport(
 
         const deviceSettings = settingsOrDefaults(await requestResult(meta.get(NUTRITION_SETTINGS_KEY)));
         const deviceEntryCount = await requestResult(entries.count());
+
+        if (opId) {
+            const applied = await requestResult(meta.get(NUTRITION_OP_KEY));
+            if (applied === opId) {
+                return {
+                    mode,
+                    counts: { foodEntries: 0, savedMeals: 0, typedFoods: 0, skippedEntries: 0, skippedMeals: 0, skippedFoods: 0 },
+                    settings: deviceSettings,
+                    replacedSettings: false,
+                    alreadyApplied: true,
+                };
+            }
+        }
 
         try {
             assertModeAllowed(mode, {
@@ -499,6 +523,7 @@ export async function applyNutritionImport(
             for (const meal of file.meals) meals.add(meal);
             for (const food of file.foods) foods.add(foodRecord(food));
             meta.put({ ...file.settings }, NUTRITION_SETTINGS_KEY);
+            if (opId) meta.put(opId, NUTRITION_OP_KEY);
             return {
                 mode,
                 counts: {
@@ -536,6 +561,7 @@ export async function applyNutritionImport(
             foods.add(record);
             addedFoods += 1;
         }
+        if (opId) meta.put(opId, NUTRITION_OP_KEY);
         return {
             mode,
             counts: {

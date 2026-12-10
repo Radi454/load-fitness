@@ -17,7 +17,8 @@ import type { FoodSummary } from '../features/nutrition/contracts/foods';
 import type {
     DayView, FoodRow, LoggedEntry, MealView, NutritionPorts, PortionPreview, SavedMealReview, SavedMealView,
 } from '../features/nutrition/ui';
-import { nutritionStore } from './nutrition-bridge';
+import { nutritionStore, todayKey } from './nutrition-bridge';
+import { BACKUP_VERSION } from './storage';
 import type { NutritionStore } from '../features/nutrition/storage';
 
 const MEALS: MealSlot[] = ['breakfast', 'lunch', 'dinner', 'snack'];
@@ -344,6 +345,29 @@ export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPor
             async calculate(food, quantity) { return calculatePortion(food, quantity); },
             async scaleFromSnapshot(snapshot, resolved) {
                 return previewFromSnapshot(snapshot, resolved, { amount: resolved.amount, unit: resolved.unit });
+            },
+        },
+
+        backup: {
+            /* The slice, in a small envelope of its own so the file says what it
+               is and carries its version. The same app reads it back: the
+               nutrition store accepts the slice shape as well as the app
+               envelope, and the shell's import takes a nutrition-only file. */
+            async export() {
+                const slice = await store.exportBackupSlice({ version: BACKUP_VERSION });
+                const json = JSON.stringify({
+                    app: 'load',
+                    version: BACKUP_VERSION,
+                    exportedAt: now().toISOString(),
+                    data: slice,
+                }, null, 1);
+                return { filename: `load-nutrition-${todayKey(now())}.json`, json };
+            },
+            /* clearNutrition clears entries, saved meals, typed foods and the
+               settings key in one readwrite transaction, in the nutrition
+               database only, and resolves when that transaction completes. */
+            async wipe() {
+                await store.clearNutrition();
             },
         },
 

@@ -74,7 +74,7 @@ export type NutritionStore = {
      *  its own `data`. Carries the settings block, which the import reads back. */
     exportBackupSlice(options?: { version?: number; now?: Date }): Promise<NutritionBackupSlice>;
     previewImport(text: string, mode: RestoreMode, device: DeviceState): Promise<ImportPreviewResult>;
-    importBackup(text: string, mode: RestoreMode, device: DeviceState, options?: { maxVersion?: number }): Promise<ImportResult>;
+    importBackup(text: string, mode: RestoreMode, device: DeviceState, options?: { maxVersion?: number; opId?: string }): Promise<ImportResult>;
     /** Creates the food the person typed (label or calories only), or returns the
      *  revision that already matches it. */
     createManualFood(input: ManualFoodInput): Promise<ManualFoodResult>;
@@ -221,7 +221,7 @@ export function createNutritionStore(options: NutritionStoreOptions = {}): Nutri
 
         async importBackup(text, mode, device, importOptions = {}) {
             const file = await parseOrThrow(text, importOptions.maxVersion);
-            return applyNutritionImport(await ready(), file, mode, device);
+            return applyNutritionImport(await ready(), file, mode, device, importOptions.opId);
         },
 
         async createManualFood(input) {

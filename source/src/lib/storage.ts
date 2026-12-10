@@ -123,6 +123,9 @@ export async function idbClear(): Promise<void> {
    writes an absolute snapshot and step 2 replaces or skips by stable id. */
 
 export type RestoreJournal = {
+    /** The operation id, written into the nutrition database in the same
+     *  transaction as its data, so a resume knows the half already landed. */
+    opId: string;
     id: string;
     mode: 'restore' | 'merge';
     startedAt: number;
@@ -168,6 +171,21 @@ export async function commitRestore(journal: RestoreJournal, io: RestoreIo): Pro
         throw new RestoreError('workout', error);
     }
     await io.clearJournal();
+}
+
+/** A file that carries only the nutrition half: what the nutrition screen's own
+ *  export produces. It has no workout keys, so the shell's workout parser refuses
+ *  it, and the nutrition store reads it as a slice. */
+export function isNutritionOnlyFile(text: string): boolean {
+    let raw: unknown;
+    try { raw = JSON.parse(text); } catch { return false; }
+    if (!raw || typeof raw !== 'object') return false;
+    const data = ((raw as Record<string, unknown>).data && typeof (raw as Record<string, unknown>).data === 'object'
+        ? (raw as Record<string, unknown>).data
+        : raw) as Record<string, unknown>;
+    const workoutKeys = ['sessions', 'templates', 'body', 'checkins', 'cardio', 'active'];
+    if (workoutKeys.some((key) => key in data)) return false;
+    return ['foodEntries', 'savedMeals', 'foods', 'settings'].some((key) => key in data);
 }
 
 /** Finishes a journal an interrupted restore left behind. Same steps, so it ends

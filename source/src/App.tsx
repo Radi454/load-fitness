@@ -5,6 +5,7 @@ import { Btn, Sheet } from './ui';
 import { EXERCISES, EX_BY_ID } from './data/exercises';
 import { metaOf, needsMet } from './data/extra';
 import { estimateMinutes, prepareDay, trimToMinutes } from './lib/plan';
+import { PROGRAM_BY_ID } from './data/programs';
 import { uid } from './lib/logic';
 import { sampleData } from './lib/sample';
 import type { Active, Lang, Session, SessionEntry, SetLog, Settings, TemplateEntry, ThemeMode } from './lib/types';
@@ -39,7 +40,7 @@ function initialTab(): string {
     return 'today';
 }
 
-export type ShellProps = { t: T; lang: Lang; go: Go; startSession: (entries: TemplateEntry[], name: string, plan?: { id: string; day: number }) => void };
+export type ShellProps = { t: T; lang: Lang; go: Go; startSession: (entries: TemplateEntry[], name: string, plan?: { id: string; day: number }) => void; previewNext?: () => void };
 
 const ST = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
 
@@ -140,6 +141,7 @@ function Shell() {
     // A running session is never replaced silently: the caller continues it, and
     // a deliberate fresh start goes through this sheet first.
     const [pendingStart, setPendingStart] = useState<null | { entries: TemplateEntry[]; name: string; plan?: { id: string; day: number } }>(null);
+    const [showNext, setShowNext] = useState(false);
     const startSession = (entries: TemplateEntry[], name: string, plan?: { id: string; day: number }) => {
         if (db.active) {
             setPendingStart({ entries, name, plan });
@@ -173,7 +175,29 @@ function Shell() {
         go('session');
     };
 
-    const props: ShellProps = { t, lang, go, startSession };
+    // The next session, read only: the day after the one in progress, or the plan's
+    // next day when the running session is a free one.
+    const nextPreview = useMemo(() => {
+        const pid = db.settings.planId;
+        const plan = pid ? PROGRAM_BY_ID[pid] : null;
+        if (!plan) return null;
+        const active = db.active;
+        if (!active) return null;
+        let dayIndex: number;
+        let title: string;
+        if (active.session.planId === plan.id && typeof active.session.planDay === 'number') {
+            const cur = active.session.planDay % plan.days.length;
+            dayIndex = (cur + 1) % plan.days.length;
+            title = `${t('afterYouFinish')} ${plan.days[cur].name[lang]}`;
+        } else {
+            dayIndex = db.settings.planDay % plan.days.length;
+            title = t('nextInPlan');
+        }
+        const prep = prepareDay({ programId: plan.id, dayIndex, owned: db.settings.equipment, level: db.settings.level, minutes: db.settings.timeMin });
+        return { title, dayName: plan.days[dayIndex].name[lang], prep };
+    }, [db.settings.planId, db.settings.planDay, db.settings.equipment, db.settings.level, db.settings.timeMin, db.active, lang, t]);
+
+    const props: ShellProps = { t, lang, go, startSession, previewNext: nextPreview ? () => setShowNext(true) : undefined };
     const storageLabel = db.backend === 'device' ? t('storageDevice') : db.backend === 'preview' ? t('storagePreview') : t('storageChecking');
     const storeOk = db.backend === 'device';
 
@@ -216,6 +240,22 @@ function Shell() {
             {tab === 'session' ? <SessionScreen {...props} /> : null}
         </main>
         <div className="ld-navspace" aria-hidden="true" />
+        <Sheet open={showNext} onClose={() => setShowNext(false)} title={nextPreview ? nextPreview.title : t('nextPreview')}>
+            {nextPreview ? <>
+                <div className="ld-sheet-body">
+                    <div className="ld-card-h">{nextPreview.dayName}</div>
+                    <div className="ld-hero-list">
+                        {nextPreview.prep.entries.map((e) => <span key={e.exId} className="ld-hero-pill">{EX_BY_ID[e.exId]?.name[lang] || e.exId}</span>)}
+                    </div>
+                    <p className="ld-note-fine">{t('aboutMin')} {nextPreview.prep.minutes} {t('minutesWord')}</p>
+                    {nextPreview.prep.replaced.length ? <p className="ld-note-fine">{t('swappedForEquipment')} {nextPreview.prep.replaced.map((r) => `${EX_BY_ID[r.from]?.name[lang] || r.from} ← ${EX_BY_ID[r.to]?.name[lang] || r.to}`).join(' · ')}</p> : null}
+                    {nextPreview.prep.dropped.length ? <p className="ld-note-fine">{t('droppedForEquipment')} {nextPreview.prep.dropped.map((d) => EX_BY_ID[d]?.name[lang] || d).join(' · ')}</p> : null}
+                    {nextPreview.prep.trimmed ? <p className="ld-note-fine">{t('shortenedToFit')}</p> : null}
+                    <p className="ld-note-fine">{t('previewOnly')}</p>
+                </div>
+                <Btn variant="primary" size="lg" full onClick={() => { setShowNext(false); go('session'); }}>{t('backToWorkout')}</Btn>
+            </> : null}
+        </Sheet>
         <Sheet open={!!pendingStart} onClose={() => setPendingStart(null)} title={t('activeExists')}>
             <p className="ld-p">{t('activeExistsHint')}</p>
             <Btn variant="primary" size="lg" full onClick={() => { setPendingStart(null); go('session'); }}>{t('resumeWorkout')}</Btn>

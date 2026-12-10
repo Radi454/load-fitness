@@ -7551,6 +7551,10 @@
     resumeWorkout: ["Continue your workout", "\u0643\u0645\u0651\u0644 \u062A\u0645\u0631\u064A\u0646\u0643"],
     todaysSession: ["Today", "\u0627\u0644\u0646\u0647\u0627\u0631\u062F\u0647"],
     nextInPlan: ["Next in your plan", "\u0627\u0644\u062D\u0635\u0629 \u0627\u0644\u062A\u0627\u0644\u064A\u0629 \u0641\u064A \u062E\u0637\u062A\u0643"],
+    nextPreview: ["Preview the next session", "\u0634\u0648\u0641 \u0627\u0644\u062D\u0635\u0629 \u0627\u0644\u062C\u0627\u064A\u0629"],
+    afterYouFinish: ["After you finish", "\u0628\u0639\u062F \u0645\u0627 \u062A\u062E\u0644\u0651\u0635"],
+    backToWorkout: ["Back to your workout", "\u0631\u062C\u0648\u0639 \u0644\u062A\u0645\u0631\u064A\u0646\u0643"],
+    previewOnly: ["Read only: nothing here changes your session.", "\u0645\u0639\u0627\u064A\u0646\u0629 \u0644\u0644\u0642\u0631\u0627\u0621\u0629 \u0641\u0642\u0637: \u0645\u0634 \u0628\u062A\u063A\u064A\u0651\u0631 \u062D\u0635\u062A\u0643."],
     suggested: ["Suggested first session", "\u0627\u0642\u062A\u0631\u0627\u062D \u0644\u0623\u0648\u0644 \u062D\u0635\u0629"],
     overBudget: ["Longer than the time you picked", "\u0623\u0637\u0648\u0644 \u0645\u0646 \u0627\u0644\u0648\u0642\u062A \u0627\u0644\u0644\u064A \u0627\u062E\u062A\u0631\u062A\u0647"],
     overBudgetHint: ["The estimate counts warm-up sets and rest. Shorten it to fit, or start it as it is.", "\u0627\u0644\u062D\u0633\u0627\u0628 \u0628\u064A\u0634\u0645\u0644 \u0645\u062C\u0645\u0648\u0639\u0627\u062A \u0627\u0644\u0625\u062D\u0645\u0627\u0621 \u0648\u0627\u0644\u0631\u0627\u062D\u0629. \u0642\u0635\u0651\u0631\u0647\u0627 \u0639\u0634\u0627\u0646 \u062A\u0638\u0628\u0637\u060C \u0623\u0648 \u0627\u0628\u062F\u0623\u0647\u0627 \u0632\u064A \u0645\u0627 \u0647\u064A."],
@@ -11856,7 +11860,7 @@
 
   // src/screens/Today.tsx
   var import_jsx_runtime6 = __toESM(require_jsx_runtime());
-  function Today({ t, lang, go, startSession }) {
+  function Today({ t, lang, go, startSession, previewNext }) {
     var _a;
     const db = useDB();
     const [editOpen, setEditOpen] = (0, import_react6.useState)(false);
@@ -11911,7 +11915,8 @@
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "ld-kicker", children: t("activeSession") }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "ld-hero-title", children: active.session.name }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "ld-hero-meta", children: activeEntry ? `${((_a = EX_BY_ID[activeEntry.exId]) == null ? void 0 : _a.name[lang]) || ""} \xB7 ${t("setOf")} ${Math.min(active.set + 1, activeEntry.sets.length)} ${t("of")} ${activeEntry.sets.length}` : "" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Btn, { variant: "primary", size: "lg", full: true, onClick: () => go("session"), children: t("resumeWorkout") })
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Btn, { variant: "primary", size: "lg", full: true, onClick: () => go("session"), children: t("resumeWorkout") }),
+        previewNext ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Btn, { variant: "ghost", full: true, onClick: previewNext, children: t("nextPreview") }) : null
       ] }) : null,
       !active && plan && planDay ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(Card, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "ld-card-h", children: [
@@ -12068,7 +12073,7 @@
     }
     return rows;
   }
-  function Plans({ t, lang, go, startSession }) {
+  function Plans({ t, lang, go, startSession, previewNext }) {
     const db = useDB();
     const [previewId, setPreviewId] = (0, import_react7.useState)(null);
     const plan = db.settings.planId ? PROGRAM_BY_ID[db.settings.planId] : null;
@@ -12111,7 +12116,8 @@
       db.active ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(Card, { className: "ld-hero", children: [
         /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "ld-kicker", children: t("activeSession") }),
         /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "ld-hero-title", children: db.active.session.name }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Btn, { variant: "primary", size: "lg", full: true, onClick: () => go("session"), children: t("resumeWorkout") })
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Btn, { variant: "primary", size: "lg", full: true, onClick: () => go("session"), children: t("resumeWorkout") }),
+        previewNext ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Btn, { variant: "ghost", full: true, onClick: previewNext, children: t("nextPreview") }) : null
       ] }) : null,
       plan ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(Card, { className: "ld-hero", children: [
         /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "ld-hero-top", children: [
@@ -13522,6 +13528,7 @@
       if (db.ready && !db.settings.onboarded && !db.active && !skip) setAskSetup(true);
     }, [db.ready, db.settings.onboarded, db.active]);
     const [pendingStart, setPendingStart] = (0, import_react15.useState)(null);
+    const [showNext, setShowNext] = (0, import_react15.useState)(false);
     const startSession = (entries, name, plan) => {
       if (db.active) {
         setPendingStart({ entries, name, plan });
@@ -13553,7 +13560,26 @@
       db.setActive(active);
       go("session");
     };
-    const props = { t, lang, go, startSession };
+    const nextPreview = (0, import_react15.useMemo)(() => {
+      const pid = db.settings.planId;
+      const plan = pid ? PROGRAM_BY_ID[pid] : null;
+      if (!plan) return null;
+      const active = db.active;
+      if (!active) return null;
+      let dayIndex;
+      let title;
+      if (active.session.planId === plan.id && typeof active.session.planDay === "number") {
+        const cur = active.session.planDay % plan.days.length;
+        dayIndex = (cur + 1) % plan.days.length;
+        title = `${t("afterYouFinish")} ${plan.days[cur].name[lang]}`;
+      } else {
+        dayIndex = db.settings.planDay % plan.days.length;
+        title = t("nextInPlan");
+      }
+      const prep = prepareDay({ programId: plan.id, dayIndex, owned: db.settings.equipment, level: db.settings.level, minutes: db.settings.timeMin });
+      return { title, dayName: plan.days[dayIndex].name[lang], prep };
+    }, [db.settings.planId, db.settings.planDay, db.settings.equipment, db.settings.level, db.settings.timeMin, db.active, lang, t]);
+    const props = { t, lang, go, startSession, previewNext: nextPreview ? () => setShowNext(true) : void 0 };
     const storageLabel = db.backend === "device" ? t("storageDevice") : db.backend === "preview" ? t("storagePreview") : t("storageChecking");
     const storeOk = db.backend === "device";
     return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "ld-app", dir: lang === "ar" ? "rtl" : "ltr", lang, children: [
@@ -13600,6 +13626,44 @@
         tab === "session" ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(SessionScreen, { ...props }) : null
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "ld-navspace", "aria-hidden": "true" }),
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Sheet, { open: showNext, onClose: () => setShowNext(false), title: nextPreview ? nextPreview.title : t("nextPreview"), children: nextPreview ? /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(import_jsx_runtime15.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "ld-sheet-body", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "ld-card-h", children: nextPreview.dayName }),
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "ld-hero-list", children: nextPreview.prep.entries.map((e2) => {
+            var _a;
+            return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "ld-hero-pill", children: ((_a = EX_BY_ID[e2.exId]) == null ? void 0 : _a.name[lang]) || e2.exId }, e2.exId);
+          }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("p", { className: "ld-note-fine", children: [
+            t("aboutMin"),
+            " ",
+            nextPreview.prep.minutes,
+            " ",
+            t("minutesWord")
+          ] }),
+          nextPreview.prep.replaced.length ? /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("p", { className: "ld-note-fine", children: [
+            t("swappedForEquipment"),
+            " ",
+            nextPreview.prep.replaced.map((r) => {
+              var _a, _b;
+              return `${((_a = EX_BY_ID[r.from]) == null ? void 0 : _a.name[lang]) || r.from} \u2190 ${((_b = EX_BY_ID[r.to]) == null ? void 0 : _b.name[lang]) || r.to}`;
+            }).join(" \xB7 ")
+          ] }) : null,
+          nextPreview.prep.dropped.length ? /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("p", { className: "ld-note-fine", children: [
+            t("droppedForEquipment"),
+            " ",
+            nextPreview.prep.dropped.map((d) => {
+              var _a;
+              return ((_a = EX_BY_ID[d]) == null ? void 0 : _a.name[lang]) || d;
+            }).join(" \xB7 ")
+          ] }) : null,
+          nextPreview.prep.trimmed ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "ld-note-fine", children: t("shortenedToFit") }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "ld-note-fine", children: t("previewOnly") })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Btn, { variant: "primary", size: "lg", full: true, onClick: () => {
+          setShowNext(false);
+          go("session");
+        }, children: t("backToWorkout") })
+      ] }) : null }),
       /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(Sheet, { open: !!pendingStart, onClose: () => setPendingStart(null), title: t("activeExists"), children: [
         /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "ld-p", children: t("activeExistsHint") }),
         /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Btn, { variant: "primary", size: "lg", full: true, onClick: () => {

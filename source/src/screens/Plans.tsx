@@ -29,7 +29,7 @@ export function weekSchedule(planId: string): { at: number; dayIndex: number | n
     return rows;
 }
 
-export function Plans({ t, lang, go, startSession }: ShellProps) {
+export function Plans({ t, lang, go, startSession, previewNext }: ShellProps) {
     const db = useDB();
     const [previewId, setPreviewId] = useState<string | null>(null);
     const plan = db.settings.planId ? PROGRAM_BY_ID[db.settings.planId] : null;
@@ -72,6 +72,7 @@ export function Plans({ t, lang, go, startSession }: ShellProps) {
             <div className="ld-kicker">{t('activeSession')}</div>
             <div className="ld-hero-title">{db.active.session.name}</div>
             <Btn variant="primary" size="lg" full onClick={() => go('session')}>{t('resumeWorkout')}</Btn>
+            {previewNext ? <Btn variant="ghost" full onClick={previewNext}>{t('nextPreview')}</Btn> : null}
         </Card> : null}
 
         {plan ? <Card className="ld-hero">

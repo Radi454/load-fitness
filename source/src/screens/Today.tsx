@@ -12,7 +12,7 @@ import { gLabel } from './shared';
 import { EditSession } from './EditSession';
 import { countLabel, countPhrase, dualText, streakLabel } from '../i18n';
 
-export function Today({ t, lang, go, startSession }: ShellProps) {
+export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
     const db = useDB();
     const [editOpen, setEditOpen] = useState(false);
     const [focus, setFocus] = useState<string[]>(['chest', 'back']);
@@ -74,6 +74,7 @@ export function Today({ t, lang, go, startSession }: ShellProps) {
                 {activeEntry ? `${EX_BY_ID[activeEntry.exId]?.name[lang] || ''} · ${t('setOf')} ${Math.min(active.set + 1, activeEntry.sets.length)} ${t('of')} ${activeEntry.sets.length}` : ''}
             </div>
             <Btn variant="primary" size="lg" full onClick={() => go('session')}>{t('resumeWorkout')}</Btn>
+            {previewNext ? <Btn variant="ghost" full onClick={previewNext}>{t('nextPreview')}</Btn> : null}
         </Card> : null}
 
         {!active && plan && planDay ? <Card>

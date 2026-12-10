@@ -289,7 +289,8 @@ const SHOTS = [
 let failed = 0;
 const onlyIdx = process.argv.indexOf('--only');
 const only = onlyIdx > -1 ? process.argv[onlyIdx + 1] : null;
-const chosen = only ? SHOTS.filter((s) => s.name.startsWith(only)) : SHOTS;
+const check = process.argv.includes('--check');
+const chosen = check ? [] : (only ? SHOTS.filter((s) => s.name.startsWith(only)) : SHOTS);
 for (const spec of chosen) {
     const width = spec.width || 390;
     const height = spec.height || 844;
@@ -304,6 +305,33 @@ for (const spec of chosen) {
     } catch (err) {
         failed += 1;
         console.error(`FAILED ${spec.name}: ${err.message}`);
+    } finally {
+        try { chrome.ws.close(); } catch { /* ignore */ }
+        chrome.proc.kill('SIGKILL');
+        await rm(chrome.profile, { recursive: true, force: true }).catch(() => {});
+    }
+}
+
+/* `--check` drives the stepper for real and prints the amounts it lands on. */
+if (check) {
+    const chrome = await launch({ width: 390, height: 844 });
+    try {
+        const p = await makePage(chrome.conn, chrome.sessionId);
+        await p.goto(`${base}?screen=sheet-qty`);
+        await poll(() => p.evaluate("return !!document.querySelector('.ld-nt-amount-v');"), 10000, 'stepper');
+        const read = () => p.evaluate("const b = document.querySelector('.ld-nt-amount-v'); return b ? b.textContent : null;");
+        const plus = () => p.evaluate("const bs = ALL('.ld-nt-amount-b'); bs[bs.length - 1].click(); return true;");
+        const minus = () => p.evaluate("const bs = ALL('.ld-nt-amount-b'); bs[0].click(); return true;");
+        const start = await read();
+        const steps = [start];
+        for (let i = 0; i < 3; i += 1) { await plus(); await sleep(90); steps.push(await read()); }
+        await minus(); await sleep(90); steps.push(await read());
+        await p.evaluate("const bs = ALL('.ld-nt-amount-b'); bs[bs.length - 1].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return true;");
+        await sleep(1000);
+        await p.evaluate("const bs = ALL('.ld-nt-amount-b'); bs[bs.length - 1].dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); return true;");
+        await sleep(250);
+        const held = await read();
+        console.log(JSON.stringify({ steps, held }));
     } finally {
         try { chrome.ws.close(); } catch { /* ignore */ }
         chrome.proc.kill('SIGKILL');

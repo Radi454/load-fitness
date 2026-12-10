@@ -20,6 +20,16 @@ export type SupabaseConfig = {
     fetchImpl?: typeof fetch;
 };
 
+/* A refusal from the server, as opposed to a transport failure. The app keeps a
+ * failed operation pending only when the device could not reach the server; an
+ * answer with a status is the server's verdict and is recorded as such. */
+export class HttpError extends Error {
+    constructor(readonly status: number, message: string) {
+        super(message);
+        this.name = 'HttpError';
+    }
+}
+
 export type TableSpec = {
     /** The write function, or null when the table has no write path yet. */
     rpc: string | null;
@@ -31,7 +41,10 @@ export type TableSpec = {
 
 export const TABLES: Record<string, TableSpec> = {
     accounts: { rpc: null, key: (r) => String(r.user_id) },
-    workout_sessions: { rpc: null, key: (r) => String(r.id) },
+    /* A session goes up with its entries and its sets in one call (decision 1), so
+       this is the only write path for all three tables: the entry and set rows are
+       carried inside `p_session`, not written one by one. */
+    workout_sessions: { rpc: 'apply_session_op', payloadKey: 'p_session', key: (r) => String(r.id) },
     workout_entries: { rpc: null, key: (r) => String(r.id) },
     workout_sets: { rpc: null, key: (r) => String(r.id) },
     nutrition_entries: { rpc: 'apply_food_op', payloadKey: 'p_entry', key: (r) => String(r.id) },
@@ -58,7 +71,7 @@ export function postgrestTransport(config: SupabaseConfig): Transport {
             body: JSON.stringify(body),
         });
         const text = await res.text();
-        if (!res.ok) throw new Error(`${functionName}: ${res.status} ${text.slice(0, 200)}`);
+        if (!res.ok) throw new HttpError(res.status, `${functionName}: ${res.status} ${text.slice(0, 200)}`);
         try {
             return JSON.parse(text);
         } catch {
@@ -103,7 +116,7 @@ export function postgrestTransport(config: SupabaseConfig): Transport {
                 const res = await doFetch(`${root}/rest/v1/${table}?${query.toString()}`, { headers });
                 if (!res.ok) {
                     const text = await res.text();
-                    throw new Error(`pull ${table}: ${res.status} ${text.slice(0, 200)}`);
+                    throw new HttpError(res.status, `pull ${table}: ${res.status} ${text.slice(0, 200)}`);
                 }
                 const page = (await res.json()) as Record<string, unknown>[];
                 for (const data of page) rows.push({ table, id: spec.key(data), data });

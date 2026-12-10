@@ -66,7 +66,9 @@ test('a table with no write function is refused by name, so the operation stays 
     const { impl, calls } = fakeFetch([]);
     const transport = postgrestTransport(config(impl));
 
-    await assert.rejects(() => transport.push(op({ table: 'workout_sessions' })), /no write function for workout_sessions/);
+    /* A set has no write function of its own: it travels inside the session upload,
+       so pushing one by itself has to stop the operation rather than drop it. */
+    await assert.rejects(() => transport.push(op({ table: 'workout_sets' })), /no write function for workout_sets/);
     assert.equal(calls.length, 0, 'a request went out for a table that has no function');
 });
 

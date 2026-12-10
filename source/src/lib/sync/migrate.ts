@@ -85,6 +85,18 @@ export function derivedId(...parts: (string | number)[]): string {
     ].join('-');
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * The id a session has on the server. The app names its sessions itself
+ * (`s-<time>-<random>`), and the schema keys them by uuid, so an id that is not
+ * already a uuid is derived from the app's id: the same session keeps the same
+ * server id on every device, and the row is still the one the app made.
+ */
+export function sessionRowId(appId: string): string {
+    return UUID.test(appId) ? appId : derivedId('session', appId);
+}
+
 export function migrateSnapshot(snapshot: Snapshot): Migration {
     const sessions: SessionRow[] = [];
     const entries: EntryRow[] = [];
@@ -98,8 +110,9 @@ export function migrateSnapshot(snapshot: Snapshot): Migration {
             unfinishedSessions += 1;
             continue;
         }
+        const rowId = sessionRowId(session.id);
         sessions.push({
-            id: session.id,
+            id: rowId,
             name: session.name,
             started_at: session.at,
             ended_at: session.end,
@@ -122,7 +135,7 @@ export function migrateSnapshot(snapshot: Snapshot): Migration {
 
             entries.push({
                 id: entryId,
-                session_id: session.id,
+                session_id: rowId,
                 exercise_id: entry.exId,
                 position: entryIndex,
                 target_low: entry.target ? entry.target[0] : null,

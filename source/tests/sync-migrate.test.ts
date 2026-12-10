@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { derivedId, goalRow, migrateSnapshot } from '../src/lib/sync/migrate';
+import { derivedId, goalRow, migrateSnapshot, sessionRowId } from '../src/lib/sync/migrate';
 import { DEFAULT_SETTINGS } from '../src/lib/types';
 import type { Session, SessionEntry, SetLog, Snapshot } from '../src/lib/types';
 
@@ -91,7 +91,7 @@ test('a session that never ended is not converted, and the open session is repor
         sessions: [session('s1', [entry('bench', [logged(1000)])], { end: undefined }), session('s2', [entry('row', [logged(2000)])])],
         active: { session: session('s3', [entry('bench', [])], { end: undefined }), ex: 0, set: 0, phase: 'ready', endsAt: null, pausedLeft: null, startedAt: 1765400000000 },
     }));
-    assert.deepEqual(m.sessions.map((s) => s.id), ['s2']);
+    assert.deepEqual(m.sessions.map((s) => s.id), [sessionRowId('s2')]);
     assert.equal(m.skipped.unfinishedSessions, 1);
     assert.equal(m.skipped.openSession, true);
     assert.equal(m.sets.length, 1);
@@ -134,4 +134,15 @@ test('no goal means no row', () => {
     assert.equal(goalRow(null, '2026-12-01', '2026-12-10'), null);
     assert.equal(goalRow(undefined, '2026-12-01', '2026-12-10'), null);
     assert.equal(goalRow(Number.NaN, '2026-12-01', '2026-12-10'), null);
+});
+
+test('a session id that is not a uuid still becomes a stable server id', () => {
+    const app = session('s-mxi43dnz-sde5', [entry('bench', [logged(1000)])]);
+    const m = migrateSnapshot(snapshot({ sessions: [app] }));
+    const row = m.sessions[0].id;
+    assert.match(row, /^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12}$/, 'a uuid');
+    assert.equal(row, sessionRowId(app.id), 'derived from the app id');
+    assert.equal(sessionRowId(app.id), sessionRowId(app.id), 'the same on every run');
+    assert.notEqual(sessionRowId('s-other'), row, 'a different session, a different row');
+    assert.equal(sessionRowId('11111111-1111-1111-1111-111111111111'), '11111111-1111-1111-1111-111111111111', 'a uuid is kept as it is');
 });

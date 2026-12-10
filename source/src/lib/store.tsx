@@ -21,7 +21,7 @@ type KitMeta = {
 export type Backend = 'device' | 'preview' | 'checking';
 
 /** Which save failed: a confirmed set that is not recorded, or a routine save. */
-export type WriteError = 'set' | 'save';
+export type WriteError = 'set' | 'save' | 'close';
 
 export type DB = {
     ready: boolean;
@@ -99,7 +99,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             write: (state) => (backendRef.current === 'device' ? idbSave(state) : Promise.resolve()),
             /* A routine write's outcome clears only a routine failure: a set that
                was refused stays "not recorded" until a set is actually written. */
-            onSettled: (ok) => setWriteError((cur) => (cur === 'set' ? 'set' : ok ? null : 'save')),
+            onSettled: (ok) => setWriteError((cur) => (
+                /* A refused set and a refused close stay until they are settled by
+                   their own action, whatever a later routine write does. */
+                cur === 'set' || cur === 'close' ? cur : ok ? null : 'save')),
         });
     }
     const queue = queueRef.current;
@@ -208,33 +211,52 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     /** End the running session: its log entry, the plan's next day and the cleared
         session all come from the newest state, in one write. */
     const endActive = useCallback(async (end: number) => {
-        /* Closing the session is critical too: it waits for the set whose write is
-           still unresolved, then closes from the newest state. A set whose write
-           was refused is not in that state, so it is not in the closed session. */
+        /* Closing the session is critical too. It waits for the set whose write is
+           still unresolved, then writes the close itself and resolves true only
+           once that write is on disk: the caller navigates on the result, never
+           before it. A set whose write was refused is not in the newest state, so
+           it is not in the closed session. */
         await queue.idle();
         if (savingRef.current > 0) await queue.idle();
-        update((cur) => {
-            const a = safeActive(cur.active);
-            if (!a) return cur;
-            const s: Session = { ...a.session, end };
-            const hasDone = s.entries.some((e) => e.sets.some((x) => x.done));
-            let settings = cur.settings;
-            let sessions = cur.sessions;
-            if (hasDone) {
-                sessions = [s, ...cur.sessions].sort((x, y) => y.at - x.at);
-                if (s.planId && s.planDay !== undefined && cur.settings.planId === s.planId) {
-                    const program = PROGRAM_BY_ID[s.planId];
-                    if (program) {
-                        const days = program.days.length;
-                        const nextDay = (s.planDay + 1) % days;
-                        settings = { ...cur.settings, planDay: nextDay, planCycle: nextDay === 0 ? cur.settings.planCycle + 1 : cur.settings.planCycle };
+        savingRef.current += 1;
+        setSaving(savingRef.current);
+        try {
+            const res = await queue.commit((cur) => {
+                const base = cur || emptySnapshot();
+                const a = safeActive(base.active);
+                if (!a) return base;
+                const s: Session = { ...a.session, end };
+                const hasDone = s.entries.some((e) => e.sets.some((x) => x.done));
+                let settings = base.settings;
+                let sessions = base.sessions;
+                if (hasDone) {
+                    sessions = [s, ...base.sessions].sort((x, y) => y.at - x.at);
+                    if (s.planId && s.planDay !== undefined && base.settings.planId === s.planId) {
+                        const program = PROGRAM_BY_ID[s.planId];
+                        if (program) {
+                            const days = program.days.length;
+                            const nextDay = (s.planDay + 1) % days;
+                            settings = { ...base.settings, planDay: nextDay, planCycle: nextDay === 0 ? base.settings.planCycle + 1 : base.settings.planCycle };
+                        }
                     }
                 }
+                return { ...base, sessions, settings, active: null };
+            });
+            setSnap(queue.current() || res.state);
+            if (!res.ok) {
+                /* The session is still open: say so, and keep a refused set's own
+                   notice, which is about the set and not about this write. */
+                setWriteError((cur) => (cur === 'set' ? 'set' : 'close'));
+                return false;
             }
-            return { ...cur, sessions, settings, active: null };
-        });
-        return true;
-    }, [update]);
+            setWriteError((cur) => (cur === 'set' ? 'set' : null));
+            return true;
+        } finally {
+            savingRef.current -= 1;
+            setSaving(savingRef.current);
+            if (savingRef.current === 0) setSnap(queue.current());
+        }
+    }, [queue, update]);
     const replaceAll = useCallback((data: Partial<Snapshot>) => update((cur) => normalizeSnapshot({ ...cur, ...data, updatedAt: Date.now() })), [update]);
     const clearTraining = useCallback(() => update((cur) => ({
         ...cur, sessions: [], templates: [], body: [], checkins: [], cardio: [], active: null,

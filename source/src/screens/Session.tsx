@@ -193,7 +193,12 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
         finishing.current = true;
         setSaving(true);
         try {
-            if (!(await db.endActive(Date.now()))) return;
+            if (!(await db.endActive(Date.now()))) {
+                /* The session is still open: show it, with the notice, so the
+                   user can finish again instead of looking at a closed sheet. */
+                setSummary(false);
+                return;
+            }
             go('progress');
         } finally {
             finishing.current = false;

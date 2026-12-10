@@ -225,7 +225,7 @@ function Shell() {
         {db.writeError ? <div className="ld-banner" role="alert">
             <div>{db.writeError === 'set'
                 ? (db.active ? t('saveFailed') : t('setLost'))
-                : t('writeFailed')}</div>
+                : db.writeError === 'close' ? t('closeFailed') : t('writeFailed')}</div>
             {/* A refused set is recorded with Log set, not retried from here. */}
             {db.writeError === 'save' ? <Btn size="sm" onClick={db.retryWrite}>{t('retry')}</Btn> : null}
         </div> : null}

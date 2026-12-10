@@ -36,6 +36,10 @@ async function resume(page: Page): Promise<void> {
 /** The write that carries the set just logged in the fixture's first entry. */
 const carriesLoggedSet = (snap: any): boolean => snap?.active?.session?.entries?.[0]?.sets?.[1]?.done === true;
 
+/** The write that closes the session: it is logged and the running one cleared. */
+const carriesClosedSession = (snap: any): boolean =>
+  snap?.active === null && (snap?.sessions || []).some((s: any) => s.id === 'review-open');
+
 const doneInFirstEntry = (snap: Awaited<ReturnType<typeof readSnapshot>>): number =>
   (snap?.active?.session.entries[0]?.sets || []).filter((s) => s.done).length;
 
@@ -153,6 +157,12 @@ test('finish waits for the set write and records the set once it lands', async (
   /* The confirmation is behind the open summary; what matters here is that Finish
      now completes, on the state that carries the set. */
   await expect(page.locator('.ld-session-main'), 'finish lands on Progress').toHaveCount(0);
+  /* Read the device at the instant Progress is shown, before the clock moves:
+     a debounced close would not be there yet. */
+  const atLanding = await readSnapshot(page);
+  expect(atLanding?.active, 'the close is on disk when the screen changes').toBeNull();
+  expect(atLanding?.sessions.find((s) => s.id === 'review-open')?.entries[0].sets.filter((s) => s.done).length,
+    'with the set it closed on').toBe(2);
   await page.clock.runFor(5_000);
   await writesSettled(page);
 
@@ -166,6 +176,62 @@ test('finish waits for the set write and records the set once it lands', async (
   await appReady(page);
   await writesSettled(page);
   expect((await readSnapshot(page))?.sessions.find((s) => s.id === 'review-open')?.entries[0].sets.filter((s) => s.done).length).toBe(2);
+});
+
+test('finish puts the closed session on disk before it lands on Progress', async ({ page }) => {
+  await installWriteProbe(page);
+  await fixture(page);
+  await resume(page);
+
+  await page.getByRole('button', { name: 'Finish', exact: true }).click();
+  await page.getByRole('button', { name: 'Finish workout', exact: true }).click();
+  await expect(page.locator('.ld-session-main'), 'it lands on Progress').toHaveCount(0);
+
+  /* The clock never moves: the close has to be durable before the screen
+     changed, or a reload here brings the session back open. */
+  const atLanding = await readSnapshot(page);
+  expect(atLanding?.active, 'the close is on disk when the screen changes').toBeNull();
+  expect(atLanding?.sessions.find((s) => s.id === 'review-open')?.entries[0].sets.filter((s) => s.done).length,
+    'with the set that was already saved').toBe(1);
+
+  await page.reload();
+  await appReady(page);
+  const reopened = await readSnapshot(page);
+  expect(reopened?.active, 'the session does not come back open').toBeNull();
+  expect(reopened?.sessions.filter((s) => s.id === 'review-open').length, 'one closed session').toBe(1);
+});
+
+test('a refused close keeps the session open with a message, and one retry closes it once', async ({ page }) => {
+  await installWriteProbe(page);
+  await fixture(page);
+  await resume(page);
+
+  /* The write that carries the close: the session logged and the running one cleared. */
+  await refuseWriteCarrying(page, carriesClosedSession);
+  await page.getByRole('button', { name: 'Finish', exact: true }).click();
+  await page.getByRole('button', { name: 'Finish workout', exact: true }).click();
+
+  await expect(page.locator('.ld-banner'), 'the user is told the workout is still open')
+    .toContainText('Could not close the workout');
+  await expect(page.locator('.ld-session-main'), 'and stays on the session').toBeVisible();
+  await page.clock.runFor(5_000);
+  await writesSettled(page);
+  const open = await readSnapshot(page);
+  expect(open?.active, 'the session is still open on the device').not.toBeNull();
+  expect(open?.sessions.filter((s) => s.id === 'review-open').length, 'and it was not logged').toBe(0);
+
+  /* One retry closes it, and only once. */
+  await page.getByRole('button', { name: 'Finish', exact: true }).click();
+  await page.getByRole('button', { name: 'Finish workout', exact: true }).click();
+  await expect(page.locator('.ld-session-main'), 'the retry lands on Progress').toHaveCount(0);
+  const closed = await readSnapshot(page);
+  expect(closed?.active).toBeNull();
+  expect(closed?.sessions.filter((s) => s.id === 'review-open').length, 'exactly one closed session').toBe(1);
+
+  await page.reload();
+  await appReady(page);
+  const reopened = await readSnapshot(page);
+  expect(reopened?.sessions.filter((s) => s.id === 'review-open').length, 'still exactly one after a reopen').toBe(1);
 });
 
 /* Finish waits for the pending set's result. When that write is refused, the set

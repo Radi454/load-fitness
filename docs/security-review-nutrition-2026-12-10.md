@@ -4,6 +4,7 @@
 **Reviewed artifact:** integration `5ffb0feee0777797614338fd1da1bc8e9647321b`, preview `395da084d4b5c5eafa38bb32e0756c1f858a2a1d`, bundle `app.555361582c16.js` (sha256 `555361582c16c6f4416c687117d93a6754b858a43359e8bfeb4ffb9b968c6144`), served at https://radi454.github.io/load-fitness-preview/
 **Reviewed by:** an independent reviewer who is not on the build team. Every claim below was produced by running the deployed build in a throwaway browser profile, or by reading the named file in the source at the integration commit.
 **What this is not:** not a penetration test, not an audit, not a certification, and not a review of any commit other than the one above. Section 5 lists what was not covered. Nothing here should be read as a guarantee.
+**Revision:** second version, 10 December 2026. It corrects two claims in the first version: that browser storage isolation protects the preview from the live app, and that an import is atomic. Both were wrong across the two databases this app uses. It also adds findings 9 to 12.
 
 ---
 
@@ -25,6 +26,8 @@ The app stores everything in the browser's IndexedDB, which is storage the brows
 
 **Storage protection.** The app adds none of its own. What protects the data is whatever the browser and operating system give: the storage is per-origin, so another website cannot read it, and it is readable by anyone who can use that browser profile on that device. There is no app password or lock.
 
+**The preview build and the live app share the same storage.** This is the one place where per-origin storage works against the user. Both are served from the same origin, `https://radi454.github.io`, and differ only by path (`/load-fitness-preview/` and `/load-fitness/`), and both use the same database name, `load-db`. Browser storage is separated by origin, not by path, so the preview and the live app read and write the same data on the same browser profile. Verified on this build: a training session written in the preview was visible when the live site was opened on the same profile, and a record written in the live app was visible in the preview. Anything a person does while trying the preview, including a restore, can land in their live data. This is being changed; until the preview is on its own origin or its own database name, it should not be used on a profile that holds real history.
+
 ---
 
 ## 2. The backup file as an input
@@ -37,7 +40,9 @@ An imported file is treated as untrusted data and checked before anything is wri
 
 **What is enforced about when it may run.** Restore requires an empty device and is refused over existing history ("restore over existing history: use merge, or reset the device first"). Merge never writes settings, so the device keeps its own, and skips ids that already exist.
 
-**What is guaranteed about the write.** An import runs in a single IndexedDB transaction. A failure part way leaves nothing behind; there is no half-imported state.
+**What is guaranteed about the write.** Inside one database, an import runs in a single IndexedDB transaction, and a failure part way leaves nothing behind.
+
+That guarantee does not extend across the two databases. A restore spans both: the food log and the calorie target are written to `load-nutrition`, the sessions, open session, templates, body, check-ins, cardio and settings to `load-db`. IndexedDB transactions cannot span two databases, so the restore is two separate writes, and the confirmation can appear before the second one lands. Measured on this build: in five out of five attempts, reloading the page as the restore was confirmed left the device with the food entry and the 2,000 calorie target present and zero sessions with no open session, where the file held four sessions, an open session, one food entry and the target. See finding 9.
 
 **What a hostile or corrupt file cannot do.** It cannot make the app contact anything, because no value in the file is used as a URL. It does not execute code by being parsed: the file is only parsed as JSON, and the values reach the interface as text through the framework's escaping. I did not attempt script injection through a crafted name, source field or id, so that is a property of how the code is written rather than a tested result. It cannot exceed the caps above, and it cannot silently drop a record, because a record that fails validation refuses the file by name.
 
@@ -104,3 +109,15 @@ An imported file is treated as untrusted data and checked before anything is wri
 
 7. **"Erase training data" leaves the food log in place.** Verified on the reviewed build: one nutrition entry before the erase, one after. The second-tap confirmation reads "Tap again to erase everything", which overstates what the button does. Either the button should clear both databases, or the wording should say the food log is kept.
 8. **The workout store keeps an in-memory fallback that can report a save it did not make.** `source/src/lib/store.tsx` lines 141 and 254 handle a `preview` backend that holds state in memory. It is on the workout path, predates this work, and is not exercised by the nutrition acceptance suite. It is listed here because a store that reports success without persisting is the same class of problem as finding 2.
+9. **Restore is not atomic across the two databases.** The restore writes nutrition and then the workout half, in two separate IndexedDB transactions, and the confirmation returns before the second one lands. Reproduced five times out of five: a backup holding four sessions, an open session, one 629 kcal entry and a 2,000 target was restored on an empty device, the page was reloaded as the confirmation appeared, and the device came back with the entry and the target but zero sessions and no open session. The person is left with a log that looks restored and training history that is silently missing. A restore that fails or is interrupted should end in either the old state or the new one, never a mix. Open; an acceptance test that kills the page mid-restore and requires one of the two whole states now exists and fails on this build.
+10. **The preview build and the live app share one set of data.** Same origin, same database name, so the same browser profile holds one log for both. Verified in both directions on this build: a session written in the preview is visible in the live app, and a record written in the live app is visible in the preview. A restore or a delete done while trying the preview can hit real history. Open; being changed. The acceptance test that writes in one and reads in the other exists and fails on this build.
+11. **A saved meal does not remember which meal it was saved from.** `SavedMeal` in `source/src/features/nutrition/contracts/log.ts` has no meal field, so the review sheet can only default to the nearest meal at the time of re-logging. A person who saves their usual breakfast and re-logs it in the evening gets it logged as dinner unless they change the slot by hand. Not security-shaped, recorded because it changes what the log says about when food was eaten.
+12. **There is no separate way to wipe or export the food log.** "Erase training data" clears the workout half and leaves the food log in place (finding 7), and the only export is the whole backup file. A person who wants to clear or hand over just their food history has no way to do either. Both were requested and are not in this build.
+
+---
+
+## Baseline verified on this build, and not to be regressed
+
+These passed on `app.555361582c16.js` and are the floor for any later build: saving a meal; restoring a backup after a delay; deleting an entry and undoing it; merging the same file twice; Ful at 250 g reading 354 kcal; milk at 250 ml reading 155 kcal; a label typed as 30 g = 120 kcal stored as 400 kcal per 100 g.
+
+The two catalog figures behind those numbers check out against the shipped catalog: whole milk is 62 kcal per 100 ml, so 250 ml is 155 kcal, and Ful medames is 141.6 kcal per 100 g, so 250 g is 354 kcal.

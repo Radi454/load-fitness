@@ -173,6 +173,21 @@ changes the goal it was logged against. Macros stay null, because the app has on
 ever stored calories. `goalRow` in `source/src/lib/sync/migrate.ts` is that rule
 and `tests/sync-migrate.test.ts` holds it.
 
+### Session ids are a stored format
+
+The app names its own sessions (`s-<time>-<random>`) and the schema keys them by
+uuid, so `sessionRowId` derives one: an id that is already a uuid is used as it
+is, anything else becomes `derivedId('session', appId)`. Entries derive from
+`(session.id, exId, ordinal)`. The derivation is FNV-1a 64 over the joined parts
+plus a second FNV-1a 64 over a salted copy, shaped into a uuid, so the same
+session keeps the same server id on every device and a re-run derives it again.
+
+Treat the derivation as part of the stored format, not an implementation detail:
+the parts, the salt and the hash are what every existing row's id depends on.
+Changing any of them is a migration that re-keys rows, never an edit. A collision
+would merge two sessions on the server, which is why the output is 128 bits and
+the parts include the app's own id.
+
 ## 7. Environments
 
 - Local: `supabase start` (Docker), migrations from `supabase/migrations`, seed

@@ -94,5 +94,8 @@ jobs:
           pg_isready -h /var/run/postgresql
           sudo -u postgres createuser -s "$USER" || true
           createdb -h /var/run/postgresql load_e2e_test
-      - name: two browser contexts, one account: visible on the other device, offline then reconnect
-        run: LOAD_SYNC_TEST_DATABASE_URL="postgresql:///load_e2e_test?host=/var/run/postgresql" npm run test:e2e:sync
+      - name: "two browser contexts, one account: visible on the other device, offline then reconnect"
+        env:
+          LOAD_SYNC_SPECS: '1'
+          LOAD_SYNC_TEST_DATABASE_URL: "postgresql:///load_e2e_test?host=/var/run/postgresql"
+        run: npm run test:e2e:sync

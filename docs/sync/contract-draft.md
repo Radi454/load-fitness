@@ -19,6 +19,11 @@ local. Live session hand-off between two devices is out of scope.
   transaction as the change it causes. A retry after a lost response, or a second
   tab sending the same operation, returns `duplicate` and changes nothing.
 
+Both halves of that sentence are tested with two connections open, in
+`source/tests/db-pg/02_op_atomicity.test.mjs`: a rollback takes the op id with
+the change, so a retry applies instead of being swallowed as `duplicate`, and two
+tabs sending one operation apply it once.
+
 ## 2. What is an event and what is a record
 
 | Data | Model | Edit | Delete |
@@ -80,9 +85,13 @@ Consequences:
 
 The no-skip property needs two real connections to test: one transaction takes a
 number, a second commits and pulls, then the first commits and a second pull must
-still return it. That test runs in CI against `supabase start` (see
-`docs/sync/contract-draft.md` §7); the PGlite harness cannot hold two
-transactions open.
+still return it. `source/tests/db-pg/01_pull_cursor.test.mjs` runs that
+interleaving through `npm run db:test:pg` against a plain Postgres (§7), and it
+also runs the failure the design rules out: with a watermark of the newest
+assigned number instead of the oldest transaction in flight, the same pull hands
+out the later row and moves the cursor past the earlier one, which then never
+reaches that device. The PGlite harness cannot hold two transactions open, so it
+keeps the single-connection checks.
 
 ## 5. Local storage
 
@@ -111,12 +120,30 @@ transactions open.
 ## 7. Environments
 
 - Local: `supabase start` (Docker), migrations from `supabase/migrations`, seed
-  from `supabase/seed.sql`. Two synthetic accounts.
+  from `supabase/seed.sql`. Two synthetic accounts. This is the developer path.
 - Fast gate without Docker: `npm run db:test` applies the same migrations and
   seed to PGlite and runs `source/tests/db`, including RLS isolation.
-- CI: the same migrations through the CLI, plus the concurrency test in §4.
+- Two-connection gate without Docker: `npm run db:test:pg` applies the same files
+  to a plain Postgres and runs `source/tests/db-pg` (§1, §4). It takes the
+  connection string in `LOAD_SYNC_TEST_DATABASE_URL`, wipes that database and
+  refuses one whose name does not contain `test`.
+- CI: the fast gate, then the two-connection gate against the runner's own
+  Postgres. Neither needs Docker or the Supabase CLI on the runner.
 - Hosted staging and production are separate Supabase projects, decided later.
   The client only ever holds the publishable key; RLS is the boundary.
+
+## What the open questions still decide
+
+Nothing below is built yet, because each answer changes it. The two guarantees in
+§1 and §4 are not on this list: they hold whatever the answers are, which is why
+they are the part that is built and tested.
+
+| Open question | What the answer changes | Already built, unaffected |
+| --- | --- | --- |
+| 1. Does the open session sync in the first delivery? | §2's open-session row, the workout writes the outbox sends during a session, the local/synced split in §5, and the acceptance script in the scope paragraph | §1 and §4: a session row that syncs later is stamped and pulled like every other row |
+| 2. Edit loses to a delete: offer "log it again" at once, or in a conflict list? | §3's client behaviour, the visible states in §5 that lane U builds, and what the outbox keeps for a `conflict_deleted` result | the server's return codes and both database gates: the server answers `conflict_deleted` either way |
+| 3. Targets as one row per account, or dated revisions? | the `nutrition_targets` key and its pull, the migration of the single target in the local snapshot, and restore for targets | §1 and §4, and every other table |
+| 4. Restore into a synced account: skip silently, or a merge report? | §3's restore rule, §6's restore test, the restore path on the nutrition branch (`idbSave` plus the journal), and the reviewer's restore checklist | §1, §4, and the migration itself: ids are derived and the local database is kept |
 
 ## Open questions to settle before freeze
 

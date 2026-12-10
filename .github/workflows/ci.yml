@@ -25,6 +25,18 @@ jobs:
       - run: npm test
       - name: migrations, RLS and idempotency against a throwaway Postgres
         run: npm run db:test
+      - name: start the runner's own Postgres for the two-connection specs
+        run: |
+          sudo systemctl start postgresql.service
+          for i in $(seq 1 30); do
+            if pg_isready -h /var/run/postgresql; then break; fi
+            sleep 1
+          done
+          pg_isready -h /var/run/postgresql
+          sudo -u postgres createuser -s "$USER" || true
+          createdb -h /var/run/postgresql load_sync_test
+      - name: pull cursor and op id under two real connections
+        run: LOAD_SYNC_TEST_DATABASE_URL="postgresql:///load_sync_test?host=/var/run/postgresql" npm run db:test:pg
       - run: npm run build
       - name: shipped bundle carries no development-only code
         run: npm run check:bundle

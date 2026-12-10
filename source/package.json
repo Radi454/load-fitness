@@ -17,7 +17,8 @@
     "check:bundle": "node scripts/check-bundle.mjs",
     "serve": "node scripts/serve.mjs",
     "verify": "npm run typecheck && npm test && npm run build && npm run check:bundle",
-    "db:test": "node scripts/db-test.mjs"
+    "db:test": "node scripts/db-test.mjs",
+    "db:test:pg": "node scripts/db-test-pg.mjs"
   },
   "dependencies": {
     "react": "18.3.1",
@@ -29,6 +30,7 @@
     "@types/react": "18.3.12",
     "@types/react-dom": "18.3.1",
     "esbuild": "0.24.0",
+    "pg": "^8.23.1",
     "typescript": "5.6.3"
   }
 }

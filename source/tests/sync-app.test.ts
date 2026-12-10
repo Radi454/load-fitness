@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { IDBFactory } from 'fake-indexeddb';
-import { mergePulled, readSyncConfig, sessionUnit, SyncClient } from '../src/lib/sync/app';
+import { deleteUnit, mergePulled, readSyncConfig, sessionUnit, SyncClient } from '../src/lib/sync/app';
 import { openLocalDb, readOutbox } from '../src/lib/sync/local';
 import { emptySnapshot } from '../src/lib/storage';
 import type { Session, Snapshot } from '../src/lib/types';
@@ -127,6 +127,43 @@ test('an undone set and a deleted session do not come back', () => {
     assert.equal(mergePulled(snapshotOf([]), deleted).added, 0, 'a deleted session stays deleted');
 });
 
+/* ---------------- deleting a session ---------------- */
+
+test('a delete is one operation against the session row, carrying no rows', () => {
+    const session = finished();
+    const unit = deleteUnit(session.id);
+    assert.equal(unit.op.kind, 'delete');
+    assert.equal(unit.op.table, 'workout_sessions');
+    assert.deepEqual(unit.op.payload, { id: unit.op.row_id }, 'the payload names the row it deletes');
+    assert.equal(unit.op.base_rev, null, 'a delete is not conditional on a revision');
+    assert.equal(unit.rows.length, 0, 'the tombstone is the whole change');
+    assert.equal(unit.op.row_id, sessionUnit(session)?.op.row_id, 'the delete names the row the upload made');
+    assert.notEqual(deleteUnit(session.id).op.op_id, unit.op.op_id, 'each delete is its own operation');
+});
+
+test('a pulled tombstone removes the session this device has, under either id', () => {
+    const session = finished();
+    const rowId = deleteUnit(session.id).op.row_id;
+    const tombstone = (id: string) => [
+        { table: 'workout_sessions', id, data: { id, name: session.name, started_at: session.at, ended_at: session.end, deleted_at: '2026-12-10T19:00:00Z' } },
+    ];
+
+    /* Stored under the app's own id, which is what a device that uploaded it holds. */
+    const local = mergePulled(snapshotOf([session]), tombstone(rowId));
+    assert.equal(local.removed, 1);
+    assert.equal(local.next.sessions.length, 0, 'the deleted session is gone');
+
+    /* And under the row id, for a copy that came from a pull. */
+    const pulled = mergePulled(snapshotOf([{ ...session, id: rowId }]), tombstone(rowId));
+    assert.equal(pulled.removed, 1);
+
+    /* A tombstone for another session leaves this one alone. */
+    const other = mergePulled(snapshotOf([session]), tombstone('bbbbbbbb-0000-4000-8000-0000000000ff'));
+    assert.equal(other.removed, 0);
+    assert.equal(other.next.sessions.length, 1);
+    assert.equal(other.next.sessions[0], session, 'an unrelated tombstone does not touch it');
+});
+
 /* ---------------- the client, against a fake server ---------------- */
 
 type Call = { path: string; body?: unknown };
@@ -222,4 +259,32 @@ test('an operation the server refused stops there, with the reason kept', async 
     assert.match(String(out.error), /apply_session_op: 400/);
     const db = await openLocalDb(factory, 'test', USER);
     assert.equal((await readOutbox(db, 'failed')).length, 1, 'a refusal is not retried forever');
+});
+
+test('a deleted session goes up as a delete, and the other device pulls the tombstone away', async () => {
+    const factory = new IDBFactory();
+    const session = finished();
+    const rowId = deleteUnit(session.id).op.row_id;
+    const tombstone = { table: 'workout_sessions', id: rowId, data: { id: rowId, started_at: session.at, deleted_at: '2026-12-10T19:00:00Z' } };
+    const { fetchImpl, calls } = fakeServer([[tombstone], [tombstone], [tombstone]]);
+    const client = new SyncClient(config, factory, fetchImpl);
+
+    await client.bootstrap(snapshotOf([session]));
+    const opId = await client.deleteSession(session.id);
+    assert.match(opId, /^[0-9a-f-]{36}$/);
+
+    const db = await openLocalDb(factory, 'test', USER);
+    const queued = await readOutbox(db, 'pending');
+    assert.deepEqual(queued.map((o) => o.kind), ['insert', 'delete'], 'the upload went first, then the delete');
+
+    const out = await client.syncNow();
+    assert.equal(out.pushed, 2, 'both operations went up');
+    assert.equal(out.pending, 0);
+    const sent = calls.find((c) => c.path.includes('/rpc/apply_session_op') && (c.body as { p_kind?: string }).p_kind === 'delete');
+    assert.ok(sent, 'the delete went up through the session function');
+    assert.deepEqual((sent?.body as { p_session?: unknown }).p_session, { id: rowId }, 'it names the row, not the whole session');
+
+    const merged = mergePulled(snapshotOf([session]), out.rows);
+    assert.equal(merged.removed, 1, 'the tombstone took the local copy away');
+    assert.equal(merged.next.sessions.length, 0);
 });

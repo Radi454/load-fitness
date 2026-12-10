@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { test, expect } from '@playwright/test';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
 import { Client } from 'pg';
@@ -13,7 +14,9 @@ import { appReady, emptySnapshot, readSnapshot, seed } from './load-helpers';
  * What the two checks pin:
  *   1. a workout logged on one device is on the other, and on screen;
  *   2. a workout logged with no network is on the device, stays there, and goes up
- *      when the device reconnects, without a reload and without a second copy.
+ *      when the device reconnects, without a reload and without a second copy;
+ *   3. a session deleted on the server is tombstoned there, and the other device
+ *      pulls the tombstone into its own rows instead of keeping the workout.
  *
  * Run it with `npm run test:e2e:sync`, which starts the stand-in server and a
  * throwaway Postgres. Without those two settings it skips, so the plain Playwright
@@ -93,6 +96,70 @@ async function outbox(page: Page): Promise<{ pending: number; failed: number }> 
     }, `load-${ENV}-${USER}`);
 }
 
+/** The delete the app queues for a session it has: the operation, put in this device's
+ * own outbox, so the app's sync loop is what sends it. */
+async function queueDelete(page: Page, rowId: string): Promise<void> {
+    await page.evaluate(
+        async ({ name, id }) => {
+            const db: IDBDatabase = await new Promise((resolve, reject) => {
+                const req = indexedDB.open(name);
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+            const op = {
+                op_id: crypto.randomUUID(),
+                kind: 'delete',
+                table: 'workout_sessions',
+                row_id: id,
+                payload: { id },
+                base_rev: null,
+                created_at: Date.now(),
+                attempts: 0,
+                state: 'pending',
+                last_error: null,
+            };
+            await new Promise<void>((resolve, reject) => {
+                const tx = db.transaction('outbox', 'readwrite');
+                tx.objectStore('outbox').put(op);
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+            db.close();
+        },
+        { name: `load-${ENV}-${USER}`, id: rowId },
+    );
+}
+
+/** The session row as the server holds it, tombstone included. */
+async function serverSession(id: string): Promise<{ deleted_at: string | null; rev: number } | null> {
+    return withDb(async (client) => {
+        const rows = await client.query('select deleted_at, rev from public.workout_sessions where id = $1::uuid', [id]);
+        return rows.rows[0] ?? null;
+    });
+}
+
+/** The row this device stored for a session, read from the app's own local database. */
+async function localRecord(page: Page, id: string): Promise<{ deleted_at?: string | null } | null> {
+    return page.evaluate(
+        async ({ name, rowId }) => {
+            const db: IDBDatabase = await new Promise((resolve, reject) => {
+                const req = indexedDB.open(name);
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+            const record = await new Promise<{ data?: { deleted_at?: string | null } } | undefined>((resolve, reject) => {
+                const tx = db.transaction('records', 'readonly');
+                const req = tx.objectStore('records').get(['workout_sessions', rowId]);
+                req.onsuccess = () => resolve(req.result as { data?: { deleted_at?: string | null } } | undefined);
+                req.onerror = () => reject(req.error);
+            });
+            db.close();
+            return record?.data ?? null;
+        },
+        { name: `load-${ENV}-${USER}`, rowId: id },
+    );
+}
+
 async function logOneWorkout(page: Page): Promise<void> {
     await page.getByRole('button', { name: 'Quick start' }).click();
     await expect(page.locator('.ld-session-main')).toBeVisible();
@@ -159,6 +226,42 @@ test('a workout logged with no network goes up when the device reconnects', asyn
         await laptop.page.reload();
         await appReady(laptop.page);
         await expect.poll(async () => (await readSnapshot(laptop.page))?.sessions.length ?? 0, { timeout: 30_000 }).toBe(1);
+    } finally {
+        await phone.close();
+        await laptop.close();
+    }
+});
+
+test('a session deleted on one device is tombstoned there and pulled away on the other', async ({ browser }) => {
+    await emptyAccount();
+    const phone = await device(browser, 'phone');
+    const laptop = await device(browser, 'laptop');
+    try {
+        await logOneWorkout(phone.page);
+        await expect.poll(async () => (await serverSessions()).length, { timeout: 30_000 }).toBe(1);
+        const [uploaded] = await serverSessions();
+
+        /* Both devices have it before the delete, so the pull has something to remove. */
+        await laptop.page.reload();
+        await appReady(laptop.page);
+        await expect.poll(async () => (await readSnapshot(laptop.page))?.sessions.length ?? 0, { timeout: 30_000 }).toBe(1);
+
+        /* The delete the app queues for this session, sent by the phone's own sync loop. */
+        await queueDelete(phone.page, uploaded.id);
+        await expect.poll(async () => (await serverSession(uploaded.id))?.deleted_at ?? null, { timeout: 30_000 }).not.toBeNull();
+        const tombstone = await serverSession(uploaded.id);
+        expect(tombstone?.rev).toBe(2, 'a delete is one revision, and the row stays');
+        expect(await serverSessions()).toHaveLength(1, 'the row is kept, not removed');
+
+        /* The device that deleted it drops its own copy on the next pull. */
+        await expect.poll(async () => (await readSnapshot(phone.page))?.sessions.length ?? 0, { timeout: 30_000 }).toBe(0);
+
+        /* And the other device pulls the tombstone: gone from its rows, its snapshot and its screen. */
+        await laptop.page.reload();
+        await appReady(laptop.page);
+        await expect.poll(async () => (await localRecord(laptop.page, uploaded.id))?.deleted_at ?? null, { timeout: 30_000 }).not.toBeNull();
+        await expect.poll(async () => (await readSnapshot(laptop.page))?.sessions.length ?? 0, { timeout: 30_000 }).toBe(0);
+        await expect(laptop.page.locator('.ld-stats3 .ld-stat').first().locator('.ld-stat-v')).toHaveText('0');
     } finally {
         await phone.close();
         await laptop.close();

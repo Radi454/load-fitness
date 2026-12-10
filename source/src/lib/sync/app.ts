@@ -155,6 +155,37 @@ export function sessionUnit(session: Session, now = Date.now()): SessionUnit | n
     };
 }
 
+/**
+ * Deleting a finished session, as one operation (decided 10 December 2026: a delete
+ * is an operation like the upload, not a client-side removal). The server keeps the
+ * row and stamps `deleted_at`, so a device that was offline learns the session is
+ * gone instead of pulling it back. No rows travel with it: the tombstone is the whole
+ * change, and the entries and sets stay where they are.
+ *
+ * A delete is queued even for a session this device has not uploaded yet. The outbox
+ * drains in order, so the upload goes first and the delete lands on the row it made;
+ * if the session never reached the server, the server answers `duplicate` and nothing
+ * was there to delete.
+ */
+export function deleteUnit(sessionId: string, now = Date.now()): SessionUnit {
+    const id = sessionRowId(sessionId);
+    return {
+        op: {
+            op_id: newOpId(),
+            kind: 'delete',
+            table: 'workout_sessions',
+            row_id: id,
+            payload: { id },
+            base_rev: null,
+            created_at: now,
+            attempts: 0,
+            state: 'pending',
+            last_error: null,
+        },
+        rows: [],
+    };
+}
+
 const num = (value: unknown, fallback = 0): number => {
     const n = typeof value === 'number' ? value : Number(value);
     return Number.isFinite(n) ? n : fallback;
@@ -164,17 +195,36 @@ const num = (value: unknown, fallback = 0): number => {
  * Turns pulled rows into sessions the app can show. Rows this account already has
  * are left as they are: two copies of the same session are a decision for the
  * person, not something a merge may settle silently.
+ *
+ * The one thing a pull settles is a delete: a tombstoned session row means the
+ * session is gone, so the local copy goes too. Without this a device would keep
+ * showing a workout the account deleted, because the row it already has is never
+ * touched by the merge (decided 10 December 2026).
  */
-export function mergePulled(snapshot: Snapshot, rows: Row[]): { next: Snapshot; added: number } {
+export function mergePulled(
+    snapshot: Snapshot,
+    rows: Row[],
+): { next: Snapshot; added: number; removed: number } {
     const sessions = new Map<string, Record<string, unknown>>();
     const entries = new Map<string, Record<string, unknown>>();
     const sets = new Map<string, Record<string, unknown>>();
+    const deleted = new Set<string>();
     for (const row of rows) {
-        if (row.data.deleted_at) continue;
+        if (row.data.deleted_at) {
+            if (row.table === 'workout_sessions') deleted.add(row.id);
+            continue;
+        }
         if (row.table === 'workout_sessions') sessions.set(row.id, row.data);
         else if (row.table === 'workout_entries') entries.set(row.id, row.data);
         else if (row.table === 'workout_sets') sets.set(row.id, row.data);
     }
+
+    /* A session this device uploaded is stored under the app's own id, so a
+       tombstone for either spelling has to match it. */
+    const kept = deleted.size
+        ? snapshot.sessions.filter((s) => !deleted.has(s.id) && !deleted.has(sessionRowId(s.id)))
+        : snapshot.sessions;
+    const removed = snapshot.sessions.length - kept.length;
 
     /* A session this device uploaded comes back under its server id, which is
        derived from the app's own id: both spellings mean "already here". */
@@ -216,10 +266,11 @@ export function mergePulled(snapshot: Snapshot, rows: Row[]): { next: Snapshot; 
         added.push(session);
     }
 
-    if (!added.length) return { next: snapshot, added: 0 };
+    if (!added.length && !removed) return { next: snapshot, added: 0, removed: 0 };
     return {
-        next: { ...snapshot, sessions: [...snapshot.sessions, ...added].sort((a, b) => b.at - a.at) },
+        next: { ...snapshot, sessions: [...kept, ...added].sort((a, b) => b.at - a.at) },
         added: added.length,
+        removed,
     };
 }
 
@@ -289,6 +340,17 @@ export class SyncClient {
         if (!unit) return false;
         await commitUnit(this.need(), { rows: unit.rows, ops: [unit.op] });
         return true;
+    }
+
+    /**
+     * A session the person deleted: the tombstone is on the queue before the UI
+     * stops showing it, so the other device learns about it on its next pull.
+     */
+    async deleteSession(sessionId: string): Promise<string> {
+        await this.open();
+        const unit = deleteUnit(sessionId);
+        await commitUnit(this.need(), { rows: unit.rows, ops: [unit.op] });
+        return unit.op.op_id;
     }
 
     /**

@@ -132,7 +132,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             if (out.rows.length) {
                 setSnap((cur) => {
                     const merged = mergePulled(cur || emptySnapshot(), out.rows);
-                    return merged.added ? merged.next : cur;
+                    /* Sync delete wiring: a pull that only removes a session (the
+                       tombstone for one this device already has) still changes it. */
+                    return merged.added || merged.removed ? merged.next : cur;
                 });
             }
             setSync({ state: offline ? 'offline' : 'idle', pending: out.pending, error: out.error });
@@ -234,7 +236,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             .then((queued) => { if (queued) return syncOnce(client); })
             .catch((err) => setSync({ state: 'error', pending: 0, error: err instanceof Error ? err.message : String(err) }));
     }, [update, syncOnce]);
-    const deleteSession = useCallback((id: string) => update((cur) => ({ ...cur, sessions: cur.sessions.filter((x) => x.id !== id) })), [update]);
+    /* Sync delete wiring: the tombstone is queued with the client before the session
+       leaves the screen, so the other device learns about it on its next pull. */
+    const deleteSession = useCallback((id: string) => {
+        const client = syncClient.current;
+        if (client) {
+            client.deleteSession(id)
+                .then(() => syncOnce(client))
+                .catch((err) => setSync({ state: 'error', pending: 0, error: err instanceof Error ? err.message : String(err) }));
+        }
+        update((cur) => ({ ...cur, sessions: cur.sessions.filter((x) => x.id !== id) }));
+    }, [update, syncOnce]);
     const setTemplates = useCallback((t: Template[]) => update((cur) => ({ ...cur, templates: t })), [update]);
     const setBody = useCallback((b: BodyEntry[]) => update((cur) => ({ ...cur, body: b })), [update]);
     const setCheckins = useCallback((c: Checkin[]) => update((cur) => ({ ...cur, checkins: c })), [update]);

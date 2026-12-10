@@ -120,6 +120,23 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
         </Card>
 
         <Card>
+            <div className="ld-card-h">{t('nutritionSettings')}</div>
+            <p className="ld-note-fine">{t('targetNote')}</p>
+            <div className="ld-inline">
+                <div className="ld-inline-l">{t('calorieTarget')}</div>
+                <Num value={s.nutrition.targetKcal ?? 0} onChange={(n) => set({ nutrition: { ...s.nutrition, targetKcal: n > 0 ? n : null } })}
+                    step={50} min={0} max={9000} suffix="kcal" label={t('calorieTarget')} />
+            </div>
+            <p className="ld-note-fine">{s.nutrition.targetKcal ? `${t('targetIs')} ${s.nutrition.targetKcal} kcal` : t('noTarget')}</p>
+            <div className="ld-inline">
+                <div className="ld-inline-l">{t('nutritionCard')}</div>
+                <Seg label={t('nutritionCard')} options={[{ id: 'show', label: t('show') }, { id: 'hide', label: t('hide') }]}
+                    value={s.nutrition.showCard ? 'show' : 'hide'}
+                    onChange={(v) => set({ nutrition: { ...s.nutrition, showCard: v === 'show' } })} />
+            </div>
+        </Card>
+
+        <Card>
             <div className="ld-card-h">{t('backup')}</div>
             <p className="ld-note-fine">{t('backupNote')}</p>
             <Btn variant="primary" full onClick={download}>{t('downloadBackup')}</Btn>

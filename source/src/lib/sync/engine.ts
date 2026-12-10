@@ -40,7 +40,19 @@ export type DrainOptions = { retryable?: (err: unknown) => boolean };
 
 /** Pushes what is pending, in order, and stops at the first thing a person has to look at. */
 export async function drainOutbox(db: IDBDatabase, transport: Transport, options: DrainOptions = {}): Promise<DrainReport> {
-    const pending = await readOutbox(db, 'pending');
+    /* The store keys the outbox by op id, so reading it back does not give the order the
+       operations were made in. `created_at` is when the operation was made; `seq`, stamped
+       when it was written, breaks ties between two made in the same millisecond. Sorting
+       here is what makes the rule above true: an operation never overtakes one made before
+       it. Without it, two operations written in the same millisecond go out in op-id
+       order, which is random, and a delete can reach the server before the insert it
+       depends on. */
+    const pending = (await readOutbox(db, 'pending')).sort(
+        (a, b) =>
+            a.created_at - b.created_at ||
+            (a.seq ?? 0) - (b.seq ?? 0) ||
+            (a.op_id < b.op_id ? -1 : a.op_id > b.op_id ? 1 : 0),
+    );
     let sent = 0;
 
     for (const op of pending) {

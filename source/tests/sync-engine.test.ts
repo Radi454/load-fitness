@@ -181,3 +181,32 @@ test('an answer the server refused is not retried, even with a retry test in pla
     assert.equal((await readOutbox(db, 'failed')).length, 1, 'a refusal stays failed with its reason');
     assert.equal((await readOutbox(db, 'pending')).length, 0);
 });
+
+test('the queue drains in the order the operations were made, not the order they read back', async () => {
+    const db = await openLocalDb(fresh(), 'prod', 'acct-a');
+    /* Written out of order and with ids that do not sort like the clock: the store keys
+       the outbox by op id, so only the queue's own order can put them back in order. */
+    await commitUnit(db, {
+        ops: [
+            op('aaa', { created_at: 3000 }),
+            op('zzz', { created_at: 1000 }),
+            op('mmm', { created_at: 2000 }),
+        ],
+    });
+    /* Two operations made in the same millisecond: the counter decides, not the op id,
+       which sorts the other way round. This is the case that reached the server as
+       ['delete', 'insert'] and left a delete ahead of the upload it depends on. */
+    await commitUnit(db, {
+        ops: [
+            op('tie-b', { created_at: 2000 }),
+            op('tie-a', { created_at: 2000 }),
+        ],
+    });
+    const { transport, pushed } = scripted(['applied', 'applied', 'applied', 'applied', 'applied']);
+    await drainOutbox(db, transport);
+    assert.deepEqual(
+        pushed,
+        ['zzz', 'mmm', 'tie-b', 'tie-a', 'aaa'],
+        'an operation overtook one made before it',
+    );
+});

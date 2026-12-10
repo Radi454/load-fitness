@@ -18,10 +18,10 @@ const embedded = (() => {
 const Preview = (
     <div className="ld-prev" dir="rtl" lang="ar">
         <div className="ld-prev-head">
-            <div className="ld-prev-h">LOAD — معاينة النسخة الجديدة</div>
+            <div className="ld-prev-h">LOAD — الشكل القديم</div>
             <p className="ld-prev-p">
-                ده التطبيق شغّال جوه إطار بحجم موبايل. جرّب التنقل بين التابات، ابدأ حصة، وسجّل مجموعة.
-                غيّر اللغة من الإعدادات (علامة الترس فوق).
+                نفس التطبيق ونفس المحرّك، بالشكل القديم على كل شاشة. جرّب التابات السبعة، ابدأ حصة،
+                وسجّل مجموعة. اللغة والثيم والوحدات من تاب الإعدادات.
             </p>
         </div>
         <div className="ld-phone"><App /></div>

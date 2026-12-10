@@ -55,10 +55,10 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
     };
 
     return <>
-        <div className="ld-row2 ld-settings-top">
-            <Btn size="sm" onClick={onBack}>‹ {t('back')}</Btn>
-            <div className="ld-card-h">{t('settings')}</div>
-        </div>
+        <section className="ld-section">
+            <div className="ld-section-k">{t('tabSettings')}</div>
+            <div className="ld-section-t"><span>{t('settings')}</span></div>
+        </section>
 
         <Card>
             <div className="ld-card-h">{t('language')} · {t('theme')} · {t('units')}</div>

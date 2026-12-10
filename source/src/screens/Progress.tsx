@@ -16,12 +16,14 @@ import { countLabel, countPhrase, dualText, streakLabel } from '../i18n';
 function cmpSentence(c: ReturnType<typeof compareExercise>, lang: Lang, unit: Unit, t: ShellProps['t'], name: string): string {
     if (!c) return '';
     const w = (v: number) => `${Math.round(v * 10) / 10} ${unit}`;
+    /* Numbers stay left-to-right inside the Arabic sentence. */
+    const ltr = (v: string) => `\u2066${v}\u2069`;
     const parts: string[] = [];
-    if (c.kind === 'reps') parts.push(`${t('cmpRepsUp')}: ${c.from.reps} → ${c.to.reps}`);
-    else if (c.kind === 'weight') parts.push(`${t('cmpWeightUp')}: ${w(c.from.weight)} → ${w(c.to.weight)}`);
-    else if (c.kind === 'both') parts.push(`${t('cmpBoth')}: ${w(c.from.weight)} × ${c.from.reps} → ${w(c.to.weight)} × ${c.to.reps}`);
-    else if (c.kind === 'down') parts.push(`${t('cmpDown')}: ${w(c.from.weight)} × ${c.from.reps} → ${w(c.to.weight)} × ${c.to.reps}`);
-    else if (c.kind === 'volume') parts.push(`${t('cmpVolume')}: ${w(c.from.weight)} × ${c.from.reps} → ${w(c.to.weight)} × ${c.to.reps}`);
+    if (c.kind === 'reps') parts.push(`${t('cmpRepsUp')}: ${ltr(`${c.from.reps} → ${c.to.reps}`)}`);
+    else if (c.kind === 'weight') parts.push(`${t('cmpWeightUp')}: ${ltr(`${w(c.from.weight)} → ${w(c.to.weight)}`)}`);
+    else if (c.kind === 'both') parts.push(`${t('cmpBoth')}: ${ltr(`${w(c.from.weight)} × ${c.from.reps} → ${w(c.to.weight)} × ${c.to.reps}`)}`);
+    else if (c.kind === 'down') parts.push(`${t('cmpDown')}: ${ltr(`${w(c.from.weight)} × ${c.from.reps} → ${w(c.to.weight)} × ${c.to.reps}`)}`);
+    else if (c.kind === 'volume') parts.push(`${t('cmpVolume')}: ${ltr(`${w(c.from.weight)} × ${c.from.reps} → ${w(c.to.weight)} × ${c.to.reps}`)}`);
     else parts.push(t('cmpSame'));
     return `${name}: ${parts.join(' · ')}`;
 }
@@ -47,14 +49,20 @@ export function Progress({ t, lang, go }: ShellProps) {
     }, [sessions, lang]);
 
     if (!sessions.length) {
-        return <Card className="ld-hero">
+        return <>
+        <section className="ld-section">
+            <div className="ld-section-k">{t('tabProgress')}</div>
+            <div className="ld-section-t"><span>{t('numbersTitle')}</span></div>
+        </section>
+        <Card className="ld-hero">
             <div className="ld-hero-top">
                 <div className="ld-kicker">{t('tabProgress')}</div>
                 <div className="ld-hero-title">{t('firstInvite')}</div>
                 <div className="ld-hero-meta">{t('firstInviteBody')}</div>
             </div>
             <Btn variant="primary" size="lg" full onClick={() => go('today')}>{t('startWorkout')}</Btn>
-        </Card>;
+        </Card>
+        </>;
     }
 
     const week = weeklySets(sessions, 8);
@@ -73,6 +81,14 @@ export function Progress({ t, lang, go }: ShellProps) {
     const thisWeekSets = Object.values(weekSets).reduce((a, b) => a + b, 0);
 
     return <>
+        <section className="ld-section">
+            <div className="ld-section-k">{t('tabProgress')}</div>
+            <div className="ld-section-t">
+                <span>{t('numbersTitle')}</span>
+                <span className="ld-section-m">{countPhrase(lang, sessions.length, 'session')}</span>
+            </div>
+        </section>
+
         <div className="ld-stats3">
             <Stat value={sessionsThisWeek(sessions)} valueText={dualText(lang, sessionsThisWeek(sessions), 'حصتان')} label={sessionsThisWeek(sessions) === 2 && lang === 'ar' ? '' : countLabel(lang, sessionsThisWeek(sessions), 'session')} />
             <Stat value={thisWeekSets} valueText={dualText(lang, thisWeekSets, 'مجموعتان')} label={thisWeekSets === 2 && lang === 'ar' ? 'هذا الأسبوع' : thisWeekSets >= 3 && thisWeekSets <= 10 ? t('weekSets') : (lang === 'ar' ? 'مجموعة هذا الأسبوع' : t('weekSets'))} />

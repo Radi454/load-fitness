@@ -32,7 +32,6 @@ export function weekSchedule(planId: string): { at: number; dayIndex: number | n
 export function Plans({ t, lang, go, startSession }: ShellProps) {
     const db = useDB();
     const [previewId, setPreviewId] = useState<string | null>(null);
-    const [builder, setBuilder] = useState(false);
     const plan = db.settings.planId ? PROGRAM_BY_ID[db.settings.planId] : null;
     const dayIndex = plan ? db.settings.planDay % plan.days.length : 0;
 
@@ -53,6 +52,14 @@ export function Plans({ t, lang, go, startSession }: ShellProps) {
     };
 
     return <>
+        <section className="ld-section">
+            <div className="ld-section-k">{t('tabPlans')}</div>
+            <div className="ld-section-t">
+                <span>{t('plansTitle')}</span>
+                <span className="ld-section-m">{plan ? plan.name[lang] : t('noPlan')}</span>
+            </div>
+        </section>
+
         {plan ? <Card className="ld-hero">
             <div className="ld-hero-top">
                 <div className="ld-kicker">{t('tabPlans')} · {t('cycle')} {db.settings.planCycle}</div>
@@ -67,7 +74,7 @@ export function Plans({ t, lang, go, startSession }: ShellProps) {
             <p className="ld-p">{t('choosePlan')}</p>
         </Card>}
 
-        <Card>
+        {plan ? <Card>
             <div className="ld-card-h">{t('planWeek')}</div>
             <div className="ld-week">
                 {weekSchedule(db.settings.planId || PROGRAMS[0].id).map((row, i) => {
@@ -82,7 +89,7 @@ export function Plans({ t, lang, go, startSession }: ShellProps) {
                     </div>;
                 })}
             </div>
-        </Card>
+        </Card> : null}
 
         <Card>
             <div className="ld-card-h">{t('choosePlan')}</div>
@@ -116,16 +123,13 @@ export function Plans({ t, lang, go, startSession }: ShellProps) {
                     </div>
                 </div>
             ))}</div> : <p className="ld-p">{t('noTemplates')}</p>}
-            <Btn variant="ghost" full onClick={() => setBuilder(true)}>{t('buildOwn')}</Btn>
+            <Btn variant="ghost" full onClick={() => go('build')}>{t('buildOwn')}</Btn>
         </Card>
 
         <Sheet open={!!previewId} onClose={() => setPreviewId(null)} title={t('planWeek')}>
             {previewId ? <PlanPreview planId={previewId} t={t} lang={lang} onUse={() => { db.setSettings({ ...db.settings, planId: previewId, planDay: 0, planCycle: 1 }); setPreviewId(null); }} /> : null}
         </Sheet>
 
-        <Sheet open={builder} onClose={() => setBuilder(false)} title={t('buildOwn')}>
-            <Builder t={t} lang={lang} onStart={(entries, name) => { setBuilder(false); startSession(entries, name); }} />
-        </Sheet>
     </>;
 }
 
@@ -150,80 +154,6 @@ function PlanPreview({ planId, t, lang, onUse }: { planId: string; t: ShellProps
             ))}
         </div>
         <Btn variant="primary" size="lg" full onClick={onUse}>{t('usePlan')}</Btn>
-    </>;
-}
-
-function Builder({ t, lang, onStart }: { t: ShellProps['t']; lang: Lang; onStart: (entries: TemplateEntry[], name: string) => void }) {
-    const db = useDB();
-    const [groups, setGroups] = useState<GroupId[]>(['chest', 'back']);
-    const [count, setCount] = useState(5);
-    const [draft, setDraft] = useState<TemplateEntry[]>([]);
-    const [name, setName] = useState('');
-    const [open, setOpen] = useState<string | null>(null);
-
-    const pool = useMemo(() => {
-        const base = groups.length ? EXERCISES.filter((e) => groups.includes(e.group) && e.group !== 'cardio') : EXERCISES.filter((e) => e.group !== 'cardio');
-        return [...base].sort((a, b) => a.tier - b.tier);
-    }, [groups]);
-
-    const autoPick = () => {
-        const picked: TemplateEntry[] = [];
-        const perGroup = Math.max(1, Math.round(count / Math.max(1, groups.length || 3)));
-        (groups.length ? groups : (['chest', 'back', 'quads'] as GroupId[])).forEach((g) => {
-            pool.filter((e) => e.group === g).slice(0, perGroup).forEach((e) => picked.push({ exId: e.id, sets: 3, warmup: 1, reps: e.reps, weight: 0, rest: e.rest, active: db.settings.activeSet }));
-        });
-        setDraft(picked.slice(0, count));
-    };
-
-    const saveTemplate = () => {
-        const tp: Template = { id: uid('tpl'), name: name.trim() || `${t('yourWorkout')} ${db.templates.length + 1}`, at: Date.now(), entries: draft };
-        db.setTemplates([tp, ...db.templates]);
-        setName('');
-    };
-
-    return <>
-        <div className="ld-chips">{GROUPS.filter((g) => g !== 'cardio').map((g) => (
-            <Chip key={g} active={groups.includes(g)} onClick={() => setGroups(groups.includes(g) ? groups.filter((x) => x !== g) : [...groups, g])}>{gLabel(g, lang)}</Chip>
-        ))}</div>
-        <div className="ld-inline">
-            <div className="ld-inline-l">{t('howMany')}</div>
-            <Num value={count} onChange={setCount} min={1} max={12} label={t('howMany')} />
-            <Btn variant="primary" onClick={autoPick}>{t('autoPick')}</Btn>
-        </div>
-        <div className="ld-card-h">{t('yourWorkout')} · {countPhrase(lang, draft.length, 'exercise')} · {countPhrase(lang, estimateMinutes(draft), 'minute')}</div>
-        {!draft.length ? <p className="ld-p">{t('emptyWorkout')}</p> : null}
-        <div className="ld-draft">
-            {draft.map((d, i) => {
-                const ex = EX_BY_ID[d.exId];
-                if (!ex) return null;
-                return <div key={`${d.exId}-${i}`} className="ld-draftrow">
-                    <div className="ld-draft-head">
-                        <div className="ld-draft-txt">
-                            <div className="ld-draft-name">{ex.name[lang]}</div>
-                            <div className="ld-draft-meta">{gLabel(ex.group, lang)} · {eqLabel(ex.eq, lang)}</div>
-                        </div>
-                        <Btn size="sm" variant="danger" ariaLabel={t('remove')} onClick={() => setDraft(draft.filter((_, k) => k !== i))}>×</Btn>
-                    </div>
-                </div>;
-            })}
-        </div>
-        <div className="ld-row2">
-            <input className="ld-input" placeholder={t('newTemplateName')} value={name} onChange={(e) => setName(e.target.value)} />
-            <Btn onClick={saveTemplate} disabled={!draft.length}>{t('saveTemplate')}</Btn>
-        </div>
-        <Btn variant="primary" size="lg" full disabled={!draft.length} onClick={() => onStart(draft, name.trim() || t('yourWorkout'))}>{t('startWorkout')}</Btn>
-        <div className="ld-exlist ld-exlist-compact">
-            {pool.slice(0, 30).map((e) => <ExerciseCard key={e.id} ex={e} lang={lang} t={t} onOpen={() => setOpen(e.id)} />)}
-        </div>
-        <ExerciseSheet ex={open ? EX_BY_ID[open] : null} lang={lang} t={t} onClose={() => setOpen(null)}
-            added={!!open && draft.some((d) => d.exId === open)}
-            onAdd={() => {
-                if (!open) return;
-                const ex = EX_BY_ID[open];
-                if (draft.some((d) => d.exId === open)) setDraft(draft.filter((d) => d.exId !== open));
-                else setDraft([...draft, { exId: open, sets: 3, warmup: 1, reps: ex.reps, weight: 0, rest: ex.rest, active: db.settings.activeSet }]);
-                setOpen(null);
-            }} />
     </>;
 }
 

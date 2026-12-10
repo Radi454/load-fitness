@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Btn, Card, Figure, Sheet, Stepper } from '../ui';
+import { Btn, Card, Figure, Num, Sheet } from '../ui';
 import { useDB } from '../lib/store';
 import { EX_BY_ID } from '../data/exercises';
 import { beep, buzz, fmtClock, fmtDuration, toDisplay, toKg } from '../lib/logic';
 import { lastPerformance, swapOptions } from '../lib/plan';
 import { PROGRAM_BY_ID } from '../data/programs';
-import type { Active, Session, SessionEntry, SetLog } from '../lib/types';
+import type { Active, Session, SessionEntry } from '../lib/types';
 import type { ShellProps } from '../App';
 import { ExerciseCard, ExerciseSheet, gLabel, useTick } from './shared';
 import { countPhrase } from '../i18n';
@@ -199,92 +199,94 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
     const swapList = entry ? swapOptions(entry.exId, db.settings.equipment, db.settings.level) : [];
 
     return <>
-        <div className="ld-session-bar">
-            <button type="button" className="ld-back" aria-label={t('back')} onClick={() => go('today')}>‹</button>
-            <div className="ld-session-bar-mid">
-                <div className="ld-kicker">{a.session.name}</div>
-                <div className="ld-progress"><div className="ld-progress-fill" style={{ width: `${totalSets ? (doneSets / totalSets) * 100 : 0}%` }} /></div>
+        <Card className="ld-session-top">
+            <div className="ld-session-bar">
+                <div>
+                    <div className="ld-kicker">{t('time')}</div>
+                    <div className="ld-timer-sm" dir="ltr">{fmtDuration(elapsed)}</div>
+                </div>
+                <div className="ld-session-right">
+                    <div className="ld-kicker">{doneSets}/{totalSets} {t('setsDone')}</div>
+                    <div className="ld-progress"><div className="ld-progress-fill" style={{ width: `${totalSets ? (doneSets / totalSets) * 100 : 0}%` }} /></div>
+                </div>
             </div>
-            <div className="ld-session-elapsed" dir="ltr">{fmtDuration(elapsed)}</div>
-        </div>
+        </Card>
 
-        {ex && entry ? <>
-            <Card className="ld-set">
-                <div className="ld-set-head">
-                    <div className="ld-set-name">{ex.name[lang]}</div>
-                    <div className="ld-set-meta">
-                        <span>{t('setOf')} {a.set + 1} {t('of')} {entry.sets.length}</span>
-                        <span className="ld-dot" />
-                        <span>{kind === 'warmup' ? t('warmupSet') : t('workingSet')}</span>
+        {ex && entry ? <Card className="ld-session-main">
+            <div className="ld-session-exname">{ex.name[lang]}</div>
+            <div className="ld-session-meta">
+                {gLabel(ex.group, lang)} · {t('setOf')} {a.set + 1} {t('of')} {entry.sets.length} · {kind === 'warmup' ? t('warmupSet') : t('workingSet')}
+            </div>
+
+            <div className="ld-fig-hero"><Figure ex={ex} height={150} playing={a.phase === 'ready'} /></div>
+
+            <div className="ld-last">
+                {last ? <>{t('lastTime')}: <b dir="ltr">{last.weight ? `${toDisplay(last.weight, db.settings.unit)} ${db.settings.unit} × ${last.reps}` : `${last.reps} ${ex.unit === 'sec' ? t('seconds') : t('repsWord')}`}</b></> : <b>{t('firstTime')}</b>}
+            </div>
+
+            <div className="ld-phase">
+                {a.phase === 'ready' ? <>
+                    <div className="ld-editgrid">
+                        <label>
+                            <span>{ex.unit === 'sec' ? t('seconds') : t('repsWord')}</span>
+                            <Num value={reps} onChange={setReps} step={1} min={0} max={600} label={t('reps')} />
+                        </label>
+                        {ex.unit !== 'sec' ? <label>
+                            <span>{t('weight')} ({db.settings.unit})</span>
+                            <Num value={weight} onChange={setWeight} step={db.settings.unit === 'kg' ? 2.5 : 5} min={0} max={600} label={t('weight')} />
+                        </label> : null}
+                        <label>
+                            <span>{t('rest')}</span>
+                            <b dir="ltr">{entry.rest}s</b>
+                        </label>
                     </div>
-                </div>
-
-                <div className="ld-fig-hero ld-fig-set"><Figure ex={ex} height={150} playing={a.phase === 'ready'} /></div>
-
-                <div className="ld-last">
-                    {last ? <>{t('lastTime')}: <b dir="ltr">{last.weight ? `${toDisplay(last.weight, db.settings.unit)} ${db.settings.unit} × ${last.reps}` : `${last.reps} ${ex.unit === 'sec' ? t('seconds') : t('repsWord')}`}</b></> : <b>{t('firstTime')}</b>}
-                </div>
-
-                <div className="ld-inputs">
-                    <div className="ld-input-block">
-                        <div className="ld-input-label">{ex.unit === 'sec' ? t('seconds') : t('repsWord')}</div>
-                        <Stepper value={reps} onChange={setReps} step={1} min={0} max={600} label={t('reps')} decimals={0} />
-                    </div>
-                    {ex.unit !== 'sec' ? <div className="ld-input-block">
-                        <div className="ld-input-label">{t('weight')} ({db.settings.unit})</div>
-                        <Stepper value={weight} onChange={setWeight} step={db.settings.unit === 'kg' ? 2.5 : 5} min={0} max={600} label={t('weight')} unit={db.settings.unit} />
-                    </div> : null}
-                </div>
-
-                {a.phase === 'rest' ? <div className="ld-phase">
-                    <div className="ld-kicker">{expired ? t('restDone') : t('resting')}</div>
+                    <Btn variant="primary" size="lg" full onClick={logSet}>{t('logSet')}</Btn>
+                </> : <>
+                    <div className="ld-kicker">{a.phase === 'rest' ? (expired ? t('restDone') : t('resting')) : t('setTimer')}</div>
                     <div className={`ld-timer${expired ? ' is-done' : ''}`} dir="ltr">{fmtClock(remaining)}</div>
                     <div className="ld-phase-actions">
-                        <Btn size="lg" onClick={extend}>{t('add30sec')}</Btn>
-                        <Btn size="lg" variant="ghost" onClick={skipRest}>{t('skipRest')}</Btn>
+                        {a.phase === 'rest' ? <>
+                            <Btn size="lg" onClick={extend}>{t('add30sec')}</Btn>
+                            <Btn size="lg" variant="ghost" onClick={skipRest}>{t('skipRest')}</Btn>
+                        </> : (paused
+                            ? <Btn size="lg" variant="ghost" onClick={resumeTimer}>{t('resumeTimer')}</Btn>
+                            : <Btn size="lg" onClick={pause}>{t('pause')}</Btn>)}
                     </div>
-                </div> : null}
+                    <Btn variant="primary" size="lg" full onClick={logSet}>{t('logSet')}</Btn>
+                </>}
+            </div>
 
-                {a.phase === 'work' ? <div className="ld-phase">
-                    <div className="ld-kicker">{t('setTimer')}</div>
-                    <div className={`ld-timer${expired ? ' is-done' : ''}`} dir="ltr">{fmtClock(remaining)}</div>
-                    <div className="ld-phase-actions">
-                        {paused ? <Btn size="lg" variant="ghost" onClick={resumeTimer}>{t('resumeTimer')}</Btn> : <Btn size="lg" onClick={pause}>{t('pause')}</Btn>}
-                    </div>
-                </div> : null}
-
-                <Btn variant="primary" size="lg" full className="ld-log-btn" onClick={logSet}>{t('logSet')}</Btn>
-
-                <div className="ld-set-tools">
-                    {a.phase === 'ready' ? <Btn size="sm" onClick={startSet}>{t('startSet')} · {t('setTimer')}</Btn> : null}
-                    <Btn size="sm" variant="ghost" onClick={undoLast} disabled={!doneSets}>{t('undoLast')}</Btn>
-                    <Btn size="sm" variant="ghost" onClick={() => setInfoOpen(true)}>{t('execution')}</Btn>
-                    <Btn size="sm" variant="ghost" onClick={() => setSwapOpen(true)}>{t('swap')}</Btn>
-                </div>
-                {flash ? <div className="ld-flash" role="status">{flash}</div> : null}
-            </Card>
-
-            <Card>
-                <div className="ld-card-h">{t('sessionPlanTitle')} · {doneSets}/{totalSets}</div>
-                <div className="ld-session-list">
-                    {a.session.entries.map((e, i) => {
-                        const exx = EX_BY_ID[e.exId];
-                        return <button key={i} type="button" onClick={() => { seeded.current = ''; update({ ex: i, set: Math.min(e.sets.findIndex((s) => !s.done) < 0 ? e.sets.length - 1 : e.sets.findIndex((s) => !s.done), e.sets.length - 1), phase: 'ready', endsAt: null, pausedLeft: null }); }}
-                            className={`ld-srow${i === a.ex ? ' is-current' : ''}`}>
-                            <div className="ld-srow-name">{exx ? exx.name[lang] : e.exId}</div>
-                            <div className="ld-srow-sets" dir="ltr">{e.sets.map((s, k) => <span key={k} className={`ld-sdot${s.done ? ' is-done' : ''}${s.kind === 'warmup' ? ' is-warm' : ''}`}>{s.done ? s.reps : ''}</span>)}</div>
-                        </button>;
-                    })}
-                </div>
-                <div className="ld-row2">
-                    <Btn onClick={skipExercise}>{t('skipExercise2')}</Btn>
-                    <Btn variant="primary" onClick={() => setSummary(true)}>{t('finishShort')}</Btn>
-                </div>
-            </Card>
-        </> : <Card>
+            <div className="ld-row2">
+                {a.phase === 'ready' ? <Btn size="sm" onClick={startSet}>{t('startSet')}</Btn> : null}
+                <Btn size="sm" variant="ghost" onClick={undoLast} disabled={!doneSets}>{t('undoLast')}</Btn>
+            </div>
+            <div className="ld-row2">
+                <Btn size="sm" variant="ghost" onClick={() => setInfoOpen(true)}>{t('execution')}</Btn>
+                <Btn size="sm" variant="ghost" onClick={() => setSwapOpen(true)}>{t('swap')}</Btn>
+            </div>
+            {flash ? <p className="ld-msg" role="status">{flash}</p> : null}
+        </Card> : <Card>
             <div className="ld-card-h">{allDone ? t('sessionDone') : t('emptyWorkout')}</div>
             <Btn variant="primary" size="lg" full onClick={finish}>{t('finish')}</Btn>
         </Card>}
+
+        <Card>
+            <div className="ld-card-h">{t('sessionPlanTitle')} · {doneSets}/{totalSets}</div>
+            <div className="ld-session-list">
+                {a.session.entries.map((e, i) => {
+                    const exx = EX_BY_ID[e.exId];
+                    return <button key={i} type="button" onClick={() => { seeded.current = ''; update({ ex: i, set: Math.min(e.sets.findIndex((s) => !s.done) < 0 ? e.sets.length - 1 : e.sets.findIndex((s) => !s.done), e.sets.length - 1), phase: 'ready', endsAt: null, pausedLeft: null }); }}
+                        className={`ld-srow${i === a.ex ? ' is-current' : ''}`}>
+                        <div className="ld-srow-name">{exx ? exx.name[lang] : e.exId}</div>
+                        <div className="ld-srow-sets" dir="ltr">{e.sets.map((s, k) => <span key={k} className={`ld-sdot${s.done ? ' is-done' : ''}${s.kind === 'warmup' ? ' is-warm' : ''}`}>{s.done ? s.reps : ''}</span>)}</div>
+                    </button>;
+                })}
+            </div>
+            <div className="ld-row2">
+                <Btn onClick={skipExercise}>{t('skipExercise2')}</Btn>
+                <Btn variant="primary" onClick={() => setSummary(true)}>{t('finishShort')}</Btn>
+            </div>
+        </Card>
 
         <Sheet open={summary} onClose={() => setSummary(false)} title={t('summary')}>
             <div className="ld-kv">

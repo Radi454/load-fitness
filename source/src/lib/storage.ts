@@ -121,7 +121,11 @@ export function countOf(s: Snapshot): BackupCounts {
     return { sessions: s.sessions.length, templates: s.templates.length, body: s.body.length, checkins: s.checkins.length, cardio: s.cardio.length };
 }
 
-export function makeBackup(s: Snapshot): string {
+/* The nutrition slice is passed in rather than read here: the shell owns the
+   envelope, the nutrition store owns its rows. */
+export type BackupNutritionSlice = { foodEntries?: unknown[]; savedMeals?: unknown[]; foods?: unknown[] };
+
+export function makeBackup(s: Snapshot, nutrition: BackupNutritionSlice = {}): string {
     return JSON.stringify({
         app: BACKUP_APP,
         version: BACKUP_VERSION,
@@ -129,6 +133,7 @@ export function makeBackup(s: Snapshot): string {
         data: {
             settings: s.settings, sessions: s.sessions, templates: s.templates,
             body: s.body, checkins: s.checkins, cardio: s.cardio, active: s.active,
+            foodEntries: nutrition.foodEntries ?? [], savedMeals: nutrition.savedMeals ?? [], foods: nutrition.foods ?? [],
         },
     }, null, 1);
 }
@@ -159,7 +164,13 @@ export function parseBackup(text: string): ParseResult {
     return { ok: true, snapshot, version };
 }
 
-export type MergeSummary = { sessions: number; templates: number; body: number; checkins: number; cardio: number };
+/* What a merge added. The nutrition counts come from the nutrition store's own
+   import, which runs in the same operation, so the user sees one summary. */
+export type MergeSummary = {
+    sessions: number; templates: number; body: number; checkins: number; cardio: number;
+    foodEntries: number; savedMeals: number; typedFoods: number;
+    skippedEntries: number; skippedMeals: number; skippedFoods: number;
+};
 
 /* Restore and merge are two different operations (see features/nutrition/contracts/backup.ts):
    restore replaces the log, the settings (including the calorie target) and the open
@@ -193,7 +204,15 @@ export function mergeSnapshot(current: Snapshot, incoming: Snapshot): { next: Sn
         active: current.active,
         updatedAt: Date.now(),
     };
-    return { next, added: { sessions: newSessions.length, templates: newTemplates.length, body: newBody.length, checkins: newCheckins.length, cardio: newCardio.length } };
+    return {
+        next,
+        added: {
+            sessions: newSessions.length, templates: newTemplates.length, body: newBody.length,
+            checkins: newCheckins.length, cardio: newCardio.length,
+            foodEntries: 0, savedMeals: 0, typedFoods: 0,
+            skippedEntries: 0, skippedMeals: 0, skippedFoods: 0,
+        },
+    };
 }
 
 /** One-time read of the previous build's mirrored localStorage keys. */

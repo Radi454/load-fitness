@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Btn, Card, Chip, Num, Seg, Toggle } from '../ui';
 import { useDB } from '../lib/store';
 import type { ImportMode } from '../lib/storage';
@@ -20,10 +20,17 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
     const [importMode, setImportMode] = useState<ImportMode>('merge');
     const [showBackup, setShowBackup] = useState(false);
     const [confirmClear, setConfirmClear] = useState(false);
+    const [backupText, setBackupText] = useState('');
+    useEffect(() => {
+        if (!showBackup) return;
+        let live = true;
+        db.exportBackup().then((text) => { if (live) setBackupText(text); }).catch(() => { if (live) setBackupText(''); });
+        return () => { live = false; };
+    }, [showBackup, db]);
     const set = (p: Partial<Settings>) => db.setSettings({ ...s, ...p });
 
-    const download = () => {
-        const text = db.exportBackup();
+    const download = async () => {
+        const text = await db.exportBackup();
         try {
             const blob = new Blob([text], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
@@ -41,8 +48,8 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
         }
     };
 
-    const doImport = (text: string, mode: ImportMode) => {
-        const res = db.importBackup(text, mode);
+    const doImport = async (text: string, mode: ImportMode) => {
+        const res = await db.importBackup(text, mode);
         if (!res.ok) {
             setMsg(res.error === 'newer' ? t('importNewer')
                 : res.error === 'restoreOverHistory' ? t('restoreNeedsEmpty')
@@ -55,7 +62,17 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
             return;
         }
         const a = res.added;
-        setMsg(`${t('mergeAdded')}: ${a ? `${a.sessions} ${t('sessions')} · ${a.templates} ${t('templates')} · ${a.cardio} ${t('cardioLog')}` : ''}`);
+        /* One summary for one operation, nutrition included, so the user can see
+           that the typed foods came back with the log. */
+        const parts = a ? [
+            `${a.sessions} ${t('sessions')}`,
+            `${a.templates} ${t('templates')}`,
+            `${a.cardio} ${t('cardioLog')}`,
+            `${a.foodEntries} ${t('foodEntries')}`,
+            `${a.savedMeals} ${t('savedMeals')}`,
+            `${a.typedFoods} ${t('typedFoods')}`,
+        ] : [];
+        setMsg(`${t('mergeAdded')}: ${parts.join(' · ')}`);
         setPaste('');
     };
 
@@ -129,7 +146,7 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
             <p className="ld-note-fine">{t('backupNote')}</p>
             <Btn variant="primary" full onClick={download}>{t('downloadBackup')}</Btn>
             <Btn full onClick={() => setShowBackup(!showBackup)}>{t('copy')}</Btn>
-            {showBackup ? <textarea className="ld-input ld-ta" dir="ltr" rows={6} readOnly value={db.exportBackup()} aria-label={t('backup')} /> : null}
+            {showBackup ? <textarea className="ld-input ld-ta" dir="ltr" rows={6} readOnly value={backupText} aria-label={t('backup')} /> : null}
             <div className="ld-filterlabel">{t('importMode')}</div>
             <Seg label={t('importMode')} options={[{ id: 'merge', label: t('mergeBackup') }, { id: 'restore', label: t('restoreBackup') }]}
                 value={importMode} onChange={(v) => { setImportMode(v as ImportMode); setMsg(''); }} />

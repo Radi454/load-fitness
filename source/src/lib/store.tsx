@@ -8,7 +8,10 @@ import {
 } from './storage';
 import type { ImportMode } from './storage';
 import { isFreshDevice } from '../features/nutrition/contracts/backup';
-import type { MergeSummary } from './storage';
+import type { BackupNutritionSlice, MergeSummary } from './storage';
+import { BACKUP_VERSION } from './storage';
+import { NUTRITION } from './features';
+import { nutritionStore } from './nutrition-bridge';
 
 const CHUNK = 20;
 const CHUNKS = 6;
@@ -45,8 +48,8 @@ export type DB = {
     setActive: (a: Active | null) => void;
     replaceAll: (data: Partial<Snapshot>) => void;
     clearTraining: () => void;
-    exportBackup: () => string;
-    importBackup: (text: string, mode?: ImportMode) => { ok: boolean; error?: string; added?: MergeSummary; restored?: boolean };
+    exportBackup: () => Promise<string>;
+    importBackup: (text: string, mode?: ImportMode) => Promise<{ ok: boolean; error?: string; added?: MergeSummary; restored?: boolean }>;
 };
 
 const Ctx = createContext<DB | null>(null);
@@ -174,12 +177,35 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         ...cur, sessions: [], templates: [], body: [], checkins: [], cardio: [], active: null,
         settings: { ...cur.settings, planId: null, planDay: 0, planCycle: 1 },
     })), [update]);
-    const exportBackup = useCallback(() => makeBackup(snap || emptySnapshot()), [snap]);
+    /* One file, both halves: the shell's snapshot and the nutrition slice, which
+       the nutrition store exports itself so its own validator owns the shape. */
+    const exportBackup = useCallback(async () => {
+        let slice: BackupNutritionSlice = {};
+        if (NUTRITION) {
+            try {
+                const own = await nutritionStore().exportBackup({ version: BACKUP_VERSION });
+                slice = { foodEntries: own.data?.foodEntries, savedMeals: own.data?.savedMeals, foods: own.data?.foods };
+            } catch {
+                /* No nutrition storage on this device: the file still carries the
+                   workout half rather than failing the whole export. */
+                slice = {};
+            }
+        }
+        return makeBackup(snap || emptySnapshot(), slice);
+    }, [snap]);
 
-    const importBackup = useCallback((text: string, mode: ImportMode = 'merge') => {
+    const importBackup = useCallback(async (text: string, mode: ImportMode = 'merge') => {
         const parsed = parseBackup(text);
         if (!parsed.ok) return { ok: false, error: parsed.error };
         const cur = snapRef.current || emptySnapshot();
+        /* The nutrition half runs first: if it refuses (a restore over a log that
+           already holds food), nothing on this device has been replaced yet. */
+        const nutrition = await importNutrition(text, mode, {
+            sessions: cur.sessions.length,
+            onboarded: cur.settings.onboarded,
+        });
+        if (nutrition && !nutrition.ok) return { ok: false, error: nutrition.error };
+
         if (mode === 'restore') {
             /* Replace, and only when the device has nothing worth keeping. */
             const fresh = isFreshDevice({ sessions: cur.sessions.length, foodEntries: 0, onboarded: cur.settings.onboarded });
@@ -187,12 +213,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             setSnap(restoreSnapshot(parsed.snapshot));
             return { ok: true, restored: true };
         }
-        let added: MergeSummary = { sessions: 0, templates: 0, body: 0, checkins: 0, cardio: 0 };
+        let added: MergeSummary = {
+            sessions: 0, templates: 0, body: 0, checkins: 0, cardio: 0,
+            foodEntries: 0, savedMeals: 0, typedFoods: 0, skippedEntries: 0, skippedMeals: 0, skippedFoods: 0,
+        };
         setSnap((c) => {
             const merged = mergeSnapshot(c || emptySnapshot(), parsed.snapshot);
             added = merged.added;
             return merged.next;
         });
+        if (nutrition?.counts) added = { ...added, ...nutrition.counts };
         return { ok: true, added };
     }, []);
 
@@ -259,4 +289,33 @@ export function useDB(): DB {
     const v = useContext(Ctx);
     if (!v) throw new Error('store missing');
     return v;
+}
+
+/* The nutrition half of a backup file, run inside the shell's own import so the
+   user gets one summary and one failure path. Returns null when nutrition is off
+   or there is no nutrition storage on this device. */
+async function importNutrition(
+    text: string,
+    mode: ImportMode,
+    device: { sessions: number; onboarded: boolean },
+): Promise<{ ok: boolean; error?: string; counts?: Partial<MergeSummary> } | null> {
+    if (!NUTRITION) return null;
+    try {
+        const result = await nutritionStore().importBackup(text, mode, device, { maxVersion: BACKUP_VERSION });
+        const c = result.counts;
+        return {
+            ok: true,
+            counts: {
+                foodEntries: c.foodEntries, savedMeals: c.savedMeals, typedFoods: c.typedFoods,
+                skippedEntries: c.skippedEntries, skippedMeals: c.skippedMeals, skippedFoods: c.skippedFoods,
+            },
+        };
+    } catch (e) {
+        const code = (e as { code?: string }).code;
+        if (code === 'restore_over_history') return { ok: false, error: 'restoreOverHistory' };
+        if (code === 'version_newer' || code === 'nutrition_version_newer') return { ok: false, error: 'newer' };
+        if (code) return { ok: false, error: 'importInvalid' };
+        /* No nutrition database on this device: the workout half still imports. */
+        return null;
+    }
 }

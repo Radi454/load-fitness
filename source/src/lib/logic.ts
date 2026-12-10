@@ -16,8 +16,9 @@ export function weekStart(t: number): number {
     return s - shift * DAY;
 }
 
+/** Dates follow the app's numerals: Latin digits, Arabic month name. */
 export function fmtDate(t: number, lang: Lang): string {
-    return new Date(t).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short' });
+    return new Date(t).toLocaleDateString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'short' });
 }
 
 export function fmtDuration(ms: number): string {

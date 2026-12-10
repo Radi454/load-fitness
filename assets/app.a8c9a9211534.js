@@ -10426,7 +10426,7 @@
     return s - shift * DAY;
   }
   function fmtDate(t, lang) {
-    return new Date(t).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "short" });
+    return new Date(t).toLocaleDateString(lang === "ar" ? "ar-EG-u-nu-latn" : "en-GB", { day: "numeric", month: "short" });
   }
   function fmtDuration(ms) {
     const total = Math.max(0, Math.round(ms / 1e3));

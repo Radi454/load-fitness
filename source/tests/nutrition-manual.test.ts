@@ -495,3 +495,125 @@ test('a version 1 database upgrades to version 2 without losing the log', async 
     assert.equal(food.revision, 1, 'the new foods store exists after the upgrade');
     assert.equal((await store.listManualFoods()).length, 1);
 });
+
+/* ---------------- a label that states its own portion ---------------- */
+
+/* The reviewer's P0: "30 g = 120 kcal" was stored as 120 kcal per 100 g, so a
+   30 g portion logged a third of the real energy, while the calories-only path
+   scaled correctly and the two disagreed. The label's portion is the basis the
+   person read, so every number it carries is converted before it is stored. */
+
+test('a 30 g label is stored per 100 g, and a 30 g portion logs what the label said', async () => {
+    const { store } = freshStore();
+    const { food } = await store.createManualFood({
+        names: { en: 'Date bar', ar: 'بار بلح' },
+        labelAmount: { amount: 30, unit: 'g' },
+        nutrients: { energy_kcal: 120, protein_g: 5, carb_g: 12, fat_g: 4 },
+    });
+
+    assert.equal(food.basis.kind, 'per_100_g');
+    assert.equal(food.nutrients.energy_kcal, 400, '120 kcal in 30 g is 400 kcal per 100 g');
+    assert.equal(food.nutrients.carb_g, 40, '12 g in 30 g is 40 g per 100 g');
+    assert.ok(Math.abs((food.nutrients.protein_g ?? 0) - 100 / 6) < 1e-9, '16.7 g protein per 100 g');
+    assert.ok(Math.abs((food.nutrients.fat_g ?? 0) - 40 / 3) < 1e-9, '13.3 g fat per 100 g');
+    assert.equal(food.nutrients.iron, null, 'a value the label does not state stays unknown, not zero');
+
+    const portion = calculatePortion(food, { amount: 30, unit: 'g' });
+    assert.equal(portion.energy.kcal, 120);
+    assert.ok(Math.abs((portion.nutrients.protein_g ?? 0) - 5) < 1e-9);
+    assert.ok(Math.abs((portion.nutrients.carb_g ?? 0) - 12) < 1e-9);
+    assert.ok(Math.abs((portion.nutrients.fat_g ?? 0) - 4) < 1e-9);
+
+    /* The label's own portion is kept as a documented portion, so "one" gives
+       the numbers printed on the label back without doing the arithmetic again. */
+    const one = food.portions.find((p) => p.id === 'label-portion');
+    assert.equal(one?.amount, 30);
+    assert.equal(one?.unit, 'g');
+    assert.equal(one?.source, 'label');
+    const byPortion = calculatePortion(food, { amount: 1, unit: 'portion', portionId: 'label-portion' });
+    assert.equal(byPortion.energy.kcal, 120);
+    assert.ok(Math.abs((byPortion.nutrients.protein_g ?? 0) - 5) < 1e-9);
+});
+
+test('the label path and the calories-only path agree on the same 30 g portion', async () => {
+    const { store } = freshStore();
+    const label = await store.createManualFood({
+        names: { en: 'Bar, from the label' },
+        labelAmount: { amount: 30, unit: 'g' },
+        nutrients: { energy_kcal: 120 },
+    });
+    const energy = await store.createManualFood({
+        names: { en: 'Bar, calories only' },
+        labelAmount: { amount: 30, unit: 'g' },
+        caloriesOnly: { energy_kcal: 120 },
+    });
+
+    assert.equal(energy.food.nutrients.energy_kcal, 400, 'calories-only is converted once, not twice');
+    assert.equal(calculatePortion(label.food, { amount: 30, unit: 'g' }).energy.kcal, 120);
+    assert.equal(calculatePortion(energy.food, { amount: 30, unit: 'g' }).energy.kcal, 120);
+});
+
+test('a label stated in millilitres is converted against a per-100 ml record', async () => {
+    const { store } = freshStore();
+    const { food } = await store.createManualFood({
+        names: { en: 'Laban', ar: 'لبن' },
+        basis: { kind: 'per_100_ml' },
+        labelAmount: { amount: 250, unit: 'ml' },
+        nutrients: { energy_kcal: 150, protein_g: 7.5 },
+    });
+
+    assert.equal(food.basis.kind, 'per_100_ml');
+    assert.equal(food.nutrients.energy_kcal, 60);
+    assert.ok(Math.abs((food.nutrients.protein_g ?? 0) - 3) < 1e-9);
+
+    const glass = calculatePortion(food, { amount: 250, unit: 'ml' });
+    assert.equal(glass.energy.kcal, 150);
+    assert.ok(Math.abs((glass.nutrients.protein_g ?? 0) - 7.5) < 1e-9);
+});
+
+test('a label portion the record cannot hold is refused, not converted', async () => {
+    const { store } = freshStore();
+
+    /* Millilitres on a per-100 g record: converting needs a density, and nothing
+       here invents one. */
+    await assert.rejects(
+        store.createManualFood({
+            names: { en: 'Milk' },
+            basis: { kind: 'per_100_g' },
+            labelAmount: { amount: 250, unit: 'ml' },
+            nutrients: { energy_kcal: 60 },
+        }),
+        /the label is stated in ml but the record is per 100 g/,
+    );
+    await assert.rejects(
+        store.createManualFood({ names: { en: 'Bar' }, labelAmount: { amount: 0, unit: 'g' }, nutrients: { energy_kcal: 120 } }),
+        /above zero/,
+    );
+    await assert.rejects(
+        store.createManualFood({ names: { en: 'Bar' }, labelAmount: { amount: 30 } as never, nutrients: { energy_kcal: 120 } }),
+        /expected g or ml/,
+    );
+    assert.equal((await store.listManualFoods()).length, 0);
+});
+
+test('the same label typed twice is one revision, and a different label portion is a new one', async () => {
+    const { store } = freshStore();
+    const label = {
+        names: { en: 'Date bar' },
+        labelAmount: { amount: 30, unit: 'g' as const },
+        nutrients: { energy_kcal: 120, protein_g: 5 },
+    };
+
+    const first = await store.createManualFood(label);
+    const again = await store.createManualFood(label);
+    assert.equal(first.created, true);
+    assert.equal(again.created, false, 'a double tap does not store a second revision');
+
+    /* The same numbers on a different portion are different per-100 values, so
+       they are the next revision of the same food, not a second food. */
+    const other = await store.createManualFood({ ...label, labelAmount: { amount: 50, unit: 'g' } });
+    assert.equal(other.created, true);
+    assert.equal(other.food.foodId, first.food.foodId);
+    assert.equal(other.food.revision, 2);
+    assert.equal(other.food.nutrients.energy_kcal, 240);
+});

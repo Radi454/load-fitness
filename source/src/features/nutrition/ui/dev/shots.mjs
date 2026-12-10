@@ -1,0 +1,319 @@
+/* Build the nutrition UI harness, drive it in headless Chrome at phone size and
+   write the screenshots. DEV ONLY.
+ *
+ *   node src/features/nutrition/ui/dev/shots.mjs [--out DIR]
+ *
+ * Uses the same headless-Chrome-over-CDP approach as scripts/e2e.mjs, so no test
+ * framework and no browser download is needed. */
+import { build } from 'esbuild';
+import { spawn } from 'node:child_process';
+import { mkdtemp, rm, writeFile, mkdir, copyFile, readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+const here = path.dirname(new URL(import.meta.url).pathname);
+const outDir = (() => {
+    const i = process.argv.indexOf('--out');
+    return i > -1 ? path.resolve(process.argv[i + 1]) : '/downloads/nutrition-shots';
+})();
+const dist = await mkdtemp(path.join(tmpdir(), 'ld-nutrition-preview-'));
+const CHROME = process.env.CHROME_BIN || '/usr/bin/google-chrome';
+
+/* ------------------------------- build ----------------------------------- */
+await build({
+    entryPoints: [path.join(here, 'preview.tsx')],
+    bundle: true,
+    outdir: dist,
+    entryNames: 'preview',
+    format: 'iife',
+    jsx: 'automatic',
+    target: ['es2020'],
+    define: { 'process.env.NODE_ENV': '"development"', __DEV__: 'false' },
+    loader: { '.ttf': 'dataurl', '.webp': 'dataurl', '.png': 'dataurl', '.svg': 'dataurl' },
+    logLevel: 'warning',
+});
+await copyFile(path.join(here, 'index.html'), path.join(dist, 'index.html'));
+
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+const server = createServer(async (req, res) => {
+    const url = new URL(req.url, 'http://localhost');
+    const file = path.join(dist, url.pathname === '/' ? 'index.html' : url.pathname);
+    try {
+        const body = await readFile(file);
+        res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
+        res.end(body);
+    } catch {
+        res.writeHead(404).end('not found');
+    }
+});
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const port = server.address().port;
+const base = `http://127.0.0.1:${port}/index.html`;
+
+/* ------------------------------- chrome ---------------------------------- */
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+class Conn {
+    constructor(ws) {
+        this.ws = ws;
+        this.seq = 0;
+        this.pending = new Map();
+        this.listeners = new Set();
+        ws.onmessage = (ev) => {
+            const msg = JSON.parse(ev.data);
+            if (msg.id && this.pending.has(msg.id)) {
+                const { resolve, reject } = this.pending.get(msg.id);
+                this.pending.delete(msg.id);
+                if (msg.error) reject(new Error(`${msg.error.message} (${msg.error.code})`));
+                else resolve(msg.result);
+                return;
+            }
+            for (const fn of this.listeners) fn(msg);
+        };
+    }
+    send(method, params = {}, sessionId) {
+        const id = ++this.seq;
+        const msg = { id, method, params };
+        if (sessionId) msg.sessionId = sessionId;
+        return new Promise((resolve, reject) => {
+            this.pending.set(id, { resolve, reject });
+            this.ws.send(JSON.stringify(msg));
+        });
+    }
+    on(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
+    waitEvent(name, sessionId, timeoutMs = 20000) {
+        return new Promise((resolve, reject) => {
+            const timer = setTimeout(() => { off(); reject(new Error(`timeout waiting for ${name}`)); }, timeoutMs);
+            const off = this.on((msg) => {
+                if (msg.method === name && (!sessionId || msg.sessionId === sessionId)) {
+                    clearTimeout(timer);
+                    off();
+                    resolve(msg.params);
+                }
+            });
+        });
+    }
+}
+
+async function poll(fn, timeoutMs, label) {
+    const started = Date.now();
+    while (Date.now() - started < timeoutMs) {
+        const value = await fn().catch(() => null);
+        if (value) return value;
+        await sleep(80);
+    }
+    throw new Error(`timeout: ${label}`);
+}
+
+async function launch({ width, height }) {
+    const profile = await mkdtemp(path.join(tmpdir(), 'ld-nutrition-chrome-'));
+    const devPort = 9600 + Math.floor(Math.random() * 300);
+    const proc = spawn(CHROME, [
+        '--headless=new', '--disable-gpu', '--no-sandbox', '--disable-dev-shm-usage',
+        '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--disable-extensions',
+        '--mute-audio', `--window-size=${width},${height}`, `--remote-debugging-port=${devPort}`,
+        `--user-data-dir=${profile}`, 'about:blank',
+    ], { stdio: ['ignore', 'ignore', 'pipe'] });
+    let stderr = '';
+    proc.stderr.on('data', (d) => { stderr += String(d); });
+    const version = await poll(async () => {
+        const res = await fetch(`http://127.0.0.1:${devPort}/json/version`);
+        return res.ok ? res.json() : null;
+    }, 20000, 'chrome devtools endpoint');
+    const ws = new WebSocket(version.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => {
+        ws.onopen = resolve;
+        ws.onerror = () => reject(new Error(`chrome websocket failed: ${stderr.slice(0, 300)}`));
+    });
+    const conn = new Conn(ws);
+    const { targetId } = await conn.send('Target.createTarget', { url: 'about:blank' });
+    const { sessionId } = await conn.send('Target.attachToTarget', { targetId, flatten: true });
+    await conn.send('Page.enable', {}, sessionId);
+    await conn.send('Runtime.enable', {}, sessionId);
+    await conn.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true }, sessionId);
+    return { conn, sessionId, proc, profile, ws };
+}
+
+const HELPERS = `
+const T = (e) => ((e && e.textContent) || '').replace(/\\s+/g, ' ').trim();
+const ALL = (sel) => Array.from(document.querySelectorAll(sel));
+const byText = (label, sel) => ALL(sel || 'button,a,[role="button"]').filter((e) => T(e) === label);
+const clickText = (label, sel) => { const b = byText(label, sel); if (!b.length) throw new Error('no control: ' + label); b[b.length - 1].click(); return true; };
+const setValue = (el, value) => {
+  const proto = el.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : el.tagName === 'SELECT' ? window.HTMLSelectElement.prototype : window.HTMLInputElement.prototype;
+  Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, value);
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+};
+const fillByLabel = (label, value) => {
+  const field = ALL('label').find((l) => T(l).startsWith(label));
+  const input = field && field.querySelector('input,select,textarea');
+  if (!input) throw new Error('no field: ' + label);
+  setValue(input, value);
+  return true;
+};
+const bodyText = () => document.body.innerText || '';
+`;
+
+async function makePage(conn, sessionId) {
+    const evaluate = async (body) => {
+        const expression = `(async () => {\n${HELPERS}\n${body}\n})()`;
+        const res = await conn.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId);
+        if (res.exceptionDetails) {
+            const d = res.exceptionDetails;
+            throw new Error(`page error: ${(d.exception && d.exception.description) || d.text}`);
+        }
+        return res.result.value;
+    };
+    const goto = async (url) => {
+        const loaded = conn.waitEvent('Page.loadEventFired', sessionId, 30000);
+        await conn.send('Page.navigate', { url }, sessionId);
+        await loaded;
+        await poll(() => evaluate("return !!document.querySelector('.ld-app') && bodyText().length > 30;"), 20000, 'app rendered');
+    };
+    const shot = async (file) => {
+        await mkdir(path.dirname(file), { recursive: true });
+        const { data } = await conn.send('Page.captureScreenshot', { format: 'png' }, sessionId);
+        await writeFile(file, Buffer.from(data, 'base64'));
+        return file;
+    };
+    return { evaluate, goto, shot };
+}
+
+/* -------------------------------- shots ---------------------------------- */
+const SHOTS = [
+    { name: '01-card-with-target', query: 'screen=card' },
+    { name: '02-card-empty-day', query: 'screen=card-empty' },
+    { name: '03-card-no-target', query: 'screen=card-notarget' },
+    {
+        name: '04-log-day', query: 'screen=log',
+        async act(p) {
+            await poll(() => p.evaluate("return bodyText().includes('كشري');"), 10000, 'log rendered');
+        },
+    },
+    { name: '05-log-empty-day', query: 'screen=log-empty' },
+    {
+        name: '06-add-search-arabic', query: 'screen=add',
+        async act(p) {
+            await p.evaluate("const i = ALL('input[type=search]')[0]; setValue(i, 'عيش'); return true;");
+            await poll(() => p.evaluate("return ALL('.ld-nt-result').length === 1 && !bodyText().includes('بيحمّل');"), 10000, 'search results');
+        },
+    },
+    {
+        name: '07-add-search-latin', query: 'screen=add',
+        async act(p) {
+            await p.evaluate("const i = ALL('input[type=search]')[0]; setValue(i, 'koshary'); return true;");
+            await poll(() => p.evaluate("return ALL('.ld-nt-result').length === 1 && !bodyText().includes('بيحمّل');"), 10000, 'search results');
+        },
+    },
+    {
+        name: '08-add-quantity-preview', query: 'screen=add',
+        async act(p) {
+            await p.evaluate("const i = ALL('input[type=search]')[0]; setValue(i, 'فول'); return true;");
+            await poll(() => p.evaluate("return ALL('.ld-nt-result').length >= 1 && !bodyText().includes('بيحمّل');"), 10000, 'search results');
+            await p.evaluate("const b = ALL('.ld-nt-result')[0]; if (!b) throw new Error('no result'); b.click(); return true;");
+            await poll(() => p.evaluate("return !!document.querySelector('.ld-nt-preview') && !!document.querySelector('.ld-nt-amount');"), 10000, 'quantity step');
+            await sleep(250);
+        },
+    },
+    {
+        name: '09-add-from-label', query: 'screen=add',
+        async act(p) {
+            await p.evaluate("clickText('أضف من الملصق'); return true;");
+            await poll(() => p.evaluate("return bodyText().includes('اسم الصنف');"), 8000, 'label form');
+            await p.evaluate(`
+                fillByLabel('اسم الصنف', 'زبادي يوناني بلدي');
+                fillByLabel('الكمية اللي الملصق ليها', '170');
+                fillByLabel('السعرات', '97');
+                fillByLabel('بروتين (جم)', '9');
+                fillByLabel('كارب (جم)', '3.6');
+                fillByLabel('دهون (جم)', '5');
+                fillByLabel('ألياف (جم)', '0');
+                return true;`);
+            await sleep(200);
+        },
+    },
+    {
+        name: '10-calories-only', query: 'screen=add',
+        async act(p) {
+            await p.evaluate("clickText('سعرات فقط'); return true;");
+            await poll(() => p.evaluate("return bodyText().includes('سعرات فقط') && bodyText().includes('اللي هيكون ناقص');"), 8000, 'energy form');
+            await p.evaluate(`
+                fillByLabel('اسم الصنف', 'ساندوتش من بره');
+                fillByLabel('الكمية اللي الملصق ليها', '220');
+                fillByLabel('السعرات', '480');
+                return true;`);
+            await sleep(200);
+        },
+    },
+    { name: '11-details', query: 'screen=sheet-details', async act(p) { await poll(() => p.evaluate("return bodyText().includes('الفيتامينات والمعادن');"), 8000, 'details'); } },
+    { name: '12-saved-meal-review', query: 'screen=sheet-saved', async act(p) { await poll(() => p.evaluate("return bodyText().includes('راجع الكميات');"), 8000, 'review'); await sleep(250); } },
+    { name: '13-edit-quantity', query: 'screen=sheet-qty', async act(p) { await poll(() => p.evaluate("return !!document.querySelector('.ld-nt-preview');"), 8000, 'qty'); await sleep(250); } },
+    { name: '14-move-entry', query: 'screen=sheet-move' },
+    { name: '15-repeat-past-day', query: 'screen=sheet-repeat', async act(p) { await poll(() => p.evaluate("return bodyText().includes('كرّر الوجبة كلها');"), 8000, 'repeat'); } },
+    { name: '16-save-meal', query: 'screen=sheet-savemeal' },
+    {
+        name: '17-delete-undo', query: 'screen=log',
+        async act(p) {
+            await poll(() => p.evaluate("return bodyText().includes('كشري');"), 10000, 'log');
+            await p.evaluate("const b = ALL('.ld-nt-act.is-danger')[0]; if (!b) throw new Error('no delete'); b.click(); return true;");
+            await poll(() => p.evaluate("return !!document.querySelector('.ld-nt-toast');"), 8000, 'toast');
+            await sleep(200);
+        },
+    },
+    {
+        name: '18-search-failure', query: 'screen=add&fail=search',
+        async act(p) {
+            await p.evaluate("const i = ALL('input[type=search]')[0]; setValue(i, 'فول'); return true;");
+            await poll(() => p.evaluate("return bodyText().includes('البحث مشتغلش');"), 10000, 'failure state');
+        },
+    },
+    { name: '19-log-english-dark', query: 'screen=log&lang=en&theme=dark', async act(p) { await poll(() => p.evaluate("return bodyText().includes('Koshari');"), 10000, 'log en'); } },
+    { name: '20-settings', query: 'screen=settings' },
+    { name: '24-storage-unavailable', query: 'screen=log&fail=storage', async act(p) { await poll(() => p.evaluate("return bodyText().includes('التخزين على الجهاز مش متاح');"), 10000, 'storage failure'); } },
+    { name: '25-card-storage-unavailable', query: 'screen=card&fail=storage', async act(p) { await poll(() => p.evaluate("return bodyText().includes('التخزين على الجهاز مش متاح');"), 10000, 'storage failure'); } },
+    { name: '21-log-360', query: 'screen=log', width: 360, height: 800, async act(p) { await poll(() => p.evaluate("return bodyText().includes('كشري');"), 10000, 'log 360'); } },
+    { name: '22-card-360', query: 'screen=card', width: 360, height: 800 },
+    { name: '23-add-quantity-360', query: 'screen=add', width: 360, height: 800,
+        async act(p) {
+            await p.evaluate("const i = ALL('input[type=search]')[0]; setValue(i, 'لبن'); return true;");
+            await poll(() => p.evaluate("return ALL('.ld-nt-result').length >= 1 && !bodyText().includes('بيحمّل');"), 10000, 'search');
+            await p.evaluate("const b = ALL('.ld-nt-result')[0]; if (!b) throw new Error('no result'); b.click(); return true;");
+            await poll(() => p.evaluate("return !!document.querySelector('.ld-nt-preview');"), 10000, 'preview');
+            await sleep(250);
+        } },
+];
+
+/* --------------------------------- run ----------------------------------- */
+let failed = 0;
+const onlyIdx = process.argv.indexOf('--only');
+const only = onlyIdx > -1 ? process.argv[onlyIdx + 1] : null;
+const chosen = only ? SHOTS.filter((s) => s.name.startsWith(only)) : SHOTS;
+for (const spec of chosen) {
+    const width = spec.width || 390;
+    const height = spec.height || 844;
+    const chrome = await launch({ width, height });
+    try {
+        const page = await makePage(chrome.conn, chrome.sessionId);
+        await page.goto(`${base}?${spec.query}`);
+        if (spec.act) await spec.act(page);
+        const file = path.join(outDir, `${spec.name}.png`);
+        await page.shot(file);
+        console.log(`shot ${file}`);
+    } catch (err) {
+        failed += 1;
+        console.error(`FAILED ${spec.name}: ${err.message}`);
+    } finally {
+        try { chrome.ws.close(); } catch { /* ignore */ }
+        chrome.proc.kill('SIGKILL');
+        await rm(chrome.profile, { recursive: true, force: true }).catch(() => {});
+    }
+}
+
+server.close();
+await rm(dist, { recursive: true, force: true }).catch(() => {});
+if (failed) {
+    console.error(`${failed} shot(s) failed`);
+    process.exit(1);
+}

@@ -18,9 +18,94 @@ LOAD is a strength training app that runs in the browser. English and Arabic (ri
 - `assets/app.css`: the built stylesheet.
 - `source/src/`: the React and TypeScript source files the app was built from.
 
-## About the source
+## Building it
 
-`source/src/` contains the source files only. The package manifest and bundler configuration that produced `assets/` are not included in this repository, so the source cannot be built from here as is. `index.html` and `assets/` are the working artifact.
+The source lives in `source/`. Node is pinned in `source/.nvmrc` and in
+`engines` (Node 22), and `source/package-lock.json` pins every dependency.
+
+```bash
+cd source
+npm ci                 # exact install from the lockfile
+npm run typecheck      # tsc --noEmit, strict
+npm test               # unit tests (node:test), including the nutrition contracts
+npm run build          # writes ../index.html and ../assets/app.<hash>.{js,css}
+npm run check:bundle   # fails if the shipped bundle carries dev-only code
+npm run serve          # serves the repo root on http://127.0.0.1:8080/
+```
+
+`npm run build:dev` writes an unminified build with `__DEV__` on to
+`source/.tmp/devdist`. It is for local work only; the development URL parameters
+exist there and are absent from a production build.
+
+The build inlines the exercise images and the Arabic font into the two asset
+files, so the page makes no other network requests. `index.html` is generated
+from `source/index.template.html` and points at the current hashed filenames.
+
+## Tests
+
+| Command | What it runs |
+|---|---|
+| `npm test` | Unit tests: nutrition contracts, invariants, the plan's reference arithmetic |
+| `npm run test:e2e` | P0 acceptance and workout-session regression in Playwright, against `LOAD_BASE_URL` (default: the published site) |
+| `npm run test:e2e:nodeps` | The same gates plus the dev-build negative control, in plain headless Chrome with no extra packages |
+| `npm run check:bundle` | Greps the built assets for development-only code |
+
+Against a local build:
+
+```bash
+npm run build && npm run serve &
+LOAD_BASE_URL=http://127.0.0.1:8080/ npm run test:e2e
+```
+
+The Playwright suite is the independent reviewer's: `tests/p0-dev-params.spec.ts`
+(a link must never erase or inject a log, skip setup, or change a stored setting)
+and `tests/session-regression.spec.ts` (a session survives closing and reopening).
+`node scripts/e2e.mjs --dev-control` builds the same source with `__DEV__` on and
+asserts the same URLs *do* wipe it, which is what proves the passing checks can
+see a wipe at all.
+
+CI (`.github/workflows/ci.yml`) runs typecheck, unit tests, build, the bundle
+gate and both e2e suites on every push to `main`.
+
+## Deploying
+
+GitHub Pages serves this repository's `main` branch from the root: `index.html`
+and `assets/`.
+
+```bash
+cd source
+npm run verify                 # typecheck, tests, build, bundle gate
+cd ..
+git add -A && git commit -m "LOAD: <what changed>"
+git push origin main
+```
+
+Pages picks the push up in about a minute. Confirm the live page loads the bundle
+you just built:
+
+```bash
+curl -s https://radi454.github.io/load-fitness/ | grep -o 'app\.[0-9a-f]*\.js'
+ls assets/ | grep 'app\..*\.js'
+```
+
+Then run the acceptance suite against the deployed build:
+
+```bash
+cd source && LOAD_BASE_URL=https://radi454.github.io/load-fitness/ npm run test:e2e
+```
+
+Rollback: the tag `live-2026-12-10` marks the last build the user reviewed before
+this work; `git checkout <tag> -- index.html assets` restores it. Keep the tag
+current on each deploy that the user has accepted.
+
+## Known issues
+
+- `--ds-font-text` is referenced in `source/src/style.css` but never defined, so
+  Latin text falls back to the browser's serif. This is present in the published
+  build too and was left alone here: fixing it changes the app's typography, so it
+  is a design decision, not a build fix.
+- Import validation and the storage-failure path are the plan's P1 items and are
+  not addressed here.
 
 ## Credits
 

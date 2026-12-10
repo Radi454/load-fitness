@@ -8,6 +8,7 @@ import { estimateMinutes, prepareDay, trimToMinutes } from './lib/plan';
 import { PROGRAM_BY_ID } from './data/programs';
 import { uid } from './lib/logic';
 import { sampleData } from './lib/sample';
+import { applyDevParams, devSkipsOnboarding, installDevHooks } from './lib/devtools';
 import type { Active, Lang, Session, SessionEntry, SetLog, Settings, TemplateEntry, ThemeMode } from './lib/types';
 import { Today } from './screens/Today';
 import { Plans } from './screens/Plans';
@@ -94,28 +95,14 @@ function Shell() {
         return () => { window.removeEventListener('popstate', onPop); window.removeEventListener('hashchange', onPop); };
     }, []);
 
+    /* Development-only URL parameters (language, theme, seeded or erased data).
+       Compiled out of the production build: see lib/devtools.ts. */
     useEffect(() => {
-        const q = new URLSearchParams(window.location.search);
-        const l = q.get('lang');
-        const th = q.get('theme');
-        const dev = q.get('dev') === '1';
-        const patch: Partial<Settings> = {};
-        if (l === 'ar' || l === 'en') patch.lang = l as Lang;
-        if (th === 'dark' || th === 'light' || th === 'system') patch.theme = th as ThemeMode;
-        if (dev && q.get('onboarded') === '1' && !db.settings.onboarded) {
-            patch.onboarded = true;
-            setAskSetup(false);
-        }
-        if (Object.keys(patch).length) db.patchSettings(patch);
-        if (!dev) return;
-        if (q.get('fresh') === '1') {
-            db.clearTraining();
-            db.patchSettings({ onboarded: false });
-            return;
-        }
-        if (q.get('seed') === '1' && !db.sessions.length) {
-            const s = sampleData();
-            db.replaceAll({ sessions: s.sessions, body: s.body, checkins: s.checkins, cardio: s.cardio });
+        /* `if (__DEV__) { ... }` and not an early return: the bundler folds the
+           whole block away when __DEV__ is false, which is what removes the
+           destructive parameters from the production bundle. */
+        if (__DEV__) {
+            applyDevParams(db);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
@@ -133,8 +120,8 @@ function Shell() {
     }, [db.settings.theme]);
 
     useEffect(() => {
-        const q = new URLSearchParams(window.location.search);
-        const skip = q.get('dev') === '1' && q.get('onboarded') === '1';
+        let skip = false;
+        if (__DEV__) skip = devSkipsOnboarding();
         if (db.ready && !db.settings.onboarded && !db.active && !skip) setAskSetup(true);
     }, [db.ready, db.settings.onboarded, db.active]);
 
@@ -301,28 +288,10 @@ function Gate() {
     return <Shell />;
 }
 
-// Dev-only test hooks: they let the automated UI test check equipment needs and
-// time estimates against the same code the screens use. Absent without ?dev=1.
-function installDevHooks() {
-    if (new URLSearchParams(window.location.search).get('dev') !== '1') return;
-    (window as unknown as { __load: unknown }).__load = {
-        needs: (id: string) => {
-            const ex = EX_BY_ID[id];
-            return ex ? metaOf(ex).needs : null;
-        },
-        ok: (id: string, owned: string[]) => {
-            const ex = EX_BY_ID[id];
-            return ex ? needsMet(metaOf(ex).needs, owned as never) : false;
-        },
-        ids: () => EXERCISES.map((e) => e.id),
-        names: () => EXERCISES.map((e) => [e.id, e.name.ar, e.name.en]),
-        estimate: estimateMinutes,
-        prepareDay,
-        trimToMinutes,
-    };
+/* Dev-only test hooks; compiled out of the production build. */
+if (__DEV__) {
+    installDevHooks();
 }
-installDevHooks();
-
 export function App() {
     return <Boundary><StoreProvider><Gate /></StoreProvider></Boundary>;
 }

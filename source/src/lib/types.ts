@@ -4,7 +4,9 @@ export type Unit = 'kg' | 'lb';
 export type Place = 'gym' | 'home';
 
 export type GroupId = 'chest' | 'back' | 'shoulders' | 'biceps' | 'triceps' | 'quads' | 'hams' | 'glutes' | 'calves' | 'forearms' | 'core' | 'cardio';
-export type EquipId = 'barbell' | 'dumbbell' | 'bench' | 'machine' | 'cable' | 'pullup-bar' | 'kettlebell' | 'band' | 'bodyweight';
+/* 'other' covers exercises whose kit is not a selectable equipment chip (a plate, a rope).
+   It is not part of EQUIPMENT, so it never appears as a filter choice. */
+export type EquipId = 'barbell' | 'dumbbell' | 'bench' | 'machine' | 'cable' | 'pullup-bar' | 'kettlebell' | 'band' | 'bodyweight' | 'other';
 export type NeedId = 'barbell' | 'dumbbell' | 'bench' | 'incline-bench' | 'machine' | 'cable' | 'pullup-bar' | 'kettlebell' | 'band' | 'surface' | 'plate';
 export type Level = 'beginner' | 'intermediate' | 'advanced';
 export type Pattern = 'hpush' | 'vpush' | 'hpull' | 'vpull' | 'squat' | 'hinge' | 'lunge' | 'core' | 'arms' | 'shoulders' | 'calves' | 'other';
@@ -63,7 +65,7 @@ export type SetLog = { reps: number; weight: number; rir: number; at: number; do
 export type SessionEntry = { exId: string; sets: SetLog[]; target: [number, number]; rest: number; active: number };
 export type Session = { id: string; at: number; end?: number; name: string; entries: SessionEntry[]; planId?: string; planDay?: number };
 
-export type TemplateEntry = { exId: string; sets: number; warmup: number; reps: [number, number]; weight: number; rest: number; active: number };
+export type TemplateEntry = { exId: string; sets: number; warmup: number; reps: [number, number]; weight: number; rest: number; active: number; alt?: string };
 export type Template = { id: string; name: string; at: number; entries: TemplateEntry[] };
 
 export type BodyEntry = { d: string; w?: number; bf?: number };

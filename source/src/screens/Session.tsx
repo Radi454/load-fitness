@@ -29,7 +29,7 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
 
     const entry: SessionEntry | undefined = a ? a.session.entries[a.ex] : undefined;
     const ex = entry ? EX_BY_ID[entry.exId] : undefined;
-    const set = entry ? entry.sets[a.set] : undefined;
+    const set = entry && a ? entry.sets[a.set] : undefined;
     const kind: 'warmup' | 'work' = set ? set.kind : 'work';
 
     const doneSets = a ? a.session.entries.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0) : 0;

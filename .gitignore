@@ -1,0 +1,7 @@
+node_modules/
+source/node_modules/
+source/.tmp/
+.DS_Store
+*.log
+source/test-results/
+source/playwright-report/

@@ -1,0 +1,196 @@
+import type { Page } from '@playwright/test';
+
+/* Shared helpers for the LOAD review tests.
+ *
+ * The app keeps one snapshot in IndexedDB: database `load-db`, object store `state`,
+ * key `snapshot` (source/src/lib/storage.ts). The tests seed that record directly so
+ * they never depend on the app's own development hooks (the thing under test) and
+ * never depend on the UI language stored in the profile.
+ */
+
+export const DB_NAME = 'load-db';
+export const DB_STORE = 'state';
+export const DB_KEY = 'snapshot';
+
+export const DEFAULT_SETTINGS = {
+  lang: 'en',
+  theme: 'system',
+  unit: 'kg',
+  defaultRest: 120,
+  activeSet: 40,
+  sound: false, // keep headless runs silent
+  vibrate: false,
+  barStep: 2.5,
+  equipment: ['barbell', 'dumbbell', 'bench', 'machine', 'cable', 'pullup-bar', 'kettlebell', 'band', 'bodyweight'],
+  place: 'gym',
+  timeMin: 45,
+  level: 'beginner',
+  onboarded: true,
+  planId: null as string | null,
+  planDay: 0,
+  planCycle: 1,
+};
+
+type Settings = typeof DEFAULT_SETTINGS;
+
+export type SetLog = { reps: number; weight: number; rir: number; at: number; done: boolean; kind: 'warmup' | 'work' };
+export type SessionEntry = { exId: string; sets: SetLog[]; target: [number, number]; rest: number; active: number };
+export type Session = { id: string; at: number; end?: number; name: string; entries: SessionEntry[]; planId?: string; planDay?: number };
+export type Active = {
+  session: Session;
+  ex: number;
+  set: number;
+  phase: 'work' | 'rest' | 'ready';
+  endsAt: number | null;
+  pausedLeft: number | null;
+  startedAt: number;
+};
+
+export type Snapshot = {
+  settings: Settings;
+  sessions: Session[];
+  templates: unknown[];
+  body: unknown[];
+  checkins: unknown[];
+  cardio: unknown[];
+  active: Active | null;
+  updatedAt: number;
+};
+
+export function emptySnapshot(overrides: Partial<Snapshot> = {}): Snapshot {
+  return {
+    settings: { ...DEFAULT_SETTINGS },
+    sessions: [],
+    templates: [],
+    body: [],
+    checkins: [],
+    cardio: [],
+    active: null,
+    updatedAt: Date.now(),
+    ...overrides,
+  };
+}
+
+const workSet = (reps: number, weight: number, done = true): SetLog => ({
+  reps,
+  weight,
+  rir: 2,
+  at: done ? Date.now() - 3600_000 : 0,
+  done,
+  kind: 'work',
+});
+
+export function finishedSession(id = 'fixture-finished'): Session {
+  return {
+    id,
+    at: Date.now() - 86_400_000,
+    end: Date.now() - 86_400_000 + 2_700_000,
+    name: 'Fixture session',
+    entries: [
+      { exId: 'bench-press', target: [8, 10], rest: 120, active: 40, sets: [workSet(8, 60), workSet(8, 60), workSet(8, 62.5)] },
+      { exId: 'barbell-row', target: [8, 10], rest: 120, active: 40, sets: [workSet(10, 50), workSet(10, 50)] },
+    ],
+  };
+}
+
+/** A session in progress: first set logged, the app sits on the second set. */
+export function runningSession(id = 'fixture-running'): Active {
+  const session: Session = {
+    id,
+    at: Date.now() - 600_000,
+    name: 'Fixture running',
+    entries: [
+      { exId: 'bench-press', target: [8, 10], rest: 120, active: 40, sets: [workSet(8, 60), workSet(8, 0, false), workSet(8, 0, false)] },
+      { exId: 'barbell-row', target: [8, 10], rest: 120, active: 40, sets: [workSet(10, 0, false), workSet(10, 0, false)] },
+    ],
+  };
+  return { session, ex: 0, set: 1, phase: 'ready', endsAt: null, pausedLeft: null, startedAt: Date.now() - 600_000 };
+}
+
+/** Waits until the app has hydrated its store (the boot screen is gone). */
+export async function appReady(page: Page): Promise<void> {
+  await page.waitForFunction(
+    () => !!document.querySelector('.ld-app') && !document.querySelector('.ld-boot'),
+    undefined,
+    { timeout: 30_000 },
+  );
+}
+
+export async function writeSnapshot(page: Page, snap: Snapshot): Promise<void> {
+  await page.evaluate(
+    async ({ dbName, store, key, snapshot }) => {
+      const db: IDBDatabase = await new Promise((resolve, reject) => {
+        const req = indexedDB.open(dbName, 1);
+        req.onupgradeneeded = () => {
+          const d = req.result;
+          if (!d.objectStoreNames.contains(store)) d.createObjectStore(store);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(store, 'readwrite');
+        tx.objectStore(store).put(snapshot, key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+      });
+      db.close();
+    },
+    { dbName: DB_NAME, store: DB_STORE, key: DB_KEY, snapshot: snap },
+  );
+}
+
+export async function readSnapshot(page: Page): Promise<Snapshot | null> {
+  return page.evaluate(
+    async ({ dbName, store, key }) => {
+      const db: IDBDatabase = await new Promise((resolve, reject) => {
+        const req = indexedDB.open(dbName, 1);
+        req.onupgradeneeded = () => {
+          const d = req.result;
+          if (!d.objectStoreNames.contains(store)) d.createObjectStore(store);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      const value = await new Promise<unknown>((resolve, reject) => {
+        const tx = db.transaction(store, 'readonly');
+        const req = tx.objectStore(store).get(key);
+        req.onsuccess = () => resolve(req.result ?? null);
+        req.onerror = () => reject(req.error);
+      });
+      db.close();
+      return value as Snapshot | null;
+    },
+    { dbName: DB_NAME, store: DB_STORE, key: DB_KEY },
+  );
+}
+
+/** Loads the app once, writes the fixture into device storage, then reloads onto it. */
+export async function seed(page: Page, snap: Snapshot): Promise<void> {
+  await page.goto('./');
+  await appReady(page);
+  await writeSnapshot(page, snap);
+  await page.reload();
+  await appReady(page);
+}
+
+/** A comparable view of the parts of the snapshot a URL must never change. */
+export function digest(snap: Snapshot | null) {
+  if (!snap) return null;
+  return {
+    sessions: snap.sessions.map((s) => s.id).sort(),
+    active: snap.active ? { id: snap.active.session.id, ex: snap.active.ex, set: snap.active.set } : null,
+    onboarded: snap.settings.onboarded,
+    lang: snap.settings.lang,
+    theme: snap.settings.theme,
+    unit: snap.settings.unit,
+    planId: snap.settings.planId,
+    planDay: snap.settings.planDay,
+  };
+}
+
+/** The app debounces device writes by 250 ms; give a URL-triggered write time to land. */
+export async function settle(page: Page): Promise<void> {
+  await page.waitForTimeout(1_500);
+}

@@ -50,6 +50,9 @@ const run = spawn(playwright, ['test', 'tests/sync-two-device.spec.ts'], {
         LOAD_BASE_URL: site.url,
         LOAD_SYNC_URL: sync.url,
         LOAD_SYNC_DATABASE_URL: databaseUrl,
+        /* The sync spec is opt-in: without this the two-device run reports
+           "No tests found" instead of running the file. */
+        LOAD_SYNC_SPECS: '1',
     },
 });
 

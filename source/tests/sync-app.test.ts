@@ -115,6 +115,24 @@ test('a session this device already has is left alone', () => {
     assert.equal(next.sessions[0], session, 'the local copy was not replaced');
 });
 
+test('a session renamed on another device takes the pulled name, and says it changed', () => {
+    const session = finished();
+    const rows = rowsFor({ ...session, name: 'Push A' });
+    const { next, added, removed, changed } = mergePulled(snapshotOf([session]), rows);
+    assert.equal(added, 0);
+    assert.equal(removed, 0);
+    assert.equal(changed, 1, 'a rename is neither an add nor a remove, so it needs its own count');
+    assert.equal(next.sessions[0].name, 'Push A');
+    assert.equal(next.sessions[0].entries[0].sets.length, 2, 'the sets are untouched by a rename');
+});
+
+test('a pull with nothing new keeps the snapshot object, so the store can skip the write', () => {
+    const session = finished();
+    const { next, changed } = mergePulled(snapshotOf([session]), rowsFor(session));
+    assert.equal(changed, 0);
+    assert.equal(next.sessions[0], session);
+});
+
 test('an undone set and a deleted session do not come back', () => {
     const session = finished();
     const rows = rowsFor(session);

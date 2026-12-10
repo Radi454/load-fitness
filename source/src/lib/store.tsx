@@ -185,7 +185,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                     const merged = mergePulled(cur || emptySnapshot(), out.rows);
                     /* Sync delete wiring: a pull that only removes a session (the
                        tombstone for one this device already has) still changes it. */
-                    return merged.added || merged.removed ? merged.next : (cur || emptySnapshot());
+                    /* Sync delete wiring: a pull that only removes a session (the
+                       tombstone for one this device already has) still changes it.
+                       A rename is the same story: neither added nor removed, and the
+                       rows carry the new name while the screen keeps the old one
+                       unless the merge is applied. */
+                    return merged.added || merged.removed || merged.changed ? merged.next : (cur || emptySnapshot());
                 }));
             }
             setSync({ state: offline ? 'offline' : 'idle', pending: out.pending, error: out.error });
@@ -273,16 +278,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }, [queue, publish]);
 
     const patchSettings = useCallback((p: Partial<Settings>) => update((cur) => ({ ...cur, settings: withDefaults({ ...cur.settings, ...p }) })), [update]);
-    /* A finished session is the one thing that goes up (decision 1). It is queued
-       in the account's outbox first, so a reload before the upload keeps it. */
-    const addSession = useCallback((s: Session) => {
-        update((cur) => ({ ...cur, sessions: [s, ...cur.sessions].sort((a, b) => b.at - a.at) }));
-        const client = syncClient.current;
-        if (!client) return;
-        client.enqueueSession(s)
-            .then((queued) => { if (queued) return syncOnce(client); })
-            .catch((err) => setSync({ state: 'error', pending: 0, error: err instanceof Error ? err.message : String(err) }));
-    }, [update, syncOnce]);
     /* Sync delete wiring: the tombstone is queued with the client before the session
        leaves the screen, so the other device learns about it on its next pull. */
     const deleteSession = useCallback((id: string) => {
@@ -352,13 +347,25 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                 return false;
             }
             setWriteError((cur) => (cur === 'set' ? 'set' : null));
+            /* The closed session is what the account gets: it is queued in the
+               outbox only now, after its write is on the device, so the op the
+               server receives is a session that really exists here. This is the
+               call the sync branch had on the finish path; the save fix moved the
+               close onto the queue and it went with the old path. */
+            const closed = queue.current()?.sessions.find((x) => x.end === end);
+            const client = syncClient.current;
+            if (closed && client) {
+                client.enqueueSession(closed)
+                    .then((queued) => { if (queued) return syncOnce(client); })
+                    .catch((err) => setSync({ state: 'error', pending: 0, error: err instanceof Error ? err.message : String(err) }));
+            }
             return true;
         } finally {
             savingRef.current -= 1;
             setSaving(savingRef.current);
             if (savingRef.current === 0) setSnap(queue.current());
         }
-    }, [queue, update]);
+    }, [queue, update, syncOnce]);
     const replaceAll = useCallback((data: Partial<Snapshot>) => update((cur) => normalizeSnapshot({ ...cur, ...data, updatedAt: Date.now() })), [update]);
     const clearTraining = useCallback(() => update((cur) => ({
         ...cur, sessions: [], templates: [], body: [], checkins: [], cardio: [], active: null,

@@ -204,7 +204,7 @@ const num = (value: unknown, fallback = 0): number => {
 export function mergePulled(
     snapshot: Snapshot,
     rows: Row[],
-): { next: Snapshot; added: number; removed: number } {
+): { next: Snapshot; added: number; removed: number; changed: number } {
     const sessions = new Map<string, Record<string, unknown>>();
     const entries = new Map<string, Record<string, unknown>>();
     const sets = new Map<string, Record<string, unknown>>();
@@ -266,11 +266,25 @@ export function mergePulled(
         added.push(session);
     }
 
-    if (!added.length && !removed) return { next: snapshot, added: 0, removed: 0 };
+    /* A session this device already has can still be renamed elsewhere: the pulled
+       row is the newer word for it, so the local copy takes that name. A rename is
+       neither an add nor a remove, and the store applies a pull only when something
+       changed, so it is counted here or the screen keeps the old name. */
+    let changed = 0;
+    const renamed = kept.map((session) => {
+        const row = sessions.get(session.id) ?? sessions.get(sessionRowId(session.id));
+        const name = row && typeof row.name === 'string' ? row.name : null;
+        if (name === null || name === session.name) return session;
+        changed += 1;
+        return { ...session, name };
+    });
+
+    if (!added.length && !removed && !changed) return { next: snapshot, added: 0, removed: 0, changed: 0 };
     return {
-        next: { ...snapshot, sessions: [...kept, ...added].sort((a, b) => b.at - a.at) },
+        next: { ...snapshot, sessions: [...renamed, ...added].sort((a, b) => b.at - a.at) },
         added: added.length,
         removed,
+        changed,
     };
 }
 

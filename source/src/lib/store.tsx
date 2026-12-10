@@ -98,7 +98,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                 const journal = await idbJournalRead().catch(() => null);
                 if (journal) {
                     try {
-                        await finishRestore(journal, restoreIo(await deviceCounts(journal.snapshot), journal.opId));
+                        await finishRestore(journal, restoreIo(await deviceCounts(journal.snapshot), journal.opId, {
+                            nutritionOnly: journal.nutritionOnly === true,
+                        }));
                         setWriteError(null);
                     } catch {
                         setWriteError('write');
@@ -227,7 +229,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         /* The nutrition screen exports the nutrition half on its own. That file
            has no workout keys, so it is imported as the nutrition half only and
            the workout on this device is left exactly as it is. */
-        const nutritionOnly = !parsed.ok && NUTRITION && isNutritionOnlyFile(text);
+        const nutritionOnly = NUTRITION && isNutritionOnlyFile(text);
         if (!parsed.ok && !nutritionOnly) return { ok: false, error: parsed.error, detail: parsed.detail };
         const cur = snapRef.current || emptySnapshot();
 
@@ -263,12 +265,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             startedAt: Date.now(),
             snapshot: next,
             nutritionText: NUTRITION ? text : null,
+            nutritionOnly,
         };
+
+        let nutritionCounts: Partial<MergeSummary> | null = null;
+        const onNutritionCounts = (c: Partial<MergeSummary>) => { nutritionCounts = c; };
 
         restoring.current = true;
         if (backend === 'device') {
             try {
-                await commitRestore(journal, restoreIo(counts, opId));
+                await commitRestore(journal, restoreIo(counts, opId, { nutritionOnly, onNutritionCounts }));
             } catch (e) {
                 restoring.current = false;
                 if (e instanceof RestoreError && e.half === 'workout') {
@@ -284,7 +290,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             /* No device storage: the hosted viewer's store has no journal to
                keep, so the halves run in order and the second cannot fail. */
             try {
-                if (journal.nutritionText !== null) await restoreIo(counts, opId).writeNutrition(journal.nutritionText, mode);
+                if (journal.nutritionText !== null) {
+                    await restoreIo(counts, opId, { nutritionOnly, onNutritionCounts }).writeNutrition(journal.nutritionText, mode);
+                }
             } catch (e) {
                 restoring.current = false;
                 const cause = (e as { errorCode?: string; detail?: string });
@@ -296,6 +304,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         lastSaved.current = JSON.stringify({ s: next.settings, n: next.sessions.length, t: next.templates.length, u: next.updatedAt });
         setSnap(next);
         if (mode === 'restore') return { ok: true, restored: true };
+        /* One summary for one operation: the nutrition half's own counts ride in
+           it, so the message can never say nothing was added while the log grew. */
+        const zero: MergeSummary = {
+            sessions: 0, templates: 0, body: 0, checkins: 0, cardio: 0,
+            foodEntries: 0, savedMeals: 0, typedFoods: 0,
+            skippedEntries: 0, skippedMeals: 0, skippedFoods: 0,
+        };
+        added = { ...zero, ...(added || {}), ...(nutritionCounts || {}) };
         return { ok: true, added };
     }, [backend]);
 
@@ -395,16 +411,24 @@ async function deviceCounts(cur: Snapshot): Promise<DeviceCounts> {
 
 /* The pair as one journaled write, so a reload or a crash between the halves
    cannot leave the device with half a restore. */
-function restoreIo(counts: DeviceCounts, opId: string): RestoreIo {
+function restoreIo(
+    counts: DeviceCounts,
+    opId: string,
+    options: { nutritionOnly?: boolean; onNutritionCounts?: (counts: Partial<MergeSummary>) => void } = {},
+): RestoreIo {
     return {
         writeJournal: idbJournalWrite,
         clearJournal: idbJournalClear,
         writeWorkout: idbSave,
         writeNutrition: async (file, mode) => {
+            /* A nutrition-only file is judged by its own scope: it cannot put the
+               workout half at risk, so the device's training data is not the
+               thing the guard looks at. */
             const res = await importNutrition(file, mode, {
-                sessions: counts.sessions,
-                onboarded: counts.onboarded,
+                sessions: options.nutritionOnly ? 0 : counts.sessions,
+                onboarded: options.nutritionOnly ? false : counts.onboarded,
             }, opId);
+            if (res && res.ok && res.counts) options.onNutritionCounts?.(res.counts);
             if (res && !res.ok) {
                 const failure = new Error(res.detail || res.error || 'import failed') as Error & { errorCode?: string; detail?: string };
                 failure.errorCode = res.error;

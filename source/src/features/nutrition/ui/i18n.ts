@@ -34,6 +34,8 @@ const T: Record<string, Row> = {
     targetTitle: ['Daily calorie target', 'هدف السعرات اليومي'],
     targetHint: ['Optional. It is never reduced by a workout or cardio.', 'اختياري. مش بيتخصم منه تمرين ولا كارديو.'],
     targetPlaceholder: ['For example 2000', 'مثال 2000'],
+    setTarget: ['Set a target', 'حدد هدف'],
+    changeTarget: ['Change', 'تغيير'],
     clearTarget: ['Remove the target', 'امسح الهدف'],
     saved: ['Saved', 'تم الحفظ'],
     save: ['Save', 'حفظ'],

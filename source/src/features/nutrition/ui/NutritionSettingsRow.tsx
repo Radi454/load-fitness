@@ -75,7 +75,7 @@ export function NutritionSettingsRow({ lang, ports }: { lang: Lang; ports: Nutri
                 </div>
             </div>
             <button type="button" className="ld-btn ld-btn-ghost ld-btn-sm" onClick={() => setOpen(true)}>
-                {target === null ? nt(lang, 'setTarget') : nt(lang, 'save')}
+                {target === null ? nt(lang, 'setTarget') : nt(lang, 'changeTarget')}
             </button>
         </div>
         {error ? <p className="ld-nt-err" role="alert">{error}</p> : null}

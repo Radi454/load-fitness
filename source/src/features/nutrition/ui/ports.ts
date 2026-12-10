@@ -166,3 +166,12 @@ export function usablePortions(portions: Portion[]): Portion[] {
 export function missingIn(amounts: NutrientAmounts, ids: NutrientId[]): NutrientId[] {
     return ids.filter((id) => amounts[id] === null || amounts[id] === undefined);
 }
+
+/** A day total is a number only when something in the day knew it. Path B
+ *  reports `total: 0` with `knownEntries: 0` for a nutrient nobody recorded, and
+ *  showing that as 0 g claims more than the day knows; the entry rows show it as
+ *  unknown, so the day has to as well. */
+export function knownTotal(totals: DayTotals, id: NutrientId): number | null {
+    const cell = totals.nutrients[id];
+    return cell && cell.knownEntries > 0 ? cell.total : null;
+}

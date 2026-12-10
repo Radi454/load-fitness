@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Btn, Card, Chip, Num, Seg, Toggle } from '../ui';
 import { useDB } from '../lib/store';
+import { parseBackup } from '../lib/storage';
 import type { ImportMode } from '../lib/storage';
 import { sampleData } from '../lib/sample';
 import { NUTRITION } from '../lib/features';
@@ -11,6 +12,10 @@ import type { Lang, Level, Place, Settings, ThemeMode, Unit } from '../lib/types
 import type { ShellProps } from '../App';
 import { eqLabel, lvLabel } from './shared';
 import { countPhrase } from '../i18n';
+
+/* The largest file this app will read as a backup: 8 MB is far above a real
+   LOAD file (a few hundred KB at most) and far below what would stall the tab. */
+const MAX_BACKUP_BYTES = 8 * 1024 * 1024;
 
 export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () => void }) {
     const db = useDB();
@@ -32,8 +37,19 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
     }, [showBackup, db]);
     const set = (p: Partial<Settings>) => db.setSettings({ ...s, ...p });
 
+    /* A backup is only a backup if it can be read back. The file is checked
+       before the browser is asked to save it, and a failed export says so
+       instead of showing the confirmation. */
     const download = async () => {
-        const text = await db.exportBackup();
+        setMsg('');
+        let text: string;
+        try {
+            text = await db.exportBackup();
+        } catch {
+            setMsg(t('exportFailed'));
+            return;
+        }
+        if (!text || !parseBackup(text).ok) { setMsg(t('exportFailed')); return; }
         try {
             const blob = new Blob([text], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
@@ -47,16 +63,18 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
             setMsg(t('saved'));
         } catch {
             setShowBackup(true);
-            setMsg('');
+            setMsg(t('exportFailed'));
         }
     };
 
     const doImport = async (text: string, mode: ImportMode) => {
+        if (text.length > MAX_BACKUP_BYTES) { setMsg(t('fileTooBig')); return; }
         const res = await db.importBackup(text, mode);
         if (!res.ok) {
             /* The nutrition store says which record it refused and why, so the
                person is told that instead of a bare "not readable". */
-            setMsg(res.error === 'newer' ? t('importNewer')
+            setMsg(res.error === 'write' ? t('importWriteFailed')
+                : res.error === 'newer' ? t('importNewer')
                 : res.error === 'restoreOverHistory' ? t('restoreNeedsEmpty')
                 : res.detail ? `${t('importInvalid')} ${res.detail}`
                 : t('importInvalid'));
@@ -85,8 +103,12 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
 
     const onFile = (file: File | null) => {
         if (!file) return;
+        /* Refused on the size the browser already knows, before the file is read
+           into memory. */
+        if (file.size > MAX_BACKUP_BYTES) { setMsg(t('fileTooBig')); return; }
         const reader = new FileReader();
         reader.onload = () => doImport(String(reader.result || ''), importMode);
+        reader.onerror = () => setMsg(t('importInvalid'));
         reader.readAsText(file);
     };
 

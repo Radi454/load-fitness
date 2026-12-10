@@ -50,3 +50,26 @@ test('a backup file is validated before anything is written', () => {
     assert.equal(good.ok, true);
     if (good.ok) assert.equal(good.snapshot.sessions.length, 1);
 });
+
+test('the workout half is refused field by field, not only by its outer shape', () => {
+    const badSet = parseBackup(JSON.stringify({
+        app: 'load', version: 2,
+        data: { sessions: [{ id: 's1', at: 1, entries: [{ exId: 'bench-press', sets: [{ reps: 8 }] }] }] },
+    }));
+    assert.equal(badSet.ok, false);
+    if (!badSet.ok) {
+        assert.equal(badSet.error, 'invalid');
+        assert.match(badSet.detail ?? '', /sessions\[0\]\.entries\[0\]\.sets\[0\]/);
+    }
+
+    const badSetting = parseBackup(JSON.stringify({ app: 'load', version: 2, data: { settings: { unit: 'stone' } } }));
+    assert.equal(badSetting.ok, false);
+    if (!badSetting.ok) assert.match(badSetting.detail ?? '', /settings\.unit/);
+
+    const badActive = parseBackup(JSON.stringify({ app: 'load', version: 2, data: { active: { session: { entries: 'nope' } } } }));
+    assert.equal(badActive.ok, false);
+
+    /* The same file with readable records still parses. */
+    const good = parseBackup(JSON.stringify({ app: 'load', version: 2, data: { sessions: [session('s1')] } }));
+    assert.equal(good.ok, true);
+});

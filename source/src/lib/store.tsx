@@ -3,10 +3,11 @@ import { useLocalState } from '@instinct/files';
 import { DEFAULT_SETTINGS } from './types';
 import type { Active, BodyEntry, CardioEntry, Checkin, Session, Settings, Snapshot, Template } from './types';
 import {
-    emptySnapshot, idbLoad, idbSave, makeBackup, mergeSnapshot, migrateLegacy, normalizeSnapshot,
-    parseBackup, restoreSnapshot, withDefaults,
+    commitRestore, emptySnapshot, finishRestore, idbJournalClear, idbJournalRead, idbJournalWrite,
+    idbLoad, idbSave, makeBackup, mergeSnapshot, migrateLegacy, normalizeSnapshot,
+    parseBackup, restoreSnapshot, withDefaults, RestoreError,
 } from './storage';
-import type { ImportMode } from './storage';
+import type { ImportMode, RestoreIo, RestoreJournal } from './storage';
 import { isFreshDevice } from '../features/nutrition/contracts/backup';
 import type { BackupNutritionSlice, MergeSummary } from './storage';
 import { BACKUP_VERSION } from './storage';
@@ -87,6 +88,23 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             try {
                 const fromIdb = await idbLoad();
                 if (!alive) return;
+                /* An interrupted restore leaves a journal naming the end state.
+                   Finishing it here is what makes a reload mid-restore land on
+                   the complete new state instead of half of it. */
+                const journal = await idbJournalRead().catch(() => null);
+                if (journal) {
+                    try {
+                        await finishRestore(journal, restoreIo(await deviceCounts(journal.snapshot)));
+                        setWriteError(null);
+                    } catch {
+                        setWriteError('write');
+                    }
+                    if (!alive) return;
+                    setBackend('device');
+                    hydrated.current = true;
+                    setSnap(journal.snapshot);
+                    return;
+                }
                 if (fromIdb && (fromIdb.sessions.length || fromIdb.templates.length || fromIdb.cardio.length || fromIdb.body.length || fromIdb.checkins.length || fromIdb.settings.onboarded)) {
                     setBackend('device');
                     hydrated.current = true;
@@ -199,41 +217,61 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     type ImportOutcome = { ok: boolean; error?: string; detail?: string; added?: MergeSummary; restored?: boolean };
     const importBackup = useCallback(async (text: string, mode: ImportMode = 'merge'): Promise<ImportOutcome> => {
         const parsed = parseBackup(text);
-        if (!parsed.ok) return { ok: false, error: parsed.error };
+        if (!parsed.ok) return { ok: false, error: parsed.error, detail: parsed.detail };
         const cur = snapRef.current || emptySnapshot();
-        /* The nutrition half runs first: if it refuses (a restore over a log that
-           already holds food), nothing on this device has been replaced yet. */
-        /* The real food count, not a stand-in: the fresh-device check has to see
-           a device that already holds a log. */
-        let foodEntries = 0;
-        if (NUTRITION) {
-            try { foodEntries = await nutritionStore().countEntries(); } catch { foodEntries = 0; }
-        }
-        const nutrition = await importNutrition(text, mode, {
-            sessions: cur.sessions.length,
-            onboarded: cur.settings.onboarded,
-        });
-        if (nutrition && !nutrition.ok) return { ok: false, error: nutrition.error, detail: nutrition.detail };
 
+        /* The device's real contents first: a restore is only allowed onto a
+           device with nothing to lose, in any of the places listed above. */
+        const counts = await deviceCounts(cur);
+        if (mode === 'restore' && !isFreshDevice(counts)) return { ok: false, error: 'restoreOverHistory' };
+
+        let next: Snapshot;
+        let added: MergeSummary | undefined;
         if (mode === 'restore') {
-            /* Replace, and only when the device has nothing worth keeping. */
-            const fresh = isFreshDevice({ sessions: cur.sessions.length, foodEntries, onboarded: cur.settings.onboarded });
-            if (!fresh) return { ok: false, error: 'restoreOverHistory' };
-            setSnap(restoreSnapshot(parsed.snapshot));
-            return { ok: true, restored: true };
-        }
-        let added: MergeSummary = {
-            sessions: 0, templates: 0, body: 0, checkins: 0, cardio: 0,
-            foodEntries: 0, savedMeals: 0, typedFoods: 0, skippedEntries: 0, skippedMeals: 0, skippedFoods: 0,
-        };
-        setSnap((c) => {
-            const merged = mergeSnapshot(c || emptySnapshot(), parsed.snapshot);
+            next = restoreSnapshot(parsed.snapshot);
+        } else {
+            const merged = mergeSnapshot(cur, parsed.snapshot);
+            next = merged.next;
             added = merged.added;
-            return merged.next;
-        });
-        if (nutrition?.counts) added = { ...added, ...nutrition.counts };
+        }
+
+        const journal: RestoreJournal = {
+            id: `restore-${Date.now()}`,
+            mode,
+            startedAt: Date.now(),
+            snapshot: next,
+            nutritionText: NUTRITION ? text : null,
+        };
+
+        if (backend === 'device') {
+            try {
+                await commitRestore(journal, restoreIo(counts));
+            } catch (e) {
+                if (e instanceof RestoreError && e.half === 'workout') {
+                    /* The journal stays: the next open finishes the workout half,
+                       so the device ends on the file's state, not a mix. */
+                    setWriteError('write');
+                    return { ok: false, error: 'write' };
+                }
+                const cause = (e as { cause?: { errorCode?: string; detail?: string } }).cause;
+                return { ok: false, error: cause?.errorCode || 'importInvalid', detail: cause?.detail };
+            }
+        } else {
+            /* No device storage: the hosted viewer's store has no journal to
+               keep, so the halves run in order and the second cannot fail. */
+            try {
+                if (journal.nutritionText !== null) await restoreIo(counts).writeNutrition(journal.nutritionText, mode);
+            } catch (e) {
+                const cause = (e as { errorCode?: string; detail?: string });
+                return { ok: false, error: cause?.errorCode || 'importInvalid', detail: cause?.detail };
+            }
+        }
+
+        lastSaved.current = JSON.stringify({ s: next.settings, n: next.sessions.length, t: next.templates.length, u: next.updatedAt });
+        setSnap(next);
+        if (mode === 'restore') return { ok: true, restored: true };
         return { ok: true, added };
-    }, []);
+    }, [backend]);
 
     /* Write the running session immediately and only report success once the bytes are on disk.
        The save confirmation the user sees is a promise, so it waits for the write. */
@@ -298,6 +336,57 @@ export function useDB(): DB {
     const v = useContext(Ctx);
     if (!v) throw new Error('store missing');
     return v;
+}
+
+/* Everything a person can have put on this device, for the fresh-device check:
+   finished sessions and an open one, templates, cardio, body, check-ins, food
+   entries, saved meals and typed foods. */
+type DeviceCounts = {
+    sessions: number; templates: number; cardio: number; body: number; checkins: number;
+    active: number; foodEntries: number; savedMeals: number; typedFoods: number; onboarded: boolean;
+};
+
+async function deviceCounts(cur: Snapshot): Promise<DeviceCounts> {
+    let foodEntries = 0;
+    let savedMeals = 0;
+    let typedFoods = 0;
+    if (NUTRITION) {
+        try { foodEntries = await nutritionStore().countEntries(); } catch { foodEntries = 0; }
+        try { savedMeals = (await nutritionStore().listSavedMeals()).length; } catch { savedMeals = 0; }
+        try { typedFoods = (await nutritionStore().listManualFoods()).length; } catch { typedFoods = 0; }
+    }
+    return {
+        sessions: cur.sessions.length,
+        templates: cur.templates.length,
+        cardio: cur.cardio.length,
+        body: cur.body.length,
+        checkins: cur.checkins.length,
+        active: cur.active ? 1 : 0,
+        foodEntries, savedMeals, typedFoods,
+        onboarded: cur.settings.onboarded,
+    };
+}
+
+/* The pair as one journaled write, so a reload or a crash between the halves
+   cannot leave the device with half a restore. */
+function restoreIo(counts: DeviceCounts): RestoreIo {
+    return {
+        writeJournal: idbJournalWrite,
+        clearJournal: idbJournalClear,
+        writeWorkout: idbSave,
+        writeNutrition: async (file, mode) => {
+            const res = await importNutrition(file, mode, {
+                sessions: counts.sessions,
+                onboarded: counts.onboarded,
+            });
+            if (res && !res.ok) {
+                const failure = new Error(res.detail || res.error || 'import failed') as Error & { errorCode?: string; detail?: string };
+                failure.errorCode = res.error;
+                failure.detail = res.detail;
+                throw failure;
+            }
+        },
+    };
 }
 
 /* The nutrition half of a backup file, run inside the shell's own import so the

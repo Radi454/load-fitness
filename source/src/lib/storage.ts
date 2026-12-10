@@ -1,11 +1,13 @@
 import { DEFAULT_SETTINGS } from './types';
+import { DB_SUFFIX } from './features';
 import type { Active, BodyEntry, CardioEntry, Checkin, Session, Settings, Snapshot, Template } from './types';
 
 export const BACKUP_APP = 'load';
 export const BACKUP_VERSION = 2;
-const DB_NAME = 'load-db';
+const DB_NAME = 'load-db' + DB_SUFFIX;
 const DB_STORE = 'state';
 const DB_KEY = 'snapshot';
+const DB_JOURNAL = 'restore-journal';
 
 export function emptySnapshot(): Snapshot {
     return {
@@ -103,6 +105,114 @@ export async function idbClear(): Promise<void> {
     });
 }
 
+
+/* ---------------- two-phase restore ----------------
+
+   The workout half lives in this database and the nutrition half in another, so
+   a restore cannot be one transaction. It is instead a journaled write:
+
+   1. the end state is written to the journal, in this database, before either
+      half is touched;
+   2. the nutrition half is applied (its own transaction);
+   3. the workout snapshot is written (its own transaction);
+   4. the journal is cleared.
+
+   A page killed anywhere in that sequence leaves either no journal, meaning
+   nothing had started and the device is wholly on the old state, or a journal,
+   which the next open finishes. Running it twice converges, because step 3
+   writes an absolute snapshot and step 2 replaces or skips by stable id. */
+
+export type RestoreJournal = {
+    id: string;
+    mode: 'restore' | 'merge';
+    startedAt: number;
+    /** The whole end state of the workout half, absolute, not a delta. */
+    snapshot: Snapshot;
+    /** The backup file, or null when this build has no nutrition. */
+    nutritionText: string | null;
+};
+
+export class RestoreError extends Error {
+    readonly half: 'nutrition' | 'workout';
+    constructor(half: 'nutrition' | 'workout', cause: unknown) {
+        super(half === 'nutrition' ? 'the nutrition half failed' : 'the workout half failed');
+        this.name = 'RestoreError';
+        this.half = half;
+        if (cause !== undefined) (this as { cause?: unknown }).cause = cause;
+    }
+}
+
+export type RestoreIo = {
+    writeJournal(journal: RestoreJournal): Promise<void>;
+    clearJournal(): Promise<void>;
+    writeNutrition(text: string, mode: 'restore' | 'merge'): Promise<void>;
+    writeWorkout(snapshot: Snapshot): Promise<void>;
+};
+
+/** Runs a journaled restore. On a nutrition failure nothing has been written, so
+ *  the journal is cleared and the device stays wholly on the old state; on a
+ *  workout failure the journal stays behind, and the next open finishes it. */
+export async function commitRestore(journal: RestoreJournal, io: RestoreIo): Promise<void> {
+    await io.writeJournal(journal);
+    if (journal.nutritionText !== null) {
+        try {
+            await io.writeNutrition(journal.nutritionText, journal.mode);
+        } catch (error) {
+            await io.clearJournal().catch(() => undefined);
+            throw new RestoreError('nutrition', error);
+        }
+    }
+    try {
+        await io.writeWorkout(journal.snapshot);
+    } catch (error) {
+        throw new RestoreError('workout', error);
+    }
+    await io.clearJournal();
+}
+
+/** Finishes a journal an interrupted restore left behind. Same steps, so it ends
+ *  in the state the journal names rather than doubling anything. */
+export async function finishRestore(journal: RestoreJournal, io: RestoreIo): Promise<void> {
+    await commitRestore(journal, io);
+}
+
+
+export async function idbJournalWrite(journal: RestoreJournal): Promise<void> {
+    const db = await openDb();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(DB_STORE, 'readwrite');
+        tx.objectStore(DB_STORE).put(journal, DB_JOURNAL);
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror = () => { db.close(); reject(tx.error || new Error('journal-write-failed')); };
+        tx.onabort = () => { db.close(); reject(tx.error || new Error('journal-write-aborted')); };
+    });
+}
+
+export async function idbJournalRead(): Promise<RestoreJournal | null> {
+    const db = await openDb();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(DB_STORE, 'readonly');
+        const req = tx.objectStore(DB_STORE).get(DB_JOURNAL);
+        req.onsuccess = () => {
+            db.close();
+            const raw = req.result as RestoreJournal | undefined;
+            if (!raw || typeof raw !== 'object' || !raw.snapshot) { resolve(null); return; }
+            resolve({ ...raw, snapshot: normalizeSnapshot(raw.snapshot) });
+        };
+        req.onerror = () => { db.close(); reject(req.error || new Error('journal-read-failed')); };
+    });
+}
+
+export async function idbJournalClear(): Promise<void> {
+    const db = await openDb();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(DB_STORE, 'readwrite');
+        tx.objectStore(DB_STORE).delete(DB_JOURNAL);
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror = () => { db.close(); reject(tx.error || new Error('journal-clear-failed')); };
+    });
+}
+
 export async function idbAvailable(): Promise<boolean> {
     try {
         const db = await openDb();
@@ -150,7 +260,93 @@ export function makeBackup(s: Snapshot, nutrition: BackupNutritionSlice = {}): s
     }, null, 1);
 }
 
-export type ParseResult = { ok: true; snapshot: Snapshot; version: number } | { ok: false; error: string };
+export type WorkoutRefusal = { path: string; reason: string };
+
+/** One record the workout half will not store, and why. The nutrition half has
+ *  refused records field by field since the P1 finding; this brings the workout
+ *  half to the same standard instead of silently dropping what it cannot read. */
+export type ParseResult =
+    | { ok: true; snapshot: Snapshot; version: number }
+    | { ok: false; error: string; detail?: string; refusals?: WorkoutRefusal[] };
+
+function isRecordValue(v: unknown): v is Record<string, unknown> {
+    return !!v && typeof v === 'object' && !Array.isArray(v);
+}
+
+/** Field-by-field check of the workout payload. Anything this build cannot read
+ *  refuses the whole file, so a restore never half-lands. */
+export function validateWorkoutData(data: Record<string, unknown>): WorkoutRefusal[] {
+    const refusals: WorkoutRefusal[] = [];
+    const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
+    const text = (v: unknown) => typeof v === 'string' && v.length > 0;
+    const day = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+    const rows = (key: string): unknown[] => {
+        const v = data[key];
+        if (v === undefined) return [];
+        if (!Array.isArray(v)) { refusals.push({ path: key, reason: 'expected a list' }); return []; }
+        return v;
+    };
+
+    if (data.settings !== undefined && !isRecordValue(data.settings)) {
+        refusals.push({ path: 'settings', reason: 'expected an object' });
+    }
+    if (isRecordValue(data.settings)) {
+        const s = data.settings;
+        if (s.lang !== undefined && s.lang !== 'ar' && s.lang !== 'en') refusals.push({ path: 'settings.lang', reason: 'not a language this app reads' });
+        if (s.unit !== undefined && s.unit !== 'kg' && s.unit !== 'lb') refusals.push({ path: 'settings.unit', reason: 'not a unit this app reads' });
+        if (s.theme !== undefined && !['system', 'light', 'dark'].includes(String(s.theme))) refusals.push({ path: 'settings.theme', reason: 'not a theme this app reads' });
+        for (const key of ['defaultRest', 'activeSet', 'barStep', 'timeMin'] as const) {
+            if (s[key] !== undefined && !num(s[key])) refusals.push({ path: `settings.${key}`, reason: 'expected a number' });
+        }
+        if (s.onboarded !== undefined && typeof s.onboarded !== 'boolean') refusals.push({ path: 'settings.onboarded', reason: 'expected true or false' });
+        if (s.equipment !== undefined && !Array.isArray(s.equipment)) refusals.push({ path: 'settings.equipment', reason: 'expected a list' });
+    }
+
+    rows('sessions').forEach((raw, i) => {
+        if (!isRecordValue(raw)) { refusals.push({ path: `sessions[${i}]`, reason: 'expected an object' }); return; }
+        if (!text(raw.id)) refusals.push({ path: `sessions[${i}].id`, reason: 'missing id' });
+        if (!num(raw.at)) refusals.push({ path: `sessions[${i}].at`, reason: 'missing the time it was trained' });
+        if (!Array.isArray(raw.entries)) { refusals.push({ path: `sessions[${i}].entries`, reason: 'expected a list' }); return; }
+        raw.entries.forEach((entry, j) => {
+            if (!isRecordValue(entry) || !text(entry.exId) || !Array.isArray(entry.sets)) {
+                refusals.push({ path: `sessions[${i}].entries[${j}]`, reason: 'expected an exercise with sets' });
+                return;
+            }
+            entry.sets.forEach((set, k) => {
+                /* SetLog: reps and weight are the two numbers every set carries. */
+                if (!isRecordValue(set) || !num(set.reps) || !num(set.weight)) {
+                    refusals.push({ path: `sessions[${i}].entries[${j}].sets[${k}]`, reason: 'expected a weight and reps' });
+                }
+            });
+        });
+    });
+
+    rows('templates').forEach((raw, i) => {
+        if (!isRecordValue(raw) || !text(raw.id) || !Array.isArray(raw.entries)) {
+            refusals.push({ path: `templates[${i}]`, reason: 'expected a template with entries' });
+        }
+    });
+
+    rows('cardio').forEach((raw, i) => {
+        if (!isRecordValue(raw) || !text(raw.id)) refusals.push({ path: `cardio[${i}]`, reason: 'expected a cardio entry with an id' });
+    });
+
+    rows('body').forEach((raw, i) => {
+        if (!isRecordValue(raw) || !day(raw.d)) refusals.push({ path: `body[${i}]`, reason: 'expected a measurement with a date' });
+    });
+
+    rows('checkins').forEach((raw, i) => {
+        if (!isRecordValue(raw) || !day(raw.d)) refusals.push({ path: `checkins[${i}]`, reason: 'expected a check-in with a date' });
+    });
+
+    if (data.active !== undefined && data.active !== null) {
+        if (!isRecordValue(data.active) || !isRecordValue(data.active.session) || !Array.isArray((data.active.session as Record<string, unknown>).entries)) {
+            refusals.push({ path: 'active', reason: 'expected an open session with entries' });
+        }
+    }
+
+    return refusals;
+}
 
 /** Validates a backup before anything is written. Accepts this app's file and the older flat export. */
 export function parseBackup(text: string): ParseResult {
@@ -168,6 +364,18 @@ export function parseBackup(text: string): ParseResult {
     if (!hasAny) return { ok: false, error: 'shape' };
     if ('sessions' in data && !Array.isArray(data.sessions)) return { ok: false, error: 'sessions' };
     if (version > BACKUP_VERSION) return { ok: false, error: 'newer' };
+    /* Both payload versions are checked before either half is written: the
+       nutrition version is read by the nutrition store before it writes anything,
+       and this is the workout half's own check. */
+    const refusals = validateWorkoutData(data);
+    if (refusals.length) {
+        return {
+            ok: false,
+            error: 'invalid',
+            detail: `${refusals[0].path}: ${refusals[0].reason}`,
+            refusals,
+        };
+    }
     const snapshot = normalizeSnapshot({
         settings: data.settings, sessions: data.sessions, templates: data.templates,
         body: data.body, checkins: data.checkins, cardio: data.cardio, active: data.active,

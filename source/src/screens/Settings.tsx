@@ -21,6 +21,9 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
     const [showBackup, setShowBackup] = useState(false);
     const [confirmClear, setConfirmClear] = useState(false);
     const [backupText, setBackupText] = useState('');
+    /* Bumped after an import so the nutrition row re-reads the settings it now
+       holds: a restored target must show without the person reloading the app. */
+    const [nutritionKey, setNutritionKey] = useState(0);
     useEffect(() => {
         if (!showBackup) return;
         let live = true;
@@ -59,6 +62,7 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
                 : t('importInvalid'));
             return;
         }
+        setNutritionKey((k) => k + 1);
         if (mode === 'restore') {
             setMsg(t('restored'));
             setPaste('');
@@ -142,7 +146,7 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
             </div> : null}
         </Card>
 
-        {NUTRITION ? <NutritionSettingsRow lang={lang} ports={nutritionPorts()} /> : null}
+        {NUTRITION ? <NutritionSettingsRow key={nutritionKey} lang={lang} ports={nutritionPorts()} /> : null}
 
         <Card>
             <div className="ld-card-h">{t('backup')}</div>

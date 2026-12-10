@@ -129,7 +129,7 @@ export function NutritionPage({ lang, ports, initialDate, openAddOnMount, onBack
                 onClick={() => setDate((d) => addDays(d, -1))}>‹</button>
             <label className="ld-nt-daynav-mid">
                 <span className="ld-nt-daynav-l">{dayLabel(lang, date, todayKey)}</span>
-                <input className="ld-nt-dateinput" type="date" value={date} aria-label={nt(lang, 'pickDate')}
+                <input className="ld-nt-dateinput" lang="en-GB" type="date" value={date} aria-label={nt(lang, 'pickDate')}
                     onChange={(e) => { if (e.target.value) setDate(e.target.value); }} />
             </label>
             <button type="button" className="ld-nt-daynav-b" aria-label={nt(lang, 'nextDay')}

@@ -66,7 +66,7 @@ export function RepeatSheet({ open, onClose, lang, ports, todayKey, targetDate, 
     return <Sheet open={open} onClose={onClose} closeLabel={nt(lang, 'close')} title={nt(lang, 'repeatTitle')} subtitle={dateLong(lang, targetDate)}>
         <label className="ld-nt-field">
             <span className="ld-nt-field-l">{nt(lang, 'pickDate')}</span>
-            <input className="ld-input" type="date" value={source} max={todayKey}
+            <input className="ld-input" lang="en-GB" type="date" value={source} max={todayKey}
                 onChange={(e) => setSource(e.target.value)} aria-label={nt(lang, 'pickDate')} />
             <span className="ld-nt-field-h">{dateLong(lang, source)}</span>
         </label>

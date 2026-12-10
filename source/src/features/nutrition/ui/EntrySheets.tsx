@@ -153,7 +153,7 @@ export function MoveSheet({ open, onClose, lang, ports, row, onDone }: {
         </div>
         <label className="ld-nt-field">
             <span className="ld-nt-field-l">{nt(lang, 'moveToDate')}</span>
-            <input className="ld-input" type="date" value={date} onChange={(e) => setDate(e.target.value)}
+            <input className="ld-input" lang="en-GB" type="date" value={date} onChange={(e) => setDate(e.target.value)}
                 aria-label={nt(lang, 'pickDate')} />
             <span className="ld-nt-field-h">{dateOk ? dateLong(lang, date) : nt(lang, 'pickDate')}</span>
         </label>

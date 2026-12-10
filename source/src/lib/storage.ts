@@ -123,7 +123,15 @@ export function countOf(s: Snapshot): BackupCounts {
 
 /* The nutrition slice is passed in rather than read here: the shell owns the
    envelope, the nutrition store owns its rows. */
-export type BackupNutritionSlice = { foodEntries?: unknown[]; savedMeals?: unknown[]; foods?: unknown[] };
+export type BackupNutritionSlice = {
+    foodEntries?: unknown[];
+    savedMeals?: unknown[];
+    foods?: unknown[];
+    /** The nutrition settings block as the nutrition store exports it. It rides
+     *  inside `settings` because that is where the importer reads it from, and
+     *  the workout fields next to it are passed through untouched. */
+    settings?: Record<string, unknown>;
+};
 
 export function makeBackup(s: Snapshot, nutrition: BackupNutritionSlice = {}): string {
     return JSON.stringify({
@@ -131,7 +139,10 @@ export function makeBackup(s: Snapshot, nutrition: BackupNutritionSlice = {}): s
         version: BACKUP_VERSION,
         exportedAt: new Date().toISOString(),
         data: {
-            settings: s.settings, sessions: s.sessions, templates: s.templates,
+            /* `nutrition` is merged in beside the workout settings, never over
+               them: the two stores own different keys. */
+            settings: nutrition.settings ? { ...s.settings, nutrition: nutrition.settings } : s.settings,
+            sessions: s.sessions, templates: s.templates,
             body: s.body, checkins: s.checkins, cardio: s.cardio, active: s.active,
             foodEntries: nutrition.foodEntries ?? [], savedMeals: nutrition.savedMeals ?? [], foods: nutrition.foods ?? [],
         },

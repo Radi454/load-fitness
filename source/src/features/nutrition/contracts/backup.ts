@@ -64,9 +64,14 @@ export type BackupEnvelope = {
     };
 };
 
-/** True when the device has nothing worth keeping: no log and setup not done. */
-export function isFreshDevice(state: { sessions: number; foodEntries: number; onboarded: boolean }): boolean {
-    return !state.onboarded && state.sessions === 0 && state.foodEntries === 0;
+/** True when the device has nothing worth keeping: no workout history and no
+ *  food log. The onboarding flag is deliberately not part of this: someone who
+ *  set up a new phone and then goes looking for their old data has completed
+ *  setup and still has nothing to lose, and refusing them the restore is the
+ *  case that matters most. `onboarded` stays in the type so callers that have it
+ *  can pass it; it is ignored. */
+export function isFreshDevice(state: { sessions: number; foodEntries: number; onboarded?: boolean }): boolean {
+    return state.sessions === 0 && state.foodEntries === 0;
 }
 
 /** The settings a completed operation leaves behind.

@@ -145,6 +145,8 @@ const T: Dict = {
     rir: ['RIR (reps in reserve)', 'التكرارات المتبقية RIR'],
     progressSets: ['sets done', 'مجموعة مكتملة'],
     sessionSaved: ['Set saved.', 'تم حفظ المجموعة.'],
+    sessionSavedTemp: ['Set kept in this tab only.', 'المجموعة محفوظة في التاب ده بس.'],
+    tempStorage: ['Temporary: this tab only', 'مؤقت: التاب ده بس'],
     workSetsLabel: ['Working sets', 'مجموعات عمل'],
     warmupSetsLabel: ['Warm-up sets', 'مجموعات تسخين'],
     workVolume: ['Work volume', 'حجم العمل'],

@@ -190,7 +190,7 @@ function Shell() {
     }, [db.settings.planId, db.settings.planDay, db.settings.equipment, db.settings.level, db.settings.timeMin, db.active, lang, t]);
 
     const props: ShellProps = { t, lang, go, startSession, previewNext: nextPreview ? () => setShowNext(true) : undefined };
-    const storageLabel = db.backend === 'device' ? t('storageDevice') : db.backend === 'preview' ? t('storagePreview') : t('storageChecking');
+    const storageLabel = db.backend === 'device' ? t('storageDevice') : db.backend === 'preview' ? t('tempStorage') : t('storageChecking');
     const storeOk = db.backend === 'device';
 
     return <div className="ld-app" dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang}>

@@ -101,7 +101,7 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
         <Card>
             <div className="ld-card-h">{t('data')}</div>
             <div className="ld-kv">
-                <div><span>{t('storage')}</span><b>{db.backend === 'device' ? t('storageDevice') : db.backend === 'preview' ? t('storagePreview') : t('storageChecking')}</b></div>
+                <div><span>{t('storage')}</span><b>{db.backend === 'device' ? t('storageDevice') : db.backend === 'preview' ? t('tempStorage') : t('storageChecking')}</b></div>
                 <div><span>{t('kvSessions')}</span><b dir="ltr">{countPhrase(lang, db.sessions.length, 'session')}</b></div>
             </div>
             {db.writeError ? <div className="ld-warn">

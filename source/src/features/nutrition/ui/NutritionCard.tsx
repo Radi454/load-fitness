@@ -6,6 +6,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import type { Lang } from '../../../lib/types';
 import type { DayView, NutritionPorts } from './ports';
+import { knownTotal } from './ports';
 import { Btn, Card } from '../../../ui';
 import { Amount, Failure, TargetBar } from './parts';
 import { MacroCells } from './QuantityPicker';
@@ -86,9 +87,10 @@ export function NutritionCard({ lang, ports, onOpen, onAdd }: {
         {empty
             ? <p className="ld-note-fine">{nt(lang, 'cardEmptyHint')}</p>
             : view ? <MacroCells lang={lang} amounts={{
-                protein_g: view.totals.nutrients.protein_g?.total ?? null,
-                carb_g: view.totals.nutrients.carb_g?.total ?? null,
-                fat_g: view.totals.nutrients.fat_g?.total ?? null,
+                /* Unknown, not zero: see knownTotal in ports.ts. */
+                protein_g: knownTotal(view.totals, 'protein_g'),
+                carb_g: knownTotal(view.totals, 'carb_g'),
+                fat_g: knownTotal(view.totals, 'fat_g'),
             }} /> : null}
 
         {view && !empty ? <p className="ld-note-fine">

@@ -38,7 +38,7 @@ const ports = createFixturePorts({
     storageUnavailable: params.get('fail') === 'storage',
     failWrite: params.get('fail') === 'write',
 });
-if (screen === 'card-empty' || screen === 'log-empty') {
+if (screen === 'card-empty' || screen === 'log-empty' || params.get('empty') === '1') {
     const date = keyOf(ports.now());
     for (const entry of ports.entriesFor(date)) void ports.log.remove(entry.id);
 }

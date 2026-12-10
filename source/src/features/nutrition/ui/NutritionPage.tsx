@@ -22,6 +22,7 @@ import {
 } from './format';
 import { countWord, nt } from './i18n';
 import type { DayView, LoggedEntry, NutritionPorts, SavedMealView } from './ports';
+import { knownTotal } from './ports';
 import { failureKind } from './errors';
 
 type ToastState = { text: string; undo?: () => void } | null;
@@ -174,9 +175,11 @@ export function NutritionPage({ lang, ports, initialDate, openAddOnMount, onBack
             {view.totals.energyBreakdown.fromMacros > 0 ? <p className="ld-note-fine">{nt(lang, 'energyPartlyEstimated')}</p> : null}
             {view.totals.energyBreakdown.unknown > 0 ? <p className="ld-note-fine">{nt(lang, 'energyPartlyUnknown')}</p> : null}
             <MacroCells lang={lang} amounts={{
-                protein_g: view.totals.nutrients.protein_g?.total ?? null,
-                carb_g: view.totals.nutrients.carb_g?.total ?? null,
-                fat_g: view.totals.nutrients.fat_g?.total ?? null,
+                /* A nutrient nobody recorded is unknown, not zero: path B reports
+                   total 0 with knownEntries 0, and 0 would claim more than it knows. */
+                protein_g: knownTotal(view.totals, 'protein_g'),
+                carb_g: knownTotal(view.totals, 'carb_g'),
+                fat_g: knownTotal(view.totals, 'fat_g'),
             }} share={view.totals.macroEnergyShare} />
             <div className="ld-nt-actions">
                 <Btn variant="primary" size="lg" full onClick={() => setAddOpen(true)}>

@@ -10,7 +10,9 @@
  *                key is the FDC nutrient id for SR Legacy and Foundation, and the
  *                nutrient number for FNDDS: the two CSVs disagree, and pretending
  *                otherwise is how a catalog ends up with protein in the wrong row.
- *   portions     fdcId -> [{ label, grams, sequence }]
+ *   portions     fdcId -> [{ label, grams, sequence, volume }]
+ *                volume is { amount, unit, ml, text } when the measure is a
+ *                volume (cup, fl oz, tbsp, ml, liter), else null
  *   nutrientDict fdcId -> { number, name, unit }  (the dataset's own nutrient table)
  *   seenKeys     every nutrient key that appears anywhere in the dataset
  */
@@ -18,6 +20,52 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { readCsv, readCsvObjects } from './csv.mjs';
+
+/* Millilitres in one unit of each measure the sources use.
+ *
+ * These are definitions of the units, not assumptions about a food: the US fluid
+ * ounce is 29.5735295625 ml, a cup is 8 fl oz, a tablespoon is 1/2 fl oz and a
+ * teaspoon is 1/6 fl oz. A density computed from a portion is only as good as the
+ * source's gram weight for that measure, which is why the record keeps the
+ * portion text verbatim next to the number. */
+export const ML_PER_VOLUME = {
+    'fl oz': 29.5735295625,
+    'fluid ounce': 29.5735295625,
+    cup: 236.5882365,
+    tablespoon: 14.78676478125,
+    tbsp: 14.78676478125,
+    teaspoon: 4.92892159375,
+    tsp: 4.92892159375,
+    milliliter: 1,
+    millilitre: 1,
+    ml: 1,
+    liter: 1000,
+    litre: 1000,
+    l: 1000,
+};
+
+/** Reads the volume out of a portion's own measure text, e.g. "1 fl oz",
+ *  "1 cup (8 fl oz)", "2 tbsp", "100 milliliter".
+ *
+ *  A measure that includes ice is refused: the grams then describe the ice as
+ *  well as the drink, so the ratio is not a density. */
+export function volumeMeasure(text) {
+    if (!text) return null;
+    const clean = String(text).trim();
+    if (!clean || /with ice|quantity not specified/i.test(clean)) return null;
+    const candidates = [];
+    const head = clean.match(/^(\d+(?:\.\d+)?)\s*([a-zA-Z]+(?:\s+[a-zA-Z]+)?)/);
+    if (head) candidates.push([head[1], head[2]]);
+    const inner = clean.match(/\((\d+(?:\.\d+)?)\s*([a-zA-Z]+(?:\s+[a-zA-Z]+)?)\)/);
+    if (inner) candidates.push([inner[1], inner[2]]);
+    for (const [amountText, unitText] of candidates) {
+        const unit = unitText.trim().toLowerCase();
+        const factor = ML_PER_VOLUME[unit];
+        const amount = Number(amountText);
+        if (factor && amount > 0) return { amount, unit, ml: amount * factor, text: clean };
+    }
+    return null;
+}
 
 function emptyDataset() {
     return { foods: new Map(), nutrients: new Map(), portions: new Map(), nutrientDict: new Map(), seenKeys: new Set() };
@@ -116,7 +164,12 @@ export async function loadFoundation(source, dir, selection) {
                 unit,
             );
             if (!label) continue;
-            portions.push({ label, grams, sequence: portion.sequenceNumber ?? portions.length + 1 });
+            portions.push({
+                label,
+                grams,
+                sequence: portion.sequenceNumber ?? portions.length + 1,
+                volume: volumeMeasure(`${amount} ${unit}`.trim()),
+            });
         }
         if (portions.length) dataset.portions.set(id, portions);
     }
@@ -174,8 +227,15 @@ export async function loadCsvDataset(source, dir, selection) {
             units.get(String(measureUnitId)) ?? '',
         );
         if (!label || /^quantity not specified$/i.test(label)) continue;
+        const measureText = (portionDescription || '').trim()
+            || `${(amount || '').trim()} ${(modifier || '').trim()}`.trim();
         if (!dataset.portions.has(String(fdcId))) dataset.portions.set(String(fdcId), []);
-        dataset.portions.get(String(fdcId)).push({ label, grams, sequence: numberOrNull(seqNum) ?? 0 });
+        dataset.portions.get(String(fdcId)).push({
+            label,
+            grams,
+            sequence: numberOrNull(seqNum) ?? 0,
+            volume: volumeMeasure(measureText),
+        });
     }
 
     /* Portion order is the source's sequence number, then the label, so the same

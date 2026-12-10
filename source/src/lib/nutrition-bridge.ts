@@ -10,6 +10,8 @@
    there is one home for each and no second source of numbers. */
 import { useEffect, useState } from 'react';
 import { createNutritionStore, type NutritionStore } from '../features/nutrition/storage';
+import { setNutritionDbName } from '../features/nutrition/storage/db';
+import { DB_SUFFIX } from './features';
 import { summarizeDay } from '../features/nutrition/domain';
 import { DEFAULT_NUTRITION_SETTINGS, type NutritionSettings } from '../features/nutrition/contracts/backup';
 
@@ -24,7 +26,12 @@ export type DayTotals = {
 let shared: NutritionStore | null = null;
 
 export function nutritionStore(): NutritionStore {
-    if (!shared) shared = createNutritionStore();
+    if (!shared) {
+        /* Production keeps the name real users' data lives under; the preview
+           build opens a database of its own on the same origin. */
+        setNutritionDbName('load-nutrition' + DB_SUFFIX);
+        shared = createNutritionStore();
+    }
     return shared;
 }
 

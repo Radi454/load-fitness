@@ -1,11 +1,13 @@
 import { DEFAULT_SETTINGS } from './types';
+import { DB_SUFFIX } from './features';
 import type { Active, BodyEntry, CardioEntry, Checkin, Session, Settings, Snapshot, Template } from './types';
 
 export const BACKUP_APP = 'load';
 export const BACKUP_VERSION = 2;
-const DB_NAME = 'load-db';
+const DB_NAME = 'load-db' + DB_SUFFIX;
 const DB_STORE = 'state';
 const DB_KEY = 'snapshot';
+const DB_JOURNAL = 'restore-journal';
 
 export function emptySnapshot(): Snapshot {
     return {
@@ -100,6 +102,114 @@ export async function idbClear(): Promise<void> {
         tx.objectStore(DB_STORE).delete(DB_KEY);
         tx.oncomplete = () => { db.close(); resolve(); };
         tx.onerror = () => { db.close(); reject(tx.error || new Error('clear-failed')); };
+    });
+}
+
+
+/* ---------------- two-phase restore ----------------
+
+   The workout half lives in this database and the nutrition half in another, so
+   a restore cannot be one transaction. It is instead a journaled write:
+
+   1. the end state is written to the journal, in this database, before either
+      half is touched;
+   2. the nutrition half is applied (its own transaction);
+   3. the workout snapshot is written (its own transaction);
+   4. the journal is cleared.
+
+   A page killed anywhere in that sequence leaves either no journal, meaning
+   nothing had started and the device is wholly on the old state, or a journal,
+   which the next open finishes. Running it twice converges, because step 3
+   writes an absolute snapshot and step 2 replaces or skips by stable id. */
+
+export type RestoreJournal = {
+    id: string;
+    mode: 'restore' | 'merge';
+    startedAt: number;
+    /** The whole end state of the workout half, absolute, not a delta. */
+    snapshot: Snapshot;
+    /** The backup file, or null when this build has no nutrition. */
+    nutritionText: string | null;
+};
+
+export class RestoreError extends Error {
+    readonly half: 'nutrition' | 'workout';
+    constructor(half: 'nutrition' | 'workout', cause: unknown) {
+        super(half === 'nutrition' ? 'the nutrition half failed' : 'the workout half failed');
+        this.name = 'RestoreError';
+        this.half = half;
+        if (cause !== undefined) (this as { cause?: unknown }).cause = cause;
+    }
+}
+
+export type RestoreIo = {
+    writeJournal(journal: RestoreJournal): Promise<void>;
+    clearJournal(): Promise<void>;
+    writeNutrition(text: string, mode: 'restore' | 'merge'): Promise<void>;
+    writeWorkout(snapshot: Snapshot): Promise<void>;
+};
+
+/** Runs a journaled restore. On a nutrition failure nothing has been written, so
+ *  the journal is cleared and the device stays wholly on the old state; on a
+ *  workout failure the journal stays behind, and the next open finishes it. */
+export async function commitRestore(journal: RestoreJournal, io: RestoreIo): Promise<void> {
+    await io.writeJournal(journal);
+    if (journal.nutritionText !== null) {
+        try {
+            await io.writeNutrition(journal.nutritionText, journal.mode);
+        } catch (error) {
+            await io.clearJournal().catch(() => undefined);
+            throw new RestoreError('nutrition', error);
+        }
+    }
+    try {
+        await io.writeWorkout(journal.snapshot);
+    } catch (error) {
+        throw new RestoreError('workout', error);
+    }
+    await io.clearJournal();
+}
+
+/** Finishes a journal an interrupted restore left behind. Same steps, so it ends
+ *  in the state the journal names rather than doubling anything. */
+export async function finishRestore(journal: RestoreJournal, io: RestoreIo): Promise<void> {
+    await commitRestore(journal, io);
+}
+
+
+export async function idbJournalWrite(journal: RestoreJournal): Promise<void> {
+    const db = await openDb();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(DB_STORE, 'readwrite');
+        tx.objectStore(DB_STORE).put(journal, DB_JOURNAL);
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror = () => { db.close(); reject(tx.error || new Error('journal-write-failed')); };
+        tx.onabort = () => { db.close(); reject(tx.error || new Error('journal-write-aborted')); };
+    });
+}
+
+export async function idbJournalRead(): Promise<RestoreJournal | null> {
+    const db = await openDb();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(DB_STORE, 'readonly');
+        const req = tx.objectStore(DB_STORE).get(DB_JOURNAL);
+        req.onsuccess = () => {
+            db.close();
+            const raw = req.result as RestoreJournal | undefined;
+            if (!raw || typeof raw !== 'object' || !raw.snapshot) { resolve(null); return; }
+            resolve({ ...raw, snapshot: normalizeSnapshot(raw.snapshot) });
+        };
+        req.onerror = () => { db.close(); reject(req.error || new Error('journal-read-failed')); };
+    });
+}
+
+export async function idbJournalClear(): Promise<void> {
+    const db = await openDb();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(DB_STORE, 'readwrite');
+        tx.objectStore(DB_STORE).delete(DB_JOURNAL);
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror = () => { db.close(); reject(tx.error || new Error('journal-clear-failed')); };
     });
 }
 

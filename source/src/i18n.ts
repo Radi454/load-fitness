@@ -373,6 +373,7 @@ const T: Dict = {
     mergeAdded: ['Added', 'تمت إضافة'],
     importInvalid: ['That file is not a readable LOAD backup.', 'الملف ده مش نسخة LOAD مقروءة.'],
     importNewer: ['That backup comes from a newer version of LOAD.', 'النسخة دي من إصدار أحدث من LOAD.'],
+    importWriteFailed: ['The backup was not fully written. Reopen the app and it will finish.', 'النسخة ماتكتبتش كاملة. اقفل التطبيق وافتحه تاني وهيكمّل.'],
     storageDevice: ['Saved on this device', 'محفوظ على الجهاز'],
     storagePreview: ['Saved in the Instinct preview', 'محفوظ في معاينة Instinct'],
     storageChecking: ['Checking storage', 'بيتحقق من التخزين'],

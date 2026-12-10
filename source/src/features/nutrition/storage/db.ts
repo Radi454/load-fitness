@@ -16,6 +16,18 @@
  *   store that pretends the write worked (the plan's P1 finding). */
 
 export const NUTRITION_DB_NAME = 'load-nutrition';
+
+/* The name the store actually opens. Production leaves it alone; a preview build
+   sets a suffix so its database is a different one from the live app's. */
+let activeDbName = NUTRITION_DB_NAME;
+
+export function setNutritionDbName(name: string): void {
+    activeDbName = name;
+}
+
+export function nutritionDbName(): string {
+    return activeDbName;
+}
 /* Version 2 added the `foods` store for foods the person typed in themselves.
    The upgrade only creates what is missing, so a version 1 database keeps its
    log, meals and settings. */
@@ -110,7 +122,7 @@ function openOnce(env: IdbEnv): Promise<IDBDatabase> {
     return new Promise<IDBDatabase>((resolve, reject) => {
         let request: IDBOpenDBRequest;
         try {
-            request = env.indexedDB.open(NUTRITION_DB_NAME, NUTRITION_DB_VERSION);
+            request = env.indexedDB.open(nutritionDbName(), NUTRITION_DB_VERSION);
         } catch (error) {
             reject(toStorageError(error, 'open_failed'));
             return;

@@ -69,13 +69,72 @@ export function PreviewBlock({ lang, preview, error }: { lang: Lang; preview: Po
 }
 
 /** Minus / amount / plus, with the amount typed into the same control. */
-export function AmountStepper({ lang, value, step, unit, onChange, label, parse }: {
+/** The step grows with the amount, so a household portion (a bowl, a loaf, a
+ * cup of rice) is two or three taps instead of fifteen, and a small amount
+ * stays fine. The number can always be typed exactly. Portions move by one. */
+export function stepFor(value: number, base: number): number {
+    if (base <= 1) return base;
+    if (value < 100) return base;
+    if (value < 500) return base * 5;
+    if (value < 1000) return base * 10;
+    return base * 25;
+}
+
+export function AmountStepper({ lang, value, step: base, unit, onChange, label, parse }: {
     lang: Lang; value: number; step: number; unit: string; onChange: (n: number) => void;
     label: string; parse: (raw: string) => number | null;
 }) {
     const [draft, setDraft] = useState<string | null>(null);
     const [invalid, setInvalid] = useState(false);
     const id = useId();
+    const increment = stepFor(value, base);
+
+    /* A quick tap moves one increment. Holding repeats, and the increments grow
+     * as the amount crosses each step, so a long way is a short hold. */
+    const live = useRef({ value, base, onChange });
+    live.current = { value, base, onChange };
+    const held = useRef<number | null>(null);
+    const acc = useRef<number | null>(null);
+    const timers = useRef<{ wait?: number; repeat?: number }>({});
+
+    const move = (dir: 1 | -1) => {
+        const { base: b } = live.current;
+        const from = acc.current ?? live.current.value;
+        const inc = stepFor(from, b);
+        const next = dir > 0 ? from + inc : Math.max(inc, from - inc);
+        acc.current = next;
+        live.current.onChange(Math.round(next * 100) / 100);
+    };
+    const stopHold = () => {
+        window.clearTimeout(timers.current.wait);
+        window.clearInterval(timers.current.repeat);
+        timers.current = {};
+    };
+    const startHold = (dir: 1 | -1) => {
+        acc.current = null;
+        held.current = null;
+        stopHold();
+        timers.current.wait = window.setTimeout(() => {
+            held.current = dir;
+            acc.current = live.current.value;
+            move(dir);
+            timers.current.repeat = window.setInterval(() => move(dir), 110);
+        }, 450);
+    };
+    useEffect(() => stopHold, []);
+
+    const tap = (dir: 1 | -1) => {
+        if (held.current !== null) { held.current = null; acc.current = null; return; }
+        acc.current = null;
+        move(dir);
+    };
+    const holdProps = (dir: 1 | -1) => ({
+        onPointerDown: () => startHold(dir),
+        onPointerUp: stopHold,
+        onPointerCancel: stopHold,
+        onPointerLeave: stopHold,
+    });
+
     const commit = (raw: string) => {
         const n = parse(raw);
         if (n !== null) { onChange(n); setInvalid(false); } else { setInvalid(true); }
@@ -83,8 +142,8 @@ export function AmountStepper({ lang, value, step, unit, onChange, label, parse 
     };
     return <div className="ld-nt-amount-wrap">
         <div className={`ld-nt-amount${invalid ? ' is-invalid' : ''}`}>
-            <button type="button" className="ld-nt-amount-b" aria-label={`${label} −${step}`}
-                onClick={() => onChange(Math.max(step, Math.round((value - step) * 100) / 100))}>−</button>
+            <button type="button" className="ld-nt-amount-b" aria-label={`${label} −${increment}`}
+                {...holdProps(-1)} onClick={() => tap(-1)}>−</button>
             {draft === null
                 ? <button type="button" className="ld-nt-amount-v" aria-label={`${label}: ${latin(value, 2)} ${unit}. Tap to type`} onClick={() => setDraft(String(value))}>
                     <bdi className="ld-nt-num">{latin(value, 2)}</bdi><span className="ld-nt-amount-u">{unit}</span>
@@ -94,8 +153,8 @@ export function AmountStepper({ lang, value, step, unit, onChange, label, parse 
                     onChange={(e) => setDraft(e.target.value)}
                     onBlur={() => commit(draft)}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commit(draft); } }} />}
-            <button type="button" className="ld-nt-amount-b" aria-label={`${label} +${step}`}
-                onClick={() => onChange(Math.round((value + step) * 100) / 100)}>+</button>
+            <button type="button" className="ld-nt-amount-b" aria-label={`${label} +${increment}`}
+                {...holdProps(1)} onClick={() => tap(1)}>+</button>
         </div>
         {invalid ? <p className="ld-nt-err" role="alert">{nt(lang, 'amountInvalid')}</p> : null}
     </div>;

@@ -42,15 +42,18 @@ jobs:
           cache: npm
           cache-dependency-path: source/package-lock.json
       - run: npm ci
-      - run: npm run build
-      - name: serve the built site
+      - name: build the preview flavour (nutrition on, suffixed storage)
         run: |
-          node scripts/serve.mjs &
+          node scripts/flavor-preview.mjs
+          npm run build
+      - name: serve the built site at the preview path
+        run: |
+          node scripts/serve-preview.mjs &
           for i in $(seq 1 40); do
-            curl -sf http://127.0.0.1:8080/ > /dev/null && break
+            curl -sf http://127.0.0.1:8080/load-fitness-preview/ > /dev/null && break
             sleep 0.5
           done
-      - name: P0 acceptance + workout regression (Playwright, installed Chrome)
-        run: LOAD_BASE_URL=http://127.0.0.1:8080/ npx playwright test
+      - name: acceptance (Playwright, installed Chrome)
+        run: LOAD_BASE_URL=http://127.0.0.1:8080/load-fitness-preview/ npx playwright test
       - name: P0 negative control on a dev build
         run: node scripts/e2e.mjs --dev-control

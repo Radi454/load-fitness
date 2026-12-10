@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { DB_NAME } from './load-helpers';
 
 /* Watches the device writes from inside the page, so a test can wait for real
  * quiescence instead of sleeping, and can catch one write in flight.
@@ -31,7 +32,11 @@ export type WriteProbe = {
 const PROBE = '__loadWriteProbe';
 const HELD = '__loadWriteProbeHeld';
 
-export async function installWriteProbe(page: Page, dbName = 'load-db', store = 'state'): Promise<void> {
+/* The default is the name the build under test uses, taken from the same place
+ * the rest of the suite takes it: the preview build carries a storage suffix, so
+ * a probe pinned to production's name watches a database the app never opens and
+ * the write it was meant to stop goes through. */
+export async function installWriteProbe(page: Page, dbName = DB_NAME, store = 'state'): Promise<void> {
   await page.addInitScript(({ dbName: name, store: storeName, key, heldKey }) => {
     const probe = {
       opens: 0, puts: 0, started: 0, settled: 0, failed: 0, failNext: 0, maxConcurrent: 0, holdNext: 0, held: 0,

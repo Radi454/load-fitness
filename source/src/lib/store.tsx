@@ -98,7 +98,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                 const journal = await idbJournalRead().catch(() => null);
                 if (journal) {
                     try {
-                        await finishRestore(journal, restoreIo(await deviceCounts(journal.snapshot), journal.opId, {
+                        /* The guard judges the DEVICE, not the file: the counts
+                           come from what this device holds now (idbLoad), never
+                           from the journal's target snapshot. */
+                        await finishRestore(journal, restoreIo(await deviceCounts(fromIdb || emptySnapshot()), journal.opId, {
                             nutritionOnly: journal.nutritionOnly === true,
                         }));
                         setWriteError(null);

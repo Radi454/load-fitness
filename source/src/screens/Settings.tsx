@@ -3,6 +3,8 @@ import { Btn, Card, Chip, Num, Seg, Toggle } from '../ui';
 import { useDB } from '../lib/store';
 import type { ImportMode } from '../lib/storage';
 import { sampleData } from '../lib/sample';
+import { NUTRITION } from '../lib/features';
+import { useNutritionSettings } from '../lib/nutrition-bridge';
 import { EQUIPMENT, LEVELS } from '../lib/types';
 import type { Lang, Level, Place, Settings, ThemeMode, Unit } from '../lib/types';
 import type { ShellProps } from '../App';
@@ -119,22 +121,7 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
             </div> : null}
         </Card>
 
-        <Card>
-            <div className="ld-card-h">{t('nutritionSettings')}</div>
-            <p className="ld-note-fine">{t('targetNote')}</p>
-            <div className="ld-inline">
-                <div className="ld-inline-l">{t('calorieTarget')}</div>
-                <Num value={s.nutrition.targetKcal ?? 0} onChange={(n) => set({ nutrition: { ...s.nutrition, targetKcal: n > 0 ? n : null } })}
-                    step={50} min={0} max={9000} suffix="kcal" label={t('calorieTarget')} />
-            </div>
-            <p className="ld-note-fine">{s.nutrition.targetKcal ? `${t('targetIs')} ${s.nutrition.targetKcal} kcal` : t('noTarget')}</p>
-            <div className="ld-inline">
-                <div className="ld-inline-l">{t('nutritionCard')}</div>
-                <Seg label={t('nutritionCard')} options={[{ id: 'show', label: t('show') }, { id: 'hide', label: t('hide') }]}
-                    value={s.nutrition.showCard ? 'show' : 'hide'}
-                    onChange={(v) => set({ nutrition: { ...s.nutrition, showCard: v === 'show' } })} />
-            </div>
-        </Card>
+        {NUTRITION ? <NutritionSettingsCard t={t} /> : null}
 
         <Card>
             <div className="ld-card-h">{t('backup')}</div>
@@ -179,4 +166,29 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
             <p className="ld-note-fine">free-exercise-db · https://github.com/yuhonas/free-exercise-db · Unlicense</p>
         </Card>
     </>;
+}
+
+/* The calorie target and the card switch, read from and written to the nutrition
+   database. Both are optional: no target means no goal, and the card can be
+   hidden without losing anything. */
+function NutritionSettingsCard({ t }: { t: ShellProps['t'] }) {
+    const { settings, ready, failed, save } = useNutritionSettings();
+    if (!ready) return <Card><div className="ld-card-h">{t('nutritionSettings')}</div></Card>;
+    return <Card>
+        <div className="ld-card-h">{t('nutritionSettings')}</div>
+        <p className="ld-note-fine">{t('targetNote')}</p>
+        <div className="ld-inline">
+            <div className="ld-inline-l">{t('calorieTarget')}</div>
+            <Num value={settings.targetKcal ?? 0} onChange={(n) => { void save({ ...settings, targetKcal: n > 0 ? n : null }); }}
+                step={50} min={0} max={9000} suffix="kcal" label={t('calorieTarget')} />
+        </div>
+        <p className="ld-note-fine">{settings.targetKcal ? `${t('targetIs')} ${settings.targetKcal} kcal` : t('noTarget')}</p>
+        <div className="ld-inline">
+            <div className="ld-inline-l">{t('nutritionCard')}</div>
+            <Seg label={t('nutritionCard')} options={[{ id: 'show', label: t('show') }, { id: 'hide', label: t('hide') }]}
+                value={settings.showCard ? 'show' : 'hide'}
+                onChange={(v) => { void save({ ...settings, showCard: v === 'show' }); }} />
+        </div>
+        {failed ? <p className="ld-note-fine">{t('writeFailed')}</p> : null}
+    </Card>;
 }

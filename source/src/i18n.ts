@@ -160,6 +160,7 @@ const T: Dict = {
     firstMeal: ['Add your first meal', 'أضف أول أكلة'],
     openLog: ['Log', 'السجل'],
     backToToday: ['Back to Today', 'رجوع لليوم'],
+    kcalIncomplete: ['Some entries have no calorie value, so the day has no total.', 'فيه إدخالات من غير سعرات، فمفيش إجمالي لليوم.'],
     nutritionSoon: ['The food log is not in this build yet.', 'سجل الأكل لسه مش في النسخة دي.'],
     importMode: ['Backup file', 'ملف النسخة'],
     restoreBackup: ['Restore this backup', 'استرجع النسخة دي'],

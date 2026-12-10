@@ -1,4 +1,4 @@
-import { DEFAULT_NUTRITION, DEFAULT_SETTINGS } from './types';
+import { DEFAULT_SETTINGS } from './types';
 import type { Active, BodyEntry, CardioEntry, Checkin, Session, Settings, Snapshot, Template } from './types';
 
 export const BACKUP_APP = 'load';
@@ -16,10 +16,12 @@ export function emptySnapshot(): Snapshot {
 }
 
 export function withDefaults(s: Partial<Settings> | null | undefined): Settings {
+    /* The calorie target and the card switch are not here: they live in the
+       nutrition database and are read through lib/nutrition-bridge.ts. An older
+       snapshot that still carries a `nutrition` key simply keeps it as an
+       unknown extra field, which normalizeSnapshot ignores. */
     const merged = { ...DEFAULT_SETTINGS, ...(s && typeof s === 'object' ? s : {}) };
-    /* Nested defaults: an older snapshot, or a file from before the nutrition
-       settings existed, must not leave them undefined. */
-    return { ...merged, nutrition: { ...DEFAULT_NUTRITION, ...(merged.nutrition && typeof merged.nutrition === 'object' ? merged.nutrition : {}) } };
+    return merged;
 }
 
 /** Repairs a stored snapshot so a half-written or older record cannot crash the app. */

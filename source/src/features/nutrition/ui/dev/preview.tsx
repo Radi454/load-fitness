@@ -33,7 +33,7 @@ document.documentElement.setAttribute('lang', lang);
 document.documentElement.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
 
 const ports = createFixturePorts({
-    targetKcal: screen === 'card-notarget' ? null : 2000,
+    targetKcal: screen === 'card-notarget' || screen === 'settings-notarget' ? null : 2000,
     failSearch: params.get('fail') === 'search',
     storageUnavailable: params.get('fail') === 'storage',
     failWrite: params.get('fail') === 'write',
@@ -117,7 +117,7 @@ function SheetHost({ name }: { name: string }) {
 function App() {
     const isCard = screen.startsWith('card');
     const isSheet = screen.startsWith('sheet-');
-    const isSettings = screen === 'settings';
+    const isSettings = screen.startsWith('settings');
 
     return <Frame>
         {isCard ? <>

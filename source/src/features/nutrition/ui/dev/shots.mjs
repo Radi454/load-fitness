@@ -271,6 +271,9 @@ const SHOTS = [
     },
     { name: '19-log-english-dark', query: 'screen=log&lang=en&theme=dark', async act(p) { await poll(() => p.evaluate("return bodyText().includes('Koshari');"), 10000, 'log en'); } },
     { name: '20-settings', query: 'screen=settings' },
+    { name: '26-settings-english', query: 'screen=settings&lang=en' },
+    { name: '27-settings-no-target', query: 'screen=settings-notarget' },
+    { name: '28-settings-no-target-english', query: 'screen=settings-notarget&lang=en' },
     { name: '24-storage-unavailable', query: 'screen=log&fail=storage', async act(p) { await poll(() => p.evaluate("return bodyText().includes('التخزين على الجهاز مش متاح');"), 10000, 'storage failure'); } },
     { name: '25-card-storage-unavailable', query: 'screen=card&fail=storage', async act(p) { await poll(() => p.evaluate("return bodyText().includes('التخزين على الجهاز مش متاح');"), 10000, 'storage failure'); } },
     { name: '21-log-360', query: 'screen=log', width: 360, height: 800, async act(p) { await poll(() => p.evaluate("return bodyText().includes('كشري');"), 10000, 'log 360'); } },
@@ -290,7 +293,8 @@ let failed = 0;
 const onlyIdx = process.argv.indexOf('--only');
 const only = onlyIdx > -1 ? process.argv[onlyIdx + 1] : null;
 const check = process.argv.includes('--check');
-const chosen = check ? [] : (only ? SHOTS.filter((s) => s.name.startsWith(only)) : SHOTS);
+const audit = process.argv.includes('--audit');
+const chosen = check || audit ? [] : (only ? SHOTS.filter((s) => s.name.startsWith(only)) : SHOTS);
 for (const spec of chosen) {
     const width = spec.width || 390;
     const height = spec.height || 844;
@@ -337,6 +341,50 @@ if (check) {
         chrome.proc.kill('SIGKILL');
         await rm(chrome.profile, { recursive: true, force: true }).catch(() => {});
     }
+}
+
+/* `--audit` walks every state in Arabic and English and flags any text that is
+ * a bare string key instead of a sentence. */
+if (audit) {
+    const i18nSrc = await readFile(path.join(here, '..', 'i18n.ts'), 'utf8');
+    const keys = [...i18nSrc.matchAll(/^\s{4}([A-Za-z][A-Za-z0-9_]*):\s*\[/gm)]
+        .map((m) => m[1])
+        .filter((k) => /[A-Z_]/.test(k));
+    const keyRe = new RegExp(`\\b(${keys.join('|')})\\b`);
+    const findings = [];
+    let screens = 0;
+    for (const lg of ['ar', 'en']) {
+        const chrome = await launch({ width: 390, height: 844 });
+        try {
+            const p = await makePage(chrome.conn, chrome.sessionId);
+            for (const spec of (only ? SHOTS.filter((x) => x.name.includes(only)) : SHOTS)) {
+                const q = spec.query.includes('lang=') ? spec.query : `${spec.query}&lang=${lg}`;
+                await p.goto(`${base}?${q}`);
+                if (spec.act) { try { await spec.act(p); } catch { /* the state may not apply here */ } }
+                screens += 1;
+                const texts = await p.evaluate(`const out = [];
+                    document.querySelectorAll('*').forEach((el) => {
+                        for (const n of el.childNodes) if (n.nodeType === 3) out.push(n.nodeValue);
+                        for (const a of ['aria-label', 'placeholder', 'title', 'alt']) {
+                            const v = el.getAttribute && el.getAttribute(a);
+                            if (v) out.push(v);
+                        }
+                    });
+                    return out.map((t) => String(t).trim()).filter(Boolean);`);
+                for (const t of texts) {
+                    const hit = t.match(keyRe);
+                    if (hit) findings.push({ lang: lg, screen: spec.name, key: hit[1], text: t.slice(0, 140) });
+                }
+            }
+        } finally {
+            try { chrome.ws.close(); } catch { /* ignore */ }
+            chrome.proc.kill('SIGKILL');
+            await rm(chrome.profile, { recursive: true, force: true }).catch(() => {});
+        }
+    }
+    console.log(`audited ${screens} screen states, ${keys.length} key-shaped strings`);
+    console.log(findings.length ? JSON.stringify(findings, null, 1) : 'no bare keys found');
+    if (findings.length) process.exitCode = 1;
 }
 
 server.close();

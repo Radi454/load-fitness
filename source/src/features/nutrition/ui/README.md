@@ -75,13 +75,27 @@ search happens in JSX.
    `energyBreakdown.fromMacros > 0` or `.unknown > 0`, says so in words under
    the number.
 
+## Strings
+
+`i18n.ts` holds every word the nutrition screens show, English and Arabic.
+`nt()` falls back to the key itself, so a missing or misspelled key ships as
+`setTarget` on a button instead of a sentence. Two checks exist for that:
+
+```bash
+node src/features/nutrition/ui/dev/check-strings.mjs         # every key used is defined, both languages filled
+node src/features/nutrition/ui/dev/shots.mjs --audit         # walks every state in ar and en, fails on a bare key
+node src/features/nutrition/ui/dev/shots.mjs --audit --only settings
+```
+
 ## Preview and screenshots
 
 ```bash
 node src/features/nutrition/ui/dev/shots.mjs            # all shots -> /downloads/nutrition-shots
 node src/features/nutrition/ui/dev/shots.mjs --only 05  # one shot
+node src/features/nutrition/ui/dev/shots.mjs --check    # drives the quantity stepper, prints the amounts
 ```
 
 `dev/preview.tsx` takes `?screen=`, `&lang=ar|en`, `&theme=light|dark`,
 `&fail=search|write|storage`. Screens: `card`, `card-empty`, `card-notarget`,
-`log`, `log-empty`, `add`, `settings`, and the `sheet-*` screens.
+`log`, `log-empty`, `add`, `settings`, `settings-notarget`, and the `sheet-*`
+screens.

@@ -188,7 +188,10 @@ export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPor
                 return store.getManualFood(foodId, revision).catch(() => null);
             },
             async recent(limit) {
-                const entries = await store.listBetween('0000-01-01', '9999-12-31');
+                /* Real calendar days only: the storage layer refuses a bound it
+                   cannot read as a date, and that throw used to empty the saved
+                   meals beside it in the same Promise.all. */
+                const entries = await store.listBetween('1970-01-01', '2999-12-31');
                 const seen: string[] = [];
                 const out: FoodRow[] = [];
                 for (let i = entries.length - 1; i >= 0 && out.length < limit; i -= 1) {

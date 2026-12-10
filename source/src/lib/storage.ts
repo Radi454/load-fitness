@@ -156,6 +156,16 @@ export function parseBackup(text: string): ParseResult {
 
 export type MergeSummary = { sessions: number; templates: number; body: number; checkins: number; cardio: number };
 
+/* Restore and merge are two different operations (see features/nutrition/contracts/backup.ts):
+   restore replaces the log, the settings (including the calorie target) and the open
+   session, and is only allowed on a device with nothing to lose. Merge adds history
+   and always keeps the settings of the device it runs on. */
+export type ImportMode = 'restore' | 'merge';
+
+export function restoreSnapshot(incoming: Snapshot): Snapshot {
+    return normalizeSnapshot({ ...incoming, updatedAt: Date.now() });
+}
+
 /** Union by stable id (sessions, templates, cardio) or by date (body, checkins). Never replaces. */
 export function mergeSnapshot(current: Snapshot, incoming: Snapshot): { next: Snapshot; added: MergeSummary } {
     const sessionIds = new Set(current.sessions.map((s) => s.id));

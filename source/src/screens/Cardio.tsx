@@ -21,7 +21,7 @@ export function Cardio({ t, lang }: ShellProps) {
 
     const save = () => {
         const entry: CardioEntry = { id: uid('cd'), at: Date.now(), kind, min, km: km || undefined, hr: hr || undefined, rpe, incline: incline || undefined };
-        db.setCardio([entry, ...db.cardio]);
+        db.addCardio(entry);
         setKm(0); setHr(0);
         setSaved(t('saved'));
         window.setTimeout(() => setSaved(''), 1500);

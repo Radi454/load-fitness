@@ -16,6 +16,7 @@
         "test:e2e:nodeps": "node scripts/e2e.mjs",
         "test:e2e:sync": "node scripts/e2e-sync.mjs",
         "check:bundle": "node scripts/check-bundle.mjs",
+        "check:unused": "tsc --noEmit --noUnusedLocals --noUnusedParameters",
         "serve": "node scripts/serve.mjs",
         "verify": "npm run typecheck && npm test && npm run build && npm run check:bundle",
         "db:test": "node scripts/db-test.mjs",

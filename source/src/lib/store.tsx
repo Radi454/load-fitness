@@ -8,9 +8,11 @@ import {
 } from './storage';
 import type { MergeSummary } from './storage';
 import { mergePulled, readSyncConfig, SyncClient } from './sync/app';
+import { PROGRAM_BY_ID } from '../data/programs';
+import { createSaveQueue } from './save-queue';
+import type { SaveQueue } from './save-queue';
 
 const CHUNK = 20;
-const CHUNKS = 6;
 
 /* How often a visible tab asks the server for what changed. A placeholder: the
    screens lane owns the real policy (backoff, what the user is told, a manual
@@ -31,11 +33,16 @@ export type SyncStatus = {
     error: string | null;
 };
 
+/** Which save failed: a confirmed set that is not recorded, or a routine save. */
+export type WriteError = 'set' | 'save' | 'close';
+
 export type DB = {
     ready: boolean;
     backend: Backend;
-    writeError: string | null;
+    writeError: WriteError | null;
     retryWrite: () => void;
+    /** A critical write (a set) is unresolved: the screens must not start another. */
+    saving: boolean;
     settings: Settings;
     sessions: Session[];
     templates: Template[];
@@ -44,16 +51,21 @@ export type DB = {
     cardio: CardioEntry[];
     active: Active | null;
     activeBroken: boolean;
-    commitActive: (a: Active | null) => Promise<boolean>;
-    setSettings: (s: Settings) => void;
-    patchSettings: (p: Partial<Settings>) => void;
-    addSession: (s: Session) => void;
-    deleteSession: (id: string) => void;
-    setTemplates: (t: Template[]) => void;
-    setBody: (b: BodyEntry[]) => void;
-    setCheckins: (c: Checkin[]) => void;
-    setCardio: (c: CardioEntry[]) => void;
+    /* Every mutator below composes on the newest state when its write starts.
+       None of them takes a snapshot a screen captured at render time, so a
+       control cannot write an older active over a newer one. */
+    commitActive: (fn: (cur: Active | null) => Active | null) => Promise<boolean>;
+    updateActive: (fn: (cur: Active) => Active) => void;
+    patchActive: (p: Partial<Active>) => void;
     setActive: (a: Active | null) => void;
+    endActive: (end: number) => Promise<boolean>;
+    patchSettings: (p: Partial<Settings>) => void;
+    deleteSession: (id: string) => void;
+    addTemplate: (t: Template) => void;
+    deleteTemplate: (id: string) => void;
+    addBody: (b: BodyEntry) => void;
+    addCheckin: (c: Checkin) => void;
+    addCardio: (c: CardioEntry) => void;
     replaceAll: (data: Partial<Snapshot>) => void;
     clearTraining: () => void;
     exportBackup: () => string;
@@ -81,16 +93,47 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const [k5, setK5, k5s] = useLocalState('load.v2.s5', [] as Session[]);
 
     const [snap, setSnap] = useState<Snapshot | null>(null);
+    /* The newest snapshot, for the sync client, which runs outside React. */
     const snapRef = useRef<Snapshot | null>(null);
     snapRef.current = snap;
     const [backend, setBackend] = useState<Backend>('checking');
-    const [writeError, setWriteError] = useState<string | null>(null);
+    const backendRef = useRef<Backend>('checking');
+    backendRef.current = backend;
+    const [writeError, setWriteError] = useState<WriteError | null>(null);
+    const [saving, setSaving] = useState(0);
+    const savingRef = useRef(0);
     const hydrated = useRef(false);
-    const saveTimer = useRef<number | null>(null);
+    /* The hosted viewer's change stamp. The device never uses it. */
     const lastSaved = useRef<string>('');
     const [sync, setSync] = useState<SyncStatus>({ state: 'off', pending: 0, error: null });
     const syncClient = useRef<SyncClient | null>(null);
     const syncStarted = useRef(false);
+
+    /* Every device write goes through this one queue (see save-queue.ts): the
+       newest state lives in it, writes run one at a time, and a write always
+       carries the newest state when it starts. */
+    const queueRef = useRef<SaveQueue<Snapshot> | null>(null);
+    if (!queueRef.current) {
+        queueRef.current = createSaveQueue<Snapshot>({
+            initial: null,
+            write: (state) => (backendRef.current === 'device' ? idbSave(state) : Promise.resolve()),
+            /* A routine write's outcome clears only a routine failure: a set that
+               was refused stays "not recorded" until a set is actually written. */
+            onSettled: (ok) => setWriteError((cur) => (
+                /* A refused set and a refused close stay until they are settled by
+                   their own action, whatever a later routine write does. */
+                cur === 'set' || cur === 'close' ? cur : ok ? null : 'save')),
+        });
+    }
+    const queue = queueRef.current;
+
+    /* A refused close says the workout is still open. It must not outlive the
+       session it describes: discarding, clearing or erasing leaves nothing open,
+       and a notice that still says otherwise is false on every screen. */
+    const activeOpen = !!snap?.active;
+    useEffect(() => {
+        if (!activeOpen) setWriteError((cur) => (cur === 'close' ? null : cur));
+    }, [activeOpen]);
 
     /* Hydrate: device storage first, then the hosted viewer's store. */
     useEffect(() => {
@@ -101,20 +144,23 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                 if (!alive) return;
                 if (fromIdb && (fromIdb.sessions.length || fromIdb.templates.length || fromIdb.cardio.length || fromIdb.body.length || fromIdb.checkins.length || fromIdb.settings.onboarded)) {
                     setBackend('device');
+                    backendRef.current = 'device';
                     hydrated.current = true;
-                    setSnap(fromIdb);
+                    setSnap(queue.replace(fromIdb));
                     return;
                 }
                 const legacy = migrateLegacy();
                 if (legacy && (legacy.sessions.length || legacy.settings.onboarded)) {
                     setBackend('device');
+                    backendRef.current = 'device';
                     hydrated.current = true;
-                    setSnap(legacy);
+                    setSnap(queue.replace(legacy));
                     return;
                 }
                 setBackend('device');
+                backendRef.current = 'device';
                 hydrated.current = true;
-                setSnap(fromIdb || emptySnapshot());
+                setSnap(queue.replace(fromIdb || emptySnapshot()));
             } catch {
                 if (!alive) return;
                 setBackend('preview');
@@ -185,30 +231,24 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             sessions, updatedAt: meta?.updatedAt || 0,
         });
         hydrated.current = true;
-        setSnap(fromKit);
+        setSnap(queue.replace(fromKit));
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [backend, kitReady, meta, k0, k1, k2, k3, k4, k5]);
 
-    /* Persist. Device storage when it exists, and the viewer store when it does not. */
+    /* The hosted viewer's store. Device storage is written by the queue above. */
     const persist = useCallback((next: Snapshot) => {
+        if (backend !== 'preview') return;
         const stamp = JSON.stringify({ s: next.settings, n: next.sessions.length, t: next.templates.length, u: next.updatedAt });
         if (stamp === lastSaved.current) return;
         lastSaved.current = stamp;
-        if (backend === 'device') {
-            if (saveTimer.current) window.clearTimeout(saveTimer.current);
-            saveTimer.current = window.setTimeout(() => {
-                idbSave(next).then(() => setWriteError(null)).catch(() => setWriteError('write'));
-            }, 250);
-        } else if (backend === 'preview') {
-            const list = [...next.sessions].sort((a, b) => b.at - a.at);
-            setMeta({
-                settings: next.settings, templates: next.templates, body: next.body,
-                checkins: next.checkins, cardio: next.cardio, active: next.active, updatedAt: next.updatedAt,
-            });
-            [setK0, setK1, setK2, setK3, setK4, setK5].forEach((setter, i) => {
-                setter(list.slice(i * CHUNK, (i + 1) * CHUNK));
-            });
-        }
+        const list = [...next.sessions].sort((a, b) => b.at - a.at);
+        setMeta({
+            settings: next.settings, templates: next.templates, body: next.body,
+            checkins: next.checkins, cardio: next.cardio, active: next.active, updatedAt: next.updatedAt,
+        });
+        [setK0, setK1, setK2, setK3, setK4, setK5].forEach((setter, i) => {
+            setter(list.slice(i * CHUNK, (i + 1) * CHUNK));
+        });
     }, [backend, setMeta, setK0, setK1, setK2, setK3, setK4, setK5]);
 
     useEffect(() => {
@@ -216,15 +256,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         persist(snap);
     }, [snap, persist]);
 
-    const update = useCallback((fn: (s: Snapshot) => Snapshot) => {
-        setSnap((cur) => {
-            const base = cur || emptySnapshot();
-            const next = fn(base);
-            return { ...next, updatedAt: Date.now() };
-        });
-    }, []);
+    /* While a critical write is unresolved, the screens see the state without it,
+       so nothing can be built on top of an edit that may still be refused. */
+    const publish = useCallback(() => {
+        setSnap(queue.busy() > 0 ? queue.settled() : queue.current());
+    }, [queue]);
 
-    const setSettings = useCallback((s: Settings) => update((cur) => ({ ...cur, settings: withDefaults(s) })), [update]);
+    const update = useCallback((fn: (s: Snapshot) => Snapshot) => {
+        queue.change((cur) => ({ ...fn(cur || emptySnapshot()), updatedAt: Date.now() }));
+        publish();
+    }, [queue, publish]);
+
     const patchSettings = useCallback((p: Partial<Settings>) => update((cur) => ({ ...cur, settings: withDefaults({ ...cur.settings, ...p }) })), [update]);
     /* A finished session is the one thing that goes up (decision 1). It is queued
        in the account's outbox first, so a reload before the upload keeps it. */
@@ -247,11 +289,71 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         }
         update((cur) => ({ ...cur, sessions: cur.sessions.filter((x) => x.id !== id) }));
     }, [update, syncOnce]);
-    const setTemplates = useCallback((t: Template[]) => update((cur) => ({ ...cur, templates: t })), [update]);
-    const setBody = useCallback((b: BodyEntry[]) => update((cur) => ({ ...cur, body: b })), [update]);
-    const setCheckins = useCallback((c: Checkin[]) => update((cur) => ({ ...cur, checkins: c })), [update]);
-    const setCardio = useCallback((c: CardioEntry[]) => update((cur) => ({ ...cur, cardio: c })), [update]);
+    const addTemplate = useCallback((t: Template) => update((cur) => ({ ...cur, templates: [t, ...cur.templates] })), [update]);
+    const deleteTemplate = useCallback((id: string) => update((cur) => ({ ...cur, templates: cur.templates.filter((x) => x.id !== id) })), [update]);
+    const addBody = useCallback((b: BodyEntry) => update((cur) => ({ ...cur, body: [...cur.body.filter((x) => x.d !== b.d), b] })), [update]);
+    const addCheckin = useCallback((c: Checkin) => update((cur) => ({ ...cur, checkins: [...cur.checkins.filter((x) => x.d !== c.d), c] })), [update]);
+    const addCardio = useCallback((c: CardioEntry) => update((cur) => ({ ...cur, cardio: [c, ...cur.cardio] })), [update]);
     const setActive = useCallback((a: Active | null) => update((cur) => ({ ...cur, active: a })), [update]);
+
+    /** Compose the running session on the newest state, never on a render copy. */
+    const updateActive = useCallback((fn: (cur: Active) => Active) => {
+        update((cur) => {
+            const a = safeActive(cur.active);
+            return a ? { ...cur, active: fn(a) } : cur;
+        });
+    }, [update]);
+    const patchActive = useCallback((p: Partial<Active>) => updateActive((cur) => ({ ...cur, ...p })), [updateActive]);
+
+    /** End the running session: its log entry, the plan's next day and the cleared
+        session all come from the newest state, in one write. */
+    const endActive = useCallback(async (end: number) => {
+        /* Closing the session is critical too. It waits for the set whose write is
+           still unresolved, then writes the close itself and resolves true only
+           once that write is on disk: the caller navigates on the result, never
+           before it. A set whose write was refused is not in the newest state, so
+           it is not in the closed session. */
+        await queue.idle();
+        if (savingRef.current > 0) await queue.idle();
+        savingRef.current += 1;
+        setSaving(savingRef.current);
+        try {
+            const res = await queue.commit((cur) => {
+                const base = cur || emptySnapshot();
+                const a = safeActive(base.active);
+                if (!a) return base;
+                const s: Session = { ...a.session, end };
+                const hasDone = s.entries.some((e) => e.sets.some((x) => x.done));
+                let settings = base.settings;
+                let sessions = base.sessions;
+                if (hasDone) {
+                    sessions = [s, ...base.sessions].sort((x, y) => y.at - x.at);
+                    if (s.planId && s.planDay !== undefined && base.settings.planId === s.planId) {
+                        const program = PROGRAM_BY_ID[s.planId];
+                        if (program) {
+                            const days = program.days.length;
+                            const nextDay = (s.planDay + 1) % days;
+                            settings = { ...base.settings, planDay: nextDay, planCycle: nextDay === 0 ? base.settings.planCycle + 1 : base.settings.planCycle };
+                        }
+                    }
+                }
+                return { ...base, sessions, settings, active: null };
+            });
+            setSnap(queue.current() || res.state);
+            if (!res.ok) {
+                /* The session is still open: say so, and keep a refused set's own
+                   notice, which is about the set and not about this write. */
+                setWriteError((cur) => (cur === 'set' ? 'set' : 'close'));
+                return false;
+            }
+            setWriteError((cur) => (cur === 'set' ? 'set' : null));
+            return true;
+        } finally {
+            savingRef.current -= 1;
+            setSaving(savingRef.current);
+            if (savingRef.current === 0) setSnap(queue.current());
+        }
+    }, [queue, update]);
     const replaceAll = useCallback((data: Partial<Snapshot>) => update((cur) => normalizeSnapshot({ ...cur, ...data, updatedAt: Date.now() })), [update]);
     const clearTraining = useCallback(() => update((cur) => ({
         ...cur, sessions: [], templates: [], body: [], checkins: [], cardio: [], active: null,
@@ -263,49 +365,61 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         const parsed = parseBackup(text);
         if (!parsed.ok) return { ok: false, error: parsed.error };
         let added: MergeSummary = { sessions: 0, templates: 0, body: 0, checkins: 0, cardio: 0 };
-        setSnap((cur) => {
+        setSnap(queue.change((cur) => {
             const merged = mergeSnapshot(cur || emptySnapshot(), parsed.snapshot);
             added = merged.added;
             return merged.next;
-        });
+        }));
         return { ok: true, added };
-    }, []);
+    }, [queue]);
 
     /* Write the running session immediately and only report success once the bytes are on disk.
        The save confirmation the user sees is a promise, so it waits for the write. */
-    const commitActive = useCallback(async (next: Active | null) => {
-        const cur = snapRef.current || emptySnapshot();
-        const nextSnap: Snapshot = { ...cur, active: next, updatedAt: Date.now() };
-        if (backend === 'device') {
-            try {
-                await idbSave(nextSnap);
-            } catch {
-                setWriteError('write');
+    const commitActive = useCallback(async (fn: (cur: Active | null) => Active | null) => {
+        /* One critical write at a time: a second set cannot be built on top of a
+           set whose write is still unresolved. */
+        if (savingRef.current > 0) return false;
+        savingRef.current += 1;
+        setSaving(savingRef.current);
+        try {
+            const res = await queue.commit((cur) => {
+                const base = cur || emptySnapshot();
+                return { ...base, active: fn(safeActive(base.active)), updatedAt: Date.now() };
+            });
+            /* A refused set never happened, so this shows the state the queue kept. */
+            const nextSnap = queue.current() || res.state;
+            setSnap(nextSnap);
+            if (!res.ok) {
+                /* The set is not recorded, and it stays that way until a set is. */
+                setWriteError('set');
                 return false;
             }
+            setWriteError(null);
+            if (backend === 'preview') {
+                lastSaved.current = JSON.stringify({ s: nextSnap.settings, n: nextSnap.sessions.length, t: nextSnap.templates.length, u: nextSnap.updatedAt });
+                const list = [...nextSnap.sessions].sort((a, b) => b.at - a.at);
+                setMeta({
+                    settings: nextSnap.settings, templates: nextSnap.templates, body: nextSnap.body,
+                    checkins: nextSnap.checkins, cardio: nextSnap.cardio, active: nextSnap.active, updatedAt: nextSnap.updatedAt,
+                });
+                [setK0, setK1, setK2, setK3, setK4, setK5].forEach((setter, i) => {
+                    setter(list.slice(i * CHUNK, (i + 1) * CHUNK));
+                });
+            }
+            return true;
+        } finally {
+            savingRef.current -= 1;
+            setSaving(savingRef.current);
+            if (savingRef.current === 0) setSnap(queue.current());
         }
-        lastSaved.current = JSON.stringify({ s: nextSnap.settings, n: nextSnap.sessions.length, t: nextSnap.templates.length, u: nextSnap.updatedAt });
-        setWriteError(null);
-        setSnap(nextSnap);
-        if (backend === 'preview') {
-            const list = [...nextSnap.sessions].sort((a, b) => b.at - a.at);
-            setMeta({
-                settings: nextSnap.settings, templates: nextSnap.templates, body: nextSnap.body,
-                checkins: nextSnap.checkins, cardio: nextSnap.cardio, active: nextSnap.active, updatedAt: nextSnap.updatedAt,
-            });
-            [setK0, setK1, setK2, setK3, setK4, setK5].forEach((setter, i) => {
-                setter(list.slice(i * CHUNK, (i + 1) * CHUNK));
-            });
-        }
-        return true;
-    }, [backend, setMeta, setK0, setK1, setK2, setK3, setK4, setK5]);
+    }, [backend, queue, setMeta, setK0, setK1, setK2, setK3, setK4, setK5]);
 
+    /* Retry a routine save. It never clears the notice: only a write that lands does. */
     const retryWrite = useCallback(() => {
-        if (!snap) return;
         lastSaved.current = '';
-        setWriteError(null);
-        persist({ ...snap, updatedAt: Date.now() });
-    }, [snap, persist]);
+        queue.change((cur) => ({ ...(cur || emptySnapshot()), updatedAt: Date.now() }));
+        publish();
+    }, [queue, publish]);
 
     const activeSafe = useMemo(() => safeActive(snap?.active || null), [snap?.active]);
     const activeBroken = !!snap?.active && !activeSafe;
@@ -315,6 +429,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         backend,
         writeError,
         retryWrite,
+        saving: saving > 0,
         settings: snap ? snap.settings : { ...DEFAULT_SETTINGS },
         sessions: snap ? snap.sessions : [],
         templates: snap ? snap.templates : [],
@@ -323,8 +438,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         cardio: snap ? snap.cardio : [],
         active: activeSafe,
         activeBroken,
-        commitActive,
-        setSettings, patchSettings, addSession, deleteSession, setTemplates, setBody, setCheckins, setCardio, setActive,
+        commitActive, updateActive, patchActive, setActive, endActive,
+        patchSettings, deleteSession, addTemplate, deleteTemplate, addBody, addCheckin, addCardio,
         replaceAll, clearTraining, exportBackup, importBackup,
         sync,
     };

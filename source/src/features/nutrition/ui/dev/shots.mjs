@@ -407,6 +407,76 @@ const SHOTS = [
             await sleep(250);
         },
     },
+    {
+        /* The erase sheet names what goes and what stays before anything is deleted. */
+        name: '37-erase-sheet', query: 'screen=settings',
+        async act(p) {
+            await poll(() => p.evaluate("return bodyText().includes('امسح بيانات التغذية');"), 8000, 'settings');
+            await p.evaluate("const b = ALL('button').find((x) => T(x) === 'امسح'); if (!b) throw new Error('no erase button'); b.click(); return true;");
+            await poll(() => p.evaluate("return bodyText().includes('تمارينك وتاريخ تدريبك مش هيتلمسوا');"), 8000, 'erase sheet');
+            await sleep(250);
+        },
+    },
+    {
+        name: '38-erase-confirmed', query: 'screen=settings',
+        async act(p) {
+            await poll(() => p.evaluate("return bodyText().includes('امسح بيانات التغذية');"), 8000, 'settings');
+            await p.evaluate("const b = ALL('button').find((x) => T(x) === 'امسح'); if (!b) throw new Error('no erase button'); b.click(); return true;");
+            await poll(() => p.evaluate("return bodyText().includes('تمارينك وتاريخ تدريبك مش هيتلمسوا');"), 8000, 'erase sheet');
+            await p.evaluate("clickText('امسح سجل الأكل والوجبات المحفوظة والهدف'); return true;");
+            await poll(() => p.evaluate("return bodyText().includes('بيانات التغذية اتمسحت');"), 8000, 'erase done');
+            await sleep(250);
+        },
+    },
+    {
+        name: '39-erase-confirmed-english', query: 'screen=settings&lang=en',
+        async act(p) {
+            await poll(() => p.evaluate("return bodyText().includes('Erase nutrition data');"), 8000, 'settings');
+            await p.evaluate("const b = ALL('button').find((x) => T(x) === 'Erase'); if (!b) throw new Error('no erase button'); b.click(); return true;");
+            await poll(() => p.evaluate("return bodyText().includes('Your workouts and training history are not touched');"), 8000, 'erase sheet');
+            await p.evaluate("clickText('Erase the food log, saved meals and target'); return true;");
+            await poll(() => p.evaluate("return bodyText().includes('Nutrition data erased');"), 8000, 'erase done');
+            await sleep(250);
+        },
+    },
+    {
+        /* A wipe that the store refuses must show a failure, never a success. */
+        name: '40-erase-failed', query: 'screen=settings&fail=wipe',
+        async act(p) {
+            await poll(() => p.evaluate("return bodyText().includes('امسح بيانات التغذية');"), 8000, 'settings');
+            await p.evaluate("const b = ALL('button').find((x) => T(x) === 'امسح'); if (!b) throw new Error('no erase button'); b.click(); return true;");
+            await poll(() => p.evaluate("return bodyText().includes('تمارينك وتاريخ تدريبك مش هيتلمسوا');"), 8000, 'erase sheet');
+            await p.evaluate("clickText('امسح سجل الأكل والوجبات المحفوظة والهدف'); return true;");
+            await poll(() => p.evaluate("return bodyText().includes('مقدرناش نمسح');"), 8000, 'erase failure');
+            if (await p.evaluate("return bodyText().includes('بيانات التغذية اتمسحت');")) throw new Error('reported success after a failed wipe');
+            await sleep(250);
+        },
+    },
+    {
+        /* The log after a wipe: empty, and the training card above it is untouched. */
+        name: '41-log-after-erase', query: 'screen=log&erased=1',
+        async act(p) {
+            await poll(() => p.evaluate("return bodyText().includes('مفيش إدخالات في اليوم ده');"), 8000, 'empty log');
+            await sleep(250);
+        },
+    },
+    {
+        /* Export: the file handed to the download carries the entries. */
+        name: '42-export', query: 'screen=settings',
+        async act(p) {
+            await poll(() => p.evaluate("return bodyText().includes('صدّر بيانات التغذية');"), 8000, 'settings');
+            await p.evaluate(`window.__blob = null; const orig = URL.createObjectURL;
+                URL.createObjectURL = (b) => { window.__blob = b; return orig.call(URL, b); }; return true;`);
+            await p.evaluate("const b = ALL('button').find((x) => T(x) === 'صدّر'); if (!b) throw new Error('no export button'); b.click(); return true;");
+            await poll(() => p.evaluate("return bodyText().includes('load-nutrition-') || bodyText().includes('اتحفظ');"), 8000, 'export toast');
+            const text = await p.evaluate("return window.__blob ? await window.__blob.text() : null;");
+            if (!text) throw new Error('no file handed to the download');
+            const parsed = JSON.parse(text);
+            const entries = parsed.data && parsed.data.foodEntries ? parsed.data.foodEntries.length : 0;
+            if (!(entries > 0)) throw new Error(`exported file has ${entries} entries`);
+            await sleep(200);
+        },
+    },
     { name: '11-details', query: 'screen=sheet-details', async act(p) { await poll(() => p.evaluate("return bodyText().includes('الفيتامينات والمعادن');"), 8000, 'details'); } },
     { name: '12-saved-meal-review', query: 'screen=sheet-saved', async act(p) { await poll(() => p.evaluate("return bodyText().includes('راجع الكميات');"), 8000, 'review'); await sleep(250); } },
     { name: '13-edit-quantity', query: 'screen=sheet-qty', async act(p) { await poll(() => p.evaluate("return !!document.querySelector('.ld-nt-preview');"), 8000, 'qty'); await sleep(250); } },

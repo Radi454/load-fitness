@@ -106,6 +106,8 @@ export type FixtureOptions = {
     failWrite?: boolean;
     /** Reports path B's no_indexeddb, to show the storage-unavailable state. */
     storageUnavailable?: boolean;
+    /** Makes the wipe reject, to show the failure instead of a false success. */
+    failWipe?: boolean;
 };
 
 export function createFixturePorts(options: FixtureOptions = {}): NutritionPorts & { seed(): void; entriesFor(date: string): FoodLogEntry[] } {
@@ -359,7 +361,26 @@ export function createFixturePorts(options: FixtureOptions = {}): NutritionPorts
             calculate: async (food, quantity) => preview(snapshotOf(food), quantity, resolveQuantity(food, quantity)),
             scaleFromSnapshot: async (snapshot, resolved) => preview(snapshot, { amount: resolved.amount, unit: resolved.unit }, resolved),
         },
-        manual: {
+        backup: {
+        export: async () => {
+            if (unavailable) await refuse<never>();
+            return {
+                filename: `load-nutrition-${todayKey}.json`,
+                json: JSON.stringify({
+                    app: 'load', version: 2, exportedAt: now.toISOString(),
+                    data: { settings: { nutrition: settings }, foodEntries: entries, savedMeals: saved },
+                }, null, 2),
+            };
+        },
+        wipe: async () => {
+            if (unavailable) await refuse<never>();
+            if (options.failWipe) throw new Error('sample wipe failure');
+            entries = [];
+            saved = [];
+            settings = { ...settings, targetKcal: null };
+        },
+    },
+    manual: {
             create: async (input: ManualFoodInput) => {
                 const per100: NutrientAmounts = {};
                 const factor = input.servingAmount && input.servingAmount > 0 ? 100 / input.servingAmount : 1;

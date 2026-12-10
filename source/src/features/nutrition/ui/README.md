@@ -42,6 +42,8 @@ search happens in JSX.
    | `portion.scaleFromSnapshot(row, quantity)` | rescale from the entry's frozen snapshot (used when the catalog revision is gone) |
    | `parseAmount(raw)` | `parseAmountInput` |
    | `search(query, limit)` | path A's reader (`FoodSummary` -> `FoodRow`) |
+   | `backup.export()` | `store.exportBackup()` or `exportBackupSlice()`, stringified, plus the filename it should be saved under |
+   | `backup.wipe()` | `store.clearNutrition()`: entries, saved meals, typed foods and the nutrition settings, in one transaction |
    | `manual.create(input)` | **missing in path B**, needs a small use case (see gaps) |
    | `now()` | `new Date()` (injected so the preview and tests can move it) |
 
@@ -49,6 +51,16 @@ search happens in JSX.
    reads `energyBreakdown` for the estimate and unknown labels. It shows the
    label value from `energy.kcal` only; an estimate is never presented as a
    label value.
+
+## Export and erase
+
+The settings row exports a file and erases the nutrition data. The UI never
+names a database or a store: `backup.export()` returns the text and the
+filename, `backup.wipe()` resolves only once the store has confirmed the
+deletion, and a rejection is shown as a failure rather than a success. The
+erase sheet names what it removes (food log, saved meals, calorie target) and
+what it keeps (workouts and training history), and its confirm button repeats
+that scope instead of saying "erase everything".
 
 ## What is stubbed
 

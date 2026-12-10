@@ -30,7 +30,7 @@ const T: Record<string, Row> = {
 
     /* ---- settings ---- */
     showCard: ['Show nutrition on Today', 'أظهر التغذية في اليوم'],
-    showCardHint: ['Hide the card and keep the log.', 'تخفي البطاقة والسجل يفضل زي ما هو.'],
+    showCardHint: ['The log stays either way, this only hides the card on Today', 'السجل بيفضل زي ما هو، ده بيخفي البطاقة بس من اليوم'],
     targetTitle: ['Daily calorie target', 'هدف السعرات اليومي'],
     targetHint: ['Optional. It is never reduced by a workout or cardio.', 'اختياري. مش بيتخصم منه تمرين ولا كارديو.'],
     targetPlaceholder: ['For example 2000', 'مثال 2000'],

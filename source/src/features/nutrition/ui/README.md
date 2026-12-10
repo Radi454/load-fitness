@@ -79,11 +79,15 @@ search happens in JSX.
 
 `i18n.ts` holds every word the nutrition screens show, English and Arabic.
 `nt()` falls back to the key itself, so a missing or misspelled key ships as
-`setTarget` on a button instead of a sentence. Two checks exist for that:
+`setTarget` on a button instead of a sentence. `check-strings.mjs` also fails on
+a row whose two languages are swapped, or whose slot holds the other language,
+judged by counting Arabic against Latin letters (so a bilingual hint like
+«Try «عيش», «فول», «rice»» is allowed). Two checks exist for that:
 
 ```bash
 node src/features/nutrition/ui/dev/check-strings.mjs         # every key used is defined, both languages filled
 node src/features/nutrition/ui/dev/shots.mjs --audit         # walks every state in ar and en, fails on a bare key
+                                                            # (also opens the portion unit and audits that branch)
 node src/features/nutrition/ui/dev/shots.mjs --audit --only settings
 ```
 

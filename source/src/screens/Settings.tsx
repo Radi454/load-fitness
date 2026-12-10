@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Btn, Card, Chip, Num, Seg, Toggle } from '../ui';
 import { useDB } from '../lib/store';
+import type { ImportMode } from '../lib/storage';
 import { sampleData } from '../lib/sample';
 import { EQUIPMENT, LEVELS } from '../lib/types';
 import type { Lang, Level, Place, Settings, ThemeMode, Unit } from '../lib/types';
@@ -13,6 +14,7 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
     const s = db.settings;
     const [msg, setMsg] = useState('');
     const [paste, setPaste] = useState('');
+    const [importMode, setImportMode] = useState<ImportMode>('merge');
     const [showBackup, setShowBackup] = useState(false);
     const [confirmClear, setConfirmClear] = useState(false);
     const set = (p: Partial<Settings>) => db.setSettings({ ...s, ...p });
@@ -36,10 +38,17 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
         }
     };
 
-    const doImport = (text: string) => {
-        const res = db.importBackup(text);
+    const doImport = (text: string, mode: ImportMode) => {
+        const res = db.importBackup(text, mode);
         if (!res.ok) {
-            setMsg(res.error === 'newer' ? t('importNewer') : t('importInvalid'));
+            setMsg(res.error === 'newer' ? t('importNewer')
+                : res.error === 'restoreOverHistory' ? t('restoreNeedsEmpty')
+                : t('importInvalid'));
+            return;
+        }
+        if (mode === 'restore') {
+            setMsg(t('restored'));
+            setPaste('');
             return;
         }
         const a = res.added;
@@ -50,7 +59,7 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
     const onFile = (file: File | null) => {
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = () => doImport(String(reader.result || ''));
+        reader.onload = () => doImport(String(reader.result || ''), importMode);
         reader.readAsText(file);
     };
 
@@ -101,7 +110,7 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
         <Card>
             <div className="ld-card-h">{t('data')}</div>
             <div className="ld-kv">
-                <div><span>{t('storage')}</span><b>{db.backend === 'device' ? t('storageDevice') : db.backend === 'preview' ? t('storagePreview') : t('storageChecking')}</b></div>
+                <div><span>{t('storage')}</span><b>{db.backend === 'device' ? t('storageDevice') : db.backend === 'preview' ? t('tempStorage') : t('storageChecking')}</b></div>
                 <div><span>{t('kvSessions')}</span><b dir="ltr">{countPhrase(lang, db.sessions.length, 'session')}</b></div>
             </div>
             {db.writeError ? <div className="ld-warn">
@@ -111,17 +120,38 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
         </Card>
 
         <Card>
+            <div className="ld-card-h">{t('nutritionSettings')}</div>
+            <p className="ld-note-fine">{t('targetNote')}</p>
+            <div className="ld-inline">
+                <div className="ld-inline-l">{t('calorieTarget')}</div>
+                <Num value={s.nutrition.targetKcal ?? 0} onChange={(n) => set({ nutrition: { ...s.nutrition, targetKcal: n > 0 ? n : null } })}
+                    step={50} min={0} max={9000} suffix="kcal" label={t('calorieTarget')} />
+            </div>
+            <p className="ld-note-fine">{s.nutrition.targetKcal ? `${t('targetIs')} ${s.nutrition.targetKcal} kcal` : t('noTarget')}</p>
+            <div className="ld-inline">
+                <div className="ld-inline-l">{t('nutritionCard')}</div>
+                <Seg label={t('nutritionCard')} options={[{ id: 'show', label: t('show') }, { id: 'hide', label: t('hide') }]}
+                    value={s.nutrition.showCard ? 'show' : 'hide'}
+                    onChange={(v) => set({ nutrition: { ...s.nutrition, showCard: v === 'show' } })} />
+            </div>
+        </Card>
+
+        <Card>
             <div className="ld-card-h">{t('backup')}</div>
             <p className="ld-note-fine">{t('backupNote')}</p>
             <Btn variant="primary" full onClick={download}>{t('downloadBackup')}</Btn>
             <Btn full onClick={() => setShowBackup(!showBackup)}>{t('copy')}</Btn>
             {showBackup ? <textarea className="ld-input ld-ta" dir="ltr" rows={6} readOnly value={db.exportBackup()} aria-label={t('backup')} /> : null}
+            <div className="ld-filterlabel">{t('importMode')}</div>
+            <Seg label={t('importMode')} options={[{ id: 'merge', label: t('mergeBackup') }, { id: 'restore', label: t('restoreBackup') }]}
+                value={importMode} onChange={(v) => { setImportMode(v as ImportMode); setMsg(''); }} />
+            <p className="ld-note-fine">{importMode === 'restore' ? t('restoreNote') : t('mergeNote')}</p>
             <label className="ld-file">
                 <span>{t('importFile')}</span>
                 <input type="file" accept="application/json,.json" onChange={(e) => onFile(e.target.files ? e.target.files[0] : null)} />
             </label>
             <textarea className="ld-input ld-ta" dir="ltr" rows={4} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="{ }" aria-label={t('importFile')} />
-            <Btn onClick={() => doImport(paste)} disabled={!paste.trim()}>{t('import')}</Btn>
+            <Btn onClick={() => doImport(paste, importMode)} disabled={!paste.trim()}>{importMode === 'restore' ? t('restoreBackup') : t('mergeBackup')}</Btn>
             {msg ? <p className="ld-msg" role="status">{msg}</p> : null}
         </Card>
 

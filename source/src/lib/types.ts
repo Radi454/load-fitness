@@ -59,6 +59,7 @@ export type Settings = {
     planId: string | null;
     planDay: number;
     planCycle: number;
+    nutrition: { targetKcal: number | null; showCard: boolean };
 };
 
 export type SetLog = { reps: number; weight: number; rir: number; at: number; done: boolean; kind: 'warmup' | 'work' };
@@ -132,10 +133,17 @@ export const MUSCLE_LABEL: Record<string, { en: string; ar: string }> = {
     conditioning: { en: 'Conditioning', ar: 'اللياقة' },
 };
 
+/* Nutrition settings the shell owns: the optional calorie goal and whether the
+   card shows on Today. Shape is the shared contract in
+   features/nutrition/contracts/backup.ts, so a restore carries them. */
+export type { NutritionSettings } from '../features/nutrition/contracts/backup';
+export const DEFAULT_NUTRITION = { targetKcal: null as number | null, showCard: true };
+
 export const DEFAULT_SETTINGS: Settings = {
     lang: 'en', theme: 'system', unit: 'kg', defaultRest: 120, activeSet: 40,
     sound: true, vibrate: true, barStep: 2.5,
     equipment: ['barbell', 'dumbbell', 'bench', 'machine', 'cable', 'pullup-bar', 'kettlebell', 'band', 'bodyweight'],
     place: 'gym', timeMin: 45, level: 'beginner', onboarded: false,
     planId: null, planDay: 0, planCycle: 1,
+    nutrition: { ...DEFAULT_NUTRITION },
 };

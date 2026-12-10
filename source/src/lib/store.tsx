@@ -4,8 +4,10 @@ import { DEFAULT_SETTINGS } from './types';
 import type { Active, BodyEntry, CardioEntry, Checkin, Session, Settings, Snapshot, Template } from './types';
 import {
     emptySnapshot, idbLoad, idbSave, makeBackup, mergeSnapshot, migrateLegacy, normalizeSnapshot,
-    parseBackup, withDefaults,
+    parseBackup, restoreSnapshot, withDefaults,
 } from './storage';
+import type { ImportMode } from './storage';
+import { isFreshDevice } from '../features/nutrition/contracts/backup';
 import type { MergeSummary } from './storage';
 
 const CHUNK = 20;
@@ -44,7 +46,7 @@ export type DB = {
     replaceAll: (data: Partial<Snapshot>) => void;
     clearTraining: () => void;
     exportBackup: () => string;
-    importBackup: (text: string) => { ok: boolean; error?: string; added?: MergeSummary };
+    importBackup: (text: string, mode?: ImportMode) => { ok: boolean; error?: string; added?: MergeSummary; restored?: boolean };
 };
 
 const Ctx = createContext<DB | null>(null);
@@ -174,12 +176,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     })), [update]);
     const exportBackup = useCallback(() => makeBackup(snap || emptySnapshot()), [snap]);
 
-    const importBackup = useCallback((text: string) => {
+    const importBackup = useCallback((text: string, mode: ImportMode = 'merge') => {
         const parsed = parseBackup(text);
         if (!parsed.ok) return { ok: false, error: parsed.error };
+        const cur = snapRef.current || emptySnapshot();
+        if (mode === 'restore') {
+            /* Replace, and only when the device has nothing worth keeping. */
+            const fresh = isFreshDevice({ sessions: cur.sessions.length, foodEntries: 0, onboarded: cur.settings.onboarded });
+            if (!fresh) return { ok: false, error: 'restoreOverHistory' };
+            setSnap(restoreSnapshot(parsed.snapshot));
+            return { ok: true, restored: true };
+        }
         let added: MergeSummary = { sessions: 0, templates: 0, body: 0, checkins: 0, cardio: 0 };
-        setSnap((cur) => {
-            const merged = mergeSnapshot(cur || emptySnapshot(), parsed.snapshot);
+        setSnap((c) => {
+            const merged = mergeSnapshot(c || emptySnapshot(), parsed.snapshot);
             added = merged.added;
             return merged.next;
         });

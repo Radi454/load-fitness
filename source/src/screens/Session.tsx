@@ -132,7 +132,9 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
         setSaveErr(false);
         beep('set', db.settings.sound);
         buzz(db.settings.vibrate, 40);
-        setFlash(t('sessionSaved'));
+        /* Only claim the set is saved when it reached the device. The fallback store
+           keeps it for this tab, and the confirmation has to say so. */
+        setFlash(db.backend === 'device' ? t('sessionSaved') : t('sessionSavedTemp'));
         window.setTimeout(() => setFlash(''), 1200);
         if (finished) setSummary(true);
     };

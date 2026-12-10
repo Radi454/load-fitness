@@ -7,7 +7,7 @@
  * `createNutritionStore({ indexedDB, IDBKeyRange })` takes the environment so
  * tests can run the real code against an in-memory IndexedDB. In the app it is
  * called with nothing and uses the browser's own. */
-import { ENTRIES_STORE, MEALS_STORE, META_STORE, defaultIdbEnv, forgetNutritionDb, openNutritionDb, runTransaction } from './db';
+import { ENTRIES_STORE, FOODS_STORE, MEALS_STORE, META_STORE, defaultIdbEnv, forgetNutritionDb, openNutritionDb, runTransaction } from './db';
 import type { IdbEnv } from './db';
 import {
     addEntry, allEntries, countEntries, deleteEntry, getEntry, listBetween, listByDate, updateEntry,
@@ -25,6 +25,9 @@ import type { DeviceState, ImportPreview, ImportResult, NutritionBackup, ParsedN
 import type { NutritionSettings, RestoreMode } from '../contracts/backup';
 import type { FoodLogEntry, MealSlot, SavedMeal } from '../contracts/log';
 import { newId } from './ids';
+import { createManualFood, getManualFood, listManualFoods, snapshotForRevision } from './manual';
+import type { ManualFoodInput, ManualFoodResult } from './manual';
+import type { RevisionWithBrand, SnapshotWithBrand } from './validate';
 
 export type NutritionStoreOptions = {
     indexedDB?: IDBFactory;
@@ -61,7 +64,14 @@ export type NutritionStore = {
     exportBackup(options?: { version?: number; now?: Date }): Promise<NutritionBackup>;
     previewImport(text: string, mode: RestoreMode, device: DeviceState): Promise<ImportPreviewResult>;
     importBackup(text: string, mode: RestoreMode, device: DeviceState, options?: { maxVersion?: number }): Promise<ImportResult>;
-    /** Empties the nutrition log, the saved meals and the settings. */
+    /** Creates the food the person typed (label or calories only), or returns the
+     *  revision that already matches it. */
+    createManualFood(input: ManualFoodInput): Promise<ManualFoodResult>;
+    getManualFood(foodId: string, revision?: number): Promise<RevisionWithBrand | null>;
+    listManualFoods(): Promise<RevisionWithBrand[]>;
+    /** The frozen snapshot to log a manual food with, brand included. */
+    snapshotForRevision(food: RevisionWithBrand): SnapshotWithBrand;
+    /** Empties the nutrition log, the saved meals, the typed foods and the settings. */
     clearNutrition(): Promise<void>;
     /** Closes the connection. Used by tests and on sign-out. */
     close(): Promise<void>;
@@ -193,11 +203,25 @@ export function createNutritionStore(options: NutritionStoreOptions = {}): Nutri
             return applyNutritionImport(await ready(), file, mode, device);
         },
 
+        async createManualFood(input) {
+            return createManualFood(await ready(), input);
+        },
+        async getManualFood(foodId, revision) {
+            return getManualFood(await ready(), foodId, revision);
+        },
+        async listManualFoods() {
+            return listManualFoods(await ready());
+        },
+        snapshotForRevision(food) {
+            return snapshotForRevision(food);
+        },
+
         async clearNutrition() {
             const db = await ready();
-            await runTransaction(db, [ENTRIES_STORE, MEALS_STORE, META_STORE], 'readwrite', (tx) => {
+            await runTransaction(db, [ENTRIES_STORE, MEALS_STORE, META_STORE, FOODS_STORE], 'readwrite', (tx) => {
                 tx.objectStore(ENTRIES_STORE).clear();
                 tx.objectStore(MEALS_STORE).clear();
+                tx.objectStore(FOODS_STORE).clear();
                 tx.objectStore(META_STORE).delete(NUTRITION_SETTINGS_KEY);
             });
         },
@@ -222,4 +246,6 @@ export function createNutritionStore(options: NutritionStoreOptions = {}): Nutri
 export { MAX_SUPPORTED_BACKUP_VERSION, NUTRITION_SLICE_VERSION };
 export type { DeviceState, ImportPreview, ImportResult, NutritionBackup } from './backup';
 export type { ReplayTarget } from './meals';
+export type { ManualFoodInput, ManualFoodResult } from './manual';
+export type { RevisionWithBrand, SnapshotWithBrand } from './validate';
 export type { MealSlot };

@@ -57,6 +57,7 @@ function storedSnapshot(snapshot: EntrySnapshot): EntrySnapshot {
     return {
         ...snapshot,
         name: { en: snapshot.name.en, ar: snapshot.name.ar },
+        brand: snapshot.brand ?? null,
         nutrients: nutrients as EntrySnapshot['nutrients'],
     };
 }

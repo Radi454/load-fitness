@@ -157,7 +157,7 @@ export function Progress({ t, lang, go }: ShellProps) {
             <div className="ld-card-h">{t('prs')}</div>
             {prs.length ? <div className="ld-list">{prs.slice(0, 8).map((p) => (
                 <div key={p.exId} className="ld-listrow">
-                    <div className="ld-listrow-main"><b>{exerciseName(p.exId, lang)}</b><span dir="ltr">{fmtLoad(p.weight, p.reps, db.settings.unit, false, lang)} · e1RM {p.e1}</span></div>
+                    <div className="ld-listrow-main"><b>{exerciseName(p.exId, lang)}</b><span>{fmtLoad(p.weight, p.reps, db.settings.unit, false, lang)} · <span dir="ltr">e1RM {p.e1}</span></span></div>
                     <div className="ld-listrow-v">{fmtDate(p.at, lang)}</div>
                 </div>
             ))}</div> : <p className="ld-p">{t('noHistory')}</p>}

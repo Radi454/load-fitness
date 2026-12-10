@@ -243,7 +243,7 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
             <div className="ld-fig-hero"><Figure ex={ex} height={150} playing={a.phase === 'ready'} /></div>
 
             <div className="ld-last">
-                {last ? <>{t('lastTime')}: <b dir="ltr">{last.weight ? fmtLoad(last.weight, last.reps, db.settings.unit, ex.unit === 'sec', lang) : `${last.reps} ${ex.unit === 'sec' ? t('seconds') : t('repsWord')}`}</b></> : <b>{t('firstTime')}</b>}
+                {last ? <>{t('lastTime')}: <b>{last.weight ? fmtLoad(last.weight, last.reps, db.settings.unit, ex.unit === 'sec', lang) : `${last.reps} ${ex.unit === 'sec' ? t('seconds') : t('repsWord')}`}</b></> : <b>{t('firstTime')}</b>}
             </div>
 
             <div className="ld-phase">

@@ -12511,10 +12511,13 @@
         prs.length ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "ld-list", children: prs.slice(0, 8).map((p) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "ld-listrow", children: [
           /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "ld-listrow-main", children: [
             /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("b", { children: exerciseName(p.exId, lang) }),
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("span", { dir: "ltr", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("span", { children: [
               fmtLoad(p.weight, p.reps, db.settings.unit, false, lang),
-              " \xB7 e1RM ",
-              p.e1
+              " \xB7 ",
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("span", { dir: "ltr", children: [
+                "e1RM ",
+                p.e1
+              ] })
             ] })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "ld-listrow-v", children: fmtDate(p.at, lang) })
@@ -12822,7 +12825,7 @@
         /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "ld-last", children: last ? /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(import_jsx_runtime10.Fragment, { children: [
           t("lastTime"),
           ": ",
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("b", { dir: "ltr", children: last.weight ? fmtLoad(last.weight, last.reps, db.settings.unit, ex.unit === "sec", lang) : `${last.reps} ${ex.unit === "sec" ? t("seconds") : t("repsWord")}` })
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("b", { children: last.weight ? fmtLoad(last.weight, last.reps, db.settings.unit, ex.unit === "sec", lang) : `${last.reps} ${ex.unit === "sec" ? t("seconds") : t("repsWord")}` })
         ] }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("b", { children: t("firstTime") }) }),
         /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "ld-phase", children: a.phase === "ready" ? /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(import_jsx_runtime10.Fragment, { children: [
           /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "ld-editgrid", children: [

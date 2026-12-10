@@ -14,7 +14,7 @@ export function sampleData() {
             exId: e.id, target: e.reps, rest: e.rest, active: 40,
             sets: (() => {
                 const base = 12 + (EXERCISES.findIndex((x) => x.id === e.id) % 9) * 5;
-                return Array.from({ length: 3 }, (_, k) => ({ reps: e.reps[0] + (k % 3), weight: Math.round((base + (17 - i) * 1.5 + k * 2.5) * 10) / 10, rir: 2, at, done: true }));
+                return Array.from({ length: 3 }, (_, k) => ({ reps: e.reps[0] + (k % 3), weight: Math.round((base + (17 - i) * 1.5 + k * 2.5) * 10) / 10, rir: 2, at, done: true, kind: 'work' as const }));
             })(),
         })));
         sessions.push({ id: uid('s'), at, end: at + 3600000, name: names[i % names.length], entries });

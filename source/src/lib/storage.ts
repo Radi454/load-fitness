@@ -185,9 +185,10 @@ export function mergeSnapshot(current: Snapshot, incoming: Snapshot): { next: Sn
 export function migrateLegacy(): Snapshot | null {
     try {
         const w = window as unknown as { localStorage?: Storage };
-        if (!w.localStorage) return null;
+        const ls = w.localStorage;
+        if (!ls) return null;
         const get = (k: string) => {
-            const raw = w.localStorage.getItem(k);
+            const raw = ls.getItem(k);
             if (!raw) return null;
             try { return JSON.parse(raw); } catch { return null; }
         };

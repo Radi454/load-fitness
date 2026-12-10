@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    name: typecheck, unit tests, build, bundle gate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: source/.nvmrc
+          cache: npm
+          cache-dependency-path: source/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: shipped bundle carries no development-only code
+        run: npm run check:bundle
+
+  e2e:
+    name: acceptance tests in Chrome
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: source/.nvmrc
+          cache: npm
+          cache-dependency-path: source/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - name: serve the built site
+        run: |
+          node scripts/serve.mjs &
+          for i in $(seq 1 40); do
+            curl -sf http://127.0.0.1:8080/ > /dev/null && break
+            sleep 0.5
+          done
+      - name: P0 acceptance + workout regression (Playwright, installed Chrome)
+        run: LOAD_BASE_URL=http://127.0.0.1:8080/ npx playwright test
+      - name: P0 negative control on a dev build
+        run: node scripts/e2e.mjs --dev-control

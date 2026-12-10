@@ -1,0 +1,142 @@
+/* LOAD production build.
+
+   Produces the two hashed files GitHub Pages serves plus the index.html that
+   points at them:
+     assets/app.<hash>.js    React app, exercise images and font inlined
+     assets/app.<hash>.css   stylesheet, Arabic font inlined
+     index.html              rewritten from index.template.html
+
+   Run from source/:  npm run build
+   Node version is pinned in package.json (engines) and .nvmrc.
+*/
+import { build } from 'esbuild';
+import { createHash } from 'node:crypto';
+import { readFile, writeFile, readdir, rm, mkdir } from 'node:fs/promises';
+import path from 'node:path';
+
+const sourceDir = path.resolve(import.meta.dirname, '..');
+const repoDir = path.resolve(sourceDir, '..');
+const assetsDir = path.join(repoDir, 'assets');
+const src = path.join(sourceDir, 'src');
+
+/* Strings that only exist in dev-only code. If one shows up in the production
+   bundle, the build fails: destructive test hooks must never ship. */
+const DEV_ONLY_MARKERS = [
+    'load-devtools',   // devtools.ts canary string
+    '__load',          // window.__load test hooks
+    'get("dev")',      // the ?dev=1 parameter read, minified
+    "get('dev')",
+    'get("fresh")',    // the ?fresh=1 wipe
+    'get("seed")',
+];
+
+const shared = {
+    bundle: true,
+    minify: true,
+    target: ['es2020'],
+    legalComments: 'none',
+    logLevel: 'warning',
+    alias: {
+        '@instinct/files': path.join(src, 'vendor/instinct-files.tsx'),
+    },
+};
+
+/* The stylesheet is built on its own and linked from index.html, so the JS build
+   resolves .css imports to nothing. */
+const cssStub = {
+    name: 'css-stub',
+    setup(pluginBuild) {
+        pluginBuild.onResolve({ filter: /\.css$/ }, () => ({ path: 'style-stub', namespace: 'css-stub' }));
+        pluginBuild.onLoad({ filter: /.*/, namespace: 'css-stub' }, () => ({ contents: '', loader: 'js' }));
+    },
+};
+
+const hash = (text) => createHash('sha256').update(text).digest('hex').slice(0, 12);
+
+const devMode = process.argv.includes('--dev');
+const devOutDir = path.join(sourceDir, '.tmp/devdist');
+
+async function buildDev() {
+    /* Unminified build with __DEV__ on: the URL parameters and test hooks exist.
+       Used by the negative control in the e2e suite, never deployed. */
+    await rm(devOutDir, { recursive: true, force: true });
+    await build({
+        ...shared, minify: false, outdir: devOutDir, entryPoints: [path.join(src, 'main.tsx')],
+        format: 'iife', jsx: 'automatic', sourcemap: false,
+        define: { 'process.env.NODE_ENV': '"development"', __DEV__: 'true' },
+        loader: { '.webp': 'dataurl', '.ttf': 'dataurl', '.png': 'dataurl', '.svg': 'dataurl' },
+        plugins: [cssStub],
+        entryNames: 'assets/app', assetNames: 'assets/app',
+        logLevel: 'warning',
+    });
+    /* The JS build stubs out .css imports, so build the stylesheet on its own. */
+    await build({
+        ...shared, minify: false, outdir: path.join(devOutDir, 'assets'),
+        entryPoints: [path.join(src, 'style.css')], entryNames: 'app', assetNames: 'app',
+        loader: { '.ttf': 'dataurl', '.webp': 'dataurl', '.png': 'dataurl' },
+        logLevel: 'warning',
+    });
+    const template = await readFile(path.join(sourceDir, 'index.template.html'), 'utf8');
+    await writeFile(path.join(devOutDir, 'index.html'), template
+        .replace('app.__CSS_HASH__.css', 'app.css')
+        .replace('app.__JS_HASH__.js', 'app.js'));
+    console.log(`dev build (__DEV__ on) in ${path.relative(sourceDir, devOutDir)}`);
+}
+
+async function main() {
+    if (devMode) { await buildDev(); return; }
+    const jsResult = await build({
+        ...shared,
+        entryPoints: [path.join(src, 'main.tsx')],
+        format: 'iife',
+        jsx: 'automatic',
+        define: { 'process.env.NODE_ENV': '"production"', __DEV__: 'false' },
+        loader: { '.webp': 'dataurl', '.ttf': 'dataurl', '.png': 'dataurl', '.svg': 'dataurl' },
+        plugins: [cssStub],
+        write: false,
+    });
+    const js = jsResult.outputFiles[0].text;
+
+    const cssResult = await build({
+        ...shared,
+        entryPoints: [path.join(src, 'style.css')],
+        loader: { '.ttf': 'dataurl', '.webp': 'dataurl', '.png': 'dataurl' },
+        write: false,
+    });
+    const css = cssResult.outputFiles[0].text;
+
+    for (const marker of DEV_ONLY_MARKERS) {
+        if (js.includes(marker)) {
+            throw new Error(`production bundle still contains dev-only code (marker: ${marker})`);
+        }
+    }
+
+    const jsName = `app.${hash(js)}.js`;
+    const cssName = `app.${hash(css)}.css`;
+
+    await mkdir(assetsDir, { recursive: true });
+    // Drop previous builds so the repo only ever carries the current artifact.
+    for (const file of await readdir(assetsDir)) {
+        if (/^app\.[0-9a-f]{12}\.(js|css)$/.test(file) && file !== jsName && file !== cssName) {
+            await rm(path.join(assetsDir, file));
+        }
+    }
+    await writeFile(path.join(assetsDir, jsName), js);
+    await writeFile(path.join(assetsDir, cssName), css);
+
+    const template = await readFile(path.join(sourceDir, 'index.template.html'), 'utf8');
+    const html = template
+        .replace('__JS_HASH__', hash(js))
+        .replace('__CSS_HASH__', hash(css));
+    await writeFile(path.join(repoDir, 'index.html'), html);
+
+    const kb = (s) => `${(Buffer.byteLength(s) / 1024).toFixed(0)} KB`;
+    console.log(`built assets/${jsName} (${kb(js)})`);
+    console.log(`built assets/${cssName} (${kb(css)})`);
+    console.log('wrote index.html');
+}
+
+main().catch((err) => {
+    console.error(err.message || err);
+    process.exit(1);
+});

@@ -1,0 +1,147 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { IDBFactory } from 'fake-indexeddb';
+import { commitUnit, getRow, openLocalDb, readCursor, readOutbox } from '../src/lib/sync/local';
+import { drainOutbox, pullOnce } from '../src/lib/sync/engine';
+import type { OpResult, Transport } from '../src/lib/sync/engine';
+import type { OutboxOp, Row } from '../src/lib/sync/local';
+
+const fresh = () => new IDBFactory();
+
+const op = (id: string, over: Partial<OutboxOp> = {}): OutboxOp => ({
+    op_id: id,
+    kind: 'insert',
+    table: 'nutrition_entries',
+    row_id: `row-${id}`,
+    payload: { id: `row-${id}` },
+    base_rev: null,
+    created_at: 1000,
+    attempts: 0,
+    state: 'pending',
+    last_error: null,
+    ...over,
+});
+
+const row = (id: string, data: Record<string, unknown> = {}): Row => ({ table: 'nutrition_entries', id, data });
+
+/** A transport that answers from a script and records what it was asked. */
+function scripted(answers: (OpResult | Error)[], pages: { rows: Row[]; cursor: string }[] = []) {
+    const pushed: string[] = [];
+    const pulls: { cursor: string; tables: string[] }[] = [];
+    const transport: Transport = {
+        async push(o) {
+            pushed.push(o.op_id);
+            const answer = answers.shift();
+            if (!answer) throw new Error('no answer left in the script');
+            if (answer instanceof Error) throw answer;
+            return answer;
+        },
+        async pull(cursor, tables) {
+            pulls.push({ cursor, tables });
+            const page = pages.shift();
+            if (!page) throw new Error('no page left in the script');
+            return page;
+        },
+    };
+    return { transport, pushed, pulls };
+}
+
+test('the outbox is drained in order and every applied operation leaves the queue', async () => {
+    const db = await openLocalDb(fresh(), 'prod', 'acct-a');
+    await commitUnit(db, { ops: [op('b', { created_at: 200 }), op('a', { created_at: 100 })] });
+    const { transport, pushed } = scripted(['applied', 'duplicate']);
+
+    const report = await drainOutbox(db, transport);
+
+    assert.deepEqual(pushed, ['a', 'b'], 'the operations were not sent in the order they were made');
+    assert.deepEqual(report, { sent: 2, remaining: 0, stopped: null });
+    assert.equal((await readOutbox(db)).length, 0);
+});
+
+test('a conflict stops the drain and keeps that operation with its op id, and the ones behind it wait', async () => {
+    const db = await openLocalDb(fresh(), 'prod', 'acct-a');
+    await commitUnit(db, { ops: [op('a', { created_at: 100 }), op('b', { created_at: 200 }), op('c', { created_at: 300 })] });
+    const { transport, pushed } = scripted(['applied', 'conflict_rev']);
+
+    const report = await drainOutbox(db, transport);
+
+    assert.deepEqual(pushed, ['a', 'b'], 'an operation behind a conflict was sent anyway');
+    assert.equal(report.sent, 1);
+    assert.equal(report.stopped?.op.op_id, 'b');
+    assert.equal(report.stopped?.result, 'conflict_rev');
+    const [failed] = await readOutbox(db, 'failed');
+    assert.equal(failed.op_id, 'b', 'the conflicted operation lost its op id');
+    assert.equal(failed.last_error, 'conflict_rev');
+    assert.deepEqual((await readOutbox(db, 'pending')).map((o) => o.op_id), ['c'], 'the rest must stay pending');
+});
+
+test('a transport error stops the drain and says why, and the operation keeps its op id', async () => {
+    const db = await openLocalDb(fresh(), 'prod', 'acct-a');
+    await commitUnit(db, { ops: [op('a')] });
+    const { transport } = scripted([new Error('offline')]);
+
+    const report = await drainOutbox(db, transport);
+
+    assert.equal(report.sent, 0);
+    assert.equal(report.stopped?.result, 'error');
+    assert.equal(report.stopped?.error, 'offline');
+    const [failed] = await readOutbox(db, 'failed');
+    assert.equal(failed.op_id, 'a');
+    assert.equal(failed.last_error, 'offline');
+});
+
+test('an operation that already failed is not sent again behind the person’s back', async () => {
+    const db = await openLocalDb(fresh(), 'prod', 'acct-a');
+    await commitUnit(db, { ops: [op('a')] });
+    const first = scripted(['conflict_deleted']);
+    await drainOutbox(db, first.transport);
+
+    const second = scripted(['applied']);
+    const report = await drainOutbox(db, second.transport);
+
+    assert.deepEqual(second.pushed, [], 'a failed operation was retried without a decision');
+    assert.deepEqual(report, { sent: 0, remaining: 0, stopped: null });
+});
+
+test('a pull writes the rows and the cursor together, and the next pull starts where the last one ended', async () => {
+    const db = await openLocalDb(fresh(), 'prod', 'acct-a');
+    const { transport, pulls } = scripted([], [{ rows: [row('a'), row('b')], cursor: '900' }]);
+
+    const first = await pullOnce(db, transport, ['nutrition_entries']);
+    assert.deepEqual(first, { from: '0', to: '900', rows: 2 });
+    assert.equal((await getRow(db, 'nutrition_entries', 'a'))?.id, 'a');
+    assert.equal(await readCursor(db), '900');
+
+    const next = scripted([], [{ rows: [], cursor: '900' }]);
+    await pullOnce(db, next.transport, ['nutrition_entries']);
+    assert.deepEqual(next.pulls, [{ cursor: '900', tables: ['nutrition_entries'] }], 'the pull did not resume from the stored cursor');
+});
+
+test('a pull whose rows cannot be stored leaves the cursor where it was', async () => {
+    const db = await openLocalDb(fresh(), 'prod', 'acct-a');
+    const broken = { table: 'nutrition_entries', data: {} } as unknown as Row;
+    const { transport } = scripted([], [{ rows: [broken], cursor: '900' }]);
+
+    await assert.rejects(pullOnce(db, transport, ['nutrition_entries']));
+    assert.equal(await readCursor(db), null, 'the cursor moved past rows that were never stored');
+});
+
+test('a cursor that goes backwards is refused instead of re-reading the same page forever', async () => {
+    const db = await openLocalDb(fresh(), 'prod', 'acct-a');
+    await pullOnce(db, scripted([], [{ rows: [], cursor: '900' }]).transport, ['nutrition_entries']);
+    const backwards = scripted([], [{ rows: [], cursor: '800' }]);
+
+    await assert.rejects(pullOnce(db, backwards.transport, ['nutrition_entries']), /went backwards/);
+    assert.equal(await readCursor(db), '900');
+});
+
+test('settling does not blank a revision it was not told about', async () => {
+    const db = await openLocalDb(fresh(), 'prod', 'acct-a');
+    const pending = op('a', { row_id: 'row-a' });
+    await commitUnit(db, { rows: [row('row-a', { rev: 4 })], ops: [pending] });
+    await drainOutbox(db, scripted(['applied']).transport);
+
+    const stored = await getRow(db, 'nutrition_entries', 'row-a');
+    assert.equal(stored?.data.rev, 4, 'the revision the pull will bring was blanked');
+    assert.equal(typeof stored?.data.synced_at, 'number');
+});

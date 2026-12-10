@@ -91,7 +91,7 @@ export function commitUnit(db: IDBDatabase, unit: Unit): Promise<void> {
  * The operation landed on the server: drop it from the outbox and record what
  * the server made of the row, in one transaction.
  */
-export function settle(db: IDBDatabase, op: OutboxOp, rev: number | null): Promise<void> {
+export function settle(db: IDBDatabase, op: OutboxOp, rev: number | null = null): Promise<void> {
     return new Promise((resolve, reject) => {
         const tx = db.transaction([STORES.records, STORES.outbox], 'readwrite');
         tx.oncomplete = () => resolve();
@@ -103,7 +103,12 @@ export function settle(db: IDBDatabase, op: OutboxOp, rev: number | null): Promi
         req.onsuccess = () => {
             const row = req.result as Row | undefined;
             if (!row) return;
-            records.put({ ...row, data: { ...row.data, rev, synced_at: Date.now() } });
+            const data: Record<string, unknown> = { ...row.data, synced_at: Date.now() };
+            /* The write functions do not return the new revision, so a settle that
+               has no revision to record must not blank the one already stored: the
+               next pull brings it. */
+            if (typeof rev === 'number') data.rev = rev;
+            records.put({ ...row, data });
         };
     });
 }
@@ -148,6 +153,35 @@ export async function getRow(db: IDBDatabase, table: string, id: string): Promis
         req.onsuccess = () => resolve((req.result as Row | undefined) || null);
         req.onerror = () => reject(req.error || new Error('local-read-failed'));
     });
+}
+
+/** Where the next pull starts. Stored with the rows it came with, never before them. */
+export const CURSOR_KEY = 'pull_cursor';
+
+/**
+ * Writes a page of the pull and the cursor that follows it in one transaction, so
+ * a crash cannot leave the cursor ahead of rows that were never stored.
+ */
+export function applyPull(db: IDBDatabase, rows: Row[], cursor: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction([STORES.records, STORES.meta], 'readwrite');
+        let failure: Error | null = null;
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(failure || tx.error || new Error('pull-write-failed'));
+        tx.onabort = () => reject(failure || tx.error || new Error('pull-write-aborted'));
+        try {
+            const records = tx.objectStore(STORES.records);
+            for (const row of rows) records.put(row);
+            tx.objectStore(STORES.meta).put(cursor, CURSOR_KEY);
+        } catch (err) {
+            failure = err instanceof Error ? err : new Error(String(err));
+            tx.abort();
+        }
+    });
+}
+
+export function readCursor(db: IDBDatabase): Promise<string | null> {
+    return readMeta<string>(db, CURSOR_KEY);
 }
 
 export function readMeta<T>(db: IDBDatabase, key: string): Promise<T | null> {

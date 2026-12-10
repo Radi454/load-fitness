@@ -1,10 +1,10 @@
 # LOAD nutrition release: security and data-handling review
 
 **Date:** 10 December 2026
-**Reviewed artifact:** integration `5ffb0feee0777797614338fd1da1bc8e9647321b`, preview `395da084d4b5c5eafa38bb32e0756c1f858a2a1d`, bundle `app.555361582c16.js` (sha256 `555361582c16c6f4416c687117d93a6754b858a43359e8bfeb4ffb9b968c6144`), served at https://radi454.github.io/load-fitness-preview/
-**Reviewed by:** an independent reviewer who is not on the build team. Every claim below was produced by running the deployed build in a throwaway browser profile, or by reading the named file in the source at the integration commit.
+**Reviewed artifact:** preview commit `d0bc6a22d0d0ae5ed4e0a2acdac24a236b5eb44f`, bundle `app.0cd366893bd7.js` (SHA-256 `0cd366893bd703522658ea89866d51241230615baf3c263652e55165197764f4`), served at https://radi454.github.io/load-fitness-preview/
+**Reviewed by:** an independent reviewer outside the build team. The frozen release checks used synthetic data in throwaway Chrome profiles. Earlier findings are identified as such.
 **What this is not:** not a penetration test, not an audit, not a certification, and not a review of any commit other than the one above. Section 5 lists what was not covered. Nothing here should be read as a guarantee.
-**Revision:** third version, 10 December 2026, against bundle `app.867ad62ebabd.js` (sha256 `867ad62ebabdfbbed3f6f550c494200ebdcbc0ab7b5eea4615c3e8c4713e17b0`), preview commit `1777887`, whose source is identical to integration `9da8216` apart from the feature flag. The first version wrongly said storage isolation protects the preview and that an import is atomic; the second corrected both and recorded them as open findings 9 and 10. This version records both as fixed, with the measurements, and adds finding 13 about what the automated gate does not cover.
+**Revision:** v4, 10 December 2026. The frozen candidate passed both restore interruption cases and the nutrition-only restore on a profile with existing workout data. This revision replaces the earlier, less precise recovery and storage claims.
 
 ---
 
@@ -20,13 +20,13 @@ The app stores everything in the browser's IndexedDB, which is storage the brows
 - `foods`: foods the person typed in themselves, with their snapshot.
 - `meta`, key `nutrition.settings`: the daily calorie target and whether the nutrition card shows on Today.
 
-**Nothing leaves the device.** I recorded every network request the app made while opening it, searching the catalog, logging an entry, opening Settings and exporting a backup. The only origin contacted was `https://radi454.github.io`, and the only data requests were the static catalog files (`data/nutrition/manifest.json`, `data/nutrition/2026.12.3/index.json`, `data/nutrition/2026.12.3/foods/NN.json`). There were zero requests to any other origin. The catalog is read-only reference data downloaded from the same site; no log, no settings and no identifier is sent with it. There is no server component, no analytics and no third-party script.
+**Personal records stay in the browser in the flows examined.** An earlier preview request capture covered opening the app, searching the catalog, logging food, opening Settings and exporting a backup. It observed only the GitHub Pages origin and static resources, including catalog data. The host still receives normal requests for those assets. The capture did not show a log or settings upload; it is not a promise about future versions, browser extensions or files shared by the person.
 
-**The backup file.** It is plain text the person produces and keeps. Its top level is `app`, `version`, `exportedAt`, `data`, and `data` carries `settings` (including `settings.nutrition`), `sessions`, `templates`, `body`, `checkins`, `cardio`, `active`, `foodEntries`, `savedMeals`, `foods`. A minimal backup with one calorie target set was 795 characters and carried `{"targetKcal":2100,"showCard":true}`. It leaves the device only if the person copies or downloads it.
+**Backup files.** The unified export is plain JSON containing settings (including the calorie target), sessions, templates, body records, check-ins, cardio, the open session, food entries, saved meals and typed foods. The nutrition Export button produces a smaller plain JSON file containing nutrition settings, food entries, saved meals and typed foods, with no workout records. Anyone who receives either file can read what it contains.
 
 **Storage protection.** The app adds none of its own. What protects the data is whatever the browser and operating system give: the storage is per-origin, so another website cannot read it, and it is readable by anyone who can use that browser profile on that device. There is no app password or lock.
 
-**The preview build and the live app are separated, and they had to be.** Both are served from the same origin, `https://radi454.github.io`, and differ only by path. Browser storage is separated by origin, not by path, so earlier builds shared one set of data: on the previous bundle a training session written in the preview was visible in the live app and the reverse. This build appends `-preview` to its database names, and the separation holds: on one profile, a session written in the preview was not visible in the live app, a record written in the live app was not visible in the preview, and each kept its own. The caveat that remains is that the two apps look identical, so a person trying the preview on a profile with real history can still make a mistake of their own; the app will not.
+**Preview and production use different database names, not different origins.** Both are on `https://radi454.github.io`. Earlier builds shared the workout database. The frozen preview uses suffixed database names. On one synthetic profile, the normal app paths kept the two workout fixtures separate in both directions. This prevents accidental sharing through those app paths. It is not a browser security boundary: other scripts served from the same origin are not isolated by URL path or database name.
 
 ---
 
@@ -38,13 +38,13 @@ An imported file is treated as untrusted data and checked before anything is wri
 
 **What is validated.** Every entry, meal item, typed food and setting is checked field by field: types, required fields, date keys, quantity shape, and that the unit matches the record's basis. A refusal names the record and the reason. The tested example: a file claiming grams on a record measured in millilitres is refused with "That file is not a readable LOAD backup. foodEntries[0]: says g on a record measured in ml", and the existing log is left untouched.
 
-**What is enforced about when it may run.** Restore requires an empty device and is refused over existing history ("restore over existing history: use merge, or reset the device first"). Merge never writes settings, so the device keeps its own, and skips ids that already exist.
+**What is enforced about when it may run.** A unified restore is refused over existing history in either part of the log. A nutrition-only restore checks the nutrition destination and does not require erasing unrelated training. Tested here with an empty food log and both a finished and an open workout; neither workout changed. Merge skips records already present and keeps the destination settings.
 
-**What is guaranteed about the write.** Inside one database, an import runs in a single IndexedDB transaction, and a failure part way leaves nothing behind.
+**Write scope.** The nutrition records and its restore operation marker are written in one IndexedDB transaction within the nutrition database. IndexedDB does not offer a transaction across the two databases. Unified restore uses a journal and recovery on reopen instead of cross-database atomicity.
 
-That guarantee does not extend across the two databases, and this build no longer relies on it. A restore spans both: the food log and the calorie target go to `load-nutrition`, the sessions, open session, templates, body, check-ins, cardio and settings go to `load-db`, and IndexedDB cannot run one transaction across two databases. Earlier builds wrote the two halves in sequence and the confirmation returned before the second landed; on the previous bundle a reload at that moment left the device with the food entry and the target and no training history at all, five times out of five. This build records the restore and finishes it, so an interrupted restore completes on the next load instead of stopping half way. Measured here: five interruptions, five complete restores (four sessions, the open session, the entry, the target), and a second restore on the same device added nothing twice. See finding 9.
+The frozen build was interrupted at two proven boundaries: the journal had committed but nutrition had not, and nutrition had committed the matching operation ID but the workout half had not. In both cases the app recovered the exact food entry, the non-default 2,137 kcal goal, four finished sessions and the open session at set 2. A repeat merge did not duplicate them. These tests do not establish recovery under device failure, concurrent tabs or every storage error.
 
-**What a hostile or corrupt file cannot do.** It cannot make the app contact anything, because no value in the file is used as a URL. It does not execute code by being parsed: the file is only parsed as JSON, and the values reach the interface as text through the framework's escaping. I did not attempt script injection through a crafted name, source field or id, so that is a property of how the code is written rather than a tested result. It cannot exceed the caps above, and it cannot silently drop a record, because a record that fails validation refuses the file by name.
+**What remains unproven about untrusted files.** The importer parses JSON and validates nutrition records before applying them. The targeted tests are not evidence that every malformed input is harmless. No injection testing or import fuzzing was done.
 
 **What it can still do.**
 - A file that is well formed but numerically wrong is accepted as truth. The app has no way to know that a calorie figure is not what the label said.
@@ -55,11 +55,11 @@ That guarantee does not extend across the two databases, and this build no longe
 
 ## 3. The shipped bundle
 
-**Identity.** I downloaded the exact file the site serves and hashed it: `app.555361582c16.js`, sha256 `555361582c16c6f4416c687117d93a6754b858a43359e8bfeb4ffb9b968c6144`. It is byte-identical to the file committed at the preview commit, and the preview commit differs from the integration commit only by the feature flag in `features.ts`, `index.html` and the asset name.
+**Identity.** The Pages index referenced `app.0cd366893bd7.js`. The SHA-256 of the served bytes matched the bytes committed at `d0bc6a22d0d0ae5ed4e0a2acdac24a236b5eb44f`.
 
 **Development hooks and the dev harness.** I scanned the shipped bundle for these strings: `load-devtools`, `__DEV__`, `dev=1`, `applyDevParams`, `devSkipsOnboarding`, `installDevHooks`, `ports-fixture`, `sample-foods`, `fixtureDayTotals`, `dev/preview`, `shots.mjs`, `check-strings`. Every one returned zero occurrences. The development harness lives in `features/nutrition/ui/dev`, and a search of the source found no file outside that directory importing it, so there is no path from the app to it.
 
-**URL parameters.** Only `?tab` is read in the shipped bundle. `?lang=ar` and `?theme=dark` were tested against the deployed build: the interface stayed in English and the stored settings stayed `lang: en` and `theme: system`.
+**URL parameters.** In earlier deployed testing, language and theme query parameters did not change the stored settings. The frozen bundle scan above found none of the development hook markers.
 
 **The defect this replaced.** On the previous build, `?dev=1&fresh=1` erased the log and the open session. That is fixed in the reviewed build: the acceptance suite reproduces the old failure on the old build and passes on this one, and it also pins the legitimate two-tap erase in Settings so a fix cannot remove it.
 
@@ -73,7 +73,7 @@ That guarantee does not extend across the two databases, and this build no longe
 
 **Runtime dependency on a remote service.** None beyond the static files on the same site. The request capture in section 1 found one origin only, with no third-party script, font or analytics.
 
-**Hosting.** GitHub Pages serves the site, so the app files and the catalog are public. That is expected: they contain no user data. The user's own data never leaves the browser.
+**Hosting.** GitHub Pages serves static app and catalog files. The request capture described in section 1 was limited to selected flows on an earlier preview.
 
 ---
 
@@ -81,7 +81,7 @@ That guarantee does not extend across the two databases, and this build no longe
 
 - **No server, no accounts, no authentication, no sync.** There is no sign-in, no identity and no server-side copy. Data lives in one browser profile on one device. Clearing site data, using a private window, or switching browser loses it, and the backup file is the only way to carry it to another device.
 - **No encryption at rest beyond the browser's own storage.** Anyone who can use the device or that browser profile can read the whole log. There is no app password, PIN or lock.
-- **The backup file is plain text.** Anyone who has the file has the whole log.
+- **Backup files are plain text.** Anyone who has a file can read every record it contains.
 - **No integrity protection on the backup.** No signature, no checksum, no way to tell a genuine file from an edited one, by the person or by the app.
 - **No review of the hosting or transport configuration.** No CSP review, no headers review, no review of the GitHub Pages settings, no review of the build pipeline itself.
 - **No dependency audit.** The npm packages used to build and ship the app were not audited.
@@ -96,7 +96,7 @@ That guarantee does not extend across the two databases, and this build no longe
 
 ## 6. Findings with a security or data-integrity shape
 
-### Fixed, with evidence on the reviewed build
+### Findings carried forward from earlier review
 
 1. **Development URL parameters erased the log.** On the build before this one, `?dev=1&fresh=1` cleared the log and the open session. Fixed. The acceptance suite reproduces the old failure and passes here, and it pins the legitimate two-tap erase.
 2. **The exported backup dropped the calorie goal.** `data.settings` carried no nutrition block, so a restore brought back the log without a target. Fixed: the reviewed build writes `{"targetKcal":2100,"showCard":true}`, and a restore on a clean device brings the goal back.
@@ -105,20 +105,24 @@ That guarantee does not extend across the two databases, and this build no longe
 5. **A failed read blanked the saved-meal section.** One swallowed error made saved meals look absent, with no message. Fixed: the reads are separate, and a failure now says "The log could not be read."
 6. **Day summaries showed 0 g for macros nobody recorded.** Fixed: an empty day reads "—" with "No value recorded".
 
-### Open
+7. **Erase controls are now scoped separately.** Settings describes what the training erase removes. The separate nutrition erase cleared the food entry, typed food and target in the tested profile; the completed workout and the open session stayed unchanged after a reload. This is not a forensic erase check.
 
-7. **"Erase training data" leaves the food log in place.** Verified on the reviewed build: one nutrition entry before the erase, one after. The second-tap confirmation reads "Tap again to erase everything", which overstates what the button does. Either the button should clear both databases, or the wording should say the food log is kept.
+### Remaining limitation
+
 8. **The workout store keeps an in-memory fallback that can report a save it did not make.** `source/src/lib/store.tsx` lines 141 and 254 handle a `preview` backend that holds state in memory. It is on the workout path, predates this work, and is not exercised by the nutrition acceptance suite. It is listed here because a store that reports success without persisting is the same class of problem as finding 2.
-9. **Restore across the two databases (fixed in this build).** Earlier builds wrote the two halves in sequence, so an interruption left a mix. Reproduced on `app.555361582c16.js` five times out of five: a backup holding four sessions, an open session, one 629 kcal entry and a 2,000 target was restored on an empty device, the page was reloaded as the confirmation appeared, and the device came back with the entry and the target but zero sessions and no open session. On this build the same interruption test, run five times with a fresh profile each time, ends complete every time, and a second restore on the same device duplicates nothing. The test is `tests/atomic.spec.ts` and it is red on the old bundle and green here.
-10. **The preview build and the live app shared one set of data (fixed in this build).** On the previous bundle, a session written in the preview was visible in the live app and a record written in the live app was visible in the preview, because both used the database name `load-db` on the same origin. This build appends `-preview` to its database names. Verified both directions on one profile: neither app sees the other's record, and each keeps its own.
-11. **A saved meal does not remember which meal it was saved from.** `SavedMeal` in `source/src/features/nutrition/contracts/log.ts` has no meal field, so the review sheet can only default to the nearest meal at the time of re-logging. A person who saves their usual breakfast and re-logs it in the evening gets it logged as dinner unless they change the slot by hand. Not security-shaped, recorded because it changes what the log says about when food was eaten.
-12. **There is no separate way to wipe or export the food log.** "Erase training data" clears the workout half and leaves the food log in place (finding 7), and the only export is the whole backup file. A wipe port now exists in `source/src/lib/nutrition-ports.ts`, but no screen calls it, and there is no interface for exporting the food log on its own, so a person still cannot do either from the app. Both were requested.
-13. **The automated gate does not cover the paths that broke.** CI runs two Playwright specs, the development-parameter P0 suite and the workout session regression, nine scenarios in total. The nutrition acceptance suite, the restore interruption test and the storage isolation test are not in CI. The nutrition unit tests do cover the modules, but they run against a fake in-memory database, so they cannot see a restore that spans two real databases or a preview that shares a live one. Both blockers found in review were of exactly that kind. A green CI run should not be read as acceptance of the nutrition release.
+
+### Frozen build rechecks
+
+9. **Interrupted unified restore, fixed in the frozen build.** The original build could leave one half missing. A later candidate still failed to resume when interrupted before the nutrition write. Both exact interruption points now pass with a downloaded file, including the real operation marker in the second case. The erase-and-interrupt unified round trip also passes. See section 2.
+10. **Preview and production storage collision, fixed for normal workout access.** A synthetic profile kept independent workout records in both directions. The two deployments still share an origin; see section 1 for the security limit.
+11. **Saved-meal destination, fixed for the tested path.** A meal saved from Breakfast and opened with Dinner's Add button logged all three items into Dinner without changing the slot by hand.
+12. **Separate nutrition export, restore and erase now work in the tested path.** The downloaded nutrition file restored one food and a 1,800 kcal target on a profile with one completed and one open workout. Both workout records were unchanged after restore, after nutrition erase, and after reloading.
+13. **Browser test coverage expanded.** The frozen commit includes nutrition, restore-journal and isolation specs alongside the workout checks. Its committed workflow runs Playwright on a locally served nutrition-enabled preview. The results in this review are independent runs against the deployed bundle, not a claim about the status of a specific CI run.
 
 ---
 
-## Baseline verified on this build, and not to be regressed
+## Frozen release checks
 
-These passed on `app.555361582c16.js` and are the floor for any later build: saving a meal; restoring a backup after a delay; deleting an entry and undoing it; merging the same file twice; Ful at 250 g reading 354 kcal; milk at 250 ml reading 155 kcal; a label typed as 30 g = 120 kcal stored as 400 kcal per 100 g.
+Independent Chrome run: five of five restore and isolation checks passed with the original gate spec; three of three additional checks passed. Merge reported four sessions, one food entry and one typed food, matching the stored deltas, then zero in each category when repeated. The destination target stayed unchanged. Ful medames at 250 g showed 354 kcal, whole milk at 250 ml showed 155 kcal, and a label entered as 120 kcal for 30 g showed 120 kcal after saving and after delete/undo. The details view displayed 0.38 mg for thiamin rather than rounding it to zero.
 
-The two catalog figures behind those numbers check out against the shipped catalog: whole milk is 62 kcal per 100 ml, so 250 ml is 155 kcal, and Ful medames is 141.6 kcal per 100 g, so 250 g is 354 kcal.
+**Release-gate verdict:** ACCEPT for the exact preview artifact named above. This is not a general security guarantee.

@@ -117,6 +117,19 @@ keeps the single-connection checks.
 - Export and import stay, and a restore is tested against a synced account to
   prove it neither duplicates nor overwrites synced records.
 
+What exists so far: `source/src/lib/sync/migrate.ts` converts the snapshot to
+`workout_sessions`, `workout_entries` and `workout_sets` rows with ids derived
+from what identifies each thing (session id, exercise, the moment a set was
+logged), never from its position, so adding or removing one set does not
+renumber the others and a re-run derives the same ids. `tests/sync-migrate.test.ts`
+holds that, plus the row shapes matching the table columns.
+
+What it does not convert, and reports in `skipped` instead: the open session
+(open question 1), a set that was planned but never logged, and a session with no
+end time. Cardio, body entries and check-ins have no table in the schema yet, so
+they stay local in the first delivery; adding tables for them is not one of the
+four open questions, and it is not in the first delivery's scope.
+
 ## 7. Environments
 
 - Local: `supabase start` (Docker), migrations from `supabase/migrations`, seed

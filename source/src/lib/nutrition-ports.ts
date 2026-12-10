@@ -4,7 +4,7 @@
    The UI calls only these; nothing here computes nutrition. Every number comes
    from domain/calculate or domain/summarize, every store call from
    features/nutrition/storage, and search from features/nutrition/catalog. */
-import { createCatalog, type Catalog } from '../features/nutrition/catalog';
+import { buildSearchText, createCatalog, scoreRow, type Catalog } from '../features/nutrition/catalog';
 import {
     calculatePortion, macroEnergyKcal, macroEnergyShareOf, parseAmountInput, summarizeDay,
 } from '../features/nutrition/domain';
@@ -18,6 +18,7 @@ import type {
     DayView, FoodRow, LoggedEntry, MealView, NutritionPorts, PortionPreview, SavedMealReview, SavedMealView,
 } from '../features/nutrition/ui';
 import { nutritionStore } from './nutrition-bridge';
+import type { NutritionStore } from '../features/nutrition/storage';
 
 const MEALS: MealSlot[] = ['breakfast', 'lunch', 'dinner', 'snack'];
 
@@ -90,8 +91,53 @@ function snapshotOf(food: FoodRevision): EntrySnapshot {
     };
 }
 
-export function createNutritionPorts(): NutritionPorts {
-    const store = nutritionStore();
+/* A row built straight from a revision, for foods that are not in the catalog:
+   the typed-in ones. Marked with their own value status, so the row says manual
+   rather than pretending to be an analysed food. */
+function rowFromRevision(food: FoodRevision): FoodRow {
+    return {
+        foodId: food.foodId,
+        revision: food.revision,
+        name: { en: food.names.en, ar: food.names.ar },
+        preparation: food.preparation,
+        valueStatus: food.valueStatus,
+        brand: food.brand ?? null,
+        unit: basisUnit(food.basis),
+        kcalPer100: food.nutrients.energy_kcal ?? null,
+    };
+}
+
+export type NutritionPortDeps = { store?: NutritionStore; catalog?: Catalog };
+
+/* The typed-in foods that match a query, scored with the catalog's scorer so they
+   can be ranked in one list with the catalog's own hits. */
+async function typedRows(
+    store: NutritionStore,
+    query: string,
+    limit: number,
+): Promise<{ row: FoodRow; score: number }[]> {
+    const typed = await store.listManualFoods().catch(() => []);
+    const out: { row: FoodRow; score: number }[] = [];
+    for (const food of typed) {
+        const summary: FoodSummary = {
+            foodId: food.foodId,
+            revision: food.revision,
+            name: { en: food.names.en, ar: food.names.ar },
+            preparation: food.preparation,
+            valueStatus: food.valueStatus,
+            brand: food.brand ?? null,
+            searchText: buildSearchText(food.names),
+        };
+        const score = scoreRow(summary, query);
+        if (score > 0) out.push({ row: rowFromRevision(food), score });
+    }
+    out.sort((a, b) => b.score - a.score);
+    return out.slice(0, limit);
+}
+
+export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPorts {
+    const store = deps.store ?? nutritionStore();
+    const cat = () => deps.catalog ?? nutritionCatalog();
     const now = () => new Date();
 
     return {
@@ -119,16 +165,28 @@ export function createNutritionPorts(): NutritionPorts {
         },
 
         search: {
+            /* Catalog and typed-in foods are ranked together, by the catalog's own
+               scorer, so a food the person typed is found the same way a catalog
+               food is: same folding, same word rules, one ordered list. */
             async search(query, limit) {
-                /* The index carries names only, so the row's unit and energy come
-                   from the food's shard. Shards are cached after the first read. */
-                const hits = await nutritionCatalog().search(query, limit);
-                return Promise.all(hits.map(async (hit) => {
-                    const food = await nutritionCatalog().get(hit.foodId, hit.revision).catch(() => null);
-                    return rowOf(hit, food);
-                }));
+                const catalog = cat();
+                const catalogHits = await catalog.searchWithScores(query, limit).catch(() => []);
+                const typed = await typedRows(store, query, limit);
+                const merged: { row: FoodRow; score: number }[] = [];
+                for (const hit of catalogHits) {
+                    const food = await catalog.get(hit.row.foodId, hit.row.revision).catch(() => null);
+                    merged.push({ row: rowOf(hit.row, food), score: hit.score });
+                }
+                for (const { row, score } of typed) merged.push({ row, score });
+                merged.sort((a, b) => b.score - a.score);
+                return merged.slice(0, limit).map((m) => m.row);
             },
-            get: (foodId, revision) => nutritionCatalog().get(foodId, revision),
+            /* A typed food has no catalog entry, so the store answers for it. */
+            async get(foodId, revision) {
+                const fromCatalog = await cat().get(foodId, revision).catch(() => null);
+                if (fromCatalog) return fromCatalog;
+                return store.getManualFood(foodId, revision).catch(() => null);
+            },
             async recent(limit) {
                 const entries = await store.listBetween('0000-01-01', '9999-12-31');
                 const seen: string[] = [];
@@ -137,7 +195,8 @@ export function createNutritionPorts(): NutritionPorts {
                     const e = entries[i];
                     if (seen.includes(e.foodId)) continue;
                     seen.push(e.foodId);
-                    const food = await nutritionCatalog().get(e.foodId, e.foodRevision).catch(() => null);
+                    const food = (await cat().get(e.foodId, e.foodRevision).catch(() => null))
+                        ?? (await store.getManualFood(e.foodId, e.foodRevision).catch(() => null));
                     if (food) {
                         out.push(rowOf({
                             foodId: food.foodId, revision: food.revision, name: { en: food.names.en, ar: food.names.ar },
@@ -276,6 +335,8 @@ export function createNutritionPorts(): NutritionPorts {
             remove: (mealId) => store.deleteSavedMeal(mealId).then(() => undefined),
         },
 
+        /* Exposed for the search path: typed-in foods scored with the catalog's
+           own rules, so they sit in the same ranking. */
         portion: {
             async calculate(food, quantity) { return calculatePortion(food, quantity); },
             async scaleFromSnapshot(snapshot, resolved) {

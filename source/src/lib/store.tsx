@@ -184,7 +184,21 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         if (NUTRITION) {
             try {
                 const own = await nutritionStore().exportBackup({ version: BACKUP_VERSION });
-                slice = { foodEntries: own.data?.foodEntries, savedMeals: own.data?.savedMeals, foods: own.data?.foods };
+                /* Prefer the block the store exports; fall back to reading the
+                   settings directly, so the calorie target is in the file even if
+                   an older exporter left it out. */
+                const nested = (own.data?.settings && typeof own.data.settings === 'object')
+                    ? (own.data.settings as Record<string, unknown>).nutrition as Record<string, unknown> | undefined
+                    : undefined;
+                const ownSettings = nested ?? (await nutritionStore().getSettings() as unknown as Record<string, unknown>);
+                slice = {
+                    foodEntries: own.data?.foodEntries,
+                    savedMeals: own.data?.savedMeals,
+                    foods: own.data?.foods,
+                    /* The nutrition store's own settings block, carried as it
+                       exports it so the importer finds the calorie target. */
+                    settings: ownSettings,
+                };
             } catch {
                 /* No nutrition storage on this device: the file still carries the
                    workout half rather than failing the whole export. */
@@ -200,6 +214,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         const cur = snapRef.current || emptySnapshot();
         /* The nutrition half runs first: if it refuses (a restore over a log that
            already holds food), nothing on this device has been replaced yet. */
+        /* The real food count, not a stand-in: the fresh-device check has to see
+           a device that already holds a log. */
+        let foodEntries = 0;
+        if (NUTRITION) {
+            try { foodEntries = await nutritionStore().countEntries(); } catch { foodEntries = 0; }
+        }
         const nutrition = await importNutrition(text, mode, {
             sessions: cur.sessions.length,
             onboarded: cur.settings.onboarded,
@@ -208,7 +228,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
         if (mode === 'restore') {
             /* Replace, and only when the device has nothing worth keeping. */
-            const fresh = isFreshDevice({ sessions: cur.sessions.length, foodEntries: 0, onboarded: cur.settings.onboarded });
+            const fresh = isFreshDevice({ sessions: cur.sessions.length, foodEntries, onboarded: cur.settings.onboarded });
             if (!fresh) return { ok: false, error: 'restoreOverHistory' };
             setSnap(restoreSnapshot(parsed.snapshot));
             return { ok: true, restored: true };

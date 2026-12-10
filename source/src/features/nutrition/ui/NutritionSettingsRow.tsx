@@ -67,6 +67,8 @@ export function NutritionSettingsRow({ lang, ports }: { lang: Lang; ports: Nutri
             <span>{nt(lang, 'showCard')}</span>
             <span className={`ld-toggle${show ? ' is-on' : ''}`}><span className="ld-toggle-knob" /></span>
         </button>
+        {/* The hint the toggle never explained: hiding the card keeps the log. */}
+        <p className="ld-note-fine">{nt(lang, 'showCardHint')}</p>
         <div className="ld-nt-settings-row">
             <div className="ld-nt-settings-txt">
                 <div className="ld-nt-settings-h">{nt(lang, 'targetTitle')}</div>

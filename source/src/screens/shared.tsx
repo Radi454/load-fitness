@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Btn, Figure, Sheet } from '../ui';
 import type { EquipId, Exercise, GroupId, Lang, Level } from '../lib/types';
 import { MUSCLE_LABEL } from '../lib/types';

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Btn, Card, Chip, Num, Seg, Toggle } from '../ui';
 import { useDB } from '../lib/store';
 import { sampleData } from '../lib/sample';
@@ -7,8 +7,9 @@ import type { Lang, Level, Place, Settings, ThemeMode, Unit } from '../lib/types
 import type { ShellProps } from '../App';
 import { eqLabel, lvLabel } from './shared';
 import { countPhrase } from '../i18n';
+import { SyncCard } from '../features/sync';
 
-export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () => void }) {
+export function SettingsScreen({ t, lang }: ShellProps) {
     const db = useDB();
     const s = db.settings;
     const [msg, setMsg] = useState('');
@@ -109,6 +110,8 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
                 <Btn size="sm" onClick={db.retryWrite}>{t('retry')}</Btn>
             </div> : null}
         </Card>
+
+        <SyncCard t={t} lang={lang} />
 
         <Card>
             <div className="ld-card-h">{t('backup')}</div>

@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Btn, Card, Chip, Stat, Sheet } from '../ui';
+import { useMemo, useState } from 'react';
+import { Btn, Card, Chip, Stat } from '../ui';
 import { useDB } from '../lib/store';
 import { buildSession, estimateMinutes, prepareDay, trimToMinutes } from '../lib/plan';
 import { EX_BY_ID } from '../data/exercises';

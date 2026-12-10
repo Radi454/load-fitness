@@ -4,7 +4,7 @@ type Dict = Record<string, [string, string]>;
 
 /* Arabic counted nouns: singular, dual, plural (3-10), zero. 11 and above take the
    singular again, which is why the "many" case reuses the singular form. */
-export type CountKind = 'exercise' | 'session' | 'set' | 'rep' | 'day' | 'week' | 'minute';
+export type CountKind = 'exercise' | 'session' | 'set' | 'rep' | 'day' | 'week' | 'minute' | 'change';
 
 const AR_COUNT: Record<CountKind, { s: string; d: string; p: string; z: string }> = {
     exercise: { s: 'تمرين', d: 'تمرينان', p: 'تمارين', z: 'لا تمارين' },
@@ -14,6 +14,7 @@ const AR_COUNT: Record<CountKind, { s: string; d: string; p: string; z: string }
     day: { s: 'يوم', d: 'يومان', p: 'أيام', z: 'لا أيام' },
     week: { s: 'أسبوع', d: 'أسبوعان', p: 'أسابيع', z: 'لا أسابيع' },
     minute: { s: 'دقيقة', d: 'دقيقتان', p: 'دقائق', z: 'لا دقائق' },
+    change: { s: 'تغيير', d: 'تغييران', p: 'تغييرات', z: 'لا تغييرات' },
 };
 
 const EN_COUNT: Record<CountKind, [string, string]> = {
@@ -24,6 +25,7 @@ const EN_COUNT: Record<CountKind, [string, string]> = {
     day: ['day', 'days'],
     week: ['week', 'weeks'],
     minute: ['minute', 'minutes'],
+    change: ['change', 'changes'],
 };
 
 /** The noun form that stands next to a number that is shown separately. */
@@ -349,6 +351,31 @@ const T: Dict = {
     storageChecking: ['Checking storage', 'بيتحقق من التخزين'],
     writeFailed: ['The last save failed. Nothing was lost from this screen.', 'آخر حفظ فشل. مفيش حاجة ضاعت من الشاشة.'],
     retry: ['Retry', 'حاول تاني'],
+    cancel: ['Cancel', 'إلغاء'],
+    syncTitle: ['Sync', 'المزامنة'],
+    syncSaved: ['Saved on this device', 'محفوظ على الجهاز'],
+    syncWaiting: ['Waiting to sync', 'في انتظار المزامنة'],
+    syncSynced: ['Synced', 'متزامن'],
+    syncFailed: ['Not synced', 'المزامنة وقفت'],
+    syncBusy: ['Syncing…', 'بيزامن…'],
+    syncOffline: ['No connection. It retries when you are back online.', 'مفيش اتصال. هيعيد المحاولة لما النت يرجع.'],
+    syncRetryHint: ['Tap retry to send it again.', 'دوس حاول تاني عشان يتبعت.'],
+    syncConflictRev: ['Updated on another device. Re-reading it.', 'اتعدّل من جهاز تاني، بيتقرا من جديد.'],
+    syncConflictDeleted: ['Removed on another device.', 'اتشال من جهاز تاني.'],
+    syncNow: ['Sync now', 'زامن دلوقتي'],
+    syncAccount: ['Account', 'الحساب'],
+    syncAccounts: ['Accounts', 'الحسابات'],
+    syncCurrent: ['Current', 'الحالي'],
+    syncSwitch: ['Switch', 'بدّل'],
+    syncSwitchTitle: ['Switch account?', 'تبدّل الحساب؟'],
+    syncSwitchPending: ['still waiting to sync', 'لسه في انتظار المزامنة'],
+    syncSwitchKeep: ['They stay with this account and are sent when you sign in to it again.', 'هيفضلوا محفوظين على الحساب ده، وهيبعتوا أول ما تدخل عليه تاني.'],
+    syncSwitchAnyway: ['Switch anyway', 'بدّل على أي حال'],
+    syncSwitchHint: ['Pending changes belong to their account and are never sent under another one.', 'التغييرات المعلقة بتاعة حسابها، ومش بتتبعت من حساب تاني.'],
+    syncLastSynced: ['Last synced', 'آخر مزامنة'],
+    syncNever: ['Not synced yet', 'لسه ما اتزامنش'],
+    syncPending: ['Waiting', 'في الانتظار'],
+    syncTestPort: ['Test port: no server is connected in this build.', 'بورت تجريبي: مفيش سيرفر متوصل في النسخة دي.'],
     clearTraining: ['Erase training data', 'امسح بيانات التدريب'],
     clearTrainingNote: ['This deletes sessions, templates, cardio, measurements and the open session. Settings stay.', 'ده بيمسح الحصص والقوالب والكارديو والقياسات والحصة المفتوحة. الإعدادات تفضل.'],
     clearAgain: ['Tap again to erase', 'اضغط تاني للمسح'],

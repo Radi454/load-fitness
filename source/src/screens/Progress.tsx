@@ -1,19 +1,19 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Bars, Btn, Card, Line, Num, Stat } from '../ui';
 import { useDB } from '../lib/store';
 import { EX_BY_ID, exerciseName } from '../data/exercises';
 import {
     DAY, checkinTrend, exerciseHistory, fmtDate, personalRecords, r1, sessionSets, sessionStats, sessionVolume,
-    sessionsThisWeek, setsByGroup, streakDays, weekStart, weeklySets, weeklyVolume,
+    sessionsThisWeek, setsByGroup, streakDays, weekStart, weeklyVolume,
 } from '../lib/logic';
 import { compareExercise, comparableExercises, fmtLoad } from '../lib/plan';
-import type { Checkin, Lang, Session, Unit } from '../lib/types';
+import type { Checkin, Session, Unit } from '../lib/types';
 import { GROUPS } from '../lib/types';
 import type { ShellProps } from '../App';
 import { gLabel } from './shared';
 import { countLabel, countPhrase, dualText, streakLabel } from '../i18n';
 
-function cmpSentence(c: ReturnType<typeof compareExercise>, lang: Lang, unit: Unit, t: ShellProps['t'], name: string): string {
+function cmpSentence(c: ReturnType<typeof compareExercise>, unit: Unit, t: ShellProps['t'], name: string): string {
     if (!c) return '';
     const w = (v: number) => `${Math.round(v * 10) / 10} ${unit}`;
     /* Numbers stay left-to-right inside the Arabic sentence. */
@@ -65,7 +65,6 @@ export function Progress({ t, lang, go }: ShellProps) {
         </>;
     }
 
-    const week = weeklySets(sessions, 8);
     const vol = weeklyVolume(sessions, 8);
     const prs = personalRecords(sessions);
     const hist = exId ? exerciseHistory(sessions, exId) : [];
@@ -113,7 +112,7 @@ export function Progress({ t, lang, go }: ShellProps) {
                     <div key={name} className="ld-listrow">
                         <div className="ld-listrow-main">
                             <b>{name}</b>
-                            <span>{cmpSentence(c, lang, unit, t, name).split(': ').slice(1).join(': ')}</span>
+                            <span>{cmpSentence(c, unit, t, name).split(': ').slice(1).join(': ')}</span>
                         </div>
                         <div className="ld-listrow-v">{fmtDate(c.at, lang)}</div>
                     </div>

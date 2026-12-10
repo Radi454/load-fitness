@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Btn, Chip, Num, Sheet, Toggle } from '../ui';
 import { useDB } from '../lib/store';
 import { EX_BY_ID } from '../data/exercises';

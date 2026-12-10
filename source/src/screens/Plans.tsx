@@ -1,14 +1,13 @@
-import React, { useMemo, useState } from 'react';
-import { Btn, Card, Chip, Num, Sheet } from '../ui';
+import { useState } from 'react';
+import { Btn, Card, Sheet } from '../ui';
 import { useDB } from '../lib/store';
-import { EXERCISES, EX_BY_ID } from '../data/exercises';
+import { EX_BY_ID } from '../data/exercises';
 import { PROGRAMS, PROGRAM_BY_ID } from '../data/programs';
 import { estimateMinutes } from '../lib/plan';
-import { fmtDate, uid } from '../lib/logic';
-import type { GroupId, Lang, Template, TemplateEntry } from '../lib/types';
-import { GROUPS } from '../lib/types';
+import { fmtDate } from '../lib/logic';
+import type { Lang, TemplateEntry } from '../lib/types';
 import type { ShellProps } from '../App';
-import { ExerciseCard, ExerciseSheet, eqLabel, gLabel } from './shared';
+import { eqLabel } from './shared';
 import { countPhrase } from '../i18n';
 
 const DAY_NAMES = { en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], ar: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'] };

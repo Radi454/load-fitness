@@ -2,14 +2,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { makeT } from './i18n';
 import { StoreProvider, useDB } from './lib/store';
 import { Btn, Sheet } from './ui';
-import { EXERCISES, EX_BY_ID } from './data/exercises';
-import { metaOf, needsMet } from './data/extra';
-import { estimateMinutes, prepareDay, trimToMinutes } from './lib/plan';
+import { EX_BY_ID } from './data/exercises';
+import { prepareDay } from './lib/plan';
 import { PROGRAM_BY_ID } from './data/programs';
 import { uid } from './lib/logic';
-import { sampleData } from './lib/sample';
 import { applyDevParams, devSkipsOnboarding, installDevHooks } from './lib/devtools';
-import type { Active, Lang, Session, SessionEntry, SetLog, Settings, TemplateEntry, ThemeMode } from './lib/types';
+import type { Active, Lang, Session, SessionEntry, SetLog, TemplateEntry } from './lib/types';
+import { createSyncPort, SyncProvider, SyncBar } from './features/sync';
 import { Today } from './screens/Today';
 import { Plans } from './screens/Plans';
 import { Library } from './screens/Library';
@@ -210,6 +209,7 @@ function Shell() {
                 <TabIcon name="settings" />
             </button>
         </header>
+        <SyncBar t={t} lang={lang} />
         <nav className="ld-tabs ld-bottomnav" aria-label="sections">
             {TABS.map((x) => {
                 const current = tab === x.id || (tab === 'session' && sessionFrom === x.id);
@@ -228,7 +228,7 @@ function Shell() {
             {tab === 'build' ? <Build {...props} /> : null}
             {tab === 'cardio' ? <Cardio t={t} lang={lang} go={go} startSession={startSession} /> : null}
             {tab === 'progress' ? <Progress {...props} /> : null}
-            {tab === 'settings' ? <SettingsScreen {...props} onBack={() => go('today')} /> : null}
+            {tab === 'settings' ? <SettingsScreen {...props} /> : null}
             {tab === 'session' ? <SessionScreen {...props} /> : null}
         </main>
         <div className="ld-navspace" aria-hidden="true" />
@@ -293,5 +293,9 @@ if (__DEV__) {
     installDevHooks();
 }
 export function App() {
-    return <Boundary><StoreProvider><Gate /></StoreProvider></Boundary>;
+    /* Null in every production build: the sync UI exists only where a port does. */
+    const port = useMemo(() => createSyncPort(), []);
+    return <Boundary><StoreProvider>
+        {port ? <SyncProvider port={port}><Gate /></SyncProvider> : <Gate />}
+    </StoreProvider></Boundary>;
 }

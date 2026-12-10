@@ -9,7 +9,6 @@ import {
 import type { MergeSummary } from './storage';
 
 const CHUNK = 20;
-const CHUNKS = 6;
 
 type KitMeta = {
     settings: Settings; templates: Template[]; body: BodyEntry[]; checkins: Checkin[];

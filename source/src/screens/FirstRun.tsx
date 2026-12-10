@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Btn, Card, Chip, Seg } from '../ui';
 import { useDB } from '../lib/store';
 import { EQUIPMENT, LEVELS } from '../lib/types';

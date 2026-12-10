@@ -21,6 +21,7 @@ const MARKERS = [
     ['get("onboarded")', 'an ?onboarded= read'],
     ['get("lang")', 'a ?lang= read'],
     ['get("theme")', 'a ?theme= read'],
+    ['fake-sync-port', 'the fake sync port'],
 ];
 
 const files = (await readdir(assetsDir)).filter((f) => f.endsWith('.js'));

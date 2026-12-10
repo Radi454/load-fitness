@@ -28,6 +28,7 @@ const DEV_ONLY_MARKERS = [
     "get('dev')",
     'get("fresh")',    // the ?fresh=1 wipe
     'get("seed")',
+    'fake-sync-port', // the lane U stand-in sync port must never ship
 ];
 
 const shared = {

@@ -51,6 +51,8 @@ export function NutritionPage({ lang, ports, initialDate, openAddOnMount, onBack
 
     const [addOpen, setAddOpen] = useState(!!openAddOnMount);
     const [addMeal, setAddMeal] = useState<MealSlot>(nearestMeal(ports.now()));
+    /* The slot the person opened Add food from, carried into a saved meal. */
+    const [savedMealTo, setSavedMealTo] = useState<MealSlot | null>(null);
     const [detailsOpen, setDetailsOpen] = useState(false);
     const [repeatOpen, setRepeatOpen] = useState(false);
     const [qtyRow, setQtyRow] = useState<LoggedEntry | null>(null);
@@ -251,10 +253,10 @@ export function NutritionPage({ lang, ports, initialDate, openAddOnMount, onBack
         <AddFoodSheet open={addOpen} onClose={() => setAddOpen(false)} lang={lang} ports={ports} date={date}
             defaultMeal={addMeal}
             onAdded={() => { refresh(); setToast({ text: nt(lang, 'added') }); }}
-            onOpenSaved={(s) => { setAddOpen(false); setSavedView(s); }} />
+            onOpenSaved={(s, slot) => { setAddOpen(false); setSavedView(s); setSavedMealTo(slot); }} />
 
         <SavedMealSheet open={!!savedView} onClose={() => setSavedView(null)} lang={lang} ports={ports}
-            view={savedView} date={date} defaultMeal={nearestMeal(ports.now())}
+            view={savedView} date={date} defaultMeal={savedMealTo ?? nearestMeal(ports.now())}
             onLogged={() => { refresh(); setToast({ text: nt(lang, 'loggedMeal') }); }} />
 
         <QuantitySheet open={!!qtyRow} onClose={() => setQtyRow(null)} lang={lang} ports={ports}

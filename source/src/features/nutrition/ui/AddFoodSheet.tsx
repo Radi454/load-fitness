@@ -29,7 +29,9 @@ type Props = {
     /** Called after an entry was written, so the log can reload the same day. */
     onAdded: (meal: MealSlot) => void;
     /** Opens the saved-meals review (owned by the log screen). */
-    onOpenSaved: (meal: SavedMealView) => void;
+    /** Carries the meal the sheet was opened for, so the saved meal lands where the
+     *  person started, not where the clock says they are. */
+    onOpenSaved: (meal: SavedMealView, slot: MealSlot) => void;
 };
 
 function MealSelect({ lang, meal, onChange }: { lang: Lang; meal: MealSlot; onChange: (m: MealSlot) => void }) {
@@ -336,7 +338,7 @@ export function AddFoodSheet({ open, onClose, lang, ports, date, defaultMeal, on
                     <div className="ld-nt-block-h">{nt(lang, 'savedMeals')}</div>
                     {saved.length
                         ? <div className="ld-nt-saved">{saved.map((s) => (
-                            <button key={s.meal.id} type="button" className="ld-nt-savedrow" onClick={() => onOpenSaved(s)}>
+                            <button key={s.meal.id} type="button" className="ld-nt-savedrow" onClick={() => onOpenSaved(s, meal)}>
                                 <span className="ld-nt-savedrow-main">
                                     <span className="ld-nt-savedrow-name">{s.meal.name}</span>
                                     <span className="ld-nt-savedrow-meta">

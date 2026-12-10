@@ -63,7 +63,14 @@ export async function addFromLabel(
     await page.getByLabel(/Food name/).fill(name);
     await page.getByLabel(/The amount the label is for/).fill(amount);
     await page.getByLabel(/^Calories/).fill(kcal);
+    const before = (await nutritionCounts(page))?.entries ?? 0;
     await page.getByRole('button', { name: 'Save and add' }).click();
-    // The sheet closes only after the write landed.
+    // Wait for the write itself on the device, not for the sheet: the count is
+    // what the app has durably stored.
+    const deadline = Date.now() + 15_000;
+    while (Date.now() < deadline) {
+        if (((await nutritionCounts(page))?.entries ?? 0) > before) break;
+        await page.waitForTimeout(100);
+    }
     await page.getByRole('button', { name: 'Save and add' }).waitFor({ state: 'detached', timeout: 15_000 });
 }

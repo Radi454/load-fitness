@@ -284,10 +284,26 @@ export function createNutritionPorts(): NutritionPorts {
         },
 
         manual: {
-            /* Path B owns manual foods. Until it pushes that use case the UI gets
-               a refusal it can show, not a silent no-op. */
-            async create() {
-                throw new Error('manual food is not wired yet');
+            /* The typed food is built and stored by path B; the UI only says what
+               the person typed. A food with only calories known keeps the rest
+               unknown, never zero. */
+            async create(input) {
+                const nutrients: Record<string, number> = {};
+                if (input.kind === 'label') {
+                    for (const [id, value] of Object.entries(input.nutrients)) {
+                        if (typeof value === 'number' && Number.isFinite(value)) nutrients[id] = value;
+                    }
+                }
+                const per = input.servingAmount && input.servingAmount > 0 ? input.servingAmount : 100;
+                const result = await store.createManualFood({
+                    names: { en: input.name, ar: input.name },
+                    basis: input.basis,
+                    nutrients: input.kind === 'label' ? (nutrients as never) : {},
+                    caloriesOnly: input.kind === 'energy_only'
+                        ? { energy_kcal: Number(input.nutrients.energy_kcal ?? 0) * (100 / per) }
+                        : undefined,
+                });
+                return result.food;
             },
         },
     };

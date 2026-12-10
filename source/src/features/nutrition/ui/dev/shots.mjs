@@ -353,6 +353,7 @@ if (audit) {
     const keyRe = new RegExp(`\\b(${keys.join('|')})\\b`);
     const findings = [];
     let screens = 0;
+    let portionStates = 0;
     for (const lg of ['ar', 'en']) {
         const chrome = await launch({ width: 390, height: 844 });
         try {
@@ -362,6 +363,7 @@ if (audit) {
                 await p.goto(`${base}?${q}`);
                 if (spec.act) { try { await spec.act(p); } catch { /* the state may not apply here */ } }
                 screens += 1;
+                console.log(`audit ${lg} ${spec.name}`);
                 const texts = await p.evaluate(`const out = [];
                     document.querySelectorAll('*').forEach((el) => {
                         for (const n of el.childNodes) if (n.nodeType === 3) out.push(n.nodeValue);
@@ -375,6 +377,27 @@ if (audit) {
                     const hit = t.match(keyRe);
                     if (hit) findings.push({ lang: lg, screen: spec.name, key: hit[1], text: t.slice(0, 140) });
                 }
+                /* The portion unit hides a whole branch of the quantity step, so
+                 * open it and audit that too. */
+                const opened = await p.evaluate(`const b = ALL('button').find((x) => /^(حصص|Portions)$/.test(T(x).trim()));
+                    if (!b) return false; b.click(); return true;`);
+                if (opened) {
+                    portionStates += 1;
+                    await sleep(300);
+                    const more = await p.evaluate(`const out = [];
+                        document.querySelectorAll('*').forEach((el) => {
+                            for (const n of el.childNodes) if (n.nodeType === 3) out.push(n.nodeValue);
+                            for (const a of ['aria-label', 'placeholder', 'title', 'alt']) {
+                                const v = el.getAttribute && el.getAttribute(a);
+                                if (v) out.push(v);
+                            }
+                        });
+                        return out.map((t) => String(t).trim()).filter(Boolean);`);
+                    for (const t of more) {
+                        const hit = t.match(keyRe);
+                        if (hit) findings.push({ lang: lg, screen: `${spec.name} (portions)`, key: hit[1], text: t.slice(0, 140) });
+                    }
+                }
             }
         } finally {
             try { chrome.ws.close(); } catch { /* ignore */ }
@@ -382,7 +405,7 @@ if (audit) {
             await rm(chrome.profile, { recursive: true, force: true }).catch(() => {});
         }
     }
-    console.log(`audited ${screens} screen states, ${keys.length} key-shaped strings`);
+    console.log(`audited ${screens} screen states (${portionStates} with the portion unit open), ${keys.length} key-shaped strings`);
     console.log(findings.length ? JSON.stringify(findings, null, 1) : 'no bare keys found');
     if (findings.length) process.exitCode = 1;
 }

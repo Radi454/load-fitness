@@ -260,7 +260,93 @@ export function makeBackup(s: Snapshot, nutrition: BackupNutritionSlice = {}): s
     }, null, 1);
 }
 
-export type ParseResult = { ok: true; snapshot: Snapshot; version: number } | { ok: false; error: string };
+export type WorkoutRefusal = { path: string; reason: string };
+
+/** One record the workout half will not store, and why. The nutrition half has
+ *  refused records field by field since the P1 finding; this brings the workout
+ *  half to the same standard instead of silently dropping what it cannot read. */
+export type ParseResult =
+    | { ok: true; snapshot: Snapshot; version: number }
+    | { ok: false; error: string; detail?: string; refusals?: WorkoutRefusal[] };
+
+function isRecordValue(v: unknown): v is Record<string, unknown> {
+    return !!v && typeof v === 'object' && !Array.isArray(v);
+}
+
+/** Field-by-field check of the workout payload. Anything this build cannot read
+ *  refuses the whole file, so a restore never half-lands. */
+export function validateWorkoutData(data: Record<string, unknown>): WorkoutRefusal[] {
+    const refusals: WorkoutRefusal[] = [];
+    const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
+    const text = (v: unknown) => typeof v === 'string' && v.length > 0;
+    const day = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+    const rows = (key: string): unknown[] => {
+        const v = data[key];
+        if (v === undefined) return [];
+        if (!Array.isArray(v)) { refusals.push({ path: key, reason: 'expected a list' }); return []; }
+        return v;
+    };
+
+    if (data.settings !== undefined && !isRecordValue(data.settings)) {
+        refusals.push({ path: 'settings', reason: 'expected an object' });
+    }
+    if (isRecordValue(data.settings)) {
+        const s = data.settings;
+        if (s.lang !== undefined && s.lang !== 'ar' && s.lang !== 'en') refusals.push({ path: 'settings.lang', reason: 'not a language this app reads' });
+        if (s.unit !== undefined && s.unit !== 'kg' && s.unit !== 'lb') refusals.push({ path: 'settings.unit', reason: 'not a unit this app reads' });
+        if (s.theme !== undefined && !['system', 'light', 'dark'].includes(String(s.theme))) refusals.push({ path: 'settings.theme', reason: 'not a theme this app reads' });
+        for (const key of ['defaultRest', 'activeSet', 'barStep', 'timeMin'] as const) {
+            if (s[key] !== undefined && !num(s[key])) refusals.push({ path: `settings.${key}`, reason: 'expected a number' });
+        }
+        if (s.onboarded !== undefined && typeof s.onboarded !== 'boolean') refusals.push({ path: 'settings.onboarded', reason: 'expected true or false' });
+        if (s.equipment !== undefined && !Array.isArray(s.equipment)) refusals.push({ path: 'settings.equipment', reason: 'expected a list' });
+    }
+
+    rows('sessions').forEach((raw, i) => {
+        if (!isRecordValue(raw)) { refusals.push({ path: `sessions[${i}]`, reason: 'expected an object' }); return; }
+        if (!text(raw.id)) refusals.push({ path: `sessions[${i}].id`, reason: 'missing id' });
+        if (!num(raw.at)) refusals.push({ path: `sessions[${i}].at`, reason: 'missing the time it was trained' });
+        if (!Array.isArray(raw.entries)) { refusals.push({ path: `sessions[${i}].entries`, reason: 'expected a list' }); return; }
+        raw.entries.forEach((entry, j) => {
+            if (!isRecordValue(entry) || !text(entry.exId) || !Array.isArray(entry.sets)) {
+                refusals.push({ path: `sessions[${i}].entries[${j}]`, reason: 'expected an exercise with sets' });
+                return;
+            }
+            entry.sets.forEach((set, k) => {
+                /* SetLog: reps and weight are the two numbers every set carries. */
+                if (!isRecordValue(set) || !num(set.reps) || !num(set.weight)) {
+                    refusals.push({ path: `sessions[${i}].entries[${j}].sets[${k}]`, reason: 'expected a weight and reps' });
+                }
+            });
+        });
+    });
+
+    rows('templates').forEach((raw, i) => {
+        if (!isRecordValue(raw) || !text(raw.id) || !Array.isArray(raw.entries)) {
+            refusals.push({ path: `templates[${i}]`, reason: 'expected a template with entries' });
+        }
+    });
+
+    rows('cardio').forEach((raw, i) => {
+        if (!isRecordValue(raw) || !text(raw.id)) refusals.push({ path: `cardio[${i}]`, reason: 'expected a cardio entry with an id' });
+    });
+
+    rows('body').forEach((raw, i) => {
+        if (!isRecordValue(raw) || !day(raw.d)) refusals.push({ path: `body[${i}]`, reason: 'expected a measurement with a date' });
+    });
+
+    rows('checkins').forEach((raw, i) => {
+        if (!isRecordValue(raw) || !day(raw.d)) refusals.push({ path: `checkins[${i}]`, reason: 'expected a check-in with a date' });
+    });
+
+    if (data.active !== undefined && data.active !== null) {
+        if (!isRecordValue(data.active) || !isRecordValue(data.active.session) || !Array.isArray((data.active.session as Record<string, unknown>).entries)) {
+            refusals.push({ path: 'active', reason: 'expected an open session with entries' });
+        }
+    }
+
+    return refusals;
+}
 
 /** Validates a backup before anything is written. Accepts this app's file and the older flat export. */
 export function parseBackup(text: string): ParseResult {
@@ -278,6 +364,18 @@ export function parseBackup(text: string): ParseResult {
     if (!hasAny) return { ok: false, error: 'shape' };
     if ('sessions' in data && !Array.isArray(data.sessions)) return { ok: false, error: 'sessions' };
     if (version > BACKUP_VERSION) return { ok: false, error: 'newer' };
+    /* Both payload versions are checked before either half is written: the
+       nutrition version is read by the nutrition store before it writes anything,
+       and this is the workout half's own check. */
+    const refusals = validateWorkoutData(data);
+    if (refusals.length) {
+        return {
+            ok: false,
+            error: 'invalid',
+            detail: `${refusals[0].path}: ${refusals[0].reason}`,
+            refusals,
+        };
+    }
     const snapshot = normalizeSnapshot({
         settings: data.settings, sessions: data.sessions, templates: data.templates,
         body: data.body, checkins: data.checkins, cardio: data.cardio, active: data.active,

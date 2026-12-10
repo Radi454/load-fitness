@@ -374,6 +374,8 @@ const T: Dict = {
     importInvalid: ['That file is not a readable LOAD backup.', 'الملف ده مش نسخة LOAD مقروءة.'],
     importNewer: ['That backup comes from a newer version of LOAD.', 'النسخة دي من إصدار أحدث من LOAD.'],
     importWriteFailed: ['The backup was not fully written. Reopen the app and it will finish.', 'النسخة ماتكتبتش كاملة. اقفل التطبيق وافتحه تاني وهيكمّل.'],
+    exportFailed: ['The backup file did not finish. Nothing was saved as a copy.', 'ملف النسخة مكملش. مفيش نسخة اتسجلت.'],
+    fileTooBig: ['That file is too big to be a LOAD backup.', 'الملف ده كبير أكتر من أي نسخة LOAD.'],
     storageDevice: ['Saved on this device', 'محفوظ على الجهاز'],
     storagePreview: ['Saved in the Instinct preview', 'محفوظ في معاينة Instinct'],
     storageChecking: ['Checking storage', 'بيتحقق من التخزين'],

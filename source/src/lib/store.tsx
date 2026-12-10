@@ -217,7 +217,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     type ImportOutcome = { ok: boolean; error?: string; detail?: string; added?: MergeSummary; restored?: boolean };
     const importBackup = useCallback(async (text: string, mode: ImportMode = 'merge'): Promise<ImportOutcome> => {
         const parsed = parseBackup(text);
-        if (!parsed.ok) return { ok: false, error: parsed.error };
+        if (!parsed.ok) return { ok: false, error: parsed.error, detail: parsed.detail };
         const cur = snapRef.current || emptySnapshot();
 
         /* The device's real contents first: a restore is only allowed onto a

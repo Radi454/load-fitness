@@ -49,12 +49,27 @@ async function connect(uid) {
     return client;
 }
 
+/** Waits until a backend is blocked on a lock, so an overlap is observed and not assumed. */
+async function waitsForLock(pending) {
+    let settled = false;
+    pending.then(() => { settled = true; }, () => { settled = true; });
+    for (let i = 0; i < 150; i += 1) {
+        const waiting = (await admin.query(
+            "select count(*)::int c from pg_stat_activity where wait_event_type = 'Lock'",
+        )).rows[0].c;
+        if (waiting > 0) return;
+        if (settled) throw new Error('the second session did not wait: its statement settled on its own');
+        await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    throw new Error('the second session never showed as waiting on a lock');
+}
+
 // 1. empty schema, then the auth shim, the real migrations in filename order, the seed.
 await admin.query('drop schema if exists public cascade; drop schema if exists auth cascade; create schema public;');
 await applySchema((sql) => admin.query(sql));
 
 // 2. the specs
 const checks = makeChecks();
-await runSpecs(join(here, '..', 'tests', 'db-pg'), { admin, connect, ...checks });
+await runSpecs(join(here, '..', 'tests', 'db-pg'), { admin, connect, waitsForLock, ...checks });
 await admin.end();
 checks.finish();

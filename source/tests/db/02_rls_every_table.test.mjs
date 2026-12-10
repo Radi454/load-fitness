@@ -49,8 +49,8 @@ const rows = {
     },
     nutrition_targets: {
         pulled: true,
-        key: `user_id = '${A}'`,
-        insert: (uid) => `insert into public.nutrition_targets (user_id, kcal) values ('${uid}', 2400)`,
+        key: `user_id = '${A}' and effective_date = '2026-11-01'`,
+        insert: (uid) => `insert into public.nutrition_targets (user_id, effective_date, kcal) values ('${uid}', '2026-11-01', 2400)`,
     },
     saved_meals: {
         pulled: true,

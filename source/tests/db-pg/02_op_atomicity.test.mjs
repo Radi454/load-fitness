@@ -23,28 +23,13 @@ const entry = (id, over = {}) => ({
     ...over,
 });
 
-export default async function run({ admin, connect, check, eq, ok, rejects }) {
+export default async function run({ connect, waitsForLock, check, eq, ok, rejects }) {
     const apply = async (s, op, kind, payload) =>
         (await s.query('select public.apply_food_op($1::uuid, $2, $3::jsonb) as r', [op, kind, JSON.stringify(payload)]))
             .rows[0].r;
 
     const count = async (s, table, column, value) =>
         (await s.query(`select count(*)::int c from public.${table} where ${column} = $1::uuid`, [value])).rows[0].c;
-
-    /** Waits until a backend is blocked on a lock, so the overlap is observed and not assumed. */
-    async function waitsForLock(pending) {
-        let settled = false;
-        pending.then(() => { settled = true; }, () => { settled = true; });
-        for (let i = 0; i < 150; i += 1) {
-            const waiting = (await admin.query(
-                "select count(*)::int c from pg_stat_activity where wait_event_type = 'Lock'",
-            )).rows[0].c;
-            if (waiting > 0) return;
-            if (settled) throw new Error('the second tab did not wait on the op id: its operation settled on its own');
-            await new Promise((resolve) => setTimeout(resolve, 20));
-        }
-        throw new Error('the second tab never showed as waiting on a lock');
-    }
 
     await check('the op id and the change are one unit: neither is visible before the commit, and a rollback takes both', async () => {
         const one = await connect(A);

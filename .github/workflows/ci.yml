@@ -23,6 +23,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - name: migrations, RLS and idempotency against a throwaway Postgres
+        run: npm run db:test
       - run: npm run build
       - name: shipped bundle carries no development-only code
         run: npm run check:bundle

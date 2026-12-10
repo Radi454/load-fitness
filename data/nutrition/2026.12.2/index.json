@@ -1,6 +1,6 @@
 {
-  "releaseId": "2026.12.1",
-  "count": 139,
+  "releaseId": "2026.12.2",
+  "count": 142,
   "foods": [
     {
       "foodId": "eg-bamia",
@@ -34,6 +34,28 @@
       "preparation": "cooked",
       "valueStatus": "recipe_estimate",
       "searchText": "white bean stew computed recipe فاصوليا بيضاء بالصلصه وصفه محسوبه فاصوليا بيضاء فاصوليا بالصلصه white bean stew"
+    },
+    {
+      "foodId": "eg-fatta",
+      "revision": 1,
+      "name": {
+        "en": "Fatta (computed recipe)",
+        "ar": "فتة (وصفة محسوبة)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "searchText": "fatta computed recipe فته وصفه محسوبه فته fatta"
+    },
+    {
+      "foodId": "eg-feteer-meshaltet",
+      "revision": 1,
+      "name": {
+        "en": "Feteer meshaltet (computed recipe)",
+        "ar": "فطير مشلتت (وصفة محسوبة)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "searchText": "feteer meshaltet computed recipe فطير مشلتت وصفه محسوبه فطير فطير مشلتت feteer feteer meshaltet"
     },
     {
       "foodId": "eg-ful-medames",
@@ -100,6 +122,17 @@
       "preparation": "cooked",
       "valueStatus": "recipe_estimate",
       "searchText": "macaroni bechamel computed recipe مكرونه بالبشاميل وصفه محسوبه مكرونه بالبشاميل بشاميل macaroni bechamel"
+    },
+    {
+      "foodId": "eg-mahshi-kousa",
+      "revision": 1,
+      "name": {
+        "en": "Stuffed zucchini (computed recipe)",
+        "ar": "محشي كوسة (وصفة محسوبة)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "searchText": "stuffed zucchini computed recipe محشي كوسه وصفه محسوبه محشي كوسه كوسه محشي stuffed zucchini"
     },
     {
       "foodId": "eg-mahshi-waraq-enab",

@@ -76,6 +76,7 @@ older revision it reads the entry's snapshot, not the catalog.
 
 ## Checks
 
-`node scripts/nutrition/verify.mjs` (from `source/`) exercises this module against
-the built files with a fake fetch and a fake storage: it checks index and shard
-agreement, the revision rule, the cache, and the ranking cases above.
+`node scripts/nutrition/verify.mjs` (from `source/`) and
+`tests/nutrition-catalog.test.ts` (through `npm test`) run the same checks from
+`scripts/nutrition/lib/checks.mjs`: index and shard agreement, the revision rule,
+the cache, and the ranking cases above.

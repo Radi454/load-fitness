@@ -1,16 +1,11 @@
 {
-  "releaseId": "2026.12.1",
+  "releaseId": "2026.12.2",
   "sampleSize": 100,
-  "top5Hits": 92,
-  "top5HitRate": 0.92,
-  "anyHits": 93,
-  "anyHitRate": 0.93,
+  "top5Hits": 95,
+  "top5HitRate": 0.95,
+  "anyHits": 95,
+  "anyHitRate": 0.95,
   "missing": [
-    {
-      "query": "محشي كوسة",
-      "expected": [],
-      "got": []
-    },
     {
       "query": "جبنة رومي",
       "expected": [],
@@ -32,20 +27,7 @@
       "got": []
     },
     {
-      "query": "فتة",
-      "expected": [],
-      "got": [
-        "eg-kofta",
-        "usda-174032"
-      ]
-    },
-    {
       "query": "كنافة",
-      "expected": [],
-      "got": []
-    },
-    {
-      "query": "فطير مشلتت",
       "expected": [],
       "got": []
     }

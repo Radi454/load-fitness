@@ -1,6 +1,113 @@
 {
-  "releaseId": "2026.12.1",
+  "releaseId": "2026.12.2",
   "foods": {
+    "eg-fatta": {
+      "foodId": "eg-fatta",
+      "revision": 1,
+      "names": {
+        "en": "Fatta (computed recipe)",
+        "ar": "فتة (وصفة محسوبة)",
+        "aliases": [
+          "فتة",
+          "fatta"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "recipe_estimate",
+        "datasetVersion": "eg-recipes/1",
+        "recordId": "eg-fatta",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "recipe_estimate",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 188.72773536895676,
+        "protein_g": 9.980559796437658,
+        "carb_g": 18.3181679389313,
+        "fat_g": 8.062391857506361,
+        "fiber_g": 0.6704834605597964,
+        "sugar_g": 2.298982188295166,
+        "satfat_g": 3.717888040712468,
+        "vitamin_a_rae": 7.796437659033079,
+        "vitamin_c": 0.5437659033078881,
+        "vitamin_d": 0.02544529262086514,
+        "vitamin_e": 0.10745547073791348,
+        "vitamin_k": 0.4297709923664122,
+        "thiamin_b1": 0.16641984732824427,
+        "riboflavin_b2": 0.1328295165394402,
+        "niacin_b3": 2.695875318066158,
+        "vitamin_b6": 0.16243002544529261,
+        "folate_dfe": 61.45038167938931,
+        "vitamin_b12": 0.7659033078880407,
+        "calcium": 70.18829516539441,
+        "iron": 1.8607379134860051,
+        "magnesium": 17.0941475826972,
+        "potassium": 163,
+        "sodium": 321.676844783715,
+        "zinc": 2.04910941475827,
+        "phosphorus": 107.4147582697201,
+        "selenium": 12.331806615776083
+      },
+      "portions": [],
+      "reviewedAt": "2026-12-10"
+    },
+    "eg-mahshi-kousa": {
+      "foodId": "eg-mahshi-kousa",
+      "revision": 1,
+      "names": {
+        "en": "Stuffed zucchini (computed recipe)",
+        "ar": "محشي كوسة (وصفة محسوبة)",
+        "aliases": [
+          "محشي كوسة",
+          "كوسة محشي",
+          "stuffed zucchini"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "recipe_estimate",
+        "datasetVersion": "eg-recipes/1",
+        "recordId": "eg-mahshi-kousa",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "recipe_estimate",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 96.78244972577697,
+        "protein_g": 4.909597806215723,
+        "carb_g": 8.057129798903109,
+        "fat_g": 5.102010968921389,
+        "fiber_g": 0.8583180987202924,
+        "sugar_g": 2.0243144424131625,
+        "satfat_g": 1.151197440585009,
+        "vitamin_a_rae": 7.9798903107861054,
+        "vitamin_c": 10.958866544789762,
+        "vitamin_d": 0,
+        "vitamin_e": 1.3354661791590492,
+        "vitamin_k": 3.0127970749542965,
+        "thiamin_b1": 0.06579524680073126,
+        "riboflavin_b2": 0.08423217550274222,
+        "niacin_b3": 1.347404021937843,
+        "vitamin_b6": 0.17347349177330898,
+        "folate_dfe": 33.84826325411335,
+        "vitamin_b12": 0.3619744058500914,
+        "calcium": 15.828153564899452,
+        "iron": 0.8778976234003656,
+        "magnesium": 16.83180987202925,
+        "potassium": 231.65630712979893,
+        "sodium": 158.06398537477148,
+        "zinc": 1.1603290676416818,
+        "phosphorus": 60.24680073126143,
+        "selenium": 4.6109689213893965
+      },
+      "portions": [],
+      "reviewedAt": "2026-12-10"
+    },
     "eg-molokhia": {
       "foodId": "eg-molokhia",
       "revision": 1,

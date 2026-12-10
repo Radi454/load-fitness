@@ -10,6 +10,9 @@ node scripts/nutrition/build.mjs --check      # rebuild in memory, diff against 
 node scripts/nutrition/verify.mjs             # check the built catalog against the contracts
 ```
 
+`npm test` runs the same checks: `tests/nutrition-catalog.test.ts` is a thin
+wrapper over `lib/checks.mjs`, the function `verify.mjs` calls.
+
 Run from `source/`. Nothing here needs a runtime API key: the datasets are
 downloaded once at build time from fixed URLs and verified by SHA-256.
 
@@ -95,6 +98,9 @@ from CC0 ingredients:
 - no cup, loaf or portion weight is invented: recipes have no documented portion,
   so they are grams only.
 
+A dish is added only when every ingredient has a licensed entry. That is why five
+stay missing (see below) instead of being approximated from something similar.
+
 They are named `كشري (وصفة محسوبة)` in the app, with plain `كشري` as a search
 alias, so the card itself says it is one computed recipe and not every koshari.
 
@@ -126,6 +132,12 @@ refuses a mapped nutrient whose number or FDC id means something else.
   not an importer one.
 - **`folate_dfe` is absent from the Foundation release** (no FDC id 1190). The
   manifest lists it per source; those rows store `null`.
+- **Five dishes are still missing**: جبنة رومي (aged Egyptian cheese, no documented
+  composition in a licensed source), لبن رايب (fermented milk, same), سحلب (the
+  sahlab powder itself has no entry), فسيخ (salted fermented mullet, no documented
+  process) and كنافة (kunafa threads are not phyllo dough, so substituting phyllo
+  would misstate the dish). Each stays a miss in the coverage report rather than a
+  guessed row.
 - **`sugar_g` is named differently** in SR Legacy ("Sugars, Total") and FNDDS
   ("Total Sugars") than in the contract ("Sugars, total including NLEA"). Same
   number 269, same meaning; the manifest records the rename rather than hiding it.

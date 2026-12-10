@@ -170,7 +170,7 @@ export function Progress({ t, lang, go }: ShellProps) {
                 <label><span>{t('bodyweight')} (kg)</span><Num value={bw} onChange={setBw} step={0.5} min={0} max={300} label={t('bodyweight')} /></label>
                 <label><span>{t('bodyFat')}</span><Num value={bf} onChange={setBf} step={0.5} min={0} max={60} label={t('bodyFat')} /></label>
             </div>
-            <Btn onClick={() => { if (bw > 0 || bf > 0) { db.setBody([...db.body.filter((x) => x.d !== today), { d: today, w: bw || undefined, bf: bf || undefined }]); setBw(0); setBf(0); } }}>{t('addEntry')}</Btn>
+            <Btn onClick={() => { if (bw > 0 || bf > 0) { db.addBody({ d: today, w: bw || undefined, bf: bf || undefined }); setBw(0); setBf(0); } }}>{t('addEntry')}</Btn>
         </Card>
 
         <Card>
@@ -181,7 +181,7 @@ export function Progress({ t, lang, go }: ShellProps) {
                 <label><span>{t('fatigue')}</span><Num value={fatigue} onChange={setFatigue} min={1} max={5} label={t('fatigue')} /></label>
                 <label><span>{t('soreness')}</span><Num value={soreness} onChange={setSoreness} min={1} max={5} label={t('soreness')} /></label>
             </div>
-            <Btn onClick={() => { const c: Checkin = { d: today, sleep, fatigue, soreness }; db.setCheckins([...db.checkins.filter((x) => x.d !== today), c]); }}>{t('addEntry')}</Btn>
+            <Btn onClick={() => { const c: Checkin = { d: today, sleep, fatigue, soreness }; db.addCheckin(c); }}>{t('addEntry')}</Btn>
         </Card>
 
         <Card>

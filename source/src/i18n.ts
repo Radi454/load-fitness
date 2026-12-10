@@ -153,6 +153,7 @@ const T: Dict = {
     shortenedToFit: ['Shortened to fit your session time.', 'اتقصّر عشان يمشي مع وقت حصتك.'],
     saving: ['Saving…', 'بيتحفظ…'],
     saveFailed: ['Could not save. Your set is not recorded yet.', 'الحفظ فشل. المجموعة لسه مااتسجلتش.'],
+    setLost: ['Could not save. That set is not in the log.', 'الحفظ فشل. المجموعة دي مش في السجل.'],
     summary: ['Session summary', 'ملخص الجلسة'],
     totalVolume: ['Volume', 'الحجم'],
     totalSets: ['Sets', 'المجموعات'],

@@ -1,0 +1,219 @@
+/* The local database (contract §5).
+ *
+ * One IndexedDB per account and environment, so a pending operation can never be
+ * sent under another account: the outbox lives inside the account's own
+ * database. The outbox is in the same database and the same transaction boundary
+ * as the write it belongs to, so a change and the operation that carries it land
+ * together or not at all. A failed operation keeps its op id, so retrying it
+ * cannot apply twice.
+ *
+ * This module owns only that: the rows, the outbox, and the two ways an
+ * operation ends. What a conflict means on screen, and which records sync in the
+ * first delivery, are decided elsewhere.
+ */
+
+export const SCHEMA_VERSION = 1;
+
+export const STORES = { records: 'records', outbox: 'outbox', meta: 'meta' } as const;
+
+export type OpKind = 'insert' | 'update' | 'delete';
+export type OpState = 'pending' | 'failed';
+
+export type Row = { table: string; id: string; data: Record<string, unknown> };
+
+export type OutboxOp = {
+    op_id: string;
+    kind: OpKind;
+    table: string;
+    row_id: string;
+    payload: Record<string, unknown>;
+    base_rev: number | null;
+    created_at: number;
+    attempts: number;
+    state: OpState;
+    last_error: string | null;
+};
+
+/** What one user action writes: the rows it changes and the operations that carry them. */
+export type Unit = { rows?: Row[]; ops?: OutboxOp[] };
+
+/** `load-<env>-<accountId>`, as §5 names it. */
+export function localDbName(env: string, accountId: string): string {
+    return `load-${env}-${accountId}`;
+}
+
+export function openLocalDb(factory: IDBFactory, env: string, accountId: string): Promise<IDBDatabase> {
+    return new Promise((resolve, reject) => {
+        const req = factory.open(localDbName(env, accountId), SCHEMA_VERSION);
+        req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(STORES.records)) {
+                db.createObjectStore(STORES.records, { keyPath: ['table', 'id'] });
+            }
+            if (!db.objectStoreNames.contains(STORES.outbox)) {
+                const outbox = db.createObjectStore(STORES.outbox, { keyPath: 'op_id' });
+                outbox.createIndex('state', 'state');
+            }
+            if (!db.objectStoreNames.contains(STORES.meta)) {
+                db.createObjectStore(STORES.meta);
+            }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || new Error('local-open-failed'));
+        req.onblocked = () => reject(new Error('local-open-blocked'));
+    });
+}
+
+/**
+ * Writes the rows and the operations in one transaction. Either both land or
+ * neither does: a rejected promise means the database is unchanged.
+ */
+export function commitUnit(db: IDBDatabase, unit: Unit): Promise<void> {
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction([STORES.records, STORES.outbox], 'readwrite');
+        let failure: Error | null = null;
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(failure || tx.error || new Error('local-write-failed'));
+        tx.onabort = () => reject(failure || tx.error || new Error('local-write-aborted'));
+        try {
+            const records = tx.objectStore(STORES.records);
+            for (const row of unit.rows || []) records.put(row);
+            const outbox = tx.objectStore(STORES.outbox);
+            for (const op of unit.ops || []) outbox.put(op);
+        } catch (err) {
+            failure = err instanceof Error ? err : new Error(String(err));
+            tx.abort();
+        }
+    });
+}
+
+/**
+ * The operation landed on the server: drop it from the outbox and record what
+ * the server made of the row, in one transaction.
+ */
+export function settle(db: IDBDatabase, op: OutboxOp, rev: number | null = null): Promise<void> {
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction([STORES.records, STORES.outbox], 'readwrite');
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error || new Error('local-settle-failed'));
+        tx.onabort = () => reject(tx.error || new Error('local-settle-aborted'));
+        tx.objectStore(STORES.outbox).delete(op.op_id);
+        const records = tx.objectStore(STORES.records);
+        const req = records.get([op.table, op.row_id]);
+        req.onsuccess = () => {
+            const row = req.result as Row | undefined;
+            if (!row) return;
+            const data: Record<string, unknown> = { ...row.data, synced_at: Date.now() };
+            /* The write functions do not return the new revision, so a settle that
+               has no revision to record must not blank the one already stored: the
+               next pull brings it. */
+            if (typeof rev === 'number') data.rev = rev;
+            records.put({ ...row, data });
+        };
+    });
+}
+
+/**
+ * The operation did not reach the server (no network, a dropped connection). It
+ * stays pending, so the next drain sends it again; the op id is unchanged, so a
+ * retry after a lost answer is still a duplicate and not a second copy.
+ */
+export function keepPending(db: IDBDatabase, op: OutboxOp, error: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORES.outbox, 'readwrite');
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error || new Error('local-keep-failed'));
+        tx.onabort = () => reject(tx.error || new Error('local-keep-aborted'));
+        tx.objectStore(STORES.outbox).put({ ...op, state: 'pending', attempts: op.attempts + 1, last_error: error });
+    });
+}
+
+/** The operation failed: it keeps its op id, gains an attempt and the reason. */
+export function fail(db: IDBDatabase, op: OutboxOp, error: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORES.outbox, 'readwrite');
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error || new Error('local-fail-failed'));
+        tx.onabort = () => reject(tx.error || new Error('local-fail-aborted'));
+        tx.objectStore(STORES.outbox).put({ ...op, state: 'failed', attempts: op.attempts + 1, last_error: error });
+    });
+}
+
+function readAll<T>(db: IDBDatabase, store: string): Promise<T[]> {
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(store, 'readonly');
+        const req = tx.objectStore(store).getAll();
+        req.onsuccess = () => resolve(req.result as T[]);
+        req.onerror = () => reject(req.error || new Error('local-read-failed'));
+    });
+}
+
+/** The outbox in the order the operations were made, optionally only one state. */
+export async function readOutbox(db: IDBDatabase, state?: OpState): Promise<OutboxOp[]> {
+    const all = await readAll<OutboxOp>(db, STORES.outbox);
+    return all
+        .filter((op) => !state || op.state === state)
+        .sort((a, b) => a.created_at - b.created_at);
+}
+
+export async function readRows(db: IDBDatabase, table: string): Promise<Row[]> {
+    const all = await readAll<Row>(db, STORES.records);
+    return all.filter((row) => row.table === table);
+}
+
+export async function getRow(db: IDBDatabase, table: string, id: string): Promise<Row | null> {
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORES.records, 'readonly');
+        const req = tx.objectStore(STORES.records).get([table, id]);
+        req.onsuccess = () => resolve((req.result as Row | undefined) || null);
+        req.onerror = () => reject(req.error || new Error('local-read-failed'));
+    });
+}
+
+/** Where the next pull starts. Stored with the rows it came with, never before them. */
+export const CURSOR_KEY = 'pull_cursor';
+
+/**
+ * Writes a page of the pull and the cursor that follows it in one transaction, so
+ * a crash cannot leave the cursor ahead of rows that were never stored.
+ */
+export function applyPull(db: IDBDatabase, rows: Row[], cursor: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction([STORES.records, STORES.meta], 'readwrite');
+        let failure: Error | null = null;
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(failure || tx.error || new Error('pull-write-failed'));
+        tx.onabort = () => reject(failure || tx.error || new Error('pull-write-aborted'));
+        try {
+            const records = tx.objectStore(STORES.records);
+            for (const row of rows) records.put(row);
+            tx.objectStore(STORES.meta).put(cursor, CURSOR_KEY);
+        } catch (err) {
+            failure = err instanceof Error ? err : new Error(String(err));
+            tx.abort();
+        }
+    });
+}
+
+export function readCursor(db: IDBDatabase): Promise<string | null> {
+    return readMeta<string>(db, CURSOR_KEY);
+}
+
+export function readMeta<T>(db: IDBDatabase, key: string): Promise<T | null> {
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORES.meta, 'readonly');
+        const req = tx.objectStore(STORES.meta).get(key);
+        req.onsuccess = () => resolve((req.result as T | undefined) ?? null);
+        req.onerror = () => reject(req.error || new Error('local-read-failed'));
+    });
+}
+
+export function writeMeta(db: IDBDatabase, key: string, value: unknown): Promise<void> {
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORES.meta, 'readwrite');
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error || new Error('local-meta-failed'));
+        tx.onabort = () => reject(tx.error || new Error('local-meta-aborted'));
+        tx.objectStore(STORES.meta).put(value, key);
+    });
+}

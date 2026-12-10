@@ -35,7 +35,9 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
         db.exportBackup().then((text) => { if (live) setBackupText(text); }).catch(() => { if (live) setBackupText(''); });
         return () => { live = false; };
     }, [showBackup, db]);
-    const set = (p: Partial<Settings>) => db.setSettings({ ...s, ...p });
+    /* Settings are written onto the newest state, never onto the copy this render
+       captured, so a change made while this screen was open is not rolled back. */
+    const set = (p: Partial<Settings>) => db.patchSettings(p);
 
     /* A backup is only a backup if it can be read back. The file is checked
        before the browser is asked to save it, and a failed export says so
@@ -162,10 +164,6 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
                 <div><span>{t('storage')}</span><b>{db.backend === 'device' ? t('storageDevice') : db.backend === 'preview' ? t('tempStorage') : t('storageChecking')}</b></div>
                 <div><span>{t('kvSessions')}</span><b dir="ltr">{countPhrase(lang, db.sessions.length, 'session')}</b></div>
             </div>
-            {db.writeError ? <div className="ld-warn">
-                <div className="ld-warn-h">{t('writeFailed')}</div>
-                <Btn size="sm" onClick={db.retryWrite}>{t('retry')}</Btn>
-            </div> : null}
         </Card>
 
         {NUTRITION ? <NutritionSettingsRow key={nutritionKey} lang={lang} ports={nutritionPorts()} /> : null}

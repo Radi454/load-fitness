@@ -222,6 +222,15 @@ function Shell() {
                 </button>;
             })}
         </nav>
+        {/* One notice, on every screen: a refused set is reported where the user
+            is, not only on the screen that happened to start the write. */}
+        {db.writeError && (db.writeError !== 'close' || db.active) ? <div className="ld-banner" role="alert">
+            <div>{db.writeError === 'set'
+                ? (db.active ? t('saveFailed') : t('setLost'))
+                : db.writeError === 'close' ? t('closeFailed') : t('writeFailed')}</div>
+            {/* A refused set is recorded with Log set, not retried from here. */}
+            {db.writeError === 'save' ? <Btn size="sm" onClick={db.retryWrite}>{t('retry')}</Btn> : null}
+        </div> : null}
         <main className="ld-main">
             {tab === 'today' && askSetup ? <FirstRun open onClose={() => setAskSetup(false)} t={t} lang={lang} /> : null}
             {tab === 'today' ? <Today {...props} /> : null}

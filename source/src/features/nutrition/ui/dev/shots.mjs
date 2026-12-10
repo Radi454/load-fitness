@@ -283,6 +283,38 @@ const SHOTS = [
             await sleep(300);
         },
     },
+    {
+        name: '31-calories-only-saved-english', query: 'screen=add&lang=en',
+        async act(p) {
+            await p.evaluate("clickText('Calories only'); return true;");
+            await poll(() => p.evaluate("return bodyText().includes('missing');"), 8000, 'energy form');
+            await p.evaluate(`
+                fillByLabel('Food name', 'Sandwich');
+                fillByLabel('The amount the label is for', '220');
+                fillByLabel('Calories', '480');
+                return true;`);
+            await sleep(200);
+            await p.evaluate("clickText('Save and add'); return true;");
+            await poll(() => p.evaluate("return bodyText().includes('Sandwich') && !document.querySelector('.ld-nt-sheet');"), 10000, 'saved entry');
+            await sleep(300);
+        },
+    },
+    {
+        name: '32-calories-only-only-entry-english', query: 'screen=add&lang=en&empty=1',
+        async act(p) {
+            await p.evaluate("clickText('Calories only'); return true;");
+            await poll(() => p.evaluate("return bodyText().includes('missing');"), 8000, 'energy form');
+            await p.evaluate(`
+                fillByLabel('Food name', 'Sandwich');
+                fillByLabel('The amount the label is for', '220');
+                fillByLabel('Calories', '480');
+                return true;`);
+            await sleep(200);
+            await p.evaluate("clickText('Save and add'); return true;");
+            await poll(() => p.evaluate("return bodyText().includes('Sandwich') && !document.querySelector('.ld-nt-sheet');"), 10000, 'saved entry');
+            await sleep(300);
+        },
+    },
     { name: '11-details', query: 'screen=sheet-details', async act(p) { await poll(() => p.evaluate("return bodyText().includes('الفيتامينات والمعادن');"), 8000, 'details'); } },
     { name: '12-saved-meal-review', query: 'screen=sheet-saved', async act(p) { await poll(() => p.evaluate("return bodyText().includes('راجع الكميات');"), 8000, 'review'); await sleep(250); } },
     { name: '13-edit-quantity', query: 'screen=sheet-qty', async act(p) { await poll(() => p.evaluate("return !!document.querySelector('.ld-nt-preview');"), 8000, 'qty'); await sleep(250); } },

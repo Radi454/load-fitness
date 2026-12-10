@@ -359,6 +359,18 @@ export function createFixturePorts(options: FixtureOptions = {}): NutritionPorts
             calculate: async (food, quantity) => preview(snapshotOf(food), quantity, resolveQuantity(food, quantity)),
             scaleFromSnapshot: async (snapshot, resolved) => preview(snapshot, { amount: resolved.amount, unit: resolved.unit }, resolved),
         },
+        backup: {
+            async export() {
+                return {
+                    filename: 'load-nutrition-dev.json',
+                    json: JSON.stringify({ app: 'load', version: 2, data: { foodEntries: [], savedMeals: [], foods: [] } }),
+                };
+            },
+            async wipe() {
+                entries = [];
+                saved = [];
+            },
+        },
         manual: {
             create: async (input: ManualFoodInput) => {
                 const per100: NutrientAmounts = {};

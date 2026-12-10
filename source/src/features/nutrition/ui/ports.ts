@@ -130,6 +130,16 @@ export type NutritionPorts = {
         repeat(entries: FoodLogEntry[], target: { date: string; meal: MealSlot }): Promise<void>;
     };
 
+    /* The nutrition half's own backup, and its own wipe. Both are storage work:
+       the UI only names the filename it was given and reports what comes back. */
+    backup: {
+        /** The nutrition slice as a file this app can read back. */
+        export(): Promise<{ filename: string; json: string }>;
+        /** Clears the log, the saved meals, the typed foods and the settings.
+         *  Resolves only after the store confirms it; never touches workout data. */
+        wipe(): Promise<void>;
+    },
+
     saved: {
         list(): Promise<SavedMealView[]>;
         /** Save the entries of one meal under a name, with their frozen snapshots. */

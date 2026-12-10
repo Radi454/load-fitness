@@ -10,6 +10,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { commitRestore, finishRestore, emptySnapshot } from '../src/lib/storage';
+import { createFakeIndexedDb } from './fake-idb';
+import { createNutritionStore } from '../src/features/nutrition/storage/index';
+import type { NutritionStore } from '../src/features/nutrition/storage/index';
+import { ENTRY_REFERENCE_150 } from '../src/features/nutrition/contracts/fixtures';
 import type { RestoreIo, RestoreJournal } from '../src/lib/storage';
 import { isFreshDevice } from '../src/features/nutrition/contracts/backup';
 import type { Snapshot } from '../src/lib/types';
@@ -55,7 +59,7 @@ function targetSnapshot(updatedAt: number): Snapshot {
 }
 
 function journalOf(snapshot: Snapshot, nutritionText: string | null = 'FILE'): RestoreJournal {
-    return { id: 'restore-1', mode: 'restore', startedAt: 1, snapshot, nutritionText };
+    return { opId: 'restore-1', id: 'restore-1', mode: 'restore', startedAt: 1, snapshot, nutritionText };
 }
 
 test('a restore that finishes writes both halves and clears the journal', async () => {
@@ -126,4 +130,85 @@ test('a fresh device means empty in every place a person can have put something'
     }
     assert.equal(isFreshDevice({ sessions: 1, foodEntries: 0 }), false);
     assert.equal(isFreshDevice({ sessions: 0, foodEntries: 1 }), false);
+});
+
+
+/* The resume path against the real nutrition store on a real IndexedDB
+ * implementation: the second half must complete, not re-import over its own
+ * result and be refused. */
+function realStore(): NutritionStore {
+    const fake = createFakeIndexedDb();
+    let counter = 0;
+    return createNutritionStore({
+        indexedDB: fake.factory,
+        keyRange: fake.keyRange,
+        now: () => new Date('2026-12-10T09:00:00.000Z'),
+        makeId: () => `resume-${++counter}`,
+    });
+}
+
+async function nutritionFile(): Promise<string> {
+    const source = realStore();
+    await source.addEntry(ENTRY_REFERENCE_150);
+    const slice = await source.exportBackupSlice({ version: 2 });
+    return JSON.stringify({ app: 'load', version: 2, data: slice });
+}
+
+test('without an operation id, a resume is refused by the half that already landed', async () => {
+    const store = realStore();
+    const file = await nutritionFile();
+    await store.importBackup(file, 'restore', { sessions: 0, onboarded: false }, { maxVersion: 2 });
+    /* This is the flaw the reviewer found: the same file again is refused,
+       because the device now holds food. */
+    await assert.rejects(store.importBackup(file, 'restore', { sessions: 0, onboarded: false }, { maxVersion: 2 }));
+});
+
+test('a resume after the nutrition half landed finishes the workout half and does not double the log', async () => {
+    const store = realStore();
+    const file = await nutritionFile();
+    const opId = 'restore-op-1';
+    const journal: RestoreJournal = {
+        opId,
+        id: opId,
+        mode: 'restore',
+        startedAt: 1,
+        snapshot: targetSnapshot(7),
+        nutritionText: file,
+    };
+    let workout: Snapshot | null = null;
+    const io = (die: boolean): RestoreIo => ({
+        async writeJournal() { /* the journal is given */ },
+        async clearJournal() { /* nothing to clear in this world */ },
+        async writeWorkout(snapshot) {
+            if (die) throw new Error('killed before the workout half landed');
+            workout = snapshot;
+        },
+        async writeNutrition(text, mode) {
+            /* The real import, with the operation id the journal carries. */
+            await store.importBackup(text, mode, { sessions: 0, onboarded: false }, { maxVersion: 2, opId });
+        },
+    });
+
+    await assert.rejects(commitRestore(journal, io(true)), /workout/);
+    assert.equal(await store.countEntries(), 1, 'the nutrition half landed');
+    assert.equal(workout, null, 'the workout half did not');
+
+    /* Resume: the nutrition database recognises the operation id, so this does
+       not try to import over its own result. */
+    await finishRestore(journal, io(false));
+    assert.ok(workout, 'the workout half landed on resume');
+    assert.equal((workout as Snapshot).updatedAt, 7);
+    assert.equal(await store.countEntries(), 1, 'the log is not doubled by the resume');
+});
+
+test('a nutrition-only file leaves the workout alone and restores the food log', async () => {
+    const store = realStore();
+    const file = await nutritionFile();
+    await store.importBackup(file, 'restore', { sessions: 0, onboarded: false }, { maxVersion: 2 });
+    assert.equal(await store.countEntries(), 1);
+    /* The file the nutrition screen exports has no workout keys at all. */
+    const parsed = JSON.parse(file);
+    for (const key of ['sessions', 'templates', 'body', 'checkins', 'cardio', 'active']) {
+        assert.equal(key in parsed.data, false, `${key} is not in a nutrition export`);
+    }
 });

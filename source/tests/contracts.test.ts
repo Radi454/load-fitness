@@ -6,6 +6,9 @@ import {
 import { localDateKey, isValidDateKey, resolveQuantity } from '../src/features/nutrition/contracts/log';
 import { basisUnit, convertMeasure } from '../src/features/nutrition/contracts/foods';
 import {
+    DEFAULT_NUTRITION_SETTINGS, MODE_COPY, assertModeAllowed, isFreshDevice, settingsAfter,
+} from '../src/features/nutrition/contracts/backup';
+import {
     ENTRY_DRINK_250ML, ENTRY_DRINK_ONE_GLASS, EXPECTED_150_G, EXPECTED_DRINK_250ML, LABEL_PER_SERVING,
     PER_100ML_FOOD, REFERENCE_FOOD, REFERENCE_NO_IRON, REFERENCE_ZERO_IRON, SAVED_MEAL,
 } from '../src/features/nutrition/contracts/fixtures';
@@ -173,4 +176,37 @@ test('date keys are validated as real calendar dates', () => {
     assert.equal(isValidDateKey('2026-13-01'), false);
     assert.equal(isValidDateKey('10-12-2026'), false);
     assert.equal(isValidDateKey('2026-1-1'), false);
+});
+
+test('restore brings settings and the calorie target back on a fresh device', () => {
+    const device = { sessions: 0, foodEntries: 0, onboarded: false };
+    assert.equal(isFreshDevice(device), true);
+    assert.doesNotThrow(() => assertModeAllowed('restore', device));
+    const file = { lang: 'ar', unit: 'kg', nutrition: { targetKcal: 2000, showCard: true } };
+    const deviceSettings = { lang: 'en', unit: 'kg', nutrition: { ...DEFAULT_NUTRITION_SETTINGS } };
+    const after = settingsAfter('restore', deviceSettings, file);
+    assert.equal(after.lang, 'ar');
+    assert.equal(after.nutrition.targetKcal, 2000, 'the calorie target must come back');
+});
+
+test('merge on a device with history keeps that device settings', () => {
+    const device = { sessions: 12, foodEntries: 40, onboarded: true };
+    assert.equal(isFreshDevice(device), false);
+    const deviceSettings = { lang: 'ar', unit: 'kg', nutrition: { targetKcal: 1800, showCard: true } };
+    const fileSettings = { lang: 'en', unit: 'lb', nutrition: { targetKcal: 2500, showCard: false } };
+    const after = settingsAfter('merge', deviceSettings, fileSettings);
+    assert.deepEqual(after, deviceSettings);
+});
+
+test('restore is refused over existing history, merge is not', () => {
+    const device = { sessions: 1, foodEntries: 0, onboarded: true };
+    assert.throws(() => assertModeAllowed('restore', device), /merge/);
+    assert.doesNotThrow(() => assertModeAllowed('merge', device));
+});
+
+test('the two operations have two names and say whether they replace settings', () => {
+    assert.notEqual(MODE_COPY.restore.key, MODE_COPY.merge.key);
+    assert.equal(MODE_COPY.restore.replacesSettings, true);
+    assert.equal(MODE_COPY.merge.replacesSettings, false);
+    assert.ok(MODE_COPY.restore.ar && MODE_COPY.merge.ar);
 });

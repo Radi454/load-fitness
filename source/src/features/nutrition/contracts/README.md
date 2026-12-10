@@ -8,6 +8,7 @@ Types and small pure helpers only: no React, no storage, no fetching.
 | `nutrients.ts` | `NutrientId`, canonical units, the explicit USDA crosswalk, unit conversion, `scaleNutrients` |
 | `foods.ts` | `FoodRevision`, `FoodSummary`, basis, value status, portions, provenance |
 | `log.ts` | `FoodLogEntry`, `SavedMeal`, `DayTotals`, local date keys |
+| `backup.ts` | Restore vs merge: the two operations, the calorie target, and what each does to settings |
 | `fixtures.ts` | Small shared fixtures, including the plan's §4 reference numbers |
 
 ## Who imports what
@@ -27,7 +28,8 @@ Types and small pure helpers only: no React, no storage, no fetching.
 4. A logged entry freezes its snapshot. A catalog update never rewrites an entry.
 5. `date` is the local calendar day (`localDateKey`), never a UTC slice.
 6. No general IU conversion. Vitamin A is RAE, folate is DFE, and the ids say so.
-7. Changing a field here is a contract change: update `fixtures.ts`, the tests, and tell A, B and C before merging.
+7. Restore replaces settings and the calorie target (fresh device); merge never touches the settings of the device it runs on. Two operations, two names in the UI, both previewed before they write.
+8. Changing a field here is a contract change: update `fixtures.ts`, the tests, and tell A, B and C before merging.
 
 ## Tests
 

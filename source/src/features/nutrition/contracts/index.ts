@@ -3,3 +3,4 @@
 export * from './nutrients';
 export * from './foods';
 export * from './log';
+export * from './backup';

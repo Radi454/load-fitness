@@ -25,9 +25,12 @@ import type { DeviceState, ImportPreview, ImportResult, NutritionBackup, ParsedN
 import type { NutritionSettings, RestoreMode } from '../contracts/backup';
 import type { FoodLogEntry, MealSlot, SavedMeal } from '../contracts/log';
 import { newId } from './ids';
-import { createManualFood, getManualFood, listManualFoods, snapshotForRevision } from './manual';
+import {
+    allManualFoodRevisions, createManualFood, getManualFood, listManualFoods, snapshotForRevision,
+} from './manual';
 import type { ManualFoodInput, ManualFoodResult } from './manual';
-import type { RevisionWithBrand, SnapshotWithBrand } from './validate';
+import type { SnapshotWithBrand } from './validate';
+import type { FoodRevision } from '../contracts/foods';
 
 export type NutritionStoreOptions = {
     indexedDB?: IDBFactory;
@@ -67,10 +70,10 @@ export type NutritionStore = {
     /** Creates the food the person typed (label or calories only), or returns the
      *  revision that already matches it. */
     createManualFood(input: ManualFoodInput): Promise<ManualFoodResult>;
-    getManualFood(foodId: string, revision?: number): Promise<RevisionWithBrand | null>;
-    listManualFoods(): Promise<RevisionWithBrand[]>;
+    getManualFood(foodId: string, revision?: number): Promise<FoodRevision | null>;
+    listManualFoods(): Promise<FoodRevision[]>;
     /** The frozen snapshot to log a manual food with, brand included. */
-    snapshotForRevision(food: RevisionWithBrand): SnapshotWithBrand;
+    snapshotForRevision(food: FoodRevision): SnapshotWithBrand;
     /** Empties the nutrition log, the saved meals, the typed foods and the settings. */
     clearNutrition(): Promise<void>;
     /** Closes the connection. Used by tests and on sign-out. */
@@ -180,11 +183,14 @@ export function createNutritionStore(options: NutritionStoreOptions = {}): Nutri
 
         async exportBackup(exportOptions = {}) {
             const db = await ready();
-            const [entries, meals, settings] = await Promise.all([allEntries(db), listSavedMeals(db), readSettings(db)]);
+            const [entries, meals, foods, settings] = await Promise.all([
+                allEntries(db), listSavedMeals(db), allManualFoodRevisions(db), readSettings(db),
+            ]);
             const exportedAt = (exportOptions.now ?? now()).toISOString();
             return buildNutritionBackup({
                 entries,
                 meals,
+                foods,
                 settings,
                 exportedAt,
                 version: exportOptions.version ?? MAX_SUPPORTED_BACKUP_VERSION,
@@ -247,5 +253,6 @@ export { MAX_SUPPORTED_BACKUP_VERSION, NUTRITION_SLICE_VERSION };
 export type { DeviceState, ImportPreview, ImportResult, NutritionBackup } from './backup';
 export type { ReplayTarget } from './meals';
 export type { ManualFoodInput, ManualFoodResult } from './manual';
-export type { RevisionWithBrand, SnapshotWithBrand } from './validate';
+export type { SnapshotWithBrand } from './validate';
+export type { FoodRevision } from '../contracts/foods';
 export type { MealSlot };

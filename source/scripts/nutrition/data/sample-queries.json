@@ -1,0 +1,614 @@
+{
+  "version": 1,
+  "reviewedAt": "2026-12-10",
+  "note": "The 100-query coverage sample from plan §3: the foods an Egyptian person actually types, in dialect, mixed Arabic and English, with raw/cooked and with-oil cases. Each query lists the food ids that would be a correct answer; an empty list is a known gap in this release, kept in the sample so the coverage number is honest. This sample was written by the catalog path, not collected from beta users: the plan replaces it with real queries from 5-8 testers before the beta, and the numbers below are a floor, not a market result.",
+  "queries": [
+    {
+      "q": "فول مدمس",
+      "expect": [
+        "eg-ful-medames",
+        "usda-173753"
+      ]
+    },
+    {
+      "q": "فول",
+      "expect": [
+        "usda-173753",
+        "eg-ful-medames"
+      ]
+    },
+    {
+      "q": "فول بالزيت",
+      "expect": [
+        "eg-ful-medames"
+      ]
+    },
+    {
+      "q": "فول مسلوق",
+      "expect": [
+        "usda-173753"
+      ]
+    },
+    {
+      "q": "فول معلب",
+      "expect": [
+        "usda-173754"
+      ]
+    },
+    {
+      "q": "فول ناشف",
+      "expect": [
+        "usda-175205"
+      ]
+    },
+    {
+      "q": "طعمية",
+      "expect": [
+        "eg-taameya"
+      ]
+    },
+    {
+      "q": "فلافل",
+      "expect": [
+        "eg-taameya",
+        "usda-172455"
+      ]
+    },
+    {
+      "q": "عيش",
+      "expect": [
+        "usda-174916",
+        "usda-172816"
+      ]
+    },
+    {
+      "q": "عيش بلدي",
+      "expect": [
+        "usda-174916"
+      ]
+    },
+    {
+      "q": "خبز",
+      "expect": [
+        "usda-174916",
+        "usda-172688"
+      ]
+    },
+    {
+      "q": "عيش أبيض",
+      "expect": [
+        "usda-172816",
+        "usda-174924"
+      ]
+    },
+    {
+      "q": "توست أسمر",
+      "expect": [
+        "usda-172688"
+      ]
+    },
+    {
+      "q": "كشري",
+      "expect": [
+        "eg-koshari"
+      ]
+    },
+    {
+      "q": "كشري بالحمص",
+      "expect": [
+        "eg-koshari"
+      ]
+    },
+    {
+      "q": "ملوخية",
+      "expect": [
+        "eg-molokhia",
+        "usda-168420",
+        "usda-168419"
+      ]
+    },
+    {
+      "q": "ملوخية بالفراخ",
+      "expect": [
+        "eg-molokhia"
+      ]
+    },
+    {
+      "q": "محشي",
+      "expect": [
+        "eg-mahshi-waraq-enab"
+      ]
+    },
+    {
+      "q": "ورق عنب",
+      "expect": [
+        "eg-mahshi-waraq-enab",
+        "usda-168575"
+      ]
+    },
+    {
+      "q": "محشي كوسة",
+      "expect": []
+    },
+    {
+      "q": "رز",
+      "expect": [
+        "usda-168878"
+      ]
+    },
+    {
+      "q": "رز مطبوخ",
+      "expect": [
+        "usda-168878"
+      ]
+    },
+    {
+      "q": "رز نيء",
+      "expect": [
+        "usda-2512381"
+      ]
+    },
+    {
+      "q": "رز بني",
+      "expect": [
+        "usda-169704"
+      ]
+    },
+    {
+      "q": "مكرونة",
+      "expect": [
+        "usda-169737"
+      ]
+    },
+    {
+      "q": "مكرونة بالبشاميل",
+      "expect": [
+        "eg-macarona-bechamel"
+      ]
+    },
+    {
+      "q": "مكرونة ناشفة",
+      "expect": [
+        "usda-169736"
+      ]
+    },
+    {
+      "q": "لبن",
+      "expect": [
+        "usda-746782"
+      ]
+    },
+    {
+      "q": "لبن كامل الدسم",
+      "expect": [
+        "usda-746782"
+      ]
+    },
+    {
+      "q": "زبادي",
+      "expect": [
+        "usda-171284"
+      ]
+    },
+    {
+      "q": "جبنة بيضاء",
+      "expect": [
+        "usda-173420"
+      ]
+    },
+    {
+      "q": "جبنة فيتا",
+      "expect": [
+        "usda-173420"
+      ]
+    },
+    {
+      "q": "جبنة رومي",
+      "expect": []
+    },
+    {
+      "q": "لبن رايب",
+      "expect": []
+    },
+    {
+      "q": "شاي",
+      "expect": [
+        "usda-173227"
+      ]
+    },
+    {
+      "q": "قهوة",
+      "expect": [
+        "usda-171890"
+      ]
+    },
+    {
+      "q": "كركديه",
+      "expect": [
+        "usda-168170"
+      ]
+    },
+    {
+      "q": "تمر هندي",
+      "expect": [
+        "usda-167763"
+      ]
+    },
+    {
+      "q": "عصير قصب",
+      "expect": [
+        "usda-2710606"
+      ]
+    },
+    {
+      "q": "عصير برتقال",
+      "expect": [
+        "usda-169098"
+      ]
+    },
+    {
+      "q": "كولا",
+      "expect": [
+        "usda-174852"
+      ]
+    },
+    {
+      "q": "سحلب",
+      "expect": []
+    },
+    {
+      "q": "فراخ",
+      "expect": [
+        "usda-171477",
+        "usda-171474"
+      ]
+    },
+    {
+      "q": "صدور فراخ مشوية",
+      "expect": [
+        "usda-171477"
+      ]
+    },
+    {
+      "q": "وراك فراخ",
+      "expect": [
+        "usda-172385",
+        "usda-172388"
+      ]
+    },
+    {
+      "q": "لحم مفروم",
+      "expect": [
+        "usda-171796",
+        "usda-174032"
+      ]
+    },
+    {
+      "q": "كفتة",
+      "expect": [
+        "eg-kofta",
+        "usda-174032"
+      ]
+    },
+    {
+      "q": "كبدة",
+      "expect": [
+        "eg-kebda-iskandarani",
+        "usda-168626"
+      ]
+    },
+    {
+      "q": "سمك",
+      "expect": [
+        "usda-175177",
+        "usda-175176"
+      ]
+    },
+    {
+      "q": "بلطي",
+      "expect": [
+        "usda-175177",
+        "usda-175176"
+      ]
+    },
+    {
+      "q": "تونة",
+      "expect": [
+        "usda-173709"
+      ]
+    },
+    {
+      "q": "جمبري",
+      "expect": [
+        "usda-174210",
+        "usda-171971"
+      ]
+    },
+    {
+      "q": "بيض مسلوق",
+      "expect": [
+        "usda-173424"
+      ]
+    },
+    {
+      "q": "طماطم",
+      "expect": [
+        "usda-170457"
+      ]
+    },
+    {
+      "q": "خيار",
+      "expect": [
+        "usda-168409"
+      ]
+    },
+    {
+      "q": "بصل",
+      "expect": [
+        "usda-170000"
+      ]
+    },
+    {
+      "q": "توم",
+      "expect": [
+        "usda-169230"
+      ]
+    },
+    {
+      "q": "بطاطس",
+      "expect": [
+        "usda-170440"
+      ]
+    },
+    {
+      "q": "بطاطس مقلية",
+      "expect": [
+        "usda-168442"
+      ]
+    },
+    {
+      "q": "باذنجان",
+      "expect": [
+        "usda-169228"
+      ]
+    },
+    {
+      "q": "كوسة",
+      "expect": [
+        "usda-169291"
+      ]
+    },
+    {
+      "q": "بامية",
+      "expect": [
+        "usda-169261",
+        "eg-bamia"
+      ]
+    },
+    {
+      "q": "بامية مطبوخة",
+      "expect": [
+        "usda-169261"
+      ]
+    },
+    {
+      "q": "جزر",
+      "expect": [
+        "usda-170393"
+      ]
+    },
+    {
+      "q": "سبانخ",
+      "expect": [
+        "usda-168462"
+      ]
+    },
+    {
+      "q": "فاصوليا خضراء",
+      "expect": [
+        "usda-2346400",
+        "usda-169141"
+      ]
+    },
+    {
+      "q": "فاصوليا بيضاء",
+      "expect": [
+        "usda-175203",
+        "eg-fasolia-beda"
+      ]
+    },
+    {
+      "q": "موز",
+      "expect": [
+        "usda-173944"
+      ]
+    },
+    {
+      "q": "تفاح",
+      "expect": [
+        "usda-171688"
+      ]
+    },
+    {
+      "q": "برتقال",
+      "expect": [
+        "usda-169097"
+      ]
+    },
+    {
+      "q": "مانجو",
+      "expect": [
+        "usda-169910"
+      ]
+    },
+    {
+      "q": "بطيخ",
+      "expect": [
+        "usda-167765"
+      ]
+    },
+    {
+      "q": "فراولة",
+      "expect": [
+        "usda-167762"
+      ]
+    },
+    {
+      "q": "جوافة",
+      "expect": [
+        "usda-173044"
+      ]
+    },
+    {
+      "q": "بلح",
+      "expect": [
+        "usda-168191"
+      ]
+    },
+    {
+      "q": "زيت زيتون",
+      "expect": [
+        "usda-171413",
+        "usda-748608"
+      ]
+    },
+    {
+      "q": "زيت عباد الشمس",
+      "expect": [
+        "usda-171017"
+      ]
+    },
+    {
+      "q": "طحينة",
+      "expect": [
+        "usda-170189",
+        "eg-salata-tahina"
+      ]
+    },
+    {
+      "q": "سمسم",
+      "expect": [
+        "usda-170150"
+      ]
+    },
+    {
+      "q": "لوز",
+      "expect": [
+        "usda-2346393"
+      ]
+    },
+    {
+      "q": "عين جمل",
+      "expect": [
+        "usda-170187"
+      ]
+    },
+    {
+      "q": "بيتزا",
+      "expect": [
+        "usda-170714"
+      ]
+    },
+    {
+      "q": "ناجتس",
+      "expect": [
+        "usda-172111"
+      ]
+    },
+    {
+      "q": "آيس كريم",
+      "expect": [
+        "usda-167575"
+      ]
+    },
+    {
+      "q": "بسبوسة",
+      "expect": [
+        "eg-basbousa"
+      ]
+    },
+    {
+      "q": "رز بلبن",
+      "expect": [
+        "eg-roz-bel-laban"
+      ]
+    },
+    {
+      "q": "سلطة",
+      "expect": [
+        "eg-salata-baladi"
+      ]
+    },
+    {
+      "q": "حواوشي",
+      "expect": [
+        "eg-hawawshi"
+      ]
+    },
+    {
+      "q": "مسقعة",
+      "expect": [
+        "eg-mesaqaa"
+      ]
+    },
+    {
+      "q": "شوربة عدس",
+      "expect": [
+        "eg-shorbet-ads"
+      ]
+    },
+    {
+      "q": "koshari",
+      "expect": [
+        "eg-koshari"
+      ]
+    },
+    {
+      "q": "fava beans",
+      "expect": [
+        "usda-173753",
+        "eg-ful-medames"
+      ]
+    },
+    {
+      "q": "chicken breast",
+      "expect": [
+        "usda-171477"
+      ]
+    },
+    {
+      "q": "white cheese",
+      "expect": [
+        "usda-173420"
+      ]
+    },
+    {
+      "q": "molokhia",
+      "expect": [
+        "eg-molokhia"
+      ]
+    },
+    {
+      "q": "tahini",
+      "expect": [
+        "usda-170189"
+      ]
+    },
+    {
+      "q": "فسيخ",
+      "expect": []
+    },
+    {
+      "q": "فتة",
+      "expect": []
+    },
+    {
+      "q": "كنافة",
+      "expect": []
+    },
+    {
+      "q": "فطير مشلتت",
+      "expect": []
+    }
+  ]
+}

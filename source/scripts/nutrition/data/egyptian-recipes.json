@@ -1,0 +1,835 @@
+{
+  "version": 1,
+  "reviewedAt": "2026-12-10",
+  "note": "Egyptian dishes, each one a specific recipe computed from the USDA foods in data/foods.json. The numbers are the sum of the listed ingredients divided by the sum of their listed weights, so they describe this recipe and nothing wider: they are not 'every koshari' or 'every taameya'. Ingredients are the cooked component where the dish uses one (cooked rice, cooked lentils, cooked mince), so the per-100 g figure is close to the served dish; where a component is listed raw (flour, dry lentils) the mix is weighed before cooking and the note says so. No cup, loaf or portion weight is invented: these recipes have no documented portion, so they are grams only.",
+  "recipes": [
+    {
+      "id": "eg-koshari",
+      "en": "Koshari (computed recipe)",
+      "ar": "كشري (وصفة محسوبة)",
+      "aliases": [
+        "كشري",
+        "كوشري",
+        "koshari",
+        "koshary",
+        "كشري بالحمص"
+      ],
+      "preparation": "cooked",
+      "servings": 4,
+      "note": "أرز وعدس بجبة ومكرونة وحمص، مع صلصة طماطم وتوم وكمون وخل وبصل بزيت عباد الشمس. من غير شعرية.",
+      "ingredients": [
+        {
+          "food": "usda-168878",
+          "grams": 300,
+          "role": "rice, cooked"
+        },
+        {
+          "food": "usda-172421",
+          "grams": 250,
+          "role": "brown lentils, cooked"
+        },
+        {
+          "food": "usda-169737",
+          "grams": 250,
+          "role": "macaroni, cooked"
+        },
+        {
+          "food": "usda-173757",
+          "grams": 150,
+          "role": "chickpeas, cooked"
+        },
+        {
+          "food": "usda-170459",
+          "grams": 60,
+          "role": "tomato paste"
+        },
+        {
+          "food": "usda-170000",
+          "grams": 150,
+          "role": "onion"
+        },
+        {
+          "food": "usda-171017",
+          "grams": 60,
+          "role": "sunflower oil"
+        },
+        {
+          "food": "usda-169230",
+          "grams": 10,
+          "role": "garlic"
+        },
+        {
+          "food": "usda-170923",
+          "grams": 3,
+          "role": "cumin"
+        },
+        {
+          "food": "usda-172237",
+          "grams": 15,
+          "role": "vinegar"
+        },
+        {
+          "food": "usda-173468",
+          "grams": 6,
+          "role": "salt"
+        }
+      ]
+    },
+    {
+      "id": "eg-taameya",
+      "en": "Taameya (fava falafel, computed recipe)",
+      "ar": "طعمية (وصفة محسوبة)",
+      "aliases": [
+        "طعمية",
+        "فلافل بالفول",
+        "taameya",
+        "ta'meya",
+        "egyptian falafel"
+      ],
+      "preparation": "cooked",
+      "servings": 4,
+      "note": "طعمية بالفول المدشوش والبقدونس والكزبرة والتوم والسمسم، مقلية في زيت عباد الشمس. الفول والسمسم موزونين نيئين قبل الطحن. الزيت المحسوب هو كل زيت التحمير، والطعمية بتتصفى منه، فالسعرات هنا أعلى من الطبق اللي على السفرة.",
+      "ingredients": [
+        {
+          "food": "usda-175205",
+          "grams": 250,
+          "role": "split fava beans, dry"
+        },
+        {
+          "food": "usda-170000",
+          "grams": 100,
+          "role": "onion"
+        },
+        {
+          "food": "usda-169230",
+          "grams": 15,
+          "role": "garlic"
+        },
+        {
+          "food": "usda-170416",
+          "grams": 40,
+          "role": "parsley"
+        },
+        {
+          "food": "usda-169997",
+          "grams": 30,
+          "role": "coriander leaves"
+        },
+        {
+          "food": "usda-170150",
+          "grams": 15,
+          "role": "sesame"
+        },
+        {
+          "food": "usda-170923",
+          "grams": 3,
+          "role": "cumin"
+        },
+        {
+          "food": "usda-173468",
+          "grams": 5,
+          "role": "salt"
+        },
+        {
+          "food": "usda-171017",
+          "grams": 120,
+          "role": "sunflower oil for frying"
+        }
+      ]
+    },
+    {
+      "id": "eg-ful-medames",
+      "en": "Ful medames (computed recipe)",
+      "ar": "فول مدمس (وصفة محسوبة)",
+      "aliases": [
+        "فول مدمس",
+        "فول بالزيت",
+        "ful medames"
+      ],
+      "preparation": "cooked",
+      "servings": 2,
+      "note": "فول مسلوق بزيت زيتون وليمون وكمون وتوم.",
+      "ingredients": [
+        {
+          "food": "usda-173753",
+          "grams": 300,
+          "role": "fava beans, cooked"
+        },
+        {
+          "food": "usda-171413",
+          "grams": 15,
+          "role": "olive oil"
+        },
+        {
+          "food": "usda-167746",
+          "grams": 15,
+          "role": "lemon juice"
+        },
+        {
+          "food": "usda-169230",
+          "grams": 5,
+          "role": "garlic"
+        },
+        {
+          "food": "usda-170923",
+          "grams": 2,
+          "role": "cumin"
+        },
+        {
+          "food": "usda-173468",
+          "grams": 3,
+          "role": "salt"
+        }
+      ]
+    },
+    {
+      "id": "eg-molokhia",
+      "en": "Molokhia with chicken (computed recipe)",
+      "ar": "ملوخية بالفراخ (وصفة محسوبة)",
+      "aliases": [
+        "ملوخية",
+        "ملوخية بالفراخ",
+        "molokhia"
+      ],
+      "preparation": "cooked",
+      "servings": 4,
+      "note": "ورق ملوخية مسلوق مع وراك فراخ وتوم وكزبرة ناشفة وزيت.",
+      "ingredients": [
+        {
+          "food": "usda-168420",
+          "grams": 400,
+          "role": "jute leaves, cooked"
+        },
+        {
+          "food": "usda-172388",
+          "grams": 250,
+          "role": "chicken thigh, cooked"
+        },
+        {
+          "food": "usda-169230",
+          "grams": 20,
+          "role": "garlic"
+        },
+        {
+          "food": "usda-170922",
+          "grams": 3,
+          "role": "coriander seed"
+        },
+        {
+          "food": "usda-171017",
+          "grams": 30,
+          "role": "sunflower oil"
+        },
+        {
+          "food": "usda-173468",
+          "grams": 4,
+          "role": "salt"
+        }
+      ]
+    },
+    {
+      "id": "eg-mahshi-waraq-enab",
+      "en": "Stuffed vine leaves (computed recipe)",
+      "ar": "محشي ورق عنب (وصفة محسوبة)",
+      "aliases": [
+        "محشي",
+        "ورق عنب",
+        "محشي ورق عنب",
+        "stuffed vine leaves"
+      ],
+      "preparation": "cooked",
+      "servings": 4,
+      "note": "ورق عنب محشي أرز مطبوخ بالبقدونس والطماطم والزيت والليمون.",
+      "ingredients": [
+        {
+          "food": "usda-168575",
+          "grams": 200,
+          "role": "grape leaves"
+        },
+        {
+          "food": "usda-168878",
+          "grams": 250,
+          "role": "rice, cooked"
+        },
+        {
+          "food": "usda-170457",
+          "grams": 100,
+          "role": "tomato"
+        },
+        {
+          "food": "usda-170416",
+          "grams": 20,
+          "role": "parsley"
+        },
+        {
+          "food": "usda-171413",
+          "grams": 40,
+          "role": "olive oil"
+        },
+        {
+          "food": "usda-167746",
+          "grams": 20,
+          "role": "lemon juice"
+        },
+        {
+          "food": "usda-173468",
+          "grams": 4,
+          "role": "salt"
+        }
+      ]
+    },
+    {
+      "id": "eg-macarona-bechamel",
+      "en": "Macaroni bechamel (computed recipe)",
+      "ar": "مكرونة بالبشاميل (وصفة محسوبة)",
+      "aliases": [
+        "مكرونة بالبشاميل",
+        "بشاميل",
+        "macaroni bechamel"
+      ],
+      "preparation": "cooked",
+      "servings": 6,
+      "note": "مكرونة مسلوقة مع لحم مفروم مشوي وبشاميل من اللبن والدقيق والزبدة.",
+      "ingredients": [
+        {
+          "food": "usda-169737",
+          "grams": 400,
+          "role": "pasta, cooked"
+        },
+        {
+          "food": "usda-174032",
+          "grams": 250,
+          "role": "minced beef, cooked"
+        },
+        {
+          "food": "usda-746782",
+          "grams": 400,
+          "role": "whole milk"
+        },
+        {
+          "food": "usda-168894",
+          "grams": 50,
+          "role": "white flour"
+        },
+        {
+          "food": "usda-173410",
+          "grams": 40,
+          "role": "butter"
+        },
+        {
+          "food": "usda-170931",
+          "grams": 1,
+          "role": "black pepper"
+        },
+        {
+          "food": "usda-173468",
+          "grams": 5,
+          "role": "salt"
+        }
+      ]
+    },
+    {
+      "id": "eg-mesaqaa",
+      "en": "Moussaka, Egyptian style (computed recipe)",
+      "ar": "مسقعة (وصفة محسوبة)",
+      "aliases": [
+        "مسقعة",
+        "باذنجان بالصلصة",
+        "moussaka"
+      ],
+      "preparation": "cooked",
+      "servings": 4,
+      "note": "باذنجان وطماطم وبصل وتوم وصلصة طماطم بزيت عباد الشمس.",
+      "ingredients": [
+        {
+          "food": "usda-169228",
+          "grams": 500,
+          "role": "eggplant"
+        },
+        {
+          "food": "usda-170457",
+          "grams": 200,
+          "role": "tomato"
+        },
+        {
+          "food": "usda-170000",
+          "grams": 150,
+          "role": "onion"
+        },
+        {
+          "food": "usda-170459",
+          "grams": 40,
+          "role": "tomato paste"
+        },
+        {
+          "food": "usda-169230",
+          "grams": 10,
+          "role": "garlic"
+        },
+        {
+          "food": "usda-171017",
+          "grams": 60,
+          "role": "sunflower oil"
+        },
+        {
+          "food": "usda-173468",
+          "grams": 5,
+          "role": "salt"
+        }
+      ]
+    },
+    {
+      "id": "eg-bamia",
+      "en": "Okra stew with beef (computed recipe)",
+      "ar": "بامية باللحمة (وصفة محسوبة)",
+      "aliases": [
+        "بامية",
+        "بامية باللحمة",
+        "okra stew"
+      ],
+      "preparation": "cooked",
+      "servings": 4,
+      "note": "بامية مطبوخة مع لحم مفروم وصلصة طماطم وبصل وتوم.",
+      "ingredients": [
+        {
+          "food": "usda-169261",
+          "grams": 300,
+          "role": "okra, cooked"
+        },
+        {
+          "food": "usda-174032",
+          "grams": 150,
+          "role": "minced beef, cooked"
+        },
+        {
+          "food": "usda-170459",
+          "grams": 40,
+          "role": "tomato paste"
+        },
+        {
+          "food": "usda-170000",
+          "grams": 100,
+          "role": "onion"
+        },
+        {
+          "food": "usda-169230",
+          "grams": 10,
+          "role": "garlic"
+        },
+        {
+          "food": "usda-171017",
+          "grams": 30,
+          "role": "sunflower oil"
+        },
+        {
+          "food": "usda-173468",
+          "grams": 4,
+          "role": "salt"
+        }
+      ]
+    },
+    {
+      "id": "eg-fasolia-beda",
+      "en": "White bean stew (computed recipe)",
+      "ar": "فاصوليا بيضاء بالصلصة (وصفة محسوبة)",
+      "aliases": [
+        "فاصوليا بيضاء",
+        "فاصوليا بالصلصة",
+        "white bean stew"
+      ],
+      "preparation": "cooked",
+      "servings": 4,
+      "note": "فاصوليا بيضاء مسلوقة في صلصة طماطم بالبصل والتوم والكمون.",
+      "ingredients": [
+        {
+          "food": "usda-175203",
+          "grams": 400,
+          "role": "white beans, cooked"
+        },
+        {
+          "food": "usda-170459",
+          "grams": 50,
+          "role": "tomato paste"
+        },
+        {
+          "food": "usda-170000",
+          "grams": 100,
+          "role": "onion"
+        },
+        {
+          "food": "usda-169230",
+          "grams": 10,
+          "role": "garlic"
+        },
+        {
+          "food": "usda-171017",
+          "grams": 30,
+          "role": "sunflower oil"
+        },
+        {
+          "food": "usda-170923",
+          "grams": 2,
+          "role": "cumin"
+        },
+        {
+          "food": "usda-173468",
+          "grams": 4,
+          "role": "salt"
+        }
+      ]
+    },
+    {
+      "id": "eg-shorbet-ads",
+      "en": "Lentil soup (computed recipe)",
+      "ar": "شوربة عدس (وصفة محسوبة)",
+      "aliases": [
+        "شوربة عدس",
+        "عدس شوربة",
+        "lentil soup"
+      ],
+      "preparation": "cooked",
+      "servings": 4,
+      "note": "عدس أصفر جاف مطبوخ مع بصل وجزر وتوم وكمون وزيت.",
+      "ingredients": [
+        {
+          "food": "usda-174284",
+          "grams": 200,
+          "role": "red lentils, dry"
+        },
+        {
+          "food": "usda-170000",
+          "grams": 100,
+          "role": "onion"
+        },
+        {
+          "food": "usda-170393",
+          "grams": 100,
+          "role": "carrot"
+        },
+        {
+          "food": "usda-169230",
+          "grams": 10,
+          "role": "garlic"
+        },
+        {
+          "food": "usda-171017",
+          "grams": 20,
+          "role": "sunflower oil"
+        },
+        {
+          "food": "usda-170923",
+          "grams": 3,
+          "role": "cumin"
+        },
+        {
+          "food": "usda-173468",
+          "grams": 4,
+          "role": "salt"
+        }
+      ]
+    },
+    {
+      "id": "eg-hawawshi",
+      "en": "Hawawshi (computed recipe)",
+      "ar": "حواوشي (وصفة محسوبة)",
+      "aliases": [
+        "حواوشي",
+        "hawawshi"
+      ],
+      "preparation": "cooked",
+      "servings": 4,
+      "note": "عجين دقيق أبيض محشي لحم مفروم مشوي بالفلفل الأخضر والبصل.",
+      "ingredients": [
+        {
+          "food": "usda-168894",
+          "grams": 250,
+          "role": "white flour"
+        },
+        {
+          "food": "usda-174032",
+          "grams": 300,
+          "role": "minced beef, cooked"
+        },
+        {
+          "food": "usda-170000",
+          "grams": 100,
+          "role": "onion"
+        },
+        {
+          "food": "usda-170427",
+          "grams": 50,
+          "role": "green pepper"
+        },
+        {
+          "food": "usda-171017",
+          "grams": 30,
+          "role": "sunflower oil"
+        },
+        {
+          "food": "usda-170931",
+          "grams": 2,
+          "role": "black pepper"
+        },
+        {
+          "food": "usda-173468",
+          "grams": 5,
+          "role": "salt"
+        }
+      ]
+    },
+    {
+      "id": "eg-kofta",
+      "en": "Grilled kofta (computed recipe)",
+      "ar": "كفتة مشوية (وصفة محسوبة)",
+      "aliases": [
+        "كفتة",
+        "كفتة مشوية",
+        "kofta"
+      ],
+      "preparation": "cooked",
+      "servings": 4,
+      "note": "لحم مفروم مشوي مع بصل وبقدونس وكمون وفلفل أسود.",
+      "ingredients": [
+        {
+          "food": "usda-174032",
+          "grams": 400,
+          "role": "minced beef, cooked"
+        },
+        {
+          "food": "usda-170000",
+          "grams": 100,
+          "role": "onion"
+        },
+        {
+          "food": "usda-170416",
+          "grams": 30,
+          "role": "parsley"
+        },
+        {
+          "food": "usda-170923",
+          "grams": 3,
+          "role": "cumin"
+        },
+        {
+          "food": "usda-170931",
+          "grams": 2,
+          "role": "black pepper"
+        },
+        {
+          "food": "usda-173468",
+          "grams": 5,
+          "role": "salt"
+        }
+      ]
+    },
+    {
+      "id": "eg-kebda-iskandarani",
+      "en": "Iskandarani liver (computed recipe)",
+      "ar": "كبدة اسكندراني (وصفة محسوبة)",
+      "aliases": [
+        "كبدة",
+        "كبدة اسكندراني",
+        "liver"
+      ],
+      "preparation": "cooked",
+      "servings": 2,
+      "note": "كبدة بقري مطبوخة مع فلفل أخضر وتوم وشطة وخل.",
+      "ingredients": [
+        {
+          "food": "usda-168626",
+          "grams": 300,
+          "role": "beef liver, cooked"
+        },
+        {
+          "food": "usda-170427",
+          "grams": 100,
+          "role": "green pepper"
+        },
+        {
+          "food": "usda-169230",
+          "grams": 15,
+          "role": "garlic"
+        },
+        {
+          "food": "usda-171319",
+          "grams": 3,
+          "role": "chili powder"
+        },
+        {
+          "food": "usda-172237",
+          "grams": 15,
+          "role": "vinegar"
+        },
+        {
+          "food": "usda-171017",
+          "grams": 30,
+          "role": "sunflower oil"
+        },
+        {
+          "food": "usda-173468",
+          "grams": 4,
+          "role": "salt"
+        }
+      ]
+    },
+    {
+      "id": "eg-roz-bel-laban",
+      "en": "Rice pudding (computed recipe)",
+      "ar": "رز بلبن (وصفة محسوبة)",
+      "aliases": [
+        "رز بلبن",
+        "رز باللبن",
+        "rice pudding"
+      ],
+      "preparation": "cooked",
+      "servings": 4,
+      "note": "أرز مطبوخ بلبن كامل الدسم وسكر وقرفة.",
+      "ingredients": [
+        {
+          "food": "usda-168878",
+          "grams": 300,
+          "role": "rice, cooked"
+        },
+        {
+          "food": "usda-746782",
+          "grams": 500,
+          "role": "whole milk"
+        },
+        {
+          "food": "usda-169655",
+          "grams": 60,
+          "role": "sugar"
+        },
+        {
+          "food": "usda-171320",
+          "grams": 1,
+          "role": "cinnamon"
+        }
+      ]
+    },
+    {
+      "id": "eg-basbousa",
+      "en": "Basbousa (computed recipe)",
+      "ar": "بسبوسة (وصفة محسوبة)",
+      "aliases": [
+        "بسبوسة",
+        "basbousa"
+      ],
+      "preparation": "cooked",
+      "servings": 8,
+      "note": "سميد وزبدة وسكر وزبادي ولوز. الشربات (سكر وماء) مش محسوب هنا، فالسعرات أقل من البسبوسة المسقية.",
+      "ingredients": [
+        {
+          "food": "usda-168933",
+          "grams": 300,
+          "role": "semolina"
+        },
+        {
+          "food": "usda-173410",
+          "grams": 150,
+          "role": "butter"
+        },
+        {
+          "food": "usda-169655",
+          "grams": 200,
+          "role": "sugar"
+        },
+        {
+          "food": "usda-171284",
+          "grams": 100,
+          "role": "yogurt"
+        },
+        {
+          "food": "usda-2346393",
+          "grams": 30,
+          "role": "almonds"
+        }
+      ]
+    },
+    {
+      "id": "eg-salata-baladi",
+      "en": "Baladi salad (computed recipe)",
+      "ar": "سلطة بلدي (وصفة محسوبة)",
+      "aliases": [
+        "سلطة",
+        "سلطة بلدي",
+        "salad"
+      ],
+      "preparation": "raw",
+      "servings": 2,
+      "note": "طماطم وخيار وبصل وبقدونس بليمون وزيت زيتون.",
+      "ingredients": [
+        {
+          "food": "usda-170457",
+          "grams": 200,
+          "role": "tomato"
+        },
+        {
+          "food": "usda-168409",
+          "grams": 200,
+          "role": "cucumber"
+        },
+        {
+          "food": "usda-170000",
+          "grams": 100,
+          "role": "onion"
+        },
+        {
+          "food": "usda-170416",
+          "grams": 30,
+          "role": "parsley"
+        },
+        {
+          "food": "usda-167746",
+          "grams": 20,
+          "role": "lemon juice"
+        },
+        {
+          "food": "usda-171413",
+          "grams": 20,
+          "role": "olive oil"
+        },
+        {
+          "food": "usda-173468",
+          "grams": 3,
+          "role": "salt"
+        }
+      ]
+    },
+    {
+      "id": "eg-salata-tahina",
+      "en": "Tahini salad (computed recipe)",
+      "ar": "سلطة طحينة (وصفة محسوبة)",
+      "aliases": [
+        "سلطة طحينة",
+        "طحينة بالليمون",
+        "tahini sauce"
+      ],
+      "preparation": "unspecified",
+      "servings": 4,
+      "note": "طحينة بليمون وتوم وملح. الماء مش محسوب لأنه مفيش له مغذيات.",
+      "ingredients": [
+        {
+          "food": "usda-170189",
+          "grams": 100,
+          "role": "tahini"
+        },
+        {
+          "food": "usda-167746",
+          "grams": 40,
+          "role": "lemon juice"
+        },
+        {
+          "food": "usda-169230",
+          "grams": 10,
+          "role": "garlic"
+        },
+        {
+          "food": "usda-173468",
+          "grams": 3,
+          "role": "salt"
+        }
+      ]
+    }
+  ]
+}

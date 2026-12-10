@@ -1,0 +1,53 @@
+{
+  "releaseId": "2026.12.1",
+  "sampleSize": 100,
+  "top5Hits": 92,
+  "top5HitRate": 0.92,
+  "anyHits": 93,
+  "anyHitRate": 0.93,
+  "missing": [
+    {
+      "query": "محشي كوسة",
+      "expected": [],
+      "got": []
+    },
+    {
+      "query": "جبنة رومي",
+      "expected": [],
+      "got": []
+    },
+    {
+      "query": "لبن رايب",
+      "expected": [],
+      "got": []
+    },
+    {
+      "query": "سحلب",
+      "expected": [],
+      "got": []
+    },
+    {
+      "query": "فسيخ",
+      "expected": [],
+      "got": []
+    },
+    {
+      "query": "فتة",
+      "expected": [],
+      "got": [
+        "eg-kofta",
+        "usda-174032"
+      ]
+    },
+    {
+      "query": "كنافة",
+      "expected": [],
+      "got": []
+    },
+    {
+      "query": "فطير مشلتت",
+      "expected": [],
+      "got": []
+    }
+  ]
+}

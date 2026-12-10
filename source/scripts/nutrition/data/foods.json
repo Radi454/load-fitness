@@ -1,0 +1,1415 @@
+{
+  "version": 1,
+  "reviewedAt": "2026-12-10",
+  "note": "The curated USDA selection. `ar` is a faithful translation of the USDA description, not a claim that the row is a named Egyptian dish: 'فول مسلوق' is boiled broad beans, and كشري is a computed recipe (see egyptian-recipes.json). `aliases` are search words that point at the same food, including dialect words a person actually types. `preparation` is raw/cooked/unspecified and comes from the USDA description; it is what lets the index tell رز نيء from رز مطبوخ.",
+  "foods": [
+    {
+      "fdcId": 173753,
+      "dataset": "usda_sr_legacy",
+      "en": "Broadbeans (fava beans), cooked",
+      "ar": "فول مسلوق",
+      "aliases": [
+        "فول",
+        "فول حبوب",
+        "fava beans",
+        "broad beans",
+        "ful"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 175205,
+      "dataset": "usda_sr_legacy",
+      "en": "Broadbeans (fava beans), mature seeds, raw",
+      "ar": "فول جاف (حبوب نيئة)",
+      "aliases": [
+        "فول نيء",
+        "فول جاف",
+        "fava beans dry",
+        "فول ناشف"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 173754,
+      "dataset": "usda_sr_legacy",
+      "en": "Broadbeans (fava beans), canned",
+      "ar": "فول معلب",
+      "aliases": [
+        "فول معلب",
+        "canned fava beans"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 173757,
+      "dataset": "usda_sr_legacy",
+      "en": "Chickpeas, cooked",
+      "ar": "حمص مسلوق",
+      "aliases": [
+        "حمص",
+        "حمص حبوب",
+        "chickpeas",
+        "garbanzo"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 2644282,
+      "dataset": "usda_foundation",
+      "en": "Chickpeas, dry",
+      "ar": "حمص جاف",
+      "aliases": [
+        "حمص نيء",
+        "حمص جاف",
+        "dried chickpeas"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 172421,
+      "dataset": "usda_sr_legacy",
+      "en": "Lentils, cooked",
+      "ar": "عدس مسلوق",
+      "aliases": [
+        "عدس",
+        "عدس بجبة",
+        "lentils"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 2644283,
+      "dataset": "usda_foundation",
+      "en": "Lentils, dry",
+      "ar": "عدس جاف",
+      "aliases": [
+        "عدس نيء",
+        "عدس جاف",
+        "dried lentils"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 174284,
+      "dataset": "usda_sr_legacy",
+      "en": "Lentils, pink or red, raw",
+      "ar": "عدس أحمر جاف",
+      "aliases": [
+        "عدس أصفر",
+        "عدس أحمر",
+        "red lentils"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 175203,
+      "dataset": "usda_sr_legacy",
+      "en": "Beans, white, cooked",
+      "ar": "فاصوليا بيضاء مسلوقة",
+      "aliases": [
+        "فاصوليا بيضاء",
+        "فاصوليا ناشفة",
+        "white beans"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 175202,
+      "dataset": "usda_sr_legacy",
+      "en": "Beans, white, raw",
+      "ar": "فاصوليا بيضاء جافة",
+      "aliases": [
+        "فاصوليا بيضاء نيئة",
+        "dried white beans"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 173740,
+      "dataset": "usda_sr_legacy",
+      "en": "Beans, kidney, cooked",
+      "ar": "فاصوليا حمراء مسلوقة",
+      "aliases": [
+        "فاصوليا حمراء",
+        "kidney beans"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 173735,
+      "dataset": "usda_sr_legacy",
+      "en": "Beans, black, cooked",
+      "ar": "فاصوليا سوداء مسلوقة",
+      "aliases": [
+        "فاصوليا سوداء",
+        "black beans"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 173759,
+      "dataset": "usda_sr_legacy",
+      "en": "Cowpeas (blackeyes), cooked",
+      "ar": "لوبيا مسلوقة",
+      "aliases": [
+        "لوبيا",
+        "black eyed peas",
+        "cowpeas"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 172424,
+      "dataset": "usda_sr_legacy",
+      "en": "Lupins, cooked",
+      "ar": "ترمس مسلوق",
+      "aliases": [
+        "ترمس",
+        "lupini beans",
+        "lupins"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 172455,
+      "dataset": "usda_sr_legacy",
+      "en": "Falafel, home-prepared",
+      "ar": "فلافل بالحمص",
+      "aliases": [
+        "فلافل",
+        "falafel",
+        "chickpea falafel"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 172454,
+      "dataset": "usda_sr_legacy",
+      "en": "Hummus, home prepared",
+      "ar": "حمص بالطحينة",
+      "aliases": [
+        "حمص بطحينة",
+        "hummus"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 168878,
+      "dataset": "usda_sr_legacy",
+      "en": "Rice, white, long-grain, cooked",
+      "ar": "رز أبيض مطبوخ",
+      "aliases": [
+        "رز",
+        "أرز",
+        "ارز",
+        "rice"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 2512381,
+      "dataset": "usda_foundation",
+      "en": "Rice, white, long grain, unenriched, raw",
+      "ar": "رز أبيض نيء",
+      "aliases": [
+        "رز نيء",
+        "أرز نيء",
+        "rice dry"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 169704,
+      "dataset": "usda_sr_legacy",
+      "en": "Rice, brown, long-grain, cooked",
+      "ar": "رز بني مطبوخ",
+      "aliases": [
+        "رز بني",
+        "brown rice"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 169737,
+      "dataset": "usda_sr_legacy",
+      "en": "Pasta, cooked, enriched",
+      "ar": "مكرونة مسلوقة",
+      "aliases": [
+        "مكرونة",
+        "معكرونة",
+        "باستا",
+        "pasta",
+        "macaroni"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 169736,
+      "dataset": "usda_sr_legacy",
+      "en": "Pasta, dry, enriched",
+      "ar": "مكرونة جافة",
+      "aliases": [
+        "مكرونة ناشفة",
+        "pasta dry"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 168894,
+      "dataset": "usda_sr_legacy",
+      "en": "Wheat flour, white, all-purpose",
+      "ar": "دقيق أبيض",
+      "aliases": [
+        "دقيق",
+        "طحين",
+        "flour"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 168893,
+      "dataset": "usda_sr_legacy",
+      "en": "Wheat flour, whole-grain",
+      "ar": "دقيق قمح كامل",
+      "aliases": [
+        "دقيق بلدي",
+        "whole wheat flour"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 168933,
+      "dataset": "usda_sr_legacy",
+      "en": "Semolina, unenriched",
+      "ar": "سميد",
+      "aliases": [
+        "سميد",
+        "semolina"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 170287,
+      "dataset": "usda_sr_legacy",
+      "en": "Bulgur, cooked",
+      "ar": "برغل مطبوخ",
+      "aliases": [
+        "برغل",
+        "bulgur"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 173905,
+      "dataset": "usda_sr_legacy",
+      "en": "Oats, cooked with water",
+      "ar": "شوفان مطبوخ",
+      "aliases": [
+        "شوفان",
+        "oats"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 173904,
+      "dataset": "usda_sr_legacy",
+      "en": "Oats, dry",
+      "ar": "شوفان جاف",
+      "aliases": [
+        "شوفان نيء",
+        "oatmeal dry"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 174924,
+      "dataset": "usda_sr_legacy",
+      "en": "Bread, white, commercially prepared",
+      "ar": "خبز أبيض (توست)",
+      "aliases": [
+        "توست",
+        "خبز أبيض",
+        "white bread"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 172688,
+      "dataset": "usda_sr_legacy",
+      "en": "Bread, whole-wheat, commercially prepared",
+      "ar": "خبز قمح كامل (توست)",
+      "aliases": [
+        "توست أسمر",
+        "whole wheat bread"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 174916,
+      "dataset": "usda_sr_legacy",
+      "en": "Bread, pita, whole-wheat",
+      "ar": "خبز بيتا قمح كامل",
+      "aliases": [
+        "عيش",
+        "عيش بلدي",
+        "خبز",
+        "pita",
+        "baladi bread"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 172816,
+      "dataset": "usda_sr_legacy",
+      "en": "Bread, pita, white",
+      "ar": "خبز بيتا أبيض",
+      "aliases": [
+        "عيش أبيض",
+        "عيش فينو",
+        "white pita"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 170457,
+      "dataset": "usda_sr_legacy",
+      "en": "Tomatoes, red, ripe, raw",
+      "ar": "طماطم",
+      "aliases": [
+        "طماطم",
+        "بندورة",
+        "tomato"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 170050,
+      "dataset": "usda_sr_legacy",
+      "en": "Tomatoes, red, ripe, cooked",
+      "ar": "طماطم مطبوخة",
+      "aliases": [
+        "طماطم مطبوخة",
+        "cooked tomato"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 168409,
+      "dataset": "usda_sr_legacy",
+      "en": "Cucumber, with peel, raw",
+      "ar": "خيار",
+      "aliases": [
+        "خيار",
+        "قثاء",
+        "cucumber"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 170000,
+      "dataset": "usda_sr_legacy",
+      "en": "Onions, raw",
+      "ar": "بصل",
+      "aliases": [
+        "بصل",
+        "onion"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 170005,
+      "dataset": "usda_sr_legacy",
+      "en": "Onions, spring or scallions, raw",
+      "ar": "بصل أخضر",
+      "aliases": [
+        "بصل أخضر",
+        "scallions",
+        "green onion"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 169230,
+      "dataset": "usda_sr_legacy",
+      "en": "Garlic, raw",
+      "ar": "توم",
+      "aliases": [
+        "توم",
+        "ثوم",
+        "garlic"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 170440,
+      "dataset": "usda_sr_legacy",
+      "en": "Potatoes, boiled, flesh, without salt",
+      "ar": "بطاطس مسلوقة",
+      "aliases": [
+        "بطاطس",
+        "بطاطا",
+        "potato"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 2346401,
+      "dataset": "usda_foundation",
+      "en": "Potatoes, russet, without skin, raw",
+      "ar": "بطاطس نيئة",
+      "aliases": [
+        "بطاطس نيئة",
+        "raw potato"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 168442,
+      "dataset": "usda_sr_legacy",
+      "en": "Potatoes, french fried, frozen, unprepared",
+      "ar": "بطاطس مقلية مجمدة",
+      "aliases": [
+        "شيبسي",
+        "بطاطس مقلية",
+        "french fries"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 169228,
+      "dataset": "usda_sr_legacy",
+      "en": "Eggplant, raw",
+      "ar": "باذنجان",
+      "aliases": [
+        "باذنجان",
+        "بتنجان",
+        "eggplant",
+        "aubergine"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 169229,
+      "dataset": "usda_sr_legacy",
+      "en": "Eggplant, cooked, boiled",
+      "ar": "باذنجان مسلوق",
+      "aliases": [
+        "باذنجان مطبوخ",
+        "cooked eggplant"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 169291,
+      "dataset": "usda_sr_legacy",
+      "en": "Zucchini, includes skin, raw",
+      "ar": "كوسة",
+      "aliases": [
+        "كوسة",
+        "كوسا",
+        "zucchini"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 169292,
+      "dataset": "usda_sr_legacy",
+      "en": "Zucchini, includes skin, cooked",
+      "ar": "كوسة مطبوخة",
+      "aliases": [
+        "كوسة مطبوخة",
+        "cooked zucchini"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 169260,
+      "dataset": "usda_sr_legacy",
+      "en": "Okra, raw",
+      "ar": "بامية",
+      "aliases": [
+        "بامية",
+        "okra"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 169261,
+      "dataset": "usda_sr_legacy",
+      "en": "Okra, cooked, boiled",
+      "ar": "بامية مطبوخة",
+      "aliases": [
+        "بامية مطبوخة",
+        "cooked okra"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 2346400,
+      "dataset": "usda_foundation",
+      "en": "Beans, snap, green, raw",
+      "ar": "فاصوليا خضراء",
+      "aliases": [
+        "فاصوليا خضراء",
+        "green beans"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 169141,
+      "dataset": "usda_sr_legacy",
+      "en": "Beans, snap, green, cooked",
+      "ar": "فاصوليا خضراء مطبوخة",
+      "aliases": [
+        "فاصوليا خضراء مطبوخة",
+        "cooked green beans"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 170393,
+      "dataset": "usda_sr_legacy",
+      "en": "Carrots, raw",
+      "ar": "جزر",
+      "aliases": [
+        "جزر",
+        "carrot"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 169975,
+      "dataset": "usda_sr_legacy",
+      "en": "Cabbage, raw",
+      "ar": "كرنب",
+      "aliases": [
+        "كرنب",
+        "ملفوف",
+        "cabbage"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 168462,
+      "dataset": "usda_sr_legacy",
+      "en": "Spinach, raw",
+      "ar": "سبانخ",
+      "aliases": [
+        "سبانخ",
+        "spinach"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 168419,
+      "dataset": "usda_sr_legacy",
+      "en": "Jute, potherb, raw",
+      "ar": "ملوخية ورق نيء",
+      "aliases": [
+        "ملوخية",
+        "jute leaves",
+        "molokhia leaves"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 168420,
+      "dataset": "usda_sr_legacy",
+      "en": "Jute, potherb, cooked, boiled",
+      "ar": "ملوخية ورق مسلوق",
+      "aliases": [
+        "ملوخية مسلوقة",
+        "cooked jute leaves"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 168575,
+      "dataset": "usda_sr_legacy",
+      "en": "Grape leaves, raw",
+      "ar": "ورق عنب",
+      "aliases": [
+        "ورق عنب",
+        "grape leaves",
+        "vine leaves"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 170427,
+      "dataset": "usda_sr_legacy",
+      "en": "Peppers, sweet, green, raw",
+      "ar": "فلفل أخضر",
+      "aliases": [
+        "فلفل",
+        "فلفل أخضر",
+        "green pepper"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 170416,
+      "dataset": "usda_sr_legacy",
+      "en": "Parsley, fresh",
+      "ar": "بقدونس",
+      "aliases": [
+        "بقدونس",
+        "parsley"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 169997,
+      "dataset": "usda_sr_legacy",
+      "en": "Coriander (cilantro) leaves, raw",
+      "ar": "كزبرة خضراء",
+      "aliases": [
+        "كزبرة",
+        "كزبرة خضراء",
+        "cilantro",
+        "coriander leaves"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 172233,
+      "dataset": "usda_sr_legacy",
+      "en": "Dill weed, fresh",
+      "ar": "شبت",
+      "aliases": [
+        "شبت",
+        "dill"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 173944,
+      "dataset": "usda_sr_legacy",
+      "en": "Bananas, raw",
+      "ar": "موز",
+      "aliases": [
+        "موز",
+        "banana"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 169097,
+      "dataset": "usda_sr_legacy",
+      "en": "Oranges, raw",
+      "ar": "برتقال",
+      "aliases": [
+        "برتقال",
+        "برتقان",
+        "orange"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 171688,
+      "dataset": "usda_sr_legacy",
+      "en": "Apples, raw, with skin",
+      "ar": "تفاح",
+      "aliases": [
+        "تفاح",
+        "apple"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 168191,
+      "dataset": "usda_sr_legacy",
+      "en": "Dates, medjool",
+      "ar": "بلح",
+      "aliases": [
+        "بلح",
+        "تمر",
+        "dates"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 169910,
+      "dataset": "usda_sr_legacy",
+      "en": "Mangos, raw",
+      "ar": "مانجو",
+      "aliases": [
+        "مانجو",
+        "مانجا",
+        "mango"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 167765,
+      "dataset": "usda_sr_legacy",
+      "en": "Watermelon, raw",
+      "ar": "بطيخ",
+      "aliases": [
+        "بطيخ",
+        "watermelon"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 167762,
+      "dataset": "usda_sr_legacy",
+      "en": "Strawberries, raw",
+      "ar": "فراولة",
+      "aliases": [
+        "فراولة",
+        "strawberry"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 167746,
+      "dataset": "usda_sr_legacy",
+      "en": "Lemons, raw, without peel",
+      "ar": "ليمون",
+      "aliases": [
+        "ليمون",
+        "lemon"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 173044,
+      "dataset": "usda_sr_legacy",
+      "en": "Guavas, common, raw",
+      "ar": "جوافة",
+      "aliases": [
+        "جوافة",
+        "guava"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 746782,
+      "dataset": "usda_foundation",
+      "en": "Milk, whole, 3.25% milkfat",
+      "ar": "لبن كامل الدسم",
+      "aliases": [
+        "لبن",
+        "حليب",
+        "milk"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 171267,
+      "dataset": "usda_sr_legacy",
+      "en": "Milk, reduced fat, 2% milkfat",
+      "ar": "لبن قليل الدسم",
+      "aliases": [
+        "لبن ٢٪",
+        "لبن خفيف",
+        "low fat milk"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 171284,
+      "dataset": "usda_sr_legacy",
+      "en": "Yogurt, plain, whole milk",
+      "ar": "زبادي",
+      "aliases": [
+        "زبادي",
+        "يوجرت",
+        "yogurt"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 170886,
+      "dataset": "usda_sr_legacy",
+      "en": "Yogurt, plain, low fat",
+      "ar": "زبادي قليل الدسم",
+      "aliases": [
+        "زبادي خفيف",
+        "low fat yogurt"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 171314,
+      "dataset": "usda_sr_legacy",
+      "en": "Butter, clarified butter (ghee)",
+      "ar": "سمنة",
+      "aliases": [
+        "سمنة",
+        "سمن",
+        "ghee"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 173410,
+      "dataset": "usda_sr_legacy",
+      "en": "Butter, salted",
+      "ar": "زبدة",
+      "aliases": [
+        "زبدة",
+        "butter"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 173420,
+      "dataset": "usda_sr_legacy",
+      "en": "Cheese, feta",
+      "ar": "جبنة فيتا",
+      "aliases": [
+        "جبنة",
+        "جبنة بيضاء",
+        "feta",
+        "white cheese"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 170845,
+      "dataset": "usda_sr_legacy",
+      "en": "Cheese, mozzarella, whole milk",
+      "ar": "جبنة موتزاريلا",
+      "aliases": [
+        "موتزاريلا",
+        "mozzarella"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 328637,
+      "dataset": "usda_foundation",
+      "en": "Cheese, cheddar",
+      "ar": "جبنة شيدر",
+      "aliases": [
+        "شيدر",
+        "cheddar"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 170859,
+      "dataset": "usda_sr_legacy",
+      "en": "Cream, fluid, heavy whipping",
+      "ar": "كريمة خفق",
+      "aliases": [
+        "كريمة",
+        "cream"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 171287,
+      "dataset": "usda_sr_legacy",
+      "en": "Egg, whole, raw, fresh",
+      "ar": "بيض نيء",
+      "aliases": [
+        "بيض",
+        "egg"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 173424,
+      "dataset": "usda_sr_legacy",
+      "en": "Egg, whole, cooked, hard-boiled",
+      "ar": "بيض مسلوق",
+      "aliases": [
+        "بيض مسلوق",
+        "boiled egg"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 173423,
+      "dataset": "usda_sr_legacy",
+      "en": "Egg, whole, cooked, fried",
+      "ar": "بيض مقلي",
+      "aliases": [
+        "بيض مقلي",
+        "fried egg"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 171477,
+      "dataset": "usda_sr_legacy",
+      "en": "Chicken, breast, meat only, cooked, roasted",
+      "ar": "صدور فراخ مشوية",
+      "aliases": [
+        "فراخ",
+        "صدور فراخ",
+        "chicken breast"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 171474,
+      "dataset": "usda_sr_legacy",
+      "en": "Chicken, breast, meat and skin, raw",
+      "ar": "صدور فراخ نيئة",
+      "aliases": [
+        "فراخ نيئة",
+        "raw chicken"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 172385,
+      "dataset": "usda_sr_legacy",
+      "en": "Chicken, thigh, meat and skin, raw",
+      "ar": "وراك فراخ نيئة",
+      "aliases": [
+        "وراك",
+        "chicken thigh"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 172388,
+      "dataset": "usda_sr_legacy",
+      "en": "Chicken, thigh, meat only, cooked, roasted",
+      "ar": "وراك فراخ مشوية",
+      "aliases": [
+        "وراك مشوية",
+        "roast chicken thigh"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 171796,
+      "dataset": "usda_sr_legacy",
+      "en": "Beef, ground, 85% lean, raw",
+      "ar": "لحم مفروم نيء",
+      "aliases": [
+        "لحم مفروم",
+        "minced beef"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 174032,
+      "dataset": "usda_sr_legacy",
+      "en": "Beef, ground, 85% lean, patty, cooked",
+      "ar": "لحم مفروم مشوي",
+      "aliases": [
+        "كفتة",
+        "kofta",
+        "beef patty"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 168626,
+      "dataset": "usda_sr_legacy",
+      "en": "Beef, liver, cooked, braised",
+      "ar": "كبدة بقري مطبوخة",
+      "aliases": [
+        "كبدة",
+        "liver"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 175177,
+      "dataset": "usda_sr_legacy",
+      "en": "Fish, tilapia, cooked, dry heat",
+      "ar": "سمك بلطي مشوي",
+      "aliases": [
+        "سمك",
+        "بلطي",
+        "tilapia"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 175176,
+      "dataset": "usda_sr_legacy",
+      "en": "Fish, tilapia, raw",
+      "ar": "سمك بلطي نيء",
+      "aliases": [
+        "سمك نيء",
+        "raw tilapia"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 175119,
+      "dataset": "usda_sr_legacy",
+      "en": "Fish, mackerel, Atlantic, raw",
+      "ar": "ماكريل",
+      "aliases": [
+        "ماكريل",
+        "mackerel"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 173709,
+      "dataset": "usda_sr_legacy",
+      "en": "Fish, tuna, light, canned in water, drained",
+      "ar": "تونة معلبة",
+      "aliases": [
+        "تونة",
+        "tuna"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 174210,
+      "dataset": "usda_sr_legacy",
+      "en": "Crustaceans, shrimp, raw",
+      "ar": "جمبري نيء",
+      "aliases": [
+        "جمبري",
+        "shrimp"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 171971,
+      "dataset": "usda_sr_legacy",
+      "en": "Crustaceans, shrimp, cooked",
+      "ar": "جمبري مطبوخ",
+      "aliases": [
+        "جمبري مطبوخ",
+        "cooked shrimp"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 171413,
+      "dataset": "usda_sr_legacy",
+      "en": "Oil, olive, salad or cooking",
+      "ar": "زيت زيتون",
+      "aliases": [
+        "زيت زيتون",
+        "olive oil"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 748608,
+      "dataset": "usda_foundation",
+      "en": "Oil, olive, extra virgin",
+      "ar": "زيت زيتون بكر",
+      "aliases": [
+        "زيت زيتون بكر",
+        "extra virgin olive oil"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 171017,
+      "dataset": "usda_sr_legacy",
+      "en": "Oil, sunflower, linoleic",
+      "ar": "زيت عباد الشمس",
+      "aliases": [
+        "زيت",
+        "زيت طبخ",
+        "sunflower oil",
+        "cooking oil"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 170189,
+      "dataset": "usda_sr_legacy",
+      "en": "Seeds, sesame butter, tahini, roasted",
+      "ar": "طحينة",
+      "aliases": [
+        "طحينة",
+        "طحينه",
+        "tahini"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 170150,
+      "dataset": "usda_sr_legacy",
+      "en": "Seeds, sesame seeds, whole, dried",
+      "ar": "سمسم",
+      "aliases": [
+        "سمسم",
+        "sesame"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 2346393,
+      "dataset": "usda_foundation",
+      "en": "Nuts, almonds, whole, raw",
+      "ar": "لوز",
+      "aliases": [
+        "لوز",
+        "almond"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 170187,
+      "dataset": "usda_sr_legacy",
+      "en": "Nuts, walnuts, english",
+      "ar": "عين جمل",
+      "aliases": [
+        "عين جمل",
+        "جوز",
+        "walnut"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 169655,
+      "dataset": "usda_sr_legacy",
+      "en": "Sugars, granulated",
+      "ar": "سكر",
+      "aliases": [
+        "سكر",
+        "sugar"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 169640,
+      "dataset": "usda_sr_legacy",
+      "en": "Honey",
+      "ar": "عسل نحل",
+      "aliases": [
+        "عسل",
+        "honey"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 168820,
+      "dataset": "usda_sr_legacy",
+      "en": "Molasses",
+      "ar": "عسل أسود",
+      "aliases": [
+        "عسل أسود",
+        "دبس",
+        "molasses"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 170459,
+      "dataset": "usda_sr_legacy",
+      "en": "Tomato products, canned, paste, without salt",
+      "ar": "صلصة طماطم مركزة",
+      "aliases": [
+        "صلصة",
+        "معجون طماطم",
+        "tomato paste"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 170923,
+      "dataset": "usda_sr_legacy",
+      "en": "Spices, cumin seed",
+      "ar": "كمون",
+      "aliases": [
+        "كمون",
+        "cumin"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 170922,
+      "dataset": "usda_sr_legacy",
+      "en": "Spices, coriander seed",
+      "ar": "كزبرة جافة",
+      "aliases": [
+        "كزبرة ناشفة",
+        "coriander seed"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 171319,
+      "dataset": "usda_sr_legacy",
+      "en": "Spices, chili powder",
+      "ar": "شطة",
+      "aliases": [
+        "شطة",
+        "فلفل حار",
+        "chili powder"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 170931,
+      "dataset": "usda_sr_legacy",
+      "en": "Spices, pepper, black",
+      "ar": "فلفل أسود",
+      "aliases": [
+        "فلفل أسود",
+        "black pepper"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 171320,
+      "dataset": "usda_sr_legacy",
+      "en": "Spices, cinnamon, ground",
+      "ar": "قرفة",
+      "aliases": [
+        "قرفة",
+        "cinnamon"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 173468,
+      "dataset": "usda_sr_legacy",
+      "en": "Salt, table",
+      "ar": "ملح",
+      "aliases": [
+        "ملح",
+        "salt"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 172237,
+      "dataset": "usda_sr_legacy",
+      "en": "Vinegar, distilled",
+      "ar": "خل",
+      "aliases": [
+        "خل",
+        "vinegar"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 173227,
+      "dataset": "usda_sr_legacy",
+      "en": "Beverages, tea, black, brewed",
+      "ar": "شاي",
+      "aliases": [
+        "شاي",
+        "tea"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 171890,
+      "dataset": "usda_sr_legacy",
+      "en": "Beverages, coffee, brewed",
+      "ar": "قهوة",
+      "aliases": [
+        "قهوة",
+        "coffee"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 168170,
+      "dataset": "usda_sr_legacy",
+      "en": "Roselle, raw",
+      "ar": "كركديه",
+      "aliases": [
+        "كركديه",
+        "karkade",
+        "hibiscus"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 167763,
+      "dataset": "usda_sr_legacy",
+      "en": "Tamarinds, raw",
+      "ar": "تمر هندي",
+      "aliases": [
+        "تمر هندي",
+        "tamarind"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 174852,
+      "dataset": "usda_sr_legacy",
+      "en": "Beverages, carbonated, cola, regular",
+      "ar": "كولا",
+      "aliases": [
+        "كولا",
+        "بيبسي",
+        "كوكاكولا",
+        "cola"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 169098,
+      "dataset": "usda_sr_legacy",
+      "en": "Orange juice, raw",
+      "ar": "عصير برتقال",
+      "aliases": [
+        "عصير برتقال",
+        "orange juice"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 167575,
+      "dataset": "usda_sr_legacy",
+      "en": "Ice creams, vanilla",
+      "ar": "آيس كريم فانيليا",
+      "aliases": [
+        "آيس كريم",
+        "ice cream"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 172111,
+      "dataset": "usda_sr_legacy",
+      "en": "Chicken, nuggets, frozen",
+      "ar": "ناجتس فراخ",
+      "aliases": [
+        "ناجتس",
+        "chicken nuggets"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 170714,
+      "dataset": "usda_sr_legacy",
+      "en": "Pizza, cheese topping, rising crust, frozen, cooked",
+      "ar": "بيتزا بالجبن",
+      "aliases": [
+        "بيتزا",
+        "pizza"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 172884,
+      "dataset": "usda_sr_legacy",
+      "en": "Soup, stock, chicken, home-prepared",
+      "ar": "شوربة فراخ",
+      "aliases": [
+        "شوربة",
+        "مرقة فراخ",
+        "chicken stock"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 2710606,
+      "dataset": "usda_fndds",
+      "en": "Sugar cane beverage",
+      "ar": "عصير قصب",
+      "aliases": [
+        "قصب",
+        "عصير قصب",
+        "sugar cane juice"
+      ],
+      "preparation": "unspecified"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { derivedId, migrateSnapshot } from '../src/lib/sync/migrate';
+import { derivedId, goalRow, migrateSnapshot } from '../src/lib/sync/migrate';
 import { DEFAULT_SETTINGS } from '../src/lib/types';
 import type { Session, SessionEntry, SetLog, Snapshot } from '../src/lib/types';
 
@@ -115,4 +115,23 @@ test('plan and target fields travel with the record, and a missing one becomes n
     assert.equal(m.sessions[0].plan_day, 2);
     assert.equal(m.entries[0].target_low, null);
     assert.equal(m.entries[0].target_high, null);
+});
+
+test('the single stored goal becomes one goal effective from the earliest logged day', () => {
+    assert.deepEqual(goalRow(2400, '2026-12-01', '2026-12-10'), { effective_date: '2026-12-01', kcal: 2400 });
+});
+
+test('with no logged day the goal takes effect today, so nothing before it changes meaning', () => {
+    assert.deepEqual(goalRow(2100, null, '2026-12-10'), { effective_date: '2026-12-10', kcal: 2100 });
+});
+
+test('a logged day in the future, or a broken one, falls back to today', () => {
+    assert.deepEqual(goalRow(2100, '2027-01-01', '2026-12-10'), { effective_date: '2026-12-10', kcal: 2100 });
+    assert.deepEqual(goalRow(2100, '01/12/2026', '2026-12-10'), { effective_date: '2026-12-10', kcal: 2100 });
+});
+
+test('no goal means no row', () => {
+    assert.equal(goalRow(null, '2026-12-01', '2026-12-10'), null);
+    assert.equal(goalRow(undefined, '2026-12-01', '2026-12-10'), null);
+    assert.equal(goalRow(Number.NaN, '2026-12-01', '2026-12-10'), null);
 });

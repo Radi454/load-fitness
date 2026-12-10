@@ -163,3 +163,22 @@ export function migrateSnapshot(snapshot: Snapshot): Migration {
 export function isFinished(session: Session): boolean {
     return typeof session.end === 'number';
 }
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * The single stored calorie goal becomes one effective-dated goal (decided 10
+ * December 2026). The current build keeps a bare number with no date on it, so it
+ * takes effect from the earliest day the log has, which leaves every logged day
+ * with the goal it was logged against. With an empty log it takes effect today.
+ * A day in the future (a clock that is wrong) is pulled back to today.
+ */
+export function goalRow(
+    targetKcal: number | null | undefined,
+    firstLoggedDay: string | null,
+    today: string,
+): { effective_date: string; kcal: number } | null {
+    if (typeof targetKcal !== 'number' || !Number.isFinite(targetKcal)) return null;
+    const day = firstLoggedDay && DAY.test(firstLoggedDay) && firstLoggedDay <= today ? firstLoggedDay : today;
+    return { effective_date: day, kcal: Math.round(targetKcal) };
+}

@@ -21,7 +21,9 @@ Types and small pure helpers only: no React, no storage, no fetching.
 
 1. A missing value is `null`; a measured zero is `0`.
 2. Every amount has a basis (`per_100_g` or `per_100_ml`). A per-serving label is stored per 100 g with the portion recorded, or it is `manual` and its basis is stated.
-3. A portion without documented grams keeps `grams: null`. Never invent a cup weight.
+2b. The quantity keeps the unit it was entered in. `resolved` holds the amount in the food's own basis unit (`g` or `ml`); a per-100 ml drink stays in millilitres. A documented portion carries its own unit, so a 250 ml glass is 250 ml, not 250 g. Crossing `g` and `ml` needs the food's documented `density`; without one it throws.
+2c. A saved meal stores the frozen snapshot of every item, so it can be logged again even if the catalog no longer carries that revision.
+3. A portion without a documented amount keeps `amount: null` and is refused at resolve time. Never invent a cup weight or a density.
 4. A logged entry freezes its snapshot. A catalog update never rewrites an entry.
 5. `date` is the local calendar day (`localDateKey`), never a UTC slice.
 6. No general IU conversion. Vitamin A is RAE, folate is DFE, and the ids say so.

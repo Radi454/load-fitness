@@ -3,8 +3,9 @@
  * These are the plan's §4 reference numbers plus the awkward cases the contract
  * has to survive. Paths A, B and C test against these, so a change here is a
  * contract change: tell the other paths before you make it. */
-import type { FoodRevision, Portion } from './foods';
-import type { DayTotals, FoodLogEntry, SavedMeal } from './log';
+import type { FoodRevision, MeasureUnit, Portion } from './foods';
+import type { DayTotals, EntrySnapshot, FoodLogEntry, Quantity, ResolvedQuantity, SavedMeal } from './log';
+import { resolveQuantity } from './log';
 
 const USDA: FoodRevision['source'] = {
     provider: 'usda_foundation',
@@ -13,8 +14,20 @@ const USDA: FoodRevision['source'] = {
     license: 'CC0-1.0',
 };
 
-const portion = (id: string, en: string, ar: string | null, grams: number | null): Portion =>
-    ({ id, label: { en, ar }, grams, source: 'usda' });
+const portion = (id: string, en: string, ar: string | null, amount: number | null, unit: MeasureUnit = 'g'): Portion =>
+    ({ id, label: { en, ar }, amount, unit, source: 'usda' });
+
+/** The frozen copy an entry or a saved meal carries. */
+export function snapshotOf(food: FoodRevision): EntrySnapshot {
+    return {
+        name: food.names,
+        preparation: food.preparation,
+        basis: food.basis,
+        nutrients: food.nutrients,
+        valueStatus: food.valueStatus,
+        source: food.source,
+    };
+}
 
 /** The plan's reference item: per 100 g, 20 g protein, 30 g carbs, 10 g fat,
  *  5 mg iron, 275 kcal from the source. */
@@ -69,7 +82,7 @@ export const PER_100ML_FOOD: FoodRevision = {
     valueStatus: 'analyzed',
     basis: { kind: 'per_100_ml' },
     nutrients: { energy_kcal: 40, protein_g: 0, carb_g: 10, fat_g: 0, calcium: 120 },
-    portions: [portion('p-drink-1', 'one glass', 'كوب', 250)],
+    portions: [portion('p-drink-1', 'one glass', 'كوب', 250, 'ml')],
 };
 
 /** A label that states its numbers per serving, with no documented portion weight. */
@@ -98,39 +111,44 @@ export const RECIPE_WITH_COOKED_WEIGHT: FoodRevision = {
     portions: [portion('p-recipe-1', 'one serving (1/4 of the pot)', 'حصة (ربع الطبق)', 250)],
 };
 
-const entry = (id: string, food: FoodRevision, grams: number, meal: FoodLogEntry['meal'] = 'lunch'): FoodLogEntry => ({
+const entry = (id: string, food: FoodRevision, quantity: Quantity, meal: FoodLogEntry['meal'] = 'lunch'): FoodLogEntry => ({
     id,
     date: '2026-12-10',
     createdAt: '2026-12-10T10:00:00.000Z',
     meal,
     foodId: food.foodId,
     foodRevision: food.revision,
-    quantity: { amount: grams, unit: 'g' },
-    grams,
-    snapshot: {
-        name: food.names,
-        preparation: food.preparation,
-        basis: food.basis,
-        nutrients: food.nutrients,
-        valueStatus: food.valueStatus,
-        source: food.source,
-    },
+    quantity,
+    resolved: resolveQuantity(food, quantity),
+    snapshot: snapshotOf(food),
 });
 
 /** 150 g of the reference food. */
-export const ENTRY_REFERENCE_150: FoodLogEntry = entry('entry-1', REFERENCE_FOOD, 150);
+export const ENTRY_REFERENCE_150: FoodLogEntry = entry('entry-1', REFERENCE_FOOD, { amount: 150, unit: 'g' });
 /** 100 g of the same food with iron unknown. */
-export const ENTRY_NO_IRON_100: FoodLogEntry = entry('entry-2', REFERENCE_NO_IRON, 100, 'dinner');
+export const ENTRY_NO_IRON_100: FoodLogEntry = entry('entry-2', REFERENCE_NO_IRON, { amount: 100, unit: 'g' }, 'dinner');
 /** 100 g of the same food with a measured zero iron. */
-export const ENTRY_ZERO_IRON_100: FoodLogEntry = entry('entry-3', REFERENCE_ZERO_IRON, 100, 'breakfast');
+export const ENTRY_ZERO_IRON_100: FoodLogEntry = entry('entry-3', REFERENCE_ZERO_IRON, { amount: 100, unit: 'g' }, 'breakfast');
+/** 250 ml of the per-100 ml drink: the user's own acceptance case. */
+export const ENTRY_DRINK_250ML: FoodLogEntry = entry('entry-4', PER_100ML_FOOD, { amount: 250, unit: 'ml' }, 'breakfast');
+/** One documented glass (250 ml) of the same drink, entered as a portion. */
+export const ENTRY_DRINK_ONE_GLASS: FoodLogEntry = entry('entry-5', PER_100ML_FOOD, { amount: 1, unit: 'portion', portionId: 'p-drink-1' }, 'lunch');
+
+const savedItem = (food: FoodRevision, quantity: Quantity) => ({
+    foodId: food.foodId,
+    foodRevision: food.revision,
+    quantity,
+    resolved: resolveQuantity(food, quantity),
+    snapshot: snapshotOf(food),
+});
 
 export const SAVED_MEAL: SavedMeal = {
     id: 'saved-1',
     name: 'Usual breakfast',
     createdAt: '2026-12-10T07:00:00.000Z',
     items: [
-        { foodId: REFERENCE_FOOD.foodId, foodRevision: 1, quantity: { amount: 150, unit: 'g' }, grams: 150 },
-        { foodId: PER_100ML_FOOD.foodId, foodRevision: 1, quantity: { amount: 1, unit: 'portion', portionId: 'p-drink-1' }, grams: 250 },
+        savedItem(REFERENCE_FOOD, { amount: 150, unit: 'g' }),
+        savedItem(PER_100ML_FOOD, { amount: 250, unit: 'ml' }),
     ],
 };
 
@@ -143,6 +161,9 @@ export const EXPECTED_150_G = {
     macroKcal: { protein: 120, carb: 180, fat: 135 },
     macroEnergyShare: { protein: 27.6, carb: 41.4, fat: 31.0 },
 } as const;
+
+/** 250 ml of a per-100 ml product: x2.5 of the basis, with no density invented. */
+export const EXPECTED_DRINK_250ML = { energy_kcal: 100, carb_g: 25, calcium: 300, protein_g: 0 } as const;
 
 /** Totals for a day holding ENTRY_REFERENCE_150 and ENTRY_NO_IRON_100:
  *  iron is 7.5 mg and one entry had no value for it. */

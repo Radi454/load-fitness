@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import {
     KCAL_PER_GRAM, MACRO_IDS, NUTRIENTS, NUTRIENT_IDS, UnitError, convertMass, isKnown, scaleNutrients, toCanonical,
 } from '../src/features/nutrition/contracts/nutrients';
-import { localDateKey, isValidDateKey } from '../src/features/nutrition/contracts/log';
+import { localDateKey, isValidDateKey, resolveQuantity } from '../src/features/nutrition/contracts/log';
+import { basisUnit, convertMeasure } from '../src/features/nutrition/contracts/foods';
 import {
-    EXPECTED_150_G, REFERENCE_FOOD, REFERENCE_NO_IRON, REFERENCE_ZERO_IRON, SAVED_MEAL,
+    ENTRY_DRINK_250ML, ENTRY_DRINK_ONE_GLASS, EXPECTED_150_G, EXPECTED_DRINK_250ML, LABEL_PER_SERVING,
+    PER_100ML_FOOD, REFERENCE_FOOD, REFERENCE_NO_IRON, REFERENCE_ZERO_IRON, SAVED_MEAL,
 } from '../src/features/nutrition/contracts/fixtures';
 
 test('every nutrient has a definition, a canonical unit and a USDA mapping', () => {
@@ -95,11 +97,64 @@ test('the fixtures keep the gap and the zero apart', () => {
     assert.notEqual(REFERENCE_NO_IRON.foodId, REFERENCE_ZERO_IRON.foodId);
 });
 
-test('a saved meal pins the revision of every item', () => {
+test('a saved meal pins the revision and the values of every item', () => {
     for (const item of SAVED_MEAL.items) {
         assert.ok(Number.isInteger(item.foodRevision) && item.foodRevision >= 1, `${item.foodId} has no revision`);
-        assert.ok(item.grams > 0, `${item.foodId} has no grams`);
+        assert.ok(item.resolved.amount > 0, `${item.foodId} has no amount`);
+        assert.ok(item.snapshot && item.snapshot.nutrients, `${item.foodId} has no frozen snapshot`);
     }
+});
+
+test('the quantity keeps the unit it was entered in, grams or millilitres', () => {
+    assert.deepEqual(resolveQuantity(REFERENCE_FOOD, { amount: 150, unit: 'g' }), { amount: 150, unit: 'g' });
+    assert.equal(basisUnit(PER_100ML_FOOD.basis), 'ml');
+    assert.deepEqual(resolveQuantity(PER_100ML_FOOD, { amount: 250, unit: 'ml' }), { amount: 250, unit: 'ml' });
+});
+
+test('a documented portion can be in millilitres and resolves to the basis unit', () => {
+    assert.deepEqual(resolveQuantity(PER_100ML_FOOD, { amount: 1, unit: 'portion', portionId: 'p-drink-1' }),
+        { amount: 250, unit: 'ml' });
+    assert.deepEqual(resolveQuantity(REFERENCE_FOOD, { amount: 1, unit: 'portion', portionId: 'p-ref-1' }),
+        { amount: 150, unit: 'g' });
+});
+
+test('250 ml of a per-100 ml product is x2.5, with no density invented', () => {
+    const scaled = scaleNutrients(PER_100ML_FOOD.nutrients, 100, ENTRY_DRINK_250ML.resolved.amount);
+    assert.equal(scaled.energy_kcal, EXPECTED_DRINK_250ML.energy_kcal);
+    assert.equal(scaled.carb_g, EXPECTED_DRINK_250ML.carb_g);
+    assert.equal(scaled.calcium, EXPECTED_DRINK_250ML.calcium);
+    assert.equal(scaled.protein_g, 0, 'a measured zero survives');
+    assert.deepEqual(ENTRY_DRINK_ONE_GLASS.resolved, ENTRY_DRINK_250ML.resolved,
+        'one documented 250 ml glass is the same entry as 250 ml typed in');
+});
+
+test('grams and millilitres only cross with a documented density', () => {
+    assert.throws(() => resolveQuantity(PER_100ML_FOOD, { amount: 100, unit: 'g' }), UnitError);
+    assert.throws(() => convertMeasure(100, 'g', 'ml'), UnitError);
+    const withDensity = { ...PER_100ML_FOOD, density: { gramsPerMl: 1.02, source: 'label' } };
+    assert.equal(convertMeasure(102, 'g', 'ml', withDensity.density), 100);
+    assert.deepEqual(resolveQuantity(withDensity, { amount: 102, unit: 'g' }), { amount: 100, unit: 'ml' });
+    assert.throws(() => convertMeasure(1, 'ml', 'g', { gramsPerMl: 0, source: 'bogus' }), UnitError);
+});
+
+test('a portion with no documented amount is refused, not guessed', () => {
+    assert.throws(() => resolveQuantity(LABEL_PER_SERVING, { amount: 1, unit: 'portion', portionId: 'p-bar-1' }), UnitError);
+});
+
+test('a saved meal can be logged again with the catalog gone', () => {
+    /* Nothing here reads a catalog: the item carries the values it was saved with,
+       so a removed revision cannot break the repeat. */
+    const item = SAVED_MEAL.items[1];
+    const scaled = scaleNutrients(item.snapshot.nutrients, 100, item.resolved.amount);
+    assert.equal(item.resolved.unit, 'ml');
+    assert.equal(scaled.energy_kcal, EXPECTED_DRINK_250ML.energy_kcal);
+});
+
+test('an entry survives an export and import round trip', () => {
+    const round = JSON.parse(JSON.stringify(ENTRY_DRINK_250ML));
+    assert.deepEqual(round, ENTRY_DRINK_250ML);
+    assert.equal(round.resolved.unit, 'ml');
+    assert.equal(round.quantity.unit, 'ml');
 });
 
 test('the log date is the local calendar day, not a UTC slice', () => {

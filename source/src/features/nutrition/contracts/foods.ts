@@ -10,6 +10,7 @@
  * - A portion carries grams, and its source. A portion with no documented grams
  *   stays `null` and the entry is made in grams instead of guessing a cup weight.
  * - The catalog is versioned: a revision never changes in place. */
+import { UnitError } from './nutrients';
 import type { NutrientAmounts } from './nutrients';
 
 /** How the numbers were obtained. Shown in the food card, per the plan. */
@@ -45,13 +46,36 @@ export type FoodSource = {
 
 export type PortionSource = 'usda' | 'label' | 'recipe' | 'user';
 
+/** A measured unit. A drink is measured in millilitres, a solid in grams. */
+export type MeasureUnit = 'g' | 'ml';
+
 export type Portion = {
     id: string;
     label: { en: string; ar: string | null };
-    /** Documented weight in grams, or null when the source gives none. */
-    grams: number | null;
+    /** Documented amount in `unit`, or null when the source gives none. */
+    amount: number | null;
+    /** The unit the amount is stated in. A cup of milk is 250 ml, not 250 g. */
+    unit: MeasureUnit;
     source: PortionSource;
 };
+
+/** Only a documented density allows a gram/millilitre conversion. There is no
+ *  default, and a missing one is an error rather than a guess. */
+export type Density = { gramsPerMl: number; source: string };
+
+/** The unit a food's amounts are quoted in, from its basis. */
+export function basisUnit(basis: Basis): MeasureUnit {
+    return basis.kind === 'per_100_ml' ? 'ml' : 'g';
+}
+
+/** Converts between grams and millilitres, and only when the density is known. */
+export function convertMeasure(value: number, from: MeasureUnit, to: MeasureUnit, density?: Density): number {
+    if (!Number.isFinite(value)) throw new UnitError(`not a finite number: ${value}`);
+    if (from === to) return value;
+    if (!density) throw new UnitError(`no documented density: cannot convert ${from} to ${to}`);
+    if (!(density.gramsPerMl > 0)) throw new UnitError(`density must be positive, got ${density.gramsPerMl}`);
+    return from === 'ml' ? value * density.gramsPerMl : value / density.gramsPerMl;
+}
 
 export type FoodRevision = {
     /** Stable across revisions and providers. Survives a catalog update. */
@@ -70,6 +94,8 @@ export type FoodRevision = {
     basis: Basis;
     /** Amounts on `basis`. `null` = unknown for this food. */
     nutrients: NutrientAmounts;
+    /** Present only when the source documents it. Needed to cross g and ml. */
+    density?: Density;
     portions: Portion[];
     /** Set when a human reviewed the record; required for hand-added local dishes. */
     reviewedAt?: string;

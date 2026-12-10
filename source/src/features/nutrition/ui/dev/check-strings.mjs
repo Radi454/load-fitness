@@ -15,13 +15,32 @@ const i18n = await readFile(path.join(dir, 'i18n.ts'), 'utf8');
 const table = i18n.slice(i18n.indexOf('const T: Record<string, Row> = {'));
 const body = table.slice(0, table.indexOf('\n};'));
 const defined = new Set();
+const latinOnly = [];
+const same = [];
 for (const m of body.matchAll(/^\s{4}([A-Za-z][A-Za-z0-9_]*):\s*\[(.*)\],\s*$/gm)) {
     defined.add(m[1]);
     const parts = [...m[2].matchAll(/'((?:[^'\\]|\\.)*)'/g)].map((x) => x[1]);
     if (parts.length !== 2 || !parts[0].trim() || !parts[1].trim()) {
         console.error(`i18n: row ${m[1]} needs an English and an Arabic string`);
         process.exitCode = 1;
+        continue;
     }
+    /* A key can exist and still render the wrong language: a swapped row, or an
+     * Arabic slot left in English. Arabic letters are the tell. */
+    const arLetters = (t) => (t.match(/[\u0600-\u06FF]/g) || []).length;
+    const latLetters = (t) => (t.match(/[A-Za-z]/g) || []).length;
+    const ar = arLetters(parts[1]) > latLetters(parts[1]);
+    const en = arLetters(parts[0]) > latLetters(parts[0]);
+    if (ar && en) {
+        console.error(`i18n: row ${m[1]} has Arabic in the English slot`);
+        process.exitCode = 1;
+    } else if (!ar && en) {
+        console.error(`i18n: row ${m[1]} has the two languages swapped`);
+        process.exitCode = 1;
+    } else if (!ar) {
+        latinOnly.push(m[1]);
+    }
+    if (parts[0] === parts[1]) same.push(m[1]);
 }
 
 const used = new Map();
@@ -41,4 +60,6 @@ for (const key of missing) {
 }
 const unused = [...defined].filter((k) => !used.has(k));
 console.log(`${defined.size} keys defined, ${used.size} used, ${missing.length} missing`);
+if (latinOnly.length) console.log(`no Arabic in the Arabic slot (units and symbols): ${latinOnly.join(', ')}`);
+if (same.length) console.log(`identical in both languages: ${same.join(', ')}`);
 if (unused.length) console.log(`not used yet: ${unused.join(', ')}`);

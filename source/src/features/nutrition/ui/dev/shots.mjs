@@ -247,6 +247,42 @@ const SHOTS = [
             await sleep(200);
         },
     },
+    {
+        /* The post-save state: a calories-only food lands in the log with its
+         * macros unknown, which is where the day totals must agree with the row. */
+        name: '29-calories-only-saved', query: 'screen=add',
+        async act(p) {
+            await p.evaluate("clickText('سعرات فقط'); return true;");
+            await poll(() => p.evaluate("return bodyText().includes('اللي هيكون ناقص');"), 8000, 'energy form');
+            await p.evaluate(`
+                fillByLabel('اسم الصنف', 'ساندوتش من بره');
+                fillByLabel('الكمية اللي الملصق ليها', '220');
+                fillByLabel('السعرات', '480');
+                return true;`);
+            await sleep(200);
+            await p.evaluate("clickText('احفظ وأضف'); return true;");
+            await poll(() => p.evaluate("return bodyText().includes('ساندوتش من بره') && !document.querySelector('.ld-nt-sheet');"), 10000, 'saved entry');
+            await sleep(300);
+        },
+    },
+    {
+        /* The same save on an otherwise empty day: every macro in the day is
+         * unknown, which is where a 0 g total claims more than it knows. */
+        name: '30-calories-only-only-entry', query: 'screen=add&empty=1',
+        async act(p) {
+            await p.evaluate("clickText('سعرات فقط'); return true;");
+            await poll(() => p.evaluate("return bodyText().includes('اللي هيكون ناقص');"), 8000, 'energy form');
+            await p.evaluate(`
+                fillByLabel('اسم الصنف', 'ساندوتش من بره');
+                fillByLabel('الكمية اللي الملصق ليها', '220');
+                fillByLabel('السعرات', '480');
+                return true;`);
+            await sleep(200);
+            await p.evaluate("clickText('احفظ وأضف'); return true;");
+            await poll(() => p.evaluate("return bodyText().includes('ساندوتش من بره') && !document.querySelector('.ld-nt-sheet');"), 10000, 'saved entry');
+            await sleep(300);
+        },
+    },
     { name: '11-details', query: 'screen=sheet-details', async act(p) { await poll(() => p.evaluate("return bodyText().includes('الفيتامينات والمعادن');"), 8000, 'details'); } },
     { name: '12-saved-meal-review', query: 'screen=sheet-saved', async act(p) { await poll(() => p.evaluate("return bodyText().includes('راجع الكميات');"), 8000, 'review'); await sleep(250); } },
     { name: '13-edit-quantity', query: 'screen=sheet-qty', async act(p) { await poll(() => p.evaluate("return !!document.querySelector('.ld-nt-preview');"), 8000, 'qty'); await sleep(250); } },

@@ -21,9 +21,14 @@
  *   the device are skipped. */
 import { DEFAULT_NUTRITION_SETTINGS, assertModeAllowed, isFreshDevice, settingsAfter } from '../contracts/backup';
 import type { BackupEnvelope, NutritionSettings, RestoreMode } from '../contracts/backup';
-import { ENTRIES_STORE, MEALS_STORE, META_STORE, requestResult, runTransaction } from './db';
+import { ENTRIES_STORE, FOODS_STORE, MEALS_STORE, META_STORE, requestResult, runTransaction } from './db';
 import { NUTRITION_SETTINGS_KEY } from './settings';
-import { LIMITS, NutritionValidationError, assertUniqueIds, settingsOrDefaults, validateEntry, validateSavedMeal } from './validate';
+import {
+    LIMITS, NutritionValidationError, assertUniqueIds, settingsOrDefaults, validateEntry, validateImportedTypedFood,
+    validateSavedMeal,
+} from './validate';
+import { foodRecord } from './manual';
+import type { FoodRevision } from '../contracts/foods';
 import type { FoodLogEntry, SavedMeal } from '../contracts/log';
 
 /** Number of the nutrition payload's own shape. Bumped when entries or meals
@@ -43,6 +48,8 @@ export type ParsedNutritionBackup = {
     settings: NutritionSettings;
     entries: FoodLogEntry[];
     meals: SavedMeal[];
+    /** Foods the person typed in, every revision the log may refer to. */
+    foods: FoodRevision[];
 };
 
 export type ImportErrorCode =
@@ -76,8 +83,10 @@ export type DeviceState = { sessions: number; onboarded: boolean };
 export type ImportCounts = {
     foodEntries: number;
     savedMeals: number;
+    typedFoods: number;
     skippedEntries: number;
     skippedMeals: number;
+    skippedFoods: number;
 };
 
 export type ImportResult = {
@@ -94,6 +103,7 @@ export type ImportPreview = {
     exportedAt: string | null;
     entries: { total: number; newToDevice: number; alreadyOnDevice: number; firstDate: string | null; lastDate: string | null };
     meals: { total: number; newToDevice: number; alreadyOnDevice: number };
+    foods: { total: number; newToDevice: number; alreadyOnDevice: number };
     settings: { device: NutritionSettings; file: NutritionSettings; result: NutritionSettings; replaced: boolean };
     warnings: string[];
     blocked: { code: ImportErrorCode; detail: string } | null;
@@ -116,6 +126,7 @@ function asFailure(error: unknown, fallback: ImportErrorCode): ImportFailure {
 export function buildNutritionBackup(input: {
     entries: FoodLogEntry[];
     meals: SavedMeal[];
+    foods?: FoodRevision[];
     settings: NutritionSettings;
     version?: number;
     exportedAt?: string;
@@ -138,6 +149,7 @@ export function buildNutritionBackup(input: {
             active: null,
             foodEntries: input.entries,
             savedMeals: input.meals,
+            foods: input.foods ?? [],
             updatedAt: input.updatedAt ?? (Date.parse(exportedAt) || Date.now()),
         },
     };
@@ -224,6 +236,18 @@ export function parseNutritionBackup(
         const meals = mealsIn.map((meal, index) => validateSavedMeal(meal, `savedMeals[${index}]`));
         assertUniqueIds(meals, 'savedMeals');
 
+        const rawFoods = data.foods;
+        if (rawFoods !== undefined && !Array.isArray(rawFoods)) {
+            return { ok: false, code: 'shape', detail: 'foods is not a list' };
+        }
+        const foodsIn = (rawFoods ?? []) as unknown[];
+        if (foodsIn.length > LIMITS.maxManualFoods) {
+            return { ok: false, code: 'too_large', detail: `more than ${LIMITS.maxManualFoods} typed foods` };
+        }
+        /* A file may only put back what the typed-input path could have made. */
+        const foods = foodsIn.map((food, index) => validateImportedTypedFood(food, `foods[${index}]`));
+        assertUniqueIds(foods.map((food) => ({ id: `${food.foodId}@${food.revision}` })), 'foods');
+
         return {
             ok: true,
             file: {
@@ -233,6 +257,7 @@ export function parseNutritionBackup(
                 settings,
                 entries,
                 meals,
+                foods,
             },
         };
     } catch (error) {
@@ -240,16 +265,26 @@ export function parseNutritionBackup(
     }
 }
 
-async function readDeviceState(db: IDBDatabase): Promise<{ settings: NutritionSettings; entryIds: Set<string>; mealIds: Set<string>; entryCount: number }> {
-    return runTransaction(db, [ENTRIES_STORE, MEALS_STORE, META_STORE], 'readonly', async (tx) => {
+type DeviceSnapshot = {
+    settings: NutritionSettings;
+    entryIds: Set<string>;
+    mealIds: Set<string>;
+    foodIds: Set<string>;
+    entryCount: number;
+};
+
+async function readDeviceState(db: IDBDatabase): Promise<DeviceSnapshot> {
+    return runTransaction(db, [ENTRIES_STORE, MEALS_STORE, META_STORE, FOODS_STORE], 'readonly', async (tx) => {
         const entries = tx.objectStore(ENTRIES_STORE);
         const meals = tx.objectStore(MEALS_STORE);
+        const foods = tx.objectStore(FOODS_STORE);
         const meta = tx.objectStore(META_STORE);
         const settings = settingsOrDefaults(await requestResult(meta.get(NUTRITION_SETTINGS_KEY)));
         const entryIds = new Set((await requestResult(entries.getAllKeys())).map(String));
         const mealIds = new Set((await requestResult(meals.getAllKeys())).map(String));
+        const foodIds = new Set((await requestResult(foods.getAllKeys())).map(String));
         const entryCount = await requestResult(entries.count());
-        return { settings, entryIds, mealIds, entryCount };
+        return { settings, entryIds, mealIds, foodIds, entryCount };
     });
 }
 
@@ -264,6 +299,7 @@ export async function previewNutritionImport(
 
     const alreadyEntries = file.entries.filter((entry) => current.entryIds.has(entry.id)).length;
     const alreadyMeals = file.meals.filter((meal) => current.mealIds.has(meal.id)).length;
+    const alreadyFoods = file.foods.filter((food) => current.foodIds.has(`${food.foodId}@${food.revision}`)).length;
     const dates = file.entries.map((entry) => entry.date).sort();
     const resultSettings = settingsAfter<NutritionSettings>(mode, current.settings, file.settings);
 
@@ -271,7 +307,7 @@ export async function previewNutritionImport(
     if (mode === 'merge' && JSON.stringify(current.settings) !== JSON.stringify(file.settings)) {
         warnings.push('file_settings_ignored');
     }
-    if (file.entries.length === 0 && file.meals.length === 0) {
+    if (file.entries.length === 0 && file.meals.length === 0 && file.foods.length === 0) {
         warnings.push('file_has_no_log');
     }
 
@@ -298,6 +334,11 @@ export async function previewNutritionImport(
             newToDevice: file.meals.length - alreadyMeals,
             alreadyOnDevice: alreadyMeals,
         },
+        foods: {
+            total: file.foods.length,
+            newToDevice: file.foods.length - alreadyFoods,
+            alreadyOnDevice: alreadyFoods,
+        },
         settings: {
             device: current.settings,
             file: file.settings,
@@ -316,9 +357,10 @@ export async function applyNutritionImport(
     mode: RestoreMode,
     device: DeviceState,
 ): Promise<ImportResult> {
-    return runTransaction(db, [ENTRIES_STORE, MEALS_STORE, META_STORE], 'readwrite', async (tx) => {
+    return runTransaction(db, [ENTRIES_STORE, MEALS_STORE, META_STORE, FOODS_STORE], 'readwrite', async (tx) => {
         const entries = tx.objectStore(ENTRIES_STORE);
         const meals = tx.objectStore(MEALS_STORE);
+        const foods = tx.objectStore(FOODS_STORE);
         const meta = tx.objectStore(META_STORE);
 
         const deviceSettings = settingsOrDefaults(await requestResult(meta.get(NUTRITION_SETTINGS_KEY)));
@@ -337,16 +379,20 @@ export async function applyNutritionImport(
         if (mode === 'restore') {
             entries.clear();
             meals.clear();
+            foods.clear();
             for (const entry of file.entries) entries.add(entry);
             for (const meal of file.meals) meals.add(meal);
+            for (const food of file.foods) foods.add(foodRecord(food));
             meta.put({ ...file.settings }, NUTRITION_SETTINGS_KEY);
             return {
                 mode,
                 counts: {
                     foodEntries: file.entries.length,
                     savedMeals: file.meals.length,
+                    typedFoods: file.foods.length,
                     skippedEntries: 0,
                     skippedMeals: 0,
+                    skippedFoods: 0,
                 },
                 settings: { ...file.settings },
                 replacedSettings: true,
@@ -355,8 +401,10 @@ export async function applyNutritionImport(
 
         const existingEntryIds = new Set((await requestResult(entries.getAllKeys())).map(String));
         const existingMealIds = new Set((await requestResult(meals.getAllKeys())).map(String));
+        const existingFoodIds = new Set((await requestResult(foods.getAllKeys())).map(String));
         let addedEntries = 0;
         let addedMeals = 0;
+        let addedFoods = 0;
         for (const entry of file.entries) {
             if (existingEntryIds.has(entry.id)) continue;
             entries.add(entry);
@@ -367,13 +415,21 @@ export async function applyNutritionImport(
             meals.add(meal);
             addedMeals += 1;
         }
+        for (const food of file.foods) {
+            const record = foodRecord(food);
+            if (existingFoodIds.has(record.id)) continue;
+            foods.add(record);
+            addedFoods += 1;
+        }
         return {
             mode,
             counts: {
                 foodEntries: addedEntries,
                 savedMeals: addedMeals,
+                typedFoods: addedFoods,
                 skippedEntries: file.entries.length - addedEntries,
                 skippedMeals: file.meals.length - addedMeals,
+                skippedFoods: file.foods.length - addedFoods,
             },
             /* Merge keeps the device's own settings: nothing is written to meta. */
             settings: deviceSettings,

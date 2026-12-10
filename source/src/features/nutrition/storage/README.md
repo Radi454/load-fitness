@@ -10,7 +10,7 @@ shell owns wiring and passes the few facts only it knows.
 | `entries.ts` | one record per log entry, indexed by date |
 | `meals.ts` | saved meals and replaying one |
 | `settings.ts` | the calorie target and the Today card flag |
-| `manual.ts` | the food a person typed in (label or calories only) |
+| `manual.ts` | the food a person typed in (label or calories only), and every stored revision |
 | `validate.ts` | field-by-field validation of every record that is written |
 | `backup.ts` | export, parse, preview, restore, merge |
 | `index.ts` | `createNutritionStore()` |
@@ -82,21 +82,31 @@ Rules:
 - `clearNutrition()` clears typed foods too, because they are nutrition data the
   person created on this device.
 
-Typed foods are **not in the backup envelope**: `BackupEnvelope.data` has no
-field for them. Log entries carry their own snapshots, so a restore keeps the
-numbers and the names of past entries; it does not bring back the searchable
-typed food. Adding a field for them is a contract decision.
+Typed foods travel in the backup, in `data.foods`, with every revision: a log
+entry names the revision it was logged from, so all of them go. Restore replaces
+the typed foods of the device, merge adds the ones it does not have and leaves
+the device's own alone, and importing the same file twice adds nothing. A log
+entry also carries its own snapshot, so an entry still restores when its food is
+missing from the file.
+
+The import path is stricter than `validateFoodRevision`: a file may only put back
+what the typed-input path could have produced. `validateImportedTypedFood`
+requires a manual record, from the manual provider, naming itself as its own
+source record, on the `user` dataset, with at least one known value. A file
+cannot inject an "analyzed" USDA record, an empty food, a revision the typed path
+would never create, or two records with the same `foodId@revision`.
 
 ## The brand on an entry
 
-`FoodRevision`, `FoodSummary` and the entry snapshot are gaining `brand:
-string | null`. Until that commit lands, storage carries it through
-`RevisionWithBrand` / `SnapshotWithBrand` in `validate.ts` (documented extension
-types; no contract file changed) and always writes `brand` on a stored snapshot,
-`null` when there is none. Use `snapshotForRevision(food)` (or
-`store.snapshotForRevision`) instead of the contracts' `snapshotOf` for a manual
-food, so the brand reaches the log. When the contracts carry `brand`, delete the
-two extension types and keep everything else.
+`FoodRevision` and `FoodSummary` carry `brand?: string | null` in the contracts
+(commit bb6888c), and storage validates it there.
+
+`EntrySnapshot` does not carry it yet, so a logged snapshot keeps its brand
+through `SnapshotWithBrand` in `validate.ts` (a documented extension type; no
+contract file changed) and always writes `brand`, `null` when there is none. Use
+`snapshotForRevision(food)` (or `store.snapshotForRevision`) rather than the
+contracts' `snapshotOf` for any food with a brand, so the brand reaches the log.
+When `EntrySnapshot` carries `brand`, delete that extension and keep the rest.
 
 ## What is stored, exactly
 

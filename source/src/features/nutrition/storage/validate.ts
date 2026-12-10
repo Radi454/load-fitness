@@ -27,6 +27,7 @@ export const LIMITS = {
     maxSavedMeals: 5_000,
     maxItemsPerMeal: 200,
     maxBackupChars: 25_000_000,
+    maxManualFoods: 20_000,
     maxNameLength: 300,
     maxIdLength: 100,
     maxSourceFieldLength: 200,
@@ -178,12 +179,10 @@ export function validateNutrients(raw: unknown, path: string): NutrientAmounts {
     return out;
 }
 
-/** The contracts are gaining `brand` on FoodRevision, FoodSummary and the entry
- *  snapshot. Until that commit lands, storage carries the brand through these
- *  extension types: the contract files stay untouched, and a logged brand is
- *  kept instead of being dropped by the rebuild-from-known-fields rule. */
+/** `FoodRevision` carries `brand` now, but the entry snapshot does not yet. Until
+ *  it does, a logged snapshot keeps its brand through this extension, so an entry
+ *  reopens with the brand it was logged with. No contract file is changed. */
 export type SnapshotWithBrand = EntrySnapshot & { brand?: string | null };
-export type RevisionWithBrand = FoodRevision & { brand?: string | null };
 
 /** A brand is a string or nothing. An empty string means no brand. */
 export function brandOf(value: unknown, path: string): string | null {
@@ -288,6 +287,85 @@ export function validateSavedMeal(raw: unknown, path = 'savedMeal'): SavedMeal {
         items: raw.items.map((item, index) => validateSavedMealItem(item, `${path}.items[${index}]`)),
         createdAt: timestamp(raw.createdAt, `${path}.createdAt`),
     };
+}
+
+/** A complete `FoodRevision`, rebuilt from known fields only. */
+export function validateFoodRevision(raw: unknown, path = 'food'): FoodRevision {
+    if (!isRecord(raw)) fail('shape', path, 'expected an object');
+    const names = raw.names;
+    if (!isRecord(names)) fail('shape', `${path}.names`, 'expected an object');
+    const aliasesIn = names.aliases ?? [];
+    if (!Array.isArray(aliasesIn)) fail('shape', `${path}.names.aliases`, 'expected a list');
+    if (aliasesIn.length > 20) fail('too_many', `${path}.names.aliases`, 'more than 20 aliases');
+
+    const revision = raw.revision;
+    if (typeof revision !== 'number' || !Number.isInteger(revision) || revision < 1 || revision > 1_000_000) {
+        fail('shape', `${path}.revision`, `expected an integer revision from 1 to 1000000, got ${String(revision)}`);
+    }
+    const source = raw.source;
+    if (!isRecord(source)) fail('source', `${path}.source`, 'expected an object');
+    if (typeof source.provider !== 'string' || !PROVIDERS.includes(source.provider as FoodProvider)) {
+        fail('source', `${path}.source.provider`, `unknown provider: ${String(source.provider)}`);
+    }
+    if (typeof raw.valueStatus !== 'string' || !VALUE_STATUSES.includes(raw.valueStatus as ValueStatus)) {
+        fail('shape', `${path}.valueStatus`, `unknown value status: ${String(raw.valueStatus)}`);
+    }
+    if (typeof raw.preparation !== 'string' || !PREPARATIONS.includes(raw.preparation as Preparation)) {
+        fail('shape', `${path}.preparation`, `unknown preparation: ${String(raw.preparation)}`);
+    }
+    const portionsIn = raw.portions ?? [];
+    if (!Array.isArray(portionsIn)) fail('shape', `${path}.portions`, 'expected a list');
+    if (portionsIn.length > 50) fail('too_many', `${path}.portions`, 'more than 50 portions');
+
+    return {
+        foodId: id(raw.foodId, `${path}.foodId`),
+        revision,
+        names: {
+            en: text(names.en, `${path}.names.en`),
+            ar: optionalText(names.ar, `${path}.names.ar`),
+            aliases: aliasesIn.map((alias, index) => text(alias, `${path}.names.aliases[${index}]`)),
+        },
+        preparation: raw.preparation as Preparation,
+        source: {
+            provider: source.provider as FoodProvider,
+            datasetVersion: text(source.datasetVersion, `${path}.source.datasetVersion`, LIMITS.maxSourceFieldLength),
+            recordId: text(source.recordId, `${path}.source.recordId`, LIMITS.maxSourceFieldLength),
+            license: text(source.license, `${path}.source.license`, LIMITS.maxSourceFieldLength),
+        },
+        valueStatus: raw.valueStatus as ValueStatus,
+        brand: brandOf(raw.brand, `${path}.brand`),
+        basis: validateBasis(raw.basis, `${path}.basis`),
+        nutrients: validateNutrients(raw.nutrients, `${path}.nutrients`),
+        ...(raw.density === undefined || raw.density === null ? {} : { density: validateDensity(raw.density, `${path}.density`) }),
+        portions: portionsIn.map((portion, index) => validatePortion(portion, `${path}.portions[${index}]`)),
+        ...(raw.reviewedAt === undefined || raw.reviewedAt === null ? {} : { reviewedAt: timestamp(raw.reviewedAt, `${path}.reviewedAt`) }),
+    };
+}
+
+/** A typed-in food arriving in a backup file.
+ *
+ *  Deliberately stricter than `validateFoodRevision`: a file may only put back
+ *  what the typed-input path could have produced. It must be a manual record,
+ *  from the manual provider, naming itself as its own source record, on the user
+ *  dataset, with at least one known value. A file cannot inject an "analyzed"
+ *  USDA record, an empty food, or a revision the typed path would never create. */
+export function validateImportedTypedFood(raw: unknown, path = 'food'): FoodRevision {
+    const food = validateFoodRevision(raw, path);
+    if (food.valueStatus !== 'manual') {
+        fail('manual', `${path}.valueStatus`, `a typed food must be manual, got ${food.valueStatus}`);
+    }
+    if (food.source.provider !== 'manual') {
+        fail('manual', `${path}.source.provider`, `a typed food must come from the manual provider, got ${food.source.provider}`);
+    }
+    if (food.source.recordId !== food.foodId) {
+        fail('manual', `${path}.source.recordId`, 'a manual food records its own id as the source record');
+    }
+    if (food.source.datasetVersion !== 'user') {
+        fail('manual', `${path}.source.datasetVersion`, `a typed food is on the user dataset, got ${food.source.datasetVersion}`);
+    }
+    const known = NUTRIENT_IDS.filter((nutrientId) => food.nutrients[nutrientId] !== null && food.nutrients[nutrientId] !== undefined);
+    if (known.length === 0) fail('manual', `${path}.nutrients`, 'a typed food needs at least one known value');
+    return food;
 }
 
 /** Nutrition settings, with a null target meaning "no goal set". */

@@ -21,12 +21,12 @@
  *   reviewed it against a source. */
 import { NUTRIENT_IDS } from '../contracts/nutrients';
 import type { NutrientAmounts } from '../contracts/nutrients';
-import type { Basis, Density, Portion, Preparation } from '../contracts/foods';
+import type { Basis, Density, FoodRevision, Portion, Preparation } from '../contracts/foods';
 import { FOODS_STORE, FOOD_ID_INDEX, requestResult, runTransaction } from './db';
 import {
     LIMITS, NutritionValidationError, validateBasis, validateDensity, validateNutrients, validatePortion,
 } from './validate';
-import type { RevisionWithBrand, SnapshotWithBrand } from './validate';
+import type { SnapshotWithBrand } from './validate';
 
 /** How the person entered the food. */
 export type ManualFoodInput = {
@@ -49,7 +49,7 @@ export type ManualFoodInput = {
 };
 
 export type ManualFoodResult = {
-    food: RevisionWithBrand;
+    food: FoodRevision;
     /** False when the same content was already stored: a double tap, not an edit. */
     created: boolean;
 };
@@ -97,7 +97,7 @@ export function manualFoodId(input: { names: { en?: string; ar?: string | null }
 
 /** A canonical description of a revision's content, used to tell a double tap
  *  from a real edit. The revision number is deliberately not part of it. */
-export function contentKeyOf(food: RevisionWithBrand): string {
+export function contentKeyOf(food: FoodRevision): string {
     const nutrients: Record<string, number | null> = {};
     for (const id of NUTRIENT_IDS) nutrients[id] = food.nutrients[id] ?? null;
     return JSON.stringify({
@@ -121,7 +121,7 @@ export function contentKeyOf(food: RevisionWithBrand): string {
 /** The frozen copy an entry or a saved meal carries, brand included. Use this
  *  instead of the contracts' `snapshotOf` for a manual food until the contracts
  *  carry `brand` themselves. */
-export function snapshotForRevision(food: RevisionWithBrand): SnapshotWithBrand {
+export function snapshotForRevision(food: FoodRevision): SnapshotWithBrand {
     return {
         name: { en: food.names.en, ar: food.names.ar },
         preparation: food.preparation,
@@ -145,7 +145,7 @@ function cleanName(value: unknown, path: string): string | null {
 }
 
 /** Builds the revision a save would store. Pure: no database, no clock. */
-export function buildManualRevision(input: ManualFoodInput): RevisionWithBrand {
+export function buildManualRevision(input: ManualFoodInput): FoodRevision {
     if (!input || typeof input !== 'object') manualError('manual', 'expected an input object');
 
     const en = cleanName(input.names?.en, 'manual.names.en');
@@ -216,7 +216,15 @@ export function buildManualRevision(input: ManualFoodInput): RevisionWithBrand {
     };
 }
 
-type StoredRevision = { id: string; foodId: string; revision: number; food: RevisionWithBrand };
+export type StoredFoodRevision = { id: string; foodId: string; revision: number; food: FoodRevision };
+
+/** The record the `foods` store keeps: the revision itself, plus the compound key
+ *  the store is keyed by. Shared with the backup path so both write one shape. */
+export function foodRecord(food: FoodRevision): StoredFoodRevision {
+    return { id: `${food.foodId}@${food.revision}`, foodId: food.foodId, revision: food.revision, food };
+}
+
+type StoredRevision = StoredFoodRevision;
 
 function newest(rows: StoredRevision[]): StoredRevision | null {
     return rows.reduce<StoredRevision | null>(
@@ -239,8 +247,8 @@ export async function createManualFood(db: IDBDatabase, input: ManualFoodInput):
             return { food: latest.food, created: false };
         }
         const revision = (latest?.food.revision ?? 0) + 1;
-        const food: RevisionWithBrand = { ...candidate, revision };
-        store.add({ id: `${food.foodId}@${revision}`, foodId: food.foodId, revision, food });
+        const food: FoodRevision = { ...candidate, revision };
+        store.add(foodRecord(food));
         return { food, created: true };
     });
 }
@@ -250,7 +258,7 @@ export async function getManualFood(
     db: IDBDatabase,
     foodId: string,
     revision?: number,
-): Promise<RevisionWithBrand | null> {
+): Promise<FoodRevision | null> {
     return runTransaction(db, [FOODS_STORE], 'readonly', async (tx) => {
         const store = tx.objectStore(FOODS_STORE);
         if (revision !== undefined) {
@@ -262,11 +270,22 @@ export async function getManualFood(
     });
 }
 
+/** Every stored revision, oldest first. The backup carries all of them, because a
+ *  log entry names the revision it was logged from. */
+export async function allManualFoodRevisions(db: IDBDatabase): Promise<FoodRevision[]> {
+    return runTransaction(db, [FOODS_STORE], 'readonly', async (tx) => {
+        const rows = (await requestResult(tx.objectStore(FOODS_STORE).getAll())) as StoredFoodRevision[];
+        return rows
+            .map((row) => row.food)
+            .sort((a, b) => (a.foodId === b.foodId ? a.revision - b.revision : a.foodId < b.foodId ? -1 : 1));
+    });
+}
+
 /** Every typed food, newest revision of each, by name. */
-export async function listManualFoods(db: IDBDatabase): Promise<RevisionWithBrand[]> {
+export async function listManualFoods(db: IDBDatabase): Promise<FoodRevision[]> {
     return runTransaction(db, [FOODS_STORE], 'readonly', async (tx) => {
         const rows = (await requestResult(tx.objectStore(FOODS_STORE).getAll())) as StoredRevision[];
-        const latest = new Map<string, RevisionWithBrand>();
+        const latest = new Map<string, FoodRevision>();
         for (const row of rows) {
             const current = latest.get(row.foodId);
             if (!current || row.food.revision > current.revision) latest.set(row.foodId, row.food);

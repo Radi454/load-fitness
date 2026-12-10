@@ -31,8 +31,15 @@ data/nutrition/<release>/foods/<shard>.json  { releaseId, foods: { [foodId]: Foo
 ```
 
 Shard = FNV-1a of the food id modulo 16, two hex digits (`shard.ts`, the same
-function the build imports). 139 foods today: one index file of ~50 KB and 16
+function the build imports). 150 foods today: one index file of ~55 KB and 16
 small shard files.
+
+A record states its numbers on `basis`: `per_100_g`, or `per_100_ml` for the 21
+liquids a household measures by volume (milk, oils, juices, cola, tea, honey).
+A per-100 ml record also carries `density: { gramsPerMl, source }`, which is what
+lets `resolveQuantity` accept a gram entry for the same drink; a per-100 g record
+has no density and refuses millilitres instead of assuming one. Portions follow
+the basis: grams on a solid, millilitres on a liquid.
 
 ## Cache
 

@@ -1,5 +1,5 @@
 {
-  "releaseId": "2026.12.2",
+  "releaseId": "2026.12.3",
   "foods": {
     "usda-170000": {
       "foodId": "usda-170000",
@@ -110,6 +110,84 @@
           },
           "amount": 110,
           "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-171704": {
+      "foodId": "usda-171704",
+      "revision": 1,
+      "names": {
+        "en": "Apricot nectar, canned, with added ascorbic acid",
+        "ar": "عصير مشمش (نكتار)",
+        "aliases": [
+          "عصير مشمش",
+          "apricot nectar"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "171704",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_ml"
+      },
+      "nutrients": {
+        "energy_kcal": 57.564976,
+        "protein_g": 0.17475082000000003,
+        "carb_g": 14.010903980000002,
+        "fat_g": 0.46257570000000003,
+        "fiber_g": 0.10279460000000001,
+        "sugar_g": 13.147429339999999,
+        "satfat_g": 0.033922218000000004,
+        "vitamin_a_rae": 16.447136,
+        "vitamin_c": 30.5299962,
+        "vitamin_d": 0,
+        "vitamin_e": 0.42145785999999996,
+        "vitamin_k": 1.2335352,
+        "thiamin_b1": 0.06167676,
+        "riboflavin_b2": 0.01541919,
+        "niacin_b3": 0.1541919,
+        "vitamin_b6": 0.038034002,
+        "folate_dfe": 1.027946,
+        "vitamin_b12": 0,
+        "calcium": 11.307406,
+        "iron": 0.10279460000000001,
+        "magnesium": 5.13973,
+        "potassium": 68.872382,
+        "sodium": 8.223568,
+        "zinc": 0.03083838,
+        "phosphorus": 5.13973,
+        "selenium": 0
+      },
+      "density": {
+        "gramsPerMl": 1.027946,
+        "source": "USDA FoodData Central - SR Legacy 2018-04, FDC 171704 (Apricot nectar, canned, with added ascorbic acid): 1 fl oz = 30.4 g"
+      },
+      "portions": [
+        {
+          "id": "usda-171704-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "كوب"
+          },
+          "amount": 236.6,
+          "unit": "ml",
+          "source": "usda"
+        },
+        {
+          "id": "usda-171704-p2",
+          "label": {
+            "en": "1 fl oz",
+            "ar": "أونصة سائلة"
+          },
+          "amount": 29.6,
+          "unit": "ml",
           "source": "usda"
         }
       ],

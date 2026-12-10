@@ -1,5 +1,5 @@
 {
-  "releaseId": "2026.12.2",
+  "releaseId": "2026.12.3",
   "foods": {
     "usda-169228": {
       "foodId": "usda-169228",
@@ -431,65 +431,69 @@
       },
       "valueStatus": "analyzed",
       "basis": {
-        "kind": "per_100_g"
+        "kind": "per_100_ml"
       },
       "nutrients": {
-        "energy_kcal": 1,
+        "energy_kcal": 1.000895,
         "protein_g": 0,
-        "carb_g": 0.3,
+        "carb_g": 0.3002685,
         "fat_g": 0,
         "fiber_g": 0,
         "sugar_g": 0,
-        "satfat_g": 0.002,
+        "satfat_g": 0.0020017900000000003,
         "vitamin_a_rae": 0,
         "vitamin_c": 0,
         "vitamin_d": 0,
         "vitamin_e": 0,
         "vitamin_k": 0,
         "thiamin_b1": 0,
-        "riboflavin_b2": 0.014,
+        "riboflavin_b2": 0.014012530000000002,
         "niacin_b3": 0,
         "vitamin_b6": 0,
-        "folate_dfe": 5,
+        "folate_dfe": 5.004475,
         "vitamin_b12": 0,
         "calcium": 0,
-        "iron": 0.02,
-        "magnesium": 3,
-        "potassium": 37,
-        "sodium": 3,
-        "zinc": 0.02,
-        "phosphorus": 1,
+        "iron": 0.0200179,
+        "magnesium": 3.0026850000000005,
+        "potassium": 37.033115,
+        "sodium": 3.0026850000000005,
+        "zinc": 0.0200179,
+        "phosphorus": 1.000895,
         "selenium": 0
+      },
+      "density": {
+        "gramsPerMl": 1.000895,
+        "source": "USDA FoodData Central - SR Legacy 2018-04, FDC 173227 (Beverages, tea, black, brewed, prepared with tap water): 1 fl oz = 29.6 g"
       },
       "portions": [
         {
           "id": "usda-173227-p1",
           "label": {
-            "en": "1 fl oz",
-            "ar": null
+            "en": "1 cup (8 fl oz)",
+            "ar": "كوب"
           },
-          "amount": 29.6,
-          "unit": "g",
+          "amount": 236.6,
+          "unit": "ml",
           "source": "usda"
         },
         {
           "id": "usda-173227-p2",
           "label": {
             "en": "6 fl oz",
-            "ar": null
+            "ar": "أونصة سائلة"
           },
-          "amount": 178,
-          "unit": "g",
+          "amount": 177.4,
+          "unit": "ml",
           "source": "usda"
         },
         {
           "id": "usda-173227-p3",
           "label": {
-            "en": "1 cup (8 fl oz)",
-            "ar": null
+            "en": "1 fl oz",
+            "ar": "أونصة سائلة"
           },
-          "amount": 237,
-          "unit": "g",
+          "amount": 29.6,
+          "unit": "ml",
           "source": "usda"
         }
       ],

@@ -1,5 +1,5 @@
 {
-  "releaseId": "2026.12.2",
+  "releaseId": "2026.12.3",
   "foods": {
     "eg-kofta": {
       "foodId": "eg-kofta",
@@ -503,15 +503,15 @@
       },
       "valueStatus": "analyzed",
       "basis": {
-        "kind": "per_100_g"
+        "kind": "per_100_ml"
       },
       "nutrients": {
-        "energy_kcal": 18,
+        "energy_kcal": 18.107406,
         "protein_g": 0,
-        "carb_g": 0.04,
+        "carb_g": 0.040238680000000006,
         "fat_g": 0,
         "fiber_g": 0,
-        "sugar_g": 0.04,
+        "sugar_g": 0.040238680000000006,
         "satfat_g": 0,
         "vitamin_a_rae": 0,
         "vitamin_c": 0,
@@ -524,44 +524,48 @@
         "vitamin_b6": 0,
         "folate_dfe": 0,
         "vitamin_b12": 0,
-        "calcium": 6,
-        "iron": 0.03,
-        "magnesium": 1,
-        "potassium": 2,
-        "sodium": 2,
-        "zinc": 0.01,
-        "phosphorus": 4,
-        "selenium": 0.5
+        "calcium": 6.035802,
+        "iron": 0.03017901,
+        "magnesium": 1.005967,
+        "potassium": 2.011934,
+        "sodium": 2.011934,
+        "zinc": 0.010059670000000001,
+        "phosphorus": 4.023868,
+        "selenium": 0.5029835
+      },
+      "density": {
+        "gramsPerMl": 1.005967,
+        "source": "USDA FoodData Central - SR Legacy 2018-04, FDC 172237 (Vinegar, distilled): 1 cup = 238 g"
       },
       "portions": [
         {
           "id": "usda-172237-p1",
           "label": {
-            "en": "1 tbsp",
-            "ar": "1 ملعقة كبيرة"
+            "en": "1 cup",
+            "ar": "كوب"
           },
-          "amount": 14.9,
-          "unit": "g",
+          "amount": 236.6,
+          "unit": "ml",
           "source": "usda"
         },
         {
           "id": "usda-172237-p2",
           "label": {
-            "en": "1 cup",
-            "ar": "1 كوب"
+            "en": "1 tbsp",
+            "ar": "ملعقة كبيرة"
           },
-          "amount": 238,
-          "unit": "g",
+          "amount": 14.8,
+          "unit": "ml",
           "source": "usda"
         },
         {
           "id": "usda-172237-p3",
           "label": {
             "en": "1 tsp",
-            "ar": "1 ملعقة صغيرة"
+            "ar": "ملعقة صغيرة"
           },
-          "amount": 5,
-          "unit": "g",
+          "amount": 4.9,
+          "unit": "ml",
           "source": "usda"
         }
       ],

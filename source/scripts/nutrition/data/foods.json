@@ -795,7 +795,12 @@
         "حليب",
         "milk"
       ],
-      "preparation": "unspecified"
+      "preparation": "unspecified",
+      "basis": "per_100_ml",
+      "densityFrom": {
+        "dataset": "usda_sr_legacy",
+        "fdcId": 171265
+      }
     },
     {
       "fdcId": 171267,
@@ -807,7 +812,12 @@
         "لبن خفيف",
         "low fat milk"
       ],
-      "preparation": "unspecified"
+      "preparation": "unspecified",
+      "basis": "per_100_ml",
+      "densityFrom": {
+        "dataset": "usda_sr_legacy",
+        "fdcId": 171267
+      }
     },
     {
       "fdcId": 171284,
@@ -1089,7 +1099,12 @@
         "زيت زيتون",
         "olive oil"
       ],
-      "preparation": "unspecified"
+      "preparation": "unspecified",
+      "basis": "per_100_ml",
+      "densityFrom": {
+        "dataset": "usda_sr_legacy",
+        "fdcId": 171413
+      }
     },
     {
       "fdcId": 748608,
@@ -1100,7 +1115,12 @@
         "زيت زيتون بكر",
         "extra virgin olive oil"
       ],
-      "preparation": "unspecified"
+      "preparation": "unspecified",
+      "basis": "per_100_ml",
+      "densityFrom": {
+        "dataset": "usda_foundation",
+        "fdcId": 748608
+      }
     },
     {
       "fdcId": 171017,
@@ -1113,7 +1133,12 @@
         "sunflower oil",
         "cooking oil"
       ],
-      "preparation": "unspecified"
+      "preparation": "unspecified",
+      "basis": "per_100_ml",
+      "densityFrom": {
+        "dataset": "usda_sr_legacy",
+        "fdcId": 171017
+      }
     },
     {
       "fdcId": 170189,
@@ -1181,7 +1206,12 @@
         "عسل",
         "honey"
       ],
-      "preparation": "unspecified"
+      "preparation": "unspecified",
+      "basis": "per_100_ml",
+      "densityFrom": {
+        "dataset": "usda_sr_legacy",
+        "fdcId": 169640
+      }
     },
     {
       "fdcId": 168820,
@@ -1193,7 +1223,12 @@
         "دبس",
         "molasses"
       ],
-      "preparation": "unspecified"
+      "preparation": "unspecified",
+      "basis": "per_100_ml",
+      "densityFrom": {
+        "dataset": "usda_sr_legacy",
+        "fdcId": 168820
+      }
     },
     {
       "fdcId": 170459,
@@ -1283,7 +1318,12 @@
         "خل",
         "vinegar"
       ],
-      "preparation": "unspecified"
+      "preparation": "unspecified",
+      "basis": "per_100_ml",
+      "densityFrom": {
+        "dataset": "usda_sr_legacy",
+        "fdcId": 172237
+      }
     },
     {
       "fdcId": 173227,
@@ -1294,7 +1334,12 @@
         "شاي",
         "tea"
       ],
-      "preparation": "unspecified"
+      "preparation": "unspecified",
+      "basis": "per_100_ml",
+      "densityFrom": {
+        "dataset": "usda_sr_legacy",
+        "fdcId": 173227
+      }
     },
     {
       "fdcId": 171890,
@@ -1305,7 +1350,12 @@
         "قهوة",
         "coffee"
       ],
-      "preparation": "unspecified"
+      "preparation": "unspecified",
+      "basis": "per_100_ml",
+      "densityFrom": {
+        "dataset": "usda_sr_legacy",
+        "fdcId": 171890
+      }
     },
     {
       "fdcId": 168170,
@@ -1341,7 +1391,12 @@
         "كوكاكولا",
         "cola"
       ],
-      "preparation": "unspecified"
+      "preparation": "unspecified",
+      "basis": "per_100_ml",
+      "densityFrom": {
+        "dataset": "usda_sr_legacy",
+        "fdcId": 174852
+      }
     },
     {
       "fdcId": 169098,
@@ -1352,7 +1407,12 @@
         "عصير برتقال",
         "orange juice"
       ],
-      "preparation": "unspecified"
+      "preparation": "unspecified",
+      "basis": "per_100_ml",
+      "densityFrom": {
+        "dataset": "usda_sr_legacy",
+        "fdcId": 169098
+      }
     },
     {
       "fdcId": 167575,
@@ -1409,7 +1469,146 @@
         "عصير قصب",
         "sugar cane juice"
       ],
-      "preparation": "unspecified"
+      "preparation": "unspecified",
+      "basis": "per_100_ml",
+      "densityFrom": {
+        "dataset": "usda_fndds",
+        "fdcId": 2710606
+      }
+    },
+    {
+      "fdcId": 171269,
+      "dataset": "usda_sr_legacy",
+      "en": "Milk, nonfat, fluid, with added vitamin A and vitamin D (fat free or skim)",
+      "ar": "لبن منزوع الدسم",
+      "aliases": [
+        "لبن خالي الدسم",
+        "حليب منزوع الدسم",
+        "skim milk",
+        "milk"
+      ],
+      "preparation": "unspecified",
+      "basis": "per_100_ml",
+      "densityFrom": {
+        "dataset": "usda_sr_legacy",
+        "fdcId": 171269
+      }
+    },
+    {
+      "fdcId": 170874,
+      "dataset": "usda_sr_legacy",
+      "en": "Milk, buttermilk, fluid, cultured, lowfat",
+      "ar": "لبن خض (مخيض)",
+      "aliases": [
+        "لبن مخيض",
+        "لبن خض",
+        "buttermilk"
+      ],
+      "preparation": "unspecified",
+      "basis": "per_100_ml",
+      "densityFrom": {
+        "dataset": "usda_sr_legacy",
+        "fdcId": 170874
+      }
+    },
+    {
+      "fdcId": 171029,
+      "dataset": "usda_sr_legacy",
+      "en": "Oil, corn, industrial and retail, all purpose salad or cooking",
+      "ar": "زيت ذرة",
+      "aliases": [
+        "زيت ذره",
+        "corn oil"
+      ],
+      "preparation": "unspecified",
+      "basis": "per_100_ml",
+      "densityFrom": {
+        "dataset": "usda_sr_legacy",
+        "fdcId": 171029
+      }
+    },
+    {
+      "fdcId": 173933,
+      "dataset": "usda_sr_legacy",
+      "en": "Apple juice, canned or bottled, unsweetened, without added ascorbic acid",
+      "ar": "عصير تفاح",
+      "aliases": [
+        "عصير تفاح",
+        "apple juice"
+      ],
+      "preparation": "unspecified",
+      "basis": "per_100_ml",
+      "densityFrom": {
+        "dataset": "usda_sr_legacy",
+        "fdcId": 173933
+      }
+    },
+    {
+      "fdcId": 167747,
+      "dataset": "usda_sr_legacy",
+      "en": "Lemon juice, raw",
+      "ar": "عصير ليمون",
+      "aliases": [
+        "عصير ليمون",
+        "ليمون معصور",
+        "lemon juice"
+      ],
+      "preparation": "unspecified",
+      "basis": "per_100_ml",
+      "densityFrom": {
+        "dataset": "usda_sr_legacy",
+        "fdcId": 167747
+      }
+    },
+    {
+      "fdcId": 171704,
+      "dataset": "usda_sr_legacy",
+      "en": "Apricot nectar, canned, with added ascorbic acid",
+      "ar": "عصير مشمش (نكتار)",
+      "aliases": [
+        "عصير مشمش",
+        "apricot nectar"
+      ],
+      "preparation": "unspecified",
+      "basis": "per_100_ml",
+      "densityFrom": {
+        "dataset": "usda_sr_legacy",
+        "fdcId": 171704
+      }
+    },
+    {
+      "fdcId": 2709345,
+      "dataset": "usda_fndds",
+      "en": "Mango nectar",
+      "ar": "عصير مانجو",
+      "aliases": [
+        "عصير مانجا",
+        "mango nectar",
+        "mango juice"
+      ],
+      "preparation": "unspecified",
+      "basis": "per_100_ml",
+      "densityFrom": {
+        "dataset": "usda_fndds",
+        "fdcId": 2709345
+      }
+    },
+    {
+      "fdcId": 2709344,
+      "dataset": "usda_fndds",
+      "en": "Guava nectar",
+      "ar": "عصير جوافة",
+      "aliases": [
+        "عصير جوافه",
+        "guava nectar",
+        "guava juice"
+      ],
+      "preparation": "unspecified",
+      "basis": "per_100_ml",
+      "densityFrom": {
+        "dataset": "usda_fndds",
+        "fdcId": 2709344
+      }
     }
   ]
 }

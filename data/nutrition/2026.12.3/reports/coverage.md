@@ -1,4 +1,4 @@
-# Coverage report - release 2026.12.2
+# Coverage report - release 2026.12.3
 
 Sample: 100 queries from plan §3 (data/sample-queries.json).
 

@@ -1,5 +1,5 @@
 {
-  "releaseId": "2026.12.2",
+  "releaseId": "2026.12.3",
   "foods": {
     "usda-169141": {
       "foodId": "usda-169141",
@@ -419,6 +419,174 @@
           },
           "amount": 170,
           "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-171269": {
+      "foodId": "usda-171269",
+      "revision": 1,
+      "names": {
+        "en": "Milk, nonfat, fluid, with added vitamin A and vitamin D (fat free or skim)",
+        "ar": "لبن منزوع الدسم",
+        "aliases": [
+          "لبن خالي الدسم",
+          "حليب منزوع الدسم",
+          "skim milk",
+          "milk"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "171269",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_ml"
+      },
+      "nutrients": {
+        "energy_kcal": 35.180106,
+        "protein_g": 3.4869693300000004,
+        "carb_g": 5.132156640000001,
+        "fat_g": 0.08277672000000001,
+        "fiber_g": 0,
+        "sugar_g": 5.2666688100000005,
+        "satfat_g": 0.057943704000000006,
+        "vitamin_a_rae": 63.11724900000001,
+        "vitamin_c": 0,
+        "vitamin_d": 1.2416508000000002,
+        "vitamin_e": 0.010347090000000001,
+        "vitamin_k": 0,
+        "thiamin_b1": 0.046561905,
+        "riboflavin_b2": 0.18831703800000002,
+        "niacin_b3": 0.09726264600000001,
+        "vitamin_b6": 0.038284233,
+        "folate_dfe": 5.173545000000001,
+        "vitamin_b12": 0.5173545,
+        "calcium": 126.23449800000002,
+        "iron": 0.031041270000000003,
+        "magnesium": 11.381799,
+        "potassium": 161.41460400000003,
+        "sodium": 43.457778000000005,
+        "zinc": 0.43457778,
+        "phosphorus": 104.505609,
+        "selenium": 3.2075979000000006
+      },
+      "density": {
+        "gramsPerMl": 1.034709,
+        "source": "USDA FoodData Central - SR Legacy 2018-04, FDC 171269 (Milk, nonfat, fluid, with added vitamin A and vitamin D (fat free or skim)): 1 fl oz = 30.6 g"
+      },
+      "portions": [
+        {
+          "id": "usda-171269-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "كوب"
+          },
+          "amount": 236.6,
+          "unit": "ml",
+          "source": "usda"
+        },
+        {
+          "id": "usda-171269-p2",
+          "label": {
+            "en": "1 fl oz",
+            "ar": "أونصة سائلة"
+          },
+          "amount": 29.6,
+          "unit": "ml",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-173933": {
+      "foodId": "usda-173933",
+      "revision": 1,
+      "names": {
+        "en": "Apple juice, canned or bottled, unsweetened, without added ascorbic acid",
+        "ar": "عصير تفاح",
+        "aliases": [
+          "عصير تفاح",
+          "apple juice"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "173933",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_ml"
+      },
+      "nutrients": {
+        "energy_kcal": 48.218810000000005,
+        "protein_g": 0.10482350000000001,
+        "carb_g": 11.8450555,
+        "fat_g": 0.13627055000000002,
+        "fiber_g": 0.20964700000000003,
+        "sugar_g": 10.0840207,
+        "satfat_g": 0.02306117,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 0.9434115000000001,
+        "vitamin_d": 0,
+        "vitamin_e": 0.01048235,
+        "vitamin_k": 0,
+        "thiamin_b1": 0.022012935,
+        "riboflavin_b2": 0.017819995,
+        "niacin_b3": 0.076521155,
+        "vitamin_b6": 0.01886823,
+        "folate_dfe": 0,
+        "vitamin_b12": 0,
+        "calcium": 8.38588,
+        "iron": 0.1257882,
+        "magnesium": 5.241175,
+        "potassium": 105.871735,
+        "sodium": 4.19294,
+        "zinc": 0.0209647,
+        "phosphorus": 7.337645,
+        "selenium": 0.10482350000000001
+      },
+      "density": {
+        "gramsPerMl": 1.048235,
+        "source": "USDA FoodData Central - SR Legacy 2018-04, FDC 173933 (Apple juice, canned or bottled, unsweetened, without added ascorbic acid): 1 fl oz = 31 g"
+      },
+      "portions": [
+        {
+          "id": "usda-173933-p1",
+          "label": {
+            "en": "1 drink box (8.45 fl oz)",
+            "ar": "أونصة سائلة"
+          },
+          "amount": 249.9,
+          "unit": "ml",
+          "source": "usda"
+        },
+        {
+          "id": "usda-173933-p2",
+          "label": {
+            "en": "1 cup",
+            "ar": "كوب"
+          },
+          "amount": 236.6,
+          "unit": "ml",
+          "source": "usda"
+        },
+        {
+          "id": "usda-173933-p3",
+          "label": {
+            "en": "1 fl oz",
+            "ar": "أونصة سائلة"
+          },
+          "amount": 29.6,
+          "unit": "ml",
           "source": "usda"
         }
       ],

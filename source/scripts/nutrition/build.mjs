@@ -119,11 +119,22 @@ async function main() {
     const archives = new Map();
     for (const source of SOURCES) archives.set(source.provider, await ensureDownload(source));
 
-    /* 2. Which foods we need from each dataset, then read only those rows. */
+    /* 2. Which foods we need from each dataset, then read only those rows.
+       A per-100 ml food also needs the row that documents its density, which may
+       sit in another dataset, so that id is selected too. */
     const selection = new Map(SOURCES.map((source) => [source.provider, new Set()]));
     for (const entry of curated.foods) {
         if (!SOURCE_BY_PROVIDER[entry.dataset]) throw new Error(`${entry.en}: unknown dataset ${entry.dataset}`);
         selection.get(entry.dataset).add(String(entry.fdcId));
+        if (entry.basis === 'per_100_ml') {
+            const from = entry.densityFrom;
+            if (!from || !selection.has(from.dataset)) {
+                throw new Error(`${entry.en}: a per_100_ml food must name a densityFrom dataset and fdcId`);
+            }
+            selection.get(from.dataset).add(String(from.fdcId));
+        } else if (entry.densityFrom) {
+            throw new Error(`${entry.en}: names a density but is not per_100_ml`);
+        }
     }
     console.log('reading datasets');
     const datasets = new Map();
@@ -131,6 +142,7 @@ async function main() {
     for (const source of SOURCES) {
         const dir = extract(source, archives.get(source.provider));
         const dataset = await loadDataset(source, dir, selection.get(source.provider));
+        dataset.meta = { label: `${source.title} ${source.datasetVersion}` };
         datasets.set(source.provider, dataset);
         const reconciliation = reconcileSource(NUTRIENTS, source, dataset);
         if (reconciliation.conflicts.length) {
@@ -152,6 +164,7 @@ async function main() {
             entry,
             source: meta.source,
             dataset: meta.dataset,
+            datasets,
             nutrients: NUTRIENTS,
             reviewedAt: curated.reviewedAt,
         });
@@ -177,6 +190,7 @@ async function main() {
             totalWeightGrams: built.totalWeight,
             servings: recipe.servings ?? null,
             ingredients: built.ingredients,
+            crossedToGrams: built.crossed,
             nutrientsLowerBound: built.partial,
             note: recipe.note ?? null,
         });
@@ -220,6 +234,8 @@ async function main() {
         byProvider: {},
         byPreparation: {},
         byValueStatus: {},
+        byBasis: {},
+        withDensity: 0,
         withPortionWeight: 0,
         gramsOnly: 0,
     };
@@ -227,6 +243,8 @@ async function main() {
         counts.byProvider[record.source.provider] = (counts.byProvider[record.source.provider] ?? 0) + 1;
         counts.byPreparation[record.preparation] = (counts.byPreparation[record.preparation] ?? 0) + 1;
         counts.byValueStatus[record.valueStatus] = (counts.byValueStatus[record.valueStatus] ?? 0) + 1;
+        counts.byBasis[record.basis.kind] = (counts.byBasis[record.basis.kind] ?? 0) + 1;
+        if (record.density) counts.withDensity += 1;
         if (record.portions.some((portion) => typeof portion.amount === 'number' && portion.amount > 0)) counts.withPortionWeight += 1;
         else counts.gramsOnly += 1;
     }
@@ -292,6 +310,15 @@ async function main() {
             },
         })),
         recipeBook: { ...RELEASE.recipeBook, count: recipeFile.recipes.length },
+        /* Every density in the release, with the source row it came from: this is
+           the list a reviewer checks without re-running the build. */
+        densities: records
+            .filter((record) => record.density)
+            .map((record) => ({
+                foodId: record.foodId,
+                gramsPerMl: record.density.gramsPerMl,
+                source: record.density.source,
+            })),
         counts,
         reconciliation: {
             checked: SOURCES.length * NUTRIENT_IDS.length,
@@ -347,6 +374,7 @@ async function main() {
         console.log(`missing (${coverage.missing.length}): ${coverage.missing.map((item) => item.query).join(' | ')}`);
     }
     console.log(`foods: ${counts.foods} (${Object.entries(counts.byProvider).map(([k, v]) => `${k} ${v}`).join(', ')})`);
+    console.log(`basis: ${Object.entries(counts.byBasis).map(([k, v]) => `${k} ${v}`).join(', ')}; ${counts.withDensity} with a documented density`);
 }
 
 function coverageMarkdown(coverage, sampleSize) {

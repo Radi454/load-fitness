@@ -1,5 +1,5 @@
 {
-  "releaseId": "2026.12.2",
+  "releaseId": "2026.12.3",
   "foods": {
     "eg-ful-medames": {
       "foodId": "eg-ful-medames",
@@ -195,65 +195,59 @@
       },
       "valueStatus": "analyzed",
       "basis": {
-        "kind": "per_100_g"
+        "kind": "per_100_ml"
       },
       "nutrients": {
-        "energy_kcal": 45,
-        "protein_g": 0.7,
-        "carb_g": 10.4,
-        "fat_g": 0.2,
-        "fiber_g": 0.2,
-        "sugar_g": 8.4,
-        "satfat_g": 0.024,
-        "vitamin_a_rae": 10,
-        "vitamin_c": 50,
+        "energy_kcal": 47.170575,
+        "protein_g": 0.7337644999999999,
+        "carb_g": 10.901644000000001,
+        "fat_g": 0.20964700000000003,
+        "fiber_g": 0.20964700000000003,
+        "sugar_g": 8.805174000000001,
+        "satfat_g": 0.025157640000000002,
+        "vitamin_a_rae": 10.48235,
+        "vitamin_c": 52.41175,
         "vitamin_d": 0,
-        "vitamin_e": 0.04,
-        "vitamin_k": 0.1,
-        "thiamin_b1": 0.09,
-        "riboflavin_b2": 0.03,
-        "niacin_b3": 0.4,
-        "vitamin_b6": 0.04,
-        "folate_dfe": 30,
+        "vitamin_e": 0.0419294,
+        "vitamin_k": 0.10482350000000001,
+        "thiamin_b1": 0.09434115,
+        "riboflavin_b2": 0.03144705,
+        "niacin_b3": 0.41929400000000006,
+        "vitamin_b6": 0.0419294,
+        "folate_dfe": 31.44705,
         "vitamin_b12": 0,
-        "calcium": 11,
-        "iron": 0.2,
-        "magnesium": 11,
-        "potassium": 200,
-        "sodium": 1,
-        "zinc": 0.05,
-        "phosphorus": 17,
-        "selenium": 0.1
+        "calcium": 11.530585,
+        "iron": 0.20964700000000003,
+        "magnesium": 11.530585,
+        "potassium": 209.647,
+        "sodium": 1.048235,
+        "zinc": 0.05241175000000001,
+        "phosphorus": 17.819995,
+        "selenium": 0.10482350000000001
+      },
+      "density": {
+        "gramsPerMl": 1.048235,
+        "source": "USDA FoodData Central - SR Legacy 2018-04, FDC 169098 (Orange juice, raw (Includes foods for USDA's Food Distribution Program)): 1 fl oz = 31 g"
       },
       "portions": [
         {
           "id": "usda-169098-p1",
           "label": {
             "en": "1 cup",
-            "ar": "1 كوب"
+            "ar": "كوب"
           },
-          "amount": 248,
-          "unit": "g",
+          "amount": 236.6,
+          "unit": "ml",
           "source": "usda"
         },
         {
           "id": "usda-169098-p2",
           "label": {
             "en": "1 fl oz",
-            "ar": null
+            "ar": "أونصة سائلة"
           },
-          "amount": 31,
-          "unit": "g",
-          "source": "usda"
-        },
-        {
-          "id": "usda-169098-p3",
-          "label": {
-            "en": "1 fruit yields",
-            "ar": null
-          },
-          "amount": 86,
-          "unit": "g",
+          "amount": 29.6,
+          "unit": "ml",
           "source": "usda"
         }
       ],

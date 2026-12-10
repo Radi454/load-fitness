@@ -1,5 +1,5 @@
 {
-  "releaseId": "2026.12.2",
+  "releaseId": "2026.12.3",
   "foods": {
     "eg-salata-baladi": {
       "foodId": "eg-salata-baladi",
@@ -487,6 +487,85 @@
           },
           "amount": 8.4,
           "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-170874": {
+      "foodId": "usda-170874",
+      "revision": 1,
+      "names": {
+        "en": "Milk, buttermilk, fluid, cultured, lowfat",
+        "ar": "لبن خض (مخيض)",
+        "aliases": [
+          "لبن مخيض",
+          "لبن خض",
+          "buttermilk"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "170874",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_ml"
+      },
+      "nutrients": {
+        "energy_kcal": 41.388360000000006,
+        "protein_g": 3.4248867900000004,
+        "carb_g": 4.956256110000001,
+        "fat_g": 1.1071386300000001,
+        "fiber_g": 0,
+        "sugar_g": 5.546040240000001,
+        "satfat_g": 0.6829079400000001,
+        "vitamin_a_rae": 14.485926000000001,
+        "vitamin_c": 1.034709,
+        "vitamin_d": 0,
+        "vitamin_e": 0.05173545000000001,
+        "vitamin_k": 0.10347090000000002,
+        "thiamin_b1": 0.035180106,
+        "riboflavin_b2": 0.159345186,
+        "niacin_b3": 0.06001312200000001,
+        "vitamin_b6": 0.035180106,
+        "folate_dfe": 5.173545000000001,
+        "vitamin_b12": 0.22763598000000002,
+        "calcium": 120.026244,
+        "iron": 0.05173545000000001,
+        "magnesium": 11.381799,
+        "potassium": 156.241059,
+        "sodium": 153.136932,
+        "zinc": 0.43457778,
+        "phosphorus": 92.08910100000001,
+        "selenium": 2.069418
+      },
+      "density": {
+        "gramsPerMl": 1.034709,
+        "source": "USDA FoodData Central - SR Legacy 2018-04, FDC 170874 (Milk, buttermilk, fluid, cultured, lowfat): 1 fl oz = 30.6 g"
+      },
+      "portions": [
+        {
+          "id": "usda-170874-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "كوب"
+          },
+          "amount": 236.6,
+          "unit": "ml",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170874-p2",
+          "label": {
+            "en": "1 fl oz",
+            "ar": "أونصة سائلة"
+          },
+          "amount": 29.6,
+          "unit": "ml",
           "source": "usda"
         }
       ],

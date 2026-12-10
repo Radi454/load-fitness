@@ -14,7 +14,9 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 
 import { runChecks } from '../scripts/nutrition/lib/checks.mjs';
-import { NUTRIENTS, NUTRIENT_IDS } from '../src/features/nutrition/contracts/nutrients';
+import { NUTRIENTS, NUTRIENT_IDS, scaleNutrients } from '../src/features/nutrition/contracts/nutrients';
+import { basisUnit, convertMeasure } from '../src/features/nutrition/contracts/foods';
+import { resolveQuantity } from '../src/features/nutrition/contracts/log';
 import { normalizeText, tokenize } from '../src/features/nutrition/catalog/normalize';
 import { buildSearchText, scoreRow, searchIndex } from '../src/features/nutrition/catalog/search';
 import { allShards, shardOf } from '../src/features/nutrition/catalog/shard';
@@ -32,6 +34,10 @@ const bridge = {
     allShards,
     shardOf,
     assertCatalogManifest,
+    scaleNutrients,
+    basisUnit,
+    convertMeasure,
+    resolveQuantity,
     MANIFEST_SCHEMA_VERSION,
     CatalogError,
     createCatalog,

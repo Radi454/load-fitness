@@ -20,7 +20,8 @@ export async function runChecks({ outRoot, bridge }) {
     const failures = [];
     const check = (condition, message) => { if (!condition) failures.push(message); };
 
-    const { NUTRIENTS, NUTRIENT_IDS, assertCatalogManifest, normalizeText, searchIndex, shardOf, createCatalog } = bridge;
+    const { NUTRIENTS, NUTRIENT_IDS, assertCatalogManifest, normalizeText, searchIndex, shardOf, createCatalog,
+        scaleNutrients, resolveQuantity } = bridge;
 
     const manifestPath = path.join(outRoot, 'manifest.json');
     if (!existsSync(manifestPath)) return [`no manifest at ${manifestPath}: run build.mjs first`];
@@ -73,7 +74,8 @@ export async function runChecks({ outRoot, bridge }) {
     /* 3. Contract invariants, per record. */
     for (const record of records.values()) {
         const where = record.foodId;
-        check(record.basis && record.basis.kind === 'per_100_g', `${where}: basis must be per_100_g`);
+        check(record.basis && ['per_100_g', 'per_100_ml'].includes(record.basis.kind), `${where}: bad basis ${record.basis?.kind}`);
+        const per100ml = record.basis?.kind === 'per_100_ml';
         check(typeof record.revision === 'number' && record.revision >= 1, `${where}: bad revision`);
         check(record.names.en.length > 0, `${where}: empty English name`);
         check(record.source && record.source.provider && record.source.recordId, `${where}: source incomplete`);
@@ -85,21 +87,78 @@ export async function runChecks({ outRoot, bridge }) {
             check(value === null || Number.isFinite(value), `${where}: ${id} is ${value}`);
             check(value === null || value >= 0, `${where}: ${id} is negative`);
         }
-        check(record.density === undefined, `${where}: a density was recorded without a documented source`);
+        check(
+            per100ml
+                ? Boolean(record.density) && record.density.gramsPerMl > 0 && typeof record.density.source === 'string' && record.density.source.length > 0
+                : record.density === undefined,
+            per100ml
+                ? `${where}: a per_100_ml record needs a positive density with its own source`
+                : `${where}: a density was recorded without a documented source`,
+        );
         const seenPortionIds = new Set();
         for (const portion of record.portions) {
-            check(typeof portion.amount === 'number' && portion.amount > 0, `${where}: portion ${portion.id} has no documented weight`);
-            check(portion.unit === 'g', `${where}: portion ${portion.id} is not in grams`);
+            check(typeof portion.amount === 'number' && portion.amount > 0, `${where}: portion ${portion.id} has no documented amount`);
+            check(portion.unit === (per100ml ? 'ml' : 'g'), `${where}: portion ${portion.id} is in ${portion.unit}, the basis is ${per100ml ? 'ml' : 'g'}`);
             check(['usda', 'label', 'recipe', 'user'].includes(portion.source), `${where}: portion ${portion.id} has no source`);
             check(!seenPortionIds.has(portion.id), `${where}: duplicate portion id ${portion.id}`);
             seenPortionIds.add(portion.id);
             check(typeof portion.label.en === 'string' && portion.label.en.length > 0, `${where}: portion ${portion.id} has no label`);
+        }
+        if (per100ml) {
+            check(record.portions.length > 0, `${where}: a per_100_ml food needs at least one documented volume portion`);
         }
         if (record.valueStatus === 'recipe_estimate' && record.source.provider === 'recipe_estimate') {
             check(record.reviewedAt, `${where}: a hand-added dish needs a review date`);
             check(record.names.ar, `${where}: a hand-added dish needs an Arabic name`);
         }
     }
+
+    /* 3b. The volume path, on real catalog data. The plan's acceptance case is
+       250 ml of a per-100 ml food; it has to work off a shipped record, not a
+       fixture, and a gram entry on the same food has to cross through that
+       record's own density. A solid food must refuse millilitres. */
+    const volumeRecords = [...records.values()].filter((record) => record.basis?.kind === 'per_100_ml');
+    check(volumeRecords.length > 0, 'no per_100_ml food in the release: a 250 ml entry cannot be logged from real data');
+    for (const record of volumeRecords) {
+        const where = record.foodId;
+        const resolved = resolveQuantity(record, { amount: 250, unit: 'ml' });
+        check(resolved.unit === 'ml' && Math.abs(resolved.amount - 250) < 1e-9, `${where}: 250 ml resolved to ${resolved.amount} ${resolved.unit}`);
+        const scaled = scaleNutrients(record.nutrients, 100, resolved.amount);
+        for (const id of NUTRIENT_IDS) {
+            const base = record.nutrients[id];
+            const expected = base === null || base === undefined ? null : base * 2.5;
+            if (expected === null) check(scaled[id] === null, `${where}: ${id} should stay unknown at 250 ml`);
+            else check(scaled[id] !== null && close(scaled[id], expected, 1e-9), `${where}: ${id} at 250 ml is ${scaled[id]}, expected ${expected}`);
+        }
+        const byGram = resolveQuantity(record, { amount: 250, unit: 'g' });
+        check(
+            byGram.unit === 'ml' && close(byGram.amount, 250 / record.density.gramsPerMl, 1e-9),
+            `${where}: 250 g resolved to ${byGram.amount} ml, expected ${250 / record.density.gramsPerMl}`,
+        );
+        const portion = record.portions[0];
+        const byPortion = resolveQuantity(record, { amount: 1, unit: 'portion', portionId: portion.id });
+        check(close(byPortion.amount, portion.amount, 1e-9), `${where}: portion ${portion.id} resolved to ${byPortion.amount} ml, expected ${portion.amount}`);
+    }
+    const solidRecord = records.get('usda-168878');
+    if (solidRecord) {
+        let threw = false;
+        try { resolveQuantity(solidRecord, { amount: 250, unit: 'ml' }); } catch { threw = true; }
+        check(threw, 'a per_100_g food accepted 250 ml without a density');
+    }
+    const densityRows = manifest.densities ?? [];
+    check(densityRows.length === volumeRecords.length, `${densityRows.length} densities in the manifest for ${volumeRecords.length} per_100_ml records`);
+    for (const row of densityRows) {
+        const record = records.get(row.foodId);
+        check(Boolean(record?.density), `${row.foodId}: manifest lists a density the record does not carry`);
+        if (record?.density) {
+            check(record.density.gramsPerMl === row.gramsPerMl, `${row.foodId}: manifest density differs from the record`);
+            check(record.density.source === row.source, `${row.foodId}: manifest density source differs from the record`);
+        }
+    }
+    check(
+        (manifest.counts.byBasis?.per_100_ml ?? 0) === volumeRecords.length,
+        `manifest says ${manifest.counts.byBasis?.per_100_ml} per_100_ml foods, the shards hold ${volumeRecords.length}`,
+    );
 
     /* 4. Every recipe recomputes from its ingredients. */
     const recipeReportPath = path.join(releaseDir, 'reports/recipes.json');
@@ -114,10 +173,16 @@ export async function runChecks({ outRoot, bridge }) {
                 const food = records.get(ingredient.foodId);
                 if (!food) { failures.push(`${recipe.foodId}: ingredient ${ingredient.foodId} is not in the catalog`); continue; }
                 weight += ingredient.grams;
+                /* A recipe is weighed in grams, so a per-100 ml ingredient contributes
+                   its per-100 g value through its own density. */
+                const scale = food.basis?.kind === 'per_100_ml'
+                    ? (food.density ? 1 / food.density.gramsPerMl : null)
+                    : 1;
+                if (scale === null) { failures.push(`${recipe.foodId}: ingredient ${ingredient.foodId} is per 100 ml with no density`); continue; }
                 for (const id of NUTRIENT_IDS) {
                     const value = food.nutrients[id];
                     if (value === null || value === undefined) continue;
-                    totals[id] = (totals[id] ?? 0) + (value * ingredient.grams) / 100;
+                    totals[id] = (totals[id] ?? 0) + (value * scale * ingredient.grams) / 100;
                 }
             }
             check(Math.abs(weight - recipe.totalWeightGrams) < 1e-9, `${recipe.foodId}: ingredient weights do not add up`);

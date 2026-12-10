@@ -1,5 +1,5 @@
 {
-  "releaseId": "2026.12.2",
+  "releaseId": "2026.12.3",
   "foods": {
     "eg-kebda-iskandarani": {
       "foodId": "eg-kebda-iskandarani",
@@ -200,6 +200,94 @@
           },
           "amount": 336,
           "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-171029": {
+      "foodId": "usda-171029",
+      "revision": 1,
+      "names": {
+        "en": "Oil, corn, industrial and retail, all purpose salad or cooking",
+        "ar": "زيت ذرة",
+        "aliases": [
+          "زيت ذره",
+          "corn oil"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "171029",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_ml"
+      },
+      "nutrients": {
+        "energy_kcal": 829.2888,
+        "protein_g": 0,
+        "carb_g": 0,
+        "fat_g": 92.14320000000001,
+        "fiber_g": 0,
+        "sugar_g": 0,
+        "satfat_g": 11.930701536,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 0,
+        "vitamin_d": 0,
+        "vitamin_e": 13.176477600000002,
+        "vitamin_k": 1.7507208,
+        "thiamin_b1": 0,
+        "riboflavin_b2": 0,
+        "niacin_b3": 0,
+        "vitamin_b6": 0,
+        "folate_dfe": 0,
+        "vitamin_b12": 0,
+        "calcium": 0,
+        "iron": 0,
+        "magnesium": 0,
+        "potassium": 0,
+        "sodium": 0,
+        "zinc": 0,
+        "phosphorus": 0,
+        "selenium": 0
+      },
+      "density": {
+        "gramsPerMl": 0.921432,
+        "source": "USDA FoodData Central - SR Legacy 2018-04, FDC 171029 (Oil, corn, industrial and retail, all purpose salad or cooking): 1 cup = 218 g"
+      },
+      "portions": [
+        {
+          "id": "usda-171029-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "كوب"
+          },
+          "amount": 236.6,
+          "unit": "ml",
+          "source": "usda"
+        },
+        {
+          "id": "usda-171029-p2",
+          "label": {
+            "en": "1 tbsp",
+            "ar": "ملعقة كبيرة"
+          },
+          "amount": 14.8,
+          "unit": "ml",
+          "source": "usda"
+        },
+        {
+          "id": "usda-171029-p3",
+          "label": {
+            "en": "1 tsp",
+            "ar": "ملعقة صغيرة"
+          },
+          "amount": 4.9,
+          "unit": "ml",
           "source": "usda"
         }
       ],

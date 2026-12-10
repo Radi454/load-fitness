@@ -1,5 +1,5 @@
 {
-  "releaseId": "2026.12.2",
+  "releaseId": "2026.12.3",
   "foods": {
     "eg-fasolia-beda": {
       "foodId": "eg-fasolia-beda",
@@ -190,55 +190,49 @@
       },
       "valueStatus": "analyzed",
       "basis": {
-        "kind": "per_100_g"
+        "kind": "per_100_ml"
       },
       "nutrients": {
-        "energy_kcal": 290,
+        "energy_kcal": 413.08063999999996,
         "protein_g": 0,
-        "carb_g": 74.73,
-        "fat_g": 0.1,
+        "carb_g": 106.44660768,
+        "fat_g": 0.1424416,
         "fiber_g": 0,
-        "sugar_g": 74.72,
-        "satfat_g": 0.018,
+        "sugar_g": 106.43236352,
+        "satfat_g": 0.025639487999999995,
         "vitamin_a_rae": 0,
         "vitamin_c": 0,
         "vitamin_d": 0,
         "vitamin_e": 0,
         "vitamin_k": 0,
-        "thiamin_b1": 0.041,
-        "riboflavin_b2": 0.002,
-        "niacin_b3": 0.93,
-        "vitamin_b6": 0.67,
+        "thiamin_b1": 0.058401056,
+        "riboflavin_b2": 0.002848832,
+        "niacin_b3": 1.32470688,
+        "vitamin_b6": 0.95435872,
         "folate_dfe": 0,
         "vitamin_b12": 0,
-        "calcium": 205,
-        "iron": 4.72,
-        "magnesium": 242,
-        "potassium": 1464,
-        "sodium": 37,
-        "zinc": 0.29,
-        "phosphorus": 31,
-        "selenium": 17.8
+        "calcium": 292.00527999999997,
+        "iron": 6.72324352,
+        "magnesium": 344.708672,
+        "potassium": 2085.3450239999997,
+        "sodium": 52.703391999999994,
+        "zinc": 0.41308063999999994,
+        "phosphorus": 44.156895999999996,
+        "selenium": 25.3546048
+      },
+      "density": {
+        "gramsPerMl": 1.424416,
+        "source": "USDA FoodData Central - SR Legacy 2018-04, FDC 168820 (Molasses): 1 cup = 337 g"
       },
       "portions": [
         {
           "id": "usda-168820-p1",
           "label": {
             "en": "1 cup",
-            "ar": "1 كوب"
+            "ar": "كوب"
           },
-          "amount": 337,
-          "unit": "g",
-          "source": "usda"
-        },
-        {
-          "id": "usda-168820-p2",
-          "label": {
-            "en": "1 serving 1 tbsp",
-            "ar": null
-          },
-          "amount": 20,
-          "unit": "g",
+          "amount": 236.6,
+          "unit": "ml",
           "source": "usda"
         }
       ],
@@ -341,21 +335,21 @@
       },
       "valueStatus": "analyzed",
       "basis": {
-        "kind": "per_100_g"
+        "kind": "per_100_ml"
       },
       "nutrients": {
-        "energy_kcal": 884,
+        "energy_kcal": 814.545888,
         "protein_g": 0,
         "carb_g": 0,
-        "fat_g": 100,
+        "fat_g": 92.14320000000001,
         "fiber_g": 0,
         "sugar_g": 0,
-        "satfat_g": 10.1,
+        "satfat_g": 9.3064632,
         "vitamin_a_rae": 0,
         "vitamin_c": 0,
         "vitamin_d": null,
-        "vitamin_e": 41.08,
-        "vitamin_k": 5.4,
+        "vitamin_e": 37.85242656,
+        "vitamin_k": 4.9757328,
         "thiamin_b1": 0,
         "riboflavin_b2": 0,
         "niacin_b3": 0,
@@ -363,7 +357,7 @@
         "folate_dfe": 0,
         "vitamin_b12": 0,
         "calcium": 0,
-        "iron": 0.03,
+        "iron": 0.02764296,
         "magnesium": 0,
         "potassium": 0,
         "sodium": 0,
@@ -371,35 +365,39 @@
         "phosphorus": 0,
         "selenium": 0
       },
+      "density": {
+        "gramsPerMl": 0.921432,
+        "source": "USDA FoodData Central - SR Legacy 2018-04, FDC 171017 (Oil, sunflower, linoleic (less than 60%)): 1 cup = 218 g"
+      },
       "portions": [
         {
           "id": "usda-171017-p1",
           "label": {
-            "en": "1 tbsp",
-            "ar": "1 ملعقة كبيرة"
+            "en": "1 cup",
+            "ar": "كوب"
           },
-          "amount": 13.6,
-          "unit": "g",
+          "amount": 236.6,
+          "unit": "ml",
           "source": "usda"
         },
         {
           "id": "usda-171017-p2",
           "label": {
-            "en": "1 cup",
-            "ar": "1 كوب"
+            "en": "1 tbsp",
+            "ar": "ملعقة كبيرة"
           },
-          "amount": 218,
-          "unit": "g",
+          "amount": 14.8,
+          "unit": "ml",
           "source": "usda"
         },
         {
           "id": "usda-171017-p3",
           "label": {
             "en": "1 tsp",
-            "ar": "1 ملعقة صغيرة"
+            "ar": "ملعقة صغيرة"
           },
-          "amount": 4.5,
-          "unit": "g",
+          "amount": 4.9,
+          "unit": "ml",
           "source": "usda"
         }
       ],
@@ -425,65 +423,69 @@
       },
       "valueStatus": "analyzed",
       "basis": {
-        "kind": "per_100_g"
+        "kind": "per_100_ml"
       },
       "nutrients": {
-        "energy_kcal": 884,
+        "energy_kcal": 807.073436,
         "protein_g": 0,
         "carb_g": 0,
-        "fat_g": 100,
+        "fat_g": 91.2979,
         "fiber_g": 0,
         "sugar_g": 0,
-        "satfat_g": 13.808,
+        "satfat_g": 12.606414032,
         "vitamin_a_rae": 0,
         "vitamin_c": 0,
         "vitamin_d": 0,
-        "vitamin_e": 14.35,
-        "vitamin_k": 60.2,
+        "vitamin_e": 13.101248649999999,
+        "vitamin_k": 54.9613358,
         "thiamin_b1": 0,
         "riboflavin_b2": 0,
         "niacin_b3": 0,
         "vitamin_b6": 0,
         "folate_dfe": 0,
         "vitamin_b12": 0,
-        "calcium": 1,
-        "iron": 0.56,
+        "calcium": 0.912979,
+        "iron": 0.51126824,
         "magnesium": 0,
-        "potassium": 1,
-        "sodium": 2,
+        "potassium": 0.912979,
+        "sodium": 1.825958,
         "zinc": 0,
         "phosphorus": 0,
         "selenium": 0
+      },
+      "density": {
+        "gramsPerMl": 0.912979,
+        "source": "USDA FoodData Central - SR Legacy 2018-04, FDC 171413 (Oil, olive, salad or cooking): 1 cup = 216 g"
       },
       "portions": [
         {
           "id": "usda-171413-p1",
           "label": {
-            "en": "1 tablespoon",
-            "ar": "1 ملعقة كبيرة"
+            "en": "1 cup",
+            "ar": "كوب"
           },
-          "amount": 13.5,
-          "unit": "g",
+          "amount": 236.6,
+          "unit": "ml",
           "source": "usda"
         },
         {
           "id": "usda-171413-p2",
           "label": {
-            "en": "1 cup",
-            "ar": "1 كوب"
+            "en": "1 tablespoon",
+            "ar": "ملعقة كبيرة"
           },
-          "amount": 216,
-          "unit": "g",
+          "amount": 14.8,
+          "unit": "ml",
           "source": "usda"
         },
         {
           "id": "usda-171413-p3",
           "label": {
             "en": "1 tsp",
-            "ar": "1 ملعقة صغيرة"
+            "ar": "ملعقة صغيرة"
           },
-          "amount": 4.5,
-          "unit": "g",
+          "amount": 4.9,
+          "unit": "ml",
           "source": "usda"
         }
       ],
@@ -625,7 +627,7 @@
       },
       "valueStatus": "analyzed",
       "basis": {
-        "kind": "per_100_g"
+        "kind": "per_100_ml"
       },
       "nutrients": {
         "energy_kcal": null,
@@ -634,7 +636,7 @@
         "fat_g": null,
         "fiber_g": null,
         "sugar_g": null,
-        "satfat_g": 15.4,
+        "satfat_g": 13.9678,
         "vitamin_a_rae": null,
         "vitamin_c": null,
         "vitamin_d": null,
@@ -655,15 +657,19 @@
         "phosphorus": null,
         "selenium": null
       },
+      "density": {
+        "gramsPerMl": 0.907,
+        "source": "USDA FoodData Central - Foundation Foods 2026-10-29, FDC 748608 (Oil, olive, extra virgin): 100 milliliter = 90.7 g"
+      },
       "portions": [
         {
           "id": "usda-748608-p1",
           "label": {
             "en": "100 milliliter",
-            "ar": null
+            "ar": "مل"
           },
-          "amount": 90.7,
-          "unit": "g",
+          "amount": 100,
+          "unit": "ml",
           "source": "usda"
         }
       ],

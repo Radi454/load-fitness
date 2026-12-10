@@ -1,5 +1,5 @@
 {
-  "releaseId": "2026.12.2",
+  "releaseId": "2026.12.3",
   "foods": {
     "eg-feteer-meshaltet": {
       "foodId": "eg-feteer-meshaltet",
@@ -112,6 +112,85 @@
       "portions": [],
       "reviewedAt": "2026-12-10"
     },
+    "usda-167747": {
+      "foodId": "usda-167747",
+      "revision": 1,
+      "names": {
+        "en": "Lemon juice, raw",
+        "ar": "عصير ليمون",
+        "aliases": [
+          "عصير ليمون",
+          "ليمون معصور",
+          "lemon juice"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "167747",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_ml"
+      },
+      "nutrients": {
+        "energy_kcal": 22.689216000000002,
+        "protein_g": 0.3609648,
+        "carb_g": 7.116163200000001,
+        "fat_g": 0.24751872,
+        "fiber_g": 0.3093984,
+        "sugar_g": 2.59894656,
+        "satfat_g": 0.041253120000000004,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 39.9123936,
+        "vitamin_d": 0,
+        "vitamin_e": 0.1546992,
+        "vitamin_k": 0,
+        "thiamin_b1": 0.024751872,
+        "riboflavin_b2": 0.01546992,
+        "niacin_b3": 0.093850848,
+        "vitamin_b6": 0.047441088,
+        "folate_dfe": 20.62656,
+        "vitamin_b12": 0,
+        "calcium": 6.187968,
+        "iron": 0.08250624000000001,
+        "magnesium": 6.187968,
+        "potassium": 106.22678400000001,
+        "sodium": 1.031328,
+        "zinc": 0.051566400000000005,
+        "phosphorus": 8.250624,
+        "selenium": 0.10313280000000001
+      },
+      "density": {
+        "gramsPerMl": 1.031328,
+        "source": "USDA FoodData Central - SR Legacy 2018-04, FDC 167747 (Lemon juice, raw): 1 fl oz = 30.5 g"
+      },
+      "portions": [
+        {
+          "id": "usda-167747-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "كوب"
+          },
+          "amount": 236.6,
+          "unit": "ml",
+          "source": "usda"
+        },
+        {
+          "id": "usda-167747-p2",
+          "label": {
+            "en": "1 fl oz",
+            "ar": "أونصة سائلة"
+          },
+          "amount": 29.6,
+          "unit": "ml",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
     "usda-169640": {
       "foodId": "usda-169640",
       "revision": 1,
@@ -132,65 +211,59 @@
       },
       "valueStatus": "analyzed",
       "basis": {
-        "kind": "per_100_g"
+        "kind": "per_100_ml"
       },
       "nutrients": {
-        "energy_kcal": 304,
-        "protein_g": 0.3,
-        "carb_g": 82.4,
+        "energy_kcal": 435.592176,
+        "protein_g": 0.4298607,
+        "carb_g": 118.0684056,
         "fat_g": 0,
-        "fiber_g": 0.2,
-        "sugar_g": 82.12,
+        "fiber_g": 0.2865738,
+        "sugar_g": 117.66720228,
         "satfat_g": 0,
         "vitamin_a_rae": 0,
-        "vitamin_c": 0.5,
+        "vitamin_c": 0.7164345,
         "vitamin_d": 0,
         "vitamin_e": 0,
         "vitamin_k": 0,
         "thiamin_b1": 0,
-        "riboflavin_b2": 0.038,
-        "niacin_b3": 0.121,
-        "vitamin_b6": 0.024,
-        "folate_dfe": 2,
+        "riboflavin_b2": 0.054449022,
+        "niacin_b3": 0.17337714899999998,
+        "vitamin_b6": 0.034388856,
+        "folate_dfe": 2.865738,
         "vitamin_b12": 0,
-        "calcium": 6,
-        "iron": 0.42,
-        "magnesium": 2,
-        "potassium": 52,
-        "sodium": 4,
-        "zinc": 0.22,
-        "phosphorus": 4,
-        "selenium": 0.8
+        "calcium": 8.597214,
+        "iron": 0.6018049799999999,
+        "magnesium": 2.865738,
+        "potassium": 74.509188,
+        "sodium": 5.731476,
+        "zinc": 0.31523118,
+        "phosphorus": 5.731476,
+        "selenium": 1.1462952
+      },
+      "density": {
+        "gramsPerMl": 1.432869,
+        "source": "USDA FoodData Central - SR Legacy 2018-04, FDC 169640 (Honey): 1 cup = 339 g"
       },
       "portions": [
         {
           "id": "usda-169640-p1",
           "label": {
             "en": "1 cup",
-            "ar": "1 كوب"
+            "ar": "كوب"
           },
-          "amount": 339,
-          "unit": "g",
+          "amount": 236.6,
+          "unit": "ml",
           "source": "usda"
         },
         {
           "id": "usda-169640-p2",
           "label": {
             "en": "1 tbsp",
-            "ar": "1 ملعقة كبيرة"
+            "ar": "ملعقة كبيرة"
           },
-          "amount": 21,
-          "unit": "g",
-          "source": "usda"
-        },
-        {
-          "id": "usda-169640-p3",
-          "label": {
-            "en": "1 packet (0.5 oz)",
-            "ar": null
-          },
-          "amount": 14,
-          "unit": "g",
+          "amount": 14.8,
+          "unit": "ml",
           "source": "usda"
         }
       ],
@@ -408,65 +481,59 @@
       },
       "valueStatus": "analyzed",
       "basis": {
-        "kind": "per_100_g"
+        "kind": "per_100_ml"
       },
       "nutrients": {
-        "energy_kcal": 50,
-        "protein_g": 3.3,
-        "carb_g": 4.8,
-        "fat_g": 1.98,
+        "energy_kcal": 51.5664,
+        "protein_g": 3.4033824,
+        "carb_g": 4.9503744,
+        "fat_g": 2.04202944,
         "fiber_g": 0,
-        "sugar_g": 5.06,
-        "satfat_g": 1.257,
-        "vitamin_a_rae": 55,
-        "vitamin_c": 0.2,
-        "vitamin_d": 1.2,
-        "vitamin_e": 0.03,
-        "vitamin_k": 0.2,
-        "thiamin_b1": 0.039,
-        "riboflavin_b2": 0.185,
-        "niacin_b3": 0.092,
-        "vitamin_b6": 0.038,
-        "folate_dfe": 5,
-        "vitamin_b12": 0.53,
-        "calcium": 120,
-        "iron": 0.02,
-        "magnesium": 11,
-        "potassium": 140,
-        "sodium": 47,
-        "zinc": 0.48,
-        "phosphorus": 92,
-        "selenium": 2.5
+        "sugar_g": 5.21851968,
+        "satfat_g": 1.296379296,
+        "vitamin_a_rae": 56.723040000000005,
+        "vitamin_c": 0.20626560000000002,
+        "vitamin_d": 1.2375936,
+        "vitamin_e": 0.03093984,
+        "vitamin_k": 0.20626560000000002,
+        "thiamin_b1": 0.040221792,
+        "riboflavin_b2": 0.19079568,
+        "niacin_b3": 0.094882176,
+        "vitamin_b6": 0.039190464,
+        "folate_dfe": 5.15664,
+        "vitamin_b12": 0.5466038400000001,
+        "calcium": 123.75936,
+        "iron": 0.020626560000000002,
+        "magnesium": 11.344608000000001,
+        "potassium": 144.38592,
+        "sodium": 48.472416,
+        "zinc": 0.49503744,
+        "phosphorus": 94.882176,
+        "selenium": 2.57832
+      },
+      "density": {
+        "gramsPerMl": 1.031328,
+        "source": "USDA FoodData Central - SR Legacy 2018-04, FDC 171267 (Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D): 1 fl oz = 30.5 g"
       },
       "portions": [
         {
           "id": "usda-171267-p1",
           "label": {
             "en": "1 cup",
-            "ar": "1 كوب"
+            "ar": "كوب"
           },
-          "amount": 244,
-          "unit": "g",
+          "amount": 236.6,
+          "unit": "ml",
           "source": "usda"
         },
         {
           "id": "usda-171267-p2",
           "label": {
             "en": "1 fl oz",
-            "ar": null
+            "ar": "أونصة سائلة"
           },
-          "amount": 30.5,
-          "unit": "g",
-          "source": "usda"
-        },
-        {
-          "id": "usda-171267-p3",
-          "label": {
-            "en": "1 quart",
-            "ar": null
-          },
-          "amount": 976,
-          "unit": "g",
+          "amount": 29.6,
+          "unit": "ml",
           "source": "usda"
         }
       ],
@@ -707,65 +774,49 @@
       },
       "valueStatus": "recipe_estimate",
       "basis": {
-        "kind": "per_100_g"
+        "kind": "per_100_ml"
       },
       "nutrients": {
-        "energy_kcal": 74,
+        "energy_kcal": 77.56939,
         "protein_g": 0,
-        "carb_g": 20.17,
+        "carb_g": 21.142899950000004,
         "fat_g": 0,
         "fiber_g": 0,
-        "sugar_g": 20.17,
+        "sugar_g": 21.142899950000004,
         "satfat_g": 0,
         "vitamin_a_rae": 0,
         "vitamin_c": 0,
         "vitamin_d": 0,
         "vitamin_e": 0,
         "vitamin_k": 0,
-        "thiamin_b1": 0.003,
-        "riboflavin_b2": 0.002,
-        "niacin_b3": 0.005,
-        "vitamin_b6": 0.002,
+        "thiamin_b1": 0.0031447050000000002,
+        "riboflavin_b2": 0.00209647,
+        "niacin_b3": 0.005241175,
+        "vitamin_b6": 0.00209647,
         "folate_dfe": 0,
         "vitamin_b12": 0,
-        "calcium": 7,
-        "iron": 0.1,
-        "magnesium": 3,
-        "potassium": 11,
-        "sodium": 43,
-        "zinc": 0.02,
-        "phosphorus": 3,
-        "selenium": 0.8
+        "calcium": 7.337645,
+        "iron": 0.10482350000000001,
+        "magnesium": 3.144705,
+        "potassium": 11.530585,
+        "sodium": 45.074105,
+        "zinc": 0.0209647,
+        "phosphorus": 3.144705,
+        "selenium": 0.8385880000000001
+      },
+      "density": {
+        "gramsPerMl": 1.048235,
+        "source": "USDA FoodData Central - FNDDS (survey foods) 2024-10-31, FDC 2710606 (Sugar cane beverage): 1 fl oz (no ice) = 31 g"
       },
       "portions": [
         {
           "id": "usda-2710606-p1",
           "label": {
             "en": "1 fl oz (no ice)",
-            "ar": null
+            "ar": "أونصة سائلة"
           },
-          "amount": 31,
-          "unit": "g",
-          "source": "usda"
-        },
-        {
-          "id": "usda-2710606-p2",
-          "label": {
-            "en": "1 fl oz (with ice)",
-            "ar": null
-          },
-          "amount": 23,
-          "unit": "g",
-          "source": "usda"
-        },
-        {
-          "id": "usda-2710606-p3",
-          "label": {
-            "en": "1 fl oz (NFS)",
-            "ar": null
-          },
-          "amount": 31,
-          "unit": "g",
+          "amount": 29.6,
+          "unit": "ml",
           "source": "usda"
         }
       ],

@@ -1,6 +1,6 @@
 {
-  "releaseId": "2026.12.2",
-  "count": 142,
+  "releaseId": "2026.12.3",
+  "count": 150,
   "foods": [
     {
       "foodId": "eg-bamia",
@@ -243,6 +243,17 @@
       "preparation": "raw",
       "valueStatus": "analyzed",
       "searchText": "lemons raw without peel ليمون ليمون lemon"
+    },
+    {
+      "foodId": "usda-167747",
+      "revision": 1,
+      "name": {
+        "en": "Lemon juice, raw",
+        "ar": "عصير ليمون"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "searchText": "lemon juice raw عصير ليمون عصير ليمون ليمون معصور lemon juice"
     },
     {
       "foodId": "usda-167762",
@@ -806,6 +817,17 @@
       "searchText": "cream fluid heavy whipping كريمه خفق كريمه cream"
     },
     {
+      "foodId": "usda-170874",
+      "revision": 1,
+      "name": {
+        "en": "Milk, buttermilk, fluid, cultured, lowfat",
+        "ar": "لبن خض (مخيض)"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "searchText": "milk buttermilk fluid cultured lowfat لبن خض مخيض لبن مخيض لبن خض buttermilk"
+    },
+    {
       "foodId": "usda-170886",
       "revision": 1,
       "name": {
@@ -861,6 +883,17 @@
       "searchText": "oil sunflower linoleic less than 60 زيت عباد الشمس زيت زيت طبخ sunflower oil cooking oil oil sunflower linoleic"
     },
     {
+      "foodId": "usda-171029",
+      "revision": 1,
+      "name": {
+        "en": "Oil, corn, industrial and retail, all purpose salad or cooking",
+        "ar": "زيت ذرة"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "searchText": "oil corn industrial and retail all purpose salad or cooking زيت ذره زيت ذره corn oil"
+    },
+    {
       "foodId": "usda-171267",
       "revision": 1,
       "name": {
@@ -870,6 +903,17 @@
       "preparation": "unspecified",
       "valueStatus": "analyzed",
       "searchText": "milk reduced fat fluid 2 milkfat with added vitamin a and vitamin d لبن قليل الدسم لبن 2 لبن خفيف low fat milk milk reduced fat 2 milkfat"
+    },
+    {
+      "foodId": "usda-171269",
+      "revision": 1,
+      "name": {
+        "en": "Milk, nonfat, fluid, with added vitamin A and vitamin D (fat free or skim)",
+        "ar": "لبن منزوع الدسم"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "searchText": "milk nonfat fluid with added vitamin a and vitamin d fat free or skim لبن منزوع الدسم لبن خالي الدسم حليب منزوع الدسم skim milk milk"
     },
     {
       "foodId": "usda-171284",
@@ -969,6 +1013,17 @@
       "preparation": "raw",
       "valueStatus": "analyzed",
       "searchText": "apples raw with skin includes foods for usda s food distribution program تفاح تفاح apple apples raw with skin"
+    },
+    {
+      "foodId": "usda-171704",
+      "revision": 1,
+      "name": {
+        "en": "Apricot nectar, canned, with added ascorbic acid",
+        "ar": "عصير مشمش (نكتار)"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "searchText": "apricot nectar canned with added ascorbic acid عصير مشمش نكتار عصير مشمش apricot nectar"
     },
     {
       "foodId": "usda-171796",
@@ -1312,6 +1367,17 @@
       "searchText": "cereals oats regular and quick unenriched cooked with water includes boiling and microwaving without salt شوفان مطبوخ شوفان oats oats cooked with water"
     },
     {
+      "foodId": "usda-173933",
+      "revision": 1,
+      "name": {
+        "en": "Apple juice, canned or bottled, unsweetened, without added ascorbic acid",
+        "ar": "عصير تفاح"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "searchText": "apple juice canned or bottled unsweetened without added ascorbic acid عصير تفاح عصير تفاح apple juice"
+    },
+    {
       "foodId": "usda-173944",
       "revision": 1,
       "name": {
@@ -1519,6 +1585,28 @@
       "preparation": "raw",
       "valueStatus": "analyzed",
       "searchText": "lentils dry عدس جاف عدس نيء عدس جاف dried lentils"
+    },
+    {
+      "foodId": "usda-2709344",
+      "revision": 1,
+      "name": {
+        "en": "Guava nectar",
+        "ar": "عصير جوافة"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "recipe_estimate",
+      "searchText": "guava nectar عصير جوافه عصير جوافه guava nectar guava juice"
+    },
+    {
+      "foodId": "usda-2709345",
+      "revision": 1,
+      "name": {
+        "en": "Mango nectar",
+        "ar": "عصير مانجو"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "recipe_estimate",
+      "searchText": "mango nectar عصير مانجو عصير مانجا mango nectar mango juice"
     },
     {
       "foodId": "usda-2710606",

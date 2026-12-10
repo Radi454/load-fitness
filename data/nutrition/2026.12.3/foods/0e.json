@@ -1,5 +1,5 @@
 {
-  "releaseId": "2026.12.2",
+  "releaseId": "2026.12.3",
   "foods": {
     "eg-bamia": {
       "foodId": "eg-bamia",
@@ -833,15 +833,15 @@
       },
       "valueStatus": "analyzed",
       "basis": {
-        "kind": "per_100_g"
+        "kind": "per_100_ml"
       },
       "nutrients": {
-        "energy_kcal": 42,
+        "energy_kcal": 43.599779999999996,
         "protein_g": 0,
-        "carb_g": 10.36,
-        "fat_g": 0.25,
+        "carb_g": 10.7546124,
+        "fat_g": 0.2595225,
         "fiber_g": 0,
-        "sugar_g": 9.94,
+        "sugar_g": 10.318614599999998,
         "satfat_g": 0,
         "vitamin_a_rae": 0,
         "vitamin_c": 0,
@@ -854,74 +854,127 @@
         "vitamin_b6": 0,
         "folate_dfe": 0,
         "vitamin_b12": 0,
-        "calcium": 1,
-        "iron": 0.02,
+        "calcium": 1.03809,
+        "iron": 0.0207618,
         "magnesium": 0,
-        "potassium": 5,
-        "sodium": 3,
-        "zinc": 0.09,
-        "phosphorus": 9,
-        "selenium": 0.1
+        "potassium": 5.19045,
+        "sodium": 3.11427,
+        "zinc": 0.09342809999999999,
+        "phosphorus": 9.34281,
+        "selenium": 0.103809
+      },
+      "density": {
+        "gramsPerMl": 1.03809,
+        "source": "USDA FoodData Central - SR Legacy 2018-04, FDC 174852 (Beverages, carbonated, cola, regular): 1 fl oz = 30.7 g"
       },
       "portions": [
         {
           "id": "usda-174852-p1",
           "label": {
-            "en": "1 fl oz",
-            "ar": null
+            "en": "1 drink, extra large (44 fl oz)",
+            "ar": "أونصة سائلة"
           },
-          "amount": 30.7,
-          "unit": "g",
+          "amount": 1301.2,
+          "unit": "ml",
           "source": "usda"
         },
         {
           "id": "usda-174852-p2",
           "label": {
-            "en": "1 can or bottle (12 fl oz)",
-            "ar": null
+            "en": "1 drink, large (32 fl oz)",
+            "ar": "أونصة سائلة"
           },
-          "amount": 370,
-          "unit": "g",
+          "amount": 946.4,
+          "unit": "ml",
           "source": "usda"
         },
         {
           "id": "usda-174852-p3",
           "label": {
-            "en": "1 can or bottle (16 fl oz)",
-            "ar": null
+            "en": "1 drink, medium (22 fl oz)",
+            "ar": "أونصة سائلة"
           },
-          "amount": 492,
-          "unit": "g",
+          "amount": 650.6,
+          "unit": "ml",
           "source": "usda"
         },
         {
           "id": "usda-174852-p4",
           "label": {
-            "en": "1 drink, small (16 fl oz)",
-            "ar": null
+            "en": "1 can or bottle (16 fl oz)",
+            "ar": "أونصة سائلة"
           },
-          "amount": 492,
-          "unit": "g",
+          "amount": 473.2,
+          "unit": "ml",
           "source": "usda"
-        },
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-2709344": {
+      "foodId": "usda-2709344",
+      "revision": 1,
+      "names": {
+        "en": "Guava nectar",
+        "ar": "عصير جوافة",
+        "aliases": [
+          "عصير جوافه",
+          "guava nectar",
+          "guava juice"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_fndds",
+        "datasetVersion": "2024-10-31",
+        "recordId": "2709344",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "recipe_estimate",
+      "basis": {
+        "kind": "per_100_ml"
+      },
+      "nutrients": {
+        "energy_kcal": 50.31528,
+        "protein_g": 0.3144705,
+        "carb_g": 13.941525500000001,
+        "fat_g": 0.07337645000000001,
+        "fiber_g": 1.257882,
+        "sugar_g": 10.639585250000001,
+        "satfat_g": 0.024109405,
+        "vitamin_a_rae": 2.09647,
+        "vitamin_c": 22.3274055,
+        "vitamin_d": 0,
+        "vitamin_e": 0.0628941,
+        "vitamin_k": 1.048235,
+        "thiamin_b1": 0.005241175,
+        "riboflavin_b2": 0.005241175,
+        "niacin_b3": 0.17819995000000002,
+        "vitamin_b6": 0.009434115,
+        "folate_dfe": 4.19294,
+        "vitamin_b12": 0,
+        "calcium": 8.38588,
+        "iron": 0.5660469,
+        "magnesium": 2.09647,
+        "potassium": 34.591755,
+        "sodium": 6.28941,
+        "zinc": 0.0209647,
+        "phosphorus": 3.144705,
+        "selenium": 0.10482350000000001
+      },
+      "density": {
+        "gramsPerMl": 1.048235,
+        "source": "USDA FoodData Central - FNDDS (survey foods) 2024-10-31, FDC 2709344 (Guava nectar): 1 fl oz (no ice) = 31 g"
+      },
+      "portions": [
         {
-          "id": "usda-174852-p5",
+          "id": "usda-2709344-p1",
           "label": {
-            "en": "1 drink, medium (22 fl oz)",
-            "ar": null
+            "en": "1 fl oz (no ice)",
+            "ar": "أونصة سائلة"
           },
-          "amount": 676,
-          "unit": "g",
-          "source": "usda"
-        },
-        {
-          "id": "usda-174852-p6",
-          "label": {
-            "en": "1 drink, large (32 fl oz)",
-            "ar": null
-          },
-          "amount": 984,
-          "unit": "g",
+          "amount": 29.6,
+          "unit": "ml",
           "source": "usda"
         }
       ],

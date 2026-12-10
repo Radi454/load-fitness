@@ -1,5 +1,5 @@
 {
-  "releaseId": "2026.12.2",
+  "releaseId": "2026.12.3",
   "foods": {
     "usda-167765": {
       "foodId": "usda-167765",
@@ -544,65 +544,69 @@
       },
       "valueStatus": "analyzed",
       "basis": {
-        "kind": "per_100_g"
+        "kind": "per_100_ml"
       },
       "nutrients": {
-        "energy_kcal": 1,
-        "protein_g": 0.12,
+        "energy_kcal": 1.000895,
+        "protein_g": 0.1201074,
         "carb_g": 0,
-        "fat_g": 0.02,
+        "fat_g": 0.0200179,
         "fiber_g": 0,
         "sugar_g": 0,
-        "satfat_g": 0.002,
+        "satfat_g": 0.0020017900000000003,
         "vitamin_a_rae": 0,
         "vitamin_c": 0,
         "vitamin_d": 0,
-        "vitamin_e": 0.01,
-        "vitamin_k": 0.1,
-        "thiamin_b1": 0.014,
-        "riboflavin_b2": 0.076,
-        "niacin_b3": 0.191,
-        "vitamin_b6": 0.001,
-        "folate_dfe": 2,
+        "vitamin_e": 0.01000895,
+        "vitamin_k": 0.10008950000000001,
+        "thiamin_b1": 0.014012530000000002,
+        "riboflavin_b2": 0.07606802,
+        "niacin_b3": 0.191170945,
+        "vitamin_b6": 0.0010008950000000001,
+        "folate_dfe": 2.00179,
         "vitamin_b12": 0,
-        "calcium": 2,
-        "iron": 0.01,
-        "magnesium": 3,
-        "potassium": 49,
-        "sodium": 2,
-        "zinc": 0.02,
-        "phosphorus": 3,
+        "calcium": 2.00179,
+        "iron": 0.01000895,
+        "magnesium": 3.0026850000000005,
+        "potassium": 49.04385500000001,
+        "sodium": 2.00179,
+        "zinc": 0.0200179,
+        "phosphorus": 3.0026850000000005,
         "selenium": 0
+      },
+      "density": {
+        "gramsPerMl": 1.000895,
+        "source": "USDA FoodData Central - SR Legacy 2018-04, FDC 171890 (Beverages, coffee, brewed, prepared with tap water): 1 fl oz = 29.6 g"
       },
       "portions": [
         {
           "id": "usda-171890-p1",
           "label": {
-            "en": "1 fl oz",
-            "ar": null
+            "en": "1 cup (8 fl oz)",
+            "ar": "كوب"
           },
-          "amount": 29.6,
-          "unit": "g",
+          "amount": 236.6,
+          "unit": "ml",
           "source": "usda"
         },
         {
           "id": "usda-171890-p2",
           "label": {
             "en": "6 fl oz",
-            "ar": null
+            "ar": "أونصة سائلة"
           },
-          "amount": 178,
-          "unit": "g",
+          "amount": 177.4,
+          "unit": "ml",
           "source": "usda"
         },
         {
           "id": "usda-171890-p3",
           "label": {
-            "en": "1 cup (8 fl oz)",
-            "ar": null
+            "en": "1 fl oz",
+            "ar": "أونصة سائلة"
           },
-          "amount": 237,
-          "unit": "g",
+          "amount": 29.6,
+          "unit": "ml",
           "source": "usda"
         }
       ],
@@ -743,6 +747,75 @@
           },
           "amount": 27,
           "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-2709345": {
+      "foodId": "usda-2709345",
+      "revision": 1,
+      "names": {
+        "en": "Mango nectar",
+        "ar": "عصير مانجو",
+        "aliases": [
+          "عصير مانجا",
+          "mango nectar",
+          "mango juice"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_fndds",
+        "datasetVersion": "2024-10-31",
+        "recordId": "2709345",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "recipe_estimate",
+      "basis": {
+        "kind": "per_100_ml"
+      },
+      "nutrients": {
+        "energy_kcal": 53.459985,
+        "protein_g": 0.11530585,
+        "carb_g": 13.7528432,
+        "fat_g": 0.0628941,
+        "fiber_g": 0.3144705,
+        "sugar_g": 13.05052575,
+        "satfat_g": 0.01467529,
+        "vitamin_a_rae": 36.688225,
+        "vitamin_c": 15.933171999999999,
+        "vitamin_d": 0,
+        "vitamin_e": 0.22012935,
+        "vitamin_k": 0.8385880000000001,
+        "thiamin_b1": 0.0031447050000000002,
+        "riboflavin_b2": 0.0031447050000000002,
+        "niacin_b3": 0.0838588,
+        "vitamin_b6": 0.015723525,
+        "folate_dfe": 7.337645,
+        "vitamin_b12": 0,
+        "calcium": 17.819995,
+        "iron": 0.3773646,
+        "magnesium": 3.144705,
+        "potassium": 25.15764,
+        "sodium": 5.241175,
+        "zinc": 0.0209647,
+        "phosphorus": 2.09647,
+        "selenium": 0.41929400000000006
+      },
+      "density": {
+        "gramsPerMl": 1.048235,
+        "source": "USDA FoodData Central - FNDDS (survey foods) 2024-10-31, FDC 2709345 (Mango nectar): 1 fl oz (no ice) = 31 g"
+      },
+      "portions": [
+        {
+          "id": "usda-2709345-p1",
+          "label": {
+            "en": "1 fl oz (no ice)",
+            "ar": "أونصة سائلة"
+          },
+          "amount": 29.6,
+          "unit": "ml",
           "source": "usda"
         }
       ],

@@ -1,5 +1,5 @@
 {
-  "releaseId": "2026.12.2",
+  "releaseId": "2026.12.3",
   "basis": "Every Egyptian dish is computed from the USDA foods listed in its recipe, by weight. The per-100 g numbers are the sum of each ingredient's contribution divided by the sum of the listed weights, so they describe that one recipe and not every version of the dish. A nutrient that none of the ingredients reports is stored as unknown; a nutrient that only some ingredients report is a lower bound, and the manifest lists which nutrients are incomplete for each recipe.",
   "recipes": [
     {
@@ -63,6 +63,10 @@
           "role": "salt"
         }
       ],
+      "crossedToGrams": [
+        "usda-171017",
+        "usda-172237"
+      ],
       "nutrientsLowerBound": [
         "vitamin_d"
       ],
@@ -119,6 +123,9 @@
           "role": "sunflower oil for frying"
         }
       ],
+      "crossedToGrams": [
+        "usda-171017"
+      ],
       "nutrientsLowerBound": [
         "vitamin_d"
       ],
@@ -160,6 +167,9 @@
           "role": "salt"
         }
       ],
+      "crossedToGrams": [
+        "usda-171413"
+      ],
       "nutrientsLowerBound": [],
       "note": "فول مسلوق بزيت زيتون وليمون وكمون وتوم."
     },
@@ -198,6 +208,9 @@
           "grams": 4,
           "role": "salt"
         }
+      ],
+      "crossedToGrams": [
+        "usda-171017"
       ],
       "nutrientsLowerBound": [
         "sugar_g",
@@ -249,6 +262,9 @@
           "role": "salt"
         }
       ],
+      "crossedToGrams": [
+        "usda-171413"
+      ],
       "nutrientsLowerBound": [],
       "note": "ورق عنب محشي أرز مطبوخ بالبقدونس والطماطم والزيت والليمون."
     },
@@ -292,6 +308,9 @@
           "grams": 5,
           "role": "salt"
         }
+      ],
+      "crossedToGrams": [
+        "usda-746782"
       ],
       "nutrientsLowerBound": [
         "fiber_g",
@@ -343,6 +362,9 @@
           "role": "salt"
         }
       ],
+      "crossedToGrams": [
+        "usda-171017"
+      ],
       "nutrientsLowerBound": [
         "vitamin_d"
       ],
@@ -388,6 +410,9 @@
           "grams": 4,
           "role": "salt"
         }
+      ],
+      "crossedToGrams": [
+        "usda-171017"
       ],
       "nutrientsLowerBound": [
         "vitamin_d"
@@ -435,6 +460,9 @@
           "role": "salt"
         }
       ],
+      "crossedToGrams": [
+        "usda-171017"
+      ],
       "nutrientsLowerBound": [
         "vitamin_d"
       ],
@@ -480,6 +508,9 @@
           "grams": 4,
           "role": "salt"
         }
+      ],
+      "crossedToGrams": [
+        "usda-171017"
       ],
       "nutrientsLowerBound": [
         "sugar_g",
@@ -530,6 +561,9 @@
           "role": "salt"
         }
       ],
+      "crossedToGrams": [
+        "usda-171017"
+      ],
       "nutrientsLowerBound": [
         "vitamin_d"
       ],
@@ -571,6 +605,7 @@
           "role": "salt"
         }
       ],
+      "crossedToGrams": [],
       "nutrientsLowerBound": [],
       "note": "لحم مفروم مشوي مع بصل وبقدونس وكمون وفلفل أسود."
     },
@@ -615,6 +650,10 @@
           "role": "salt"
         }
       ],
+      "crossedToGrams": [
+        "usda-172237",
+        "usda-171017"
+      ],
       "nutrientsLowerBound": [
         "vitamin_d"
       ],
@@ -645,6 +684,9 @@
           "grams": 1,
           "role": "cinnamon"
         }
+      ],
+      "crossedToGrams": [
+        "usda-746782"
       ],
       "nutrientsLowerBound": [
         "fiber_g",
@@ -686,6 +728,7 @@
           "role": "almonds"
         }
       ],
+      "crossedToGrams": [],
       "nutrientsLowerBound": [
         "energy_kcal",
         "sugar_g",
@@ -742,6 +785,9 @@
           "role": "salt"
         }
       ],
+      "crossedToGrams": [
+        "usda-171413"
+      ],
       "nutrientsLowerBound": [],
       "note": "طماطم وخيار وبصل وبقدونس بليمون وزيت زيتون."
     },
@@ -771,6 +817,7 @@
           "role": "salt"
         }
       ],
+      "crossedToGrams": [],
       "nutrientsLowerBound": [],
       "note": "طحينة بليمون وتوم وملح. الماء مش محسوب لأنه مفيش له مغذيات."
     },
@@ -814,6 +861,9 @@
           "grams": 4,
           "role": "salt"
         }
+      ],
+      "crossedToGrams": [
+        "usda-171017"
       ],
       "nutrientsLowerBound": [
         "vitamin_d"
@@ -866,6 +916,7 @@
           "role": "salt"
         }
       ],
+      "crossedToGrams": [],
       "nutrientsLowerBound": [
         "vitamin_a_rae",
         "vitamin_d",
@@ -906,6 +957,7 @@
           "role": "salt"
         }
       ],
+      "crossedToGrams": [],
       "nutrientsLowerBound": [
         "vitamin_a_rae",
         "vitamin_d",

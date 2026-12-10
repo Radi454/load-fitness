@@ -12,14 +12,6 @@ import type { MealSlot } from '../contracts';
 import { Btn, Card } from '../../../ui';
 import { Amount, Failure, TargetBar, Toast } from './parts';
 import { MacroCells, macroLabel } from './QuantityPicker';
-
-/* A total with nothing known behind it is unknown, not zero. The entry rows
-   below show a gap for the same food, so the day header must show the gap too;
-   when some entries are known the total is the sum of those, which is what the
-   domain's totals mean. */
-function knownTotal(n?: { total: number; knownEntries: number }): number | null {
-    return !n || n.knownEntries === 0 ? null : n.total;
-}
 import { AddFoodSheet } from './AddFoodSheet';
 import { DetailsSheet } from './DetailsSheet';
 import { RepeatSheet } from './RepeatSheet';
@@ -182,9 +174,9 @@ export function NutritionPage({ lang, ports, initialDate, openAddOnMount, onBack
             {view.totals.energyBreakdown.fromMacros > 0 ? <p className="ld-note-fine">{nt(lang, 'energyPartlyEstimated')}</p> : null}
             {view.totals.energyBreakdown.unknown > 0 ? <p className="ld-note-fine">{nt(lang, 'energyPartlyUnknown')}</p> : null}
             <MacroCells lang={lang} amounts={{
-                protein_g: knownTotal(view.totals.nutrients.protein_g),
-                carb_g: knownTotal(view.totals.nutrients.carb_g),
-                fat_g: knownTotal(view.totals.nutrients.fat_g),
+                protein_g: view.totals.nutrients.protein_g?.total ?? null,
+                carb_g: view.totals.nutrients.carb_g?.total ?? null,
+                fat_g: view.totals.nutrients.fat_g?.total ?? null,
             }} share={view.totals.macroEnergyShare} />
             <div className="ld-nt-actions">
                 <Btn variant="primary" size="lg" full onClick={() => setAddOpen(true)}>

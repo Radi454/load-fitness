@@ -159,6 +159,16 @@ export type NutritionPorts = {
         scaleFromSnapshot(snapshot: EntrySnapshot, resolved: ResolvedQuantity): Promise<PortionPreview>;
     };
 
+    /** Export and erase, for the settings row. Both are the store's job; the UI
+     *  only names the file and shows what happened. */
+    backup: {
+        /** The person's nutrition data as a file they can keep. Return path B's
+         *  backup text as it is, and the filename it should be saved under. */
+        export(): Promise<{ filename: string; json: string }>;
+        /** Remove the nutrition data and nothing else. Resolve only after the
+         *  store has confirmed it; a rejection is shown as a failure. */
+        wipe(): Promise<void>;
+    };
     manual: {
         /** Store a user-typed food and return it ready to log. */
         create(input: ManualFoodInput): Promise<FoodRevision>;

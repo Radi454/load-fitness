@@ -18,10 +18,18 @@ const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'
 const AR_WEEKDAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const EN_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-/** Latin digits only. `decimals` caps the fraction without padding zeros. */
+/** Latin digits only. `decimals` caps the fraction without padding zeros.
+ *
+ * A positive value never prints as 0: 0.15 mg of thiamin asked for at 0
+ * decimals would round to "0" and claim there was none. When the requested
+ * precision would swallow the number, it gets enough digits for its first
+ * significant figure instead. A true zero still prints "0". */
 export function latin(value: number, decimals = 0): string {
     if (!Number.isFinite(value)) return '—';
-    return value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: decimals });
+    let digits = decimals;
+    const abs = Math.abs(value);
+    if (value !== 0 && abs < 10 ** -digits) digits = Math.min(6, Math.ceil(-Math.log10(abs)) + 1);
+    return value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: digits });
 }
 
 /** A whole number with Latin digits and no grouping: years, days of the month. */

@@ -1,14 +1,19 @@
 import type { Page } from '@playwright/test';
+import { DB_SUFFIX } from '../src/lib/features';
 
 /* Shared helpers for the LOAD review tests.
  *
- * The app keeps one snapshot in IndexedDB: database `load-db`, object store `state`,
- * key `snapshot` (source/src/lib/storage.ts). The tests seed that record directly so
+ * The app keeps one snapshot in IndexedDB: database `load-db` (plus the build's
+ * storage suffix), object store `state`, key `snapshot` (source/src/lib/storage.ts). The tests seed that record directly so
  * they never depend on the app's own development hooks (the thing under test) and
  * never depend on the UI language stored in the profile.
  */
 
-export const DB_NAME = 'load-db';
+/* The names the build under test actually uses. Production leaves them alone;
+   the preview build carries a suffix, and the same suite has to follow it rather
+   than pinning production's names. */
+export const DB_NAME = 'load-db' + DB_SUFFIX;
+export const NUTRITION_DB_NAME = 'load-nutrition' + DB_SUFFIX;
 export const DB_STORE = 'state';
 export const DB_KEY = 'snapshot';
 

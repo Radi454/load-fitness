@@ -154,6 +154,34 @@ const fillByLabel = (label, value) => {
   return true;
 };
 const bodyText = () => document.body.innerText || '';
+/* Which meal card holds an entry, by the meal heading on that card. */
+const mealOfEntry = (name) => {
+  const card = ALL('.ld-card').find((c) => c.querySelector('.ld-card-h') && T(c).includes(name));
+  const h = card && card.querySelector('.ld-card-h');
+  return h ? T(h) : null;
+};
+const mealCard = (label) => ALL('.ld-card').find((c) => {
+  const h = c.querySelector('.ld-card-h');
+  return h && T(h) === label;
+});
+/* The rendered value of one nutrient row in the details sheet. */
+const nutrientRow = (label) => {
+  const li = ALL('.ld-nt-nrow').find((r) => { const l = r.querySelector('.ld-nt-nrow-l'); return l && T(l).startsWith(label); });
+  const v = li && li.querySelector('.ld-nt-nrow-v');
+  return v ? T(v) : null;
+};
+const countIn = (label) => {
+  const c = mealCard(label);
+  return c ? c.querySelectorAll('.ld-nt-entry').length : -1;
+};
+const openAddFrom = (label) => {
+  const card = mealCard(label);
+  if (!card) throw new Error('no meal card: ' + label);
+  const b = card.querySelector('.ld-mini-btn');
+  if (!b) throw new Error('no add button in ' + label);
+  b.click();
+  return true;
+};
 `;
 
 async function makePage(conn, sessionId) {
@@ -313,6 +341,140 @@ const SHOTS = [
             await p.evaluate("clickText('Save and add'); return true;");
             await poll(() => p.evaluate("return bodyText().includes('Sandwich') && !document.querySelector('.ld-nt-sheet');"), 10000, 'saved entry');
             await sleep(300);
+        },
+    },
+    {
+        /* Opened from the dinner row: the saved meal must land in dinner, not in
+         * whatever meal the clock is nearest to. */
+        name: '33-saved-meal-into-dinner', query: 'screen=log',
+        async act(p) {
+            await poll(() => p.evaluate("return !!mealCard('عشا');"), 10000, 'log');
+            const before = await p.evaluate("return countIn('عشا');");
+            await p.evaluate("openAddFrom('عشا'); return true;");
+            await poll(() => p.evaluate("return bodyText().includes('فطاري المعتاد');"), 8000, 'saved meals');
+            await p.evaluate("const b = ALL('.ld-nt-savedrow').find((x) => T(x).includes('فطاري المعتاد')); if (!b) throw new Error('no saved row'); b.click(); return true;");
+            await poll(() => p.evaluate("return bodyText().includes('راجع الكميات');"), 8000, 'review');
+            const chip = await p.evaluate("const c = document.querySelector('.ld-chip.is-on'); return c ? T(c) : null;");
+            if (chip !== 'عشا') throw new Error(`sheet opened on ${chip}, expected عشا`);
+            await p.evaluate("clickText('سجّلها'); return true;");
+            await poll(() => p.evaluate("return !document.querySelector('.ld-nt-sheet');"), 10000, 'sheet closed');
+            await poll(() => p.evaluate("return countIn('عشا') !== " + before + ";"), 10000, 'entry to appear in عشا');
+            const after = await p.evaluate("const c = mealCard('عشا'); if (c) c.scrollIntoView({ block: 'center' }); return countIn('عشا');");
+            if (after !== before + 3) throw new Error(`عشا went from ${before} to ${after} entries, expected 3 more`);
+            await sleep(250);
+        },
+    },
+    {
+        name: '34-saved-meal-into-breakfast', query: 'screen=log',
+        async act(p) {
+            await poll(() => p.evaluate("return !!mealCard('فطار');"), 10000, 'log');
+            const before = await p.evaluate("return countIn('فطار');");
+            await p.evaluate("openAddFrom('فطار'); return true;");
+            await poll(() => p.evaluate("return bodyText().includes('فطاري المعتاد');"), 8000, 'saved meals');
+            await p.evaluate("const b = ALL('.ld-nt-savedrow').find((x) => T(x).includes('فطاري المعتاد')); if (!b) throw new Error('no saved row'); b.click(); return true;");
+            await poll(() => p.evaluate("return bodyText().includes('راجع الكميات');"), 8000, 'review');
+            const chip = await p.evaluate("const c = document.querySelector('.ld-chip.is-on'); return c ? T(c) : null;");
+            if (chip !== 'فطار') throw new Error(`sheet opened on ${chip}, expected فطار`);
+            await p.evaluate("clickText('سجّلها'); return true;");
+            await poll(() => p.evaluate("return !document.querySelector('.ld-nt-sheet');"), 10000, 'sheet closed');
+            await poll(() => p.evaluate("return countIn('فطار') !== " + before + ";"), 10000, 'entry to appear in فطار');
+            const after = await p.evaluate("const c = mealCard('فطار'); if (c) c.scrollIntoView({ block: 'center' }); return countIn('فطار');");
+            if (after !== before + 3) throw new Error(`فطار went from ${before} to ${after} entries, expected 3 more`);
+            await sleep(250);
+        },
+    },
+    {
+        /* A small positive micronutrient must never print as zero: 150 g of foul
+         * carries 0.15 mg of thiamin, which at 0 decimals used to read "0". */
+        name: '35-small-micronutrient', query: 'screen=sheet-details',
+        async act(p) {
+            await poll(() => p.evaluate("return bodyText().includes('الفيتامينات والمعادن');"), 8000, 'details');
+            const v = await p.evaluate("return nutrientRow('ثيامين');");
+            if (v === null) throw new Error('no thiamin row');
+            if (!(parseFloat(v.replace(/[^0-9.]/g, '')) > 0)) throw new Error(`thiamin rendered as ${v}`);
+            await p.evaluate("const li = ALL('.ld-nt-nrow').find((r) => T(r).startsWith('ثيامين')); if (li) li.scrollIntoView({ block: 'center' }); return true;");
+            await sleep(250);
+        },
+    },
+    {
+        name: '36-small-micronutrient-english', query: 'screen=sheet-details&lang=en',
+        async act(p) {
+            await poll(() => p.evaluate("return bodyText().includes('Vitamins and minerals');"), 8000, 'details');
+            const v = await p.evaluate("return nutrientRow('Thiamin');");
+            if (v === null) throw new Error('no thiamin row');
+            if (!(parseFloat(v.replace(/[^0-9.]/g, '')) > 0)) throw new Error(`thiamin rendered as ${v}`);
+            await p.evaluate("const li = ALL('.ld-nt-nrow').find((r) => T(r).startsWith('Thiamin')); if (li) li.scrollIntoView({ block: 'center' }); return true;");
+            await sleep(250);
+        },
+    },
+    {
+        /* The erase sheet names what goes and what stays before anything is deleted. */
+        name: '37-erase-sheet', query: 'screen=settings',
+        async act(p) {
+            await poll(() => p.evaluate("return bodyText().includes('امسح بيانات التغذية');"), 8000, 'settings');
+            await p.evaluate("const b = ALL('button').find((x) => T(x) === 'امسح'); if (!b) throw new Error('no erase button'); b.click(); return true;");
+            await poll(() => p.evaluate("return bodyText().includes('تمارينك وتاريخ تدريبك مش هيتلمسوا');"), 8000, 'erase sheet');
+            await sleep(250);
+        },
+    },
+    {
+        name: '38-erase-confirmed', query: 'screen=settings',
+        async act(p) {
+            await poll(() => p.evaluate("return bodyText().includes('امسح بيانات التغذية');"), 8000, 'settings');
+            await p.evaluate("const b = ALL('button').find((x) => T(x) === 'امسح'); if (!b) throw new Error('no erase button'); b.click(); return true;");
+            await poll(() => p.evaluate("return bodyText().includes('تمارينك وتاريخ تدريبك مش هيتلمسوا');"), 8000, 'erase sheet');
+            await p.evaluate("clickText('امسح سجل الأكل والوجبات المحفوظة والهدف'); return true;");
+            await poll(() => p.evaluate("return bodyText().includes('بيانات التغذية اتمسحت');"), 8000, 'erase done');
+            await sleep(250);
+        },
+    },
+    {
+        name: '39-erase-confirmed-english', query: 'screen=settings&lang=en',
+        async act(p) {
+            await poll(() => p.evaluate("return bodyText().includes('Erase nutrition data');"), 8000, 'settings');
+            await p.evaluate("const b = ALL('button').find((x) => T(x) === 'Erase'); if (!b) throw new Error('no erase button'); b.click(); return true;");
+            await poll(() => p.evaluate("return bodyText().includes('Your workouts and training history are not touched');"), 8000, 'erase sheet');
+            await p.evaluate("clickText('Erase the food log, saved meals and target'); return true;");
+            await poll(() => p.evaluate("return bodyText().includes('Nutrition data erased');"), 8000, 'erase done');
+            await sleep(250);
+        },
+    },
+    {
+        /* A wipe that the store refuses must show a failure, never a success. */
+        name: '40-erase-failed', query: 'screen=settings&fail=wipe',
+        async act(p) {
+            await poll(() => p.evaluate("return bodyText().includes('امسح بيانات التغذية');"), 8000, 'settings');
+            await p.evaluate("const b = ALL('button').find((x) => T(x) === 'امسح'); if (!b) throw new Error('no erase button'); b.click(); return true;");
+            await poll(() => p.evaluate("return bodyText().includes('تمارينك وتاريخ تدريبك مش هيتلمسوا');"), 8000, 'erase sheet');
+            await p.evaluate("clickText('امسح سجل الأكل والوجبات المحفوظة والهدف'); return true;");
+            await poll(() => p.evaluate("return bodyText().includes('مقدرناش نمسح');"), 8000, 'erase failure');
+            if (await p.evaluate("return bodyText().includes('بيانات التغذية اتمسحت');")) throw new Error('reported success after a failed wipe');
+            await sleep(250);
+        },
+    },
+    {
+        /* The log after a wipe: empty, and the training card above it is untouched. */
+        name: '41-log-after-erase', query: 'screen=log&erased=1',
+        async act(p) {
+            await poll(() => p.evaluate("return bodyText().includes('مفيش إدخالات في اليوم ده');"), 8000, 'empty log');
+            await sleep(250);
+        },
+    },
+    {
+        /* Export: the file handed to the download carries the entries. */
+        name: '42-export', query: 'screen=settings',
+        async act(p) {
+            await poll(() => p.evaluate("return bodyText().includes('صدّر بيانات التغذية');"), 8000, 'settings');
+            await p.evaluate(`window.__blob = null; const orig = URL.createObjectURL;
+                URL.createObjectURL = (b) => { window.__blob = b; return orig.call(URL, b); }; return true;`);
+            await p.evaluate("const b = ALL('button').find((x) => T(x) === 'صدّر'); if (!b) throw new Error('no export button'); b.click(); return true;");
+            await poll(() => p.evaluate("return bodyText().includes('load-nutrition-') || bodyText().includes('اتحفظ');"), 8000, 'export toast');
+            const text = await p.evaluate("return window.__blob ? await window.__blob.text() : null;");
+            if (!text) throw new Error('no file handed to the download');
+            const parsed = JSON.parse(text);
+            const entries = parsed.data && parsed.data.foodEntries ? parsed.data.foodEntries.length : 0;
+            if (!(entries > 0)) throw new Error(`exported file has ${entries} entries`);
+            await sleep(200);
         },
     },
     { name: '11-details', query: 'screen=sheet-details', async act(p) { await poll(() => p.evaluate("return bodyText().includes('الفيتامينات والمعادن');"), 8000, 'details'); } },

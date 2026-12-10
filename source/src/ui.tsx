@@ -163,13 +163,16 @@ export function Icon({ name, size = 28 }: { name: string; size?: number }) {
     return <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">{paths[name] || paths.other}</svg>;
 }
 
-export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode }) {
+export function Sheet({ open, onClose, title, subtitle, children }: { open: boolean; onClose: () => void; title: string; subtitle?: string; children: React.ReactNode }) {
     if (!open) return null;
     return <div className="ld-sheet-wrap" role="dialog" aria-modal="true" aria-label={title}>
         <button type="button" className="ld-sheet-scrim" aria-label="close" onClick={onClose} />
         <div className="ld-sheet">
             <div className="ld-sheet-head">
-                <div className="ld-sheet-title">{title}</div>
+                <div className="ld-sheet-titles">
+                    <div className="ld-sheet-title">{title}</div>
+                    {subtitle ? <div className="ld-sheet-sub">{subtitle}</div> : null}
+                </div>
                 <Btn size="sm" onClick={onClose} ariaLabel="close">×</Btn>
             </div>
             <div className="ld-sheet-body">{children}</div>

@@ -184,17 +184,22 @@ function Shell() {
         const active = db.active;
         if (!active) return null;
         let dayIndex: number;
-        let title: string;
+        let sub: string;
         if (active.session.planId === plan.id && typeof active.session.planDay === 'number') {
             const cur = active.session.planDay % plan.days.length;
             dayIndex = (cur + 1) % plan.days.length;
-            title = `${t('afterYouFinish')} ${plan.days[cur].name[lang]}`;
+            // The plan name is already in the big title, so the line under it
+            // names the day being played by its own label (B, C, ...).
+            const base = plan.name[lang].split('·')[0].trim();
+            const full = plan.days[cur].name[lang];
+            const own = base && full.startsWith(base) ? full.slice(base.length).trim() : '';
+            sub = `${t('afterYouFinish')} ${own || full}`;
         } else {
             dayIndex = db.settings.planDay % plan.days.length;
-            title = t('nextInPlan');
+            sub = t('nextInPlan');
         }
         const prep = prepareDay({ programId: plan.id, dayIndex, owned: db.settings.equipment, level: db.settings.level, minutes: db.settings.timeMin });
-        return { title, dayName: plan.days[dayIndex].name[lang], prep };
+        return { title: plan.days[dayIndex].name[lang], sub, prep };
     }, [db.settings.planId, db.settings.planDay, db.settings.equipment, db.settings.level, db.settings.timeMin, db.active, lang, t]);
 
     const props: ShellProps = { t, lang, go, startSession, previewNext: nextPreview ? () => setShowNext(true) : undefined };
@@ -240,10 +245,9 @@ function Shell() {
             {tab === 'session' ? <SessionScreen {...props} /> : null}
         </main>
         <div className="ld-navspace" aria-hidden="true" />
-        <Sheet open={showNext} onClose={() => setShowNext(false)} title={nextPreview ? nextPreview.title : t('nextPreview')}>
+        <Sheet open={showNext} onClose={() => setShowNext(false)} title={nextPreview ? nextPreview.title : t('nextPreview')} subtitle={nextPreview ? nextPreview.sub : undefined}>
             {nextPreview ? <>
                 <div className="ld-sheet-body">
-                    <div className="ld-card-h">{nextPreview.dayName}</div>
                     <div className="ld-hero-list">
                         {nextPreview.prep.entries.map((e) => <span key={e.exId} className="ld-hero-pill">{EX_BY_ID[e.exId]?.name[lang] || e.exId}</span>)}
                     </div>

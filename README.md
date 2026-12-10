@@ -98,6 +98,14 @@ Rollback: the tag `live-2026-12-10` marks the last build the user reviewed befor
 this work; `git checkout <tag> -- index.html assets` restores it. Keep the tag
 current on each deploy that the user has accepted.
 
+## Nutrition (in progress)
+
+`source/src/features/nutrition/contracts/` holds the frozen data contracts from
+the LOAD Nutrition plan §4 (`NutrientId` with the USDA crosswalk, `FoodRevision`,
+`FoodLogEntry`, `SavedMeal`, `DayTotals`) and the small shared fixtures the three
+parallel paths build against. Its `README.md` states who owns what and the rules
+that must not drift.
+
 ## Known issues
 
 - `--ds-font-text` is referenced in `source/src/style.css` but never defined, so

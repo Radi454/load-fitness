@@ -1,0 +1,121 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+    KCAL_PER_GRAM, MACRO_IDS, NUTRIENTS, NUTRIENT_IDS, UnitError, convertMass, isKnown, scaleNutrients, toCanonical,
+} from '../src/features/nutrition/contracts/nutrients';
+import { localDateKey, isValidDateKey } from '../src/features/nutrition/contracts/log';
+import {
+    EXPECTED_150_G, REFERENCE_FOOD, REFERENCE_NO_IRON, REFERENCE_ZERO_IRON, SAVED_MEAL,
+} from '../src/features/nutrition/contracts/fixtures';
+
+test('every nutrient has a definition, a canonical unit and a USDA mapping', () => {
+    for (const id of NUTRIENT_IDS) {
+        const def = NUTRIENTS[id];
+        assert.ok(def, `missing definition for ${id}`);
+        assert.equal(def.id, id);
+        assert.ok(['kcal', 'g', 'mg', 'µg'].includes(def.unit), `${id} has unit ${def.unit}`);
+        assert.ok(def.usda.length >= 1, `${id} has no USDA mapping`);
+        assert.ok(def.label.en && def.label.ar, `${id} is missing a label`);
+    }
+});
+
+test('the USDA crosswalk has no duplicate ids or numbers', () => {
+    const numbers = new Set<string>();
+    const ids = new Set<number>();
+    for (const id of NUTRIENT_IDS) {
+        for (const map of NUTRIENTS[id].usda) {
+            assert.ok(!numbers.has(map.nutrientNumber), `duplicate USDA number ${map.nutrientNumber} (${id})`);
+            assert.ok(!ids.has(map.fdcId), `duplicate FDC nutrient id ${map.fdcId} (${id})`);
+            numbers.add(map.nutrientNumber);
+            ids.add(map.fdcId);
+        }
+    }
+});
+
+test('mass units convert inside their dimension and round-trip', () => {
+    assert.equal(convertMass(1, 'g', 'mg'), 1000);
+    assert.equal(convertMass(1000, 'mg', 'g'), 1);
+    assert.equal(convertMass(1, 'mg', 'µg'), 1000);
+    assert.equal(convertMass(2500, 'µg', 'mg'), 2.5);
+    assert.ok(Math.abs(convertMass(convertMass(7.5, 'mg', 'µg'), 'µg', 'mg') - 7.5) < 1e-12);
+});
+
+test('IU and cross-dimension conversions are refused, not guessed', () => {
+    assert.throws(() => toCanonical('vitamin_d', 400, 'IU'), UnitError);
+    assert.throws(() => toCanonical('energy_kcal', 275, 'g'), UnitError);
+    assert.throws(() => convertMass(1, 'g', 'kcal' as never), UnitError);
+});
+
+test('toCanonical keeps the canonical unit and converts mass', () => {
+    assert.equal(toCanonical('iron', 5, 'mg'), 5);
+    assert.equal(toCanonical('iron', 5000, 'µg'), 5);
+    assert.equal(toCanonical('calcium', 1, 'g'), 1000);
+});
+
+test('missing is null and zero is a value', () => {
+    assert.equal(isKnown(0), true);
+    assert.equal(isKnown(null), false);
+    assert.equal(isKnown(undefined), false);
+    assert.equal(isKnown(Number.NaN), false);
+    const scaled = scaleNutrients({ iron: 0, calcium: null, protein_g: 20 }, 100, 150);
+    assert.equal(scaled.iron, 0, 'a measured zero must survive scaling');
+    assert.equal(scaled.calcium, null, 'an unknown value must stay unknown');
+    assert.equal(scaled.protein_g, 30);
+});
+
+test("the plan's reference arithmetic holds at 150 g", () => {
+    const scaled = scaleNutrients(REFERENCE_FOOD.nutrients, 100, 150);
+    assert.equal(scaled.protein_g, EXPECTED_150_G.nutrients.protein_g);
+    assert.equal(scaled.carb_g, EXPECTED_150_G.nutrients.carb_g);
+    assert.equal(scaled.fat_g, EXPECTED_150_G.nutrients.fat_g);
+    assert.equal(scaled.iron, EXPECTED_150_G.nutrients.iron);
+    assert.equal(scaled.energy_kcal, EXPECTED_150_G.nutrients.energy_kcal, 'the source kcal, before rounding for display');
+
+    const macroKcal = {
+        protein: scaled.protein_g! * KCAL_PER_GRAM.protein_g,
+        carb: scaled.carb_g! * KCAL_PER_GRAM.carb_g,
+        fat: scaled.fat_g! * KCAL_PER_GRAM.fat_g,
+    };
+    assert.deepEqual(macroKcal, EXPECTED_150_G.macroKcal);
+    const total = macroKcal.protein + macroKcal.carb + macroKcal.fat;
+    assert.equal(total, 435, 'the 4/4/9 estimate is not the label energy, by design');
+
+    const share = {
+        protein: Math.round((macroKcal.protein / total) * 1000) / 10,
+        carb: Math.round((macroKcal.carb / total) * 1000) / 10,
+        fat: Math.round((macroKcal.fat / total) * 1000) / 10,
+    };
+    assert.deepEqual(share, EXPECTED_150_G.macroEnergyShare);
+    assert.ok(MACRO_IDS.includes('protein_g'));
+});
+
+test('the fixtures keep the gap and the zero apart', () => {
+    assert.equal(REFERENCE_NO_IRON.nutrients.iron, null);
+    assert.equal(REFERENCE_ZERO_IRON.nutrients.iron, 0);
+    assert.notEqual(REFERENCE_NO_IRON.foodId, REFERENCE_ZERO_IRON.foodId);
+});
+
+test('a saved meal pins the revision of every item', () => {
+    for (const item of SAVED_MEAL.items) {
+        assert.ok(Number.isInteger(item.foodRevision) && item.foodRevision >= 1, `${item.foodId} has no revision`);
+        assert.ok(item.grams > 0, `${item.foodId} has no grams`);
+    }
+});
+
+test('the log date is the local calendar day, not a UTC slice', () => {
+    /* 23:40 local on 10 Dec 2026. A UTC slice would roll this over in any timezone
+       east of Greenwich. */
+    const late = new Date(2026, 11, 10, 23, 40, 0);
+    assert.equal(localDateKey(late), '2026-12-10');
+    const early = new Date(2026, 11, 10, 0, 20, 0);
+    assert.equal(localDateKey(early), '2026-12-10');
+    assert.equal(localDateKey(new Date(2026, 0, 1, 0, 0, 0)), '2026-01-01');
+});
+
+test('date keys are validated as real calendar dates', () => {
+    assert.equal(isValidDateKey('2026-12-10'), true);
+    assert.equal(isValidDateKey('2026-02-30'), false);
+    assert.equal(isValidDateKey('2026-13-01'), false);
+    assert.equal(isValidDateKey('10-12-2026'), false);
+    assert.equal(isValidDateKey('2026-1-1'), false);
+});

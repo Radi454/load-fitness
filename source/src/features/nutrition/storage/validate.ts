@@ -1,0 +1,308 @@
+/* Validation for everything that reaches the nutrition stores (plan §6, P1).
+ *
+ * The security review's P1 finding was that import checked the outer shape and
+ * let malformed inner records into storage and onto the screen. So every entry,
+ * saved meal and settings object is checked field by field here, before it is
+ * written, and the validated result is rebuilt from known fields only: unknown
+ * keys are rejected rather than stored.
+ *
+ * Rules this file exists to enforce:
+ * - A nutrient value is a finite number or null. A measured zero is a value.
+ * - An entry's `resolved` unit must match its snapshot's basis: grams for per
+ *   100 g, millilitres for per 100 ml. A mismatch would scale the wrong thing.
+ * - Dates are real local calendar days ('YYYY-MM-DD'), never a UTC slice.
+ * - Strings and arrays have ceilings, so a hostile or broken file cannot fill
+ *   the device. */
+import { NUTRIENT_IDS, NUTRIENTS } from '../contracts/nutrients';
+import type { NutrientAmounts, NutrientId } from '../contracts/nutrients';
+import type { NutritionSettings } from '../contracts/backup';
+import { DEFAULT_NUTRITION_SETTINGS } from '../contracts/backup';
+import { basisUnit } from '../contracts/foods';
+import type { Basis, FoodProvider, Preparation, ValueStatus } from '../contracts/foods';
+import { isValidDateKey } from '../contracts/log';
+import type { EntrySnapshot, FoodLogEntry, MealSlot, Quantity, ResolvedQuantity, SavedMeal, SavedMealItem } from '../contracts/log';
+
+export const LIMITS = {
+    maxEntries: 200_000,
+    maxSavedMeals: 5_000,
+    maxItemsPerMeal: 200,
+    maxBackupChars: 25_000_000,
+    maxNameLength: 300,
+    maxIdLength: 100,
+    maxSourceFieldLength: 200,
+    maxNutrientValue: 1_000_000_000,
+    maxAmount: 1_000_000,
+} as const;
+
+export type ValidationCode =
+    | 'shape'
+    | 'id'
+    | 'date'
+    | 'timestamp'
+    | 'meal'
+    | 'quantity'
+    | 'resolved'
+    | 'snapshot'
+    | 'nutrient'
+    | 'unknown_nutrient'
+    | 'basis'
+    | 'source'
+    | 'settings'
+    | 'duplicate_id'
+    | 'too_many';
+
+export class NutritionValidationError extends Error {
+    readonly code: ValidationCode;
+    readonly path: string;
+
+    constructor(code: ValidationCode, path: string, detail: string) {
+        super(`${path}: ${detail}`);
+        this.name = 'NutritionValidationError';
+        this.code = code;
+        this.path = path;
+    }
+}
+
+const MEALS: MealSlot[] = ['breakfast', 'lunch', 'dinner', 'snack'];
+const PREPARATIONS: Preparation[] = ['raw', 'cooked', 'unspecified'];
+const VALUE_STATUSES: ValueStatus[] = ['analyzed', 'label', 'recipe_estimate', 'manual'];
+const PROVIDERS: FoodProvider[] = [
+    'usda_foundation', 'usda_sr_legacy', 'usda_fndds', 'usda_branded', 'egypt_nni', 'recipe_estimate', 'manual', 'open_food_facts',
+];
+const MEASURE_UNITS = ['g', 'ml'];
+const ID_PATTERN = /^[A-Za-z0-9._:-]+$/;
+
+function fail(code: ValidationCode, path: string, detail: string): never {
+    throw new NutritionValidationError(code, path, detail);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+function text(value: unknown, path: string, max: number = LIMITS.maxNameLength): string {
+    if (typeof value !== 'string') fail('shape', path, 'expected a string');
+    if (!value.trim()) fail('shape', path, 'expected a non-empty string');
+    if (value.length > max) fail('shape', path, `longer than ${max} characters`);
+    return value;
+}
+
+function optionalText(value: unknown, path: string, max: number = LIMITS.maxNameLength): string | null {
+    if (value === null || value === undefined) return null;
+    if (typeof value !== 'string') fail('shape', path, 'expected a string or null');
+    if (value.length > max) fail('shape', path, `longer than ${max} characters`);
+    return value;
+}
+
+function id(value: unknown, path: string): string {
+    const raw = text(value, path, LIMITS.maxIdLength);
+    if (!ID_PATTERN.test(raw)) fail('id', path, 'contains characters that are not allowed in an id');
+    return raw;
+}
+
+function dateKey(value: unknown, path: string): string {
+    if (typeof value !== 'string' || !isValidDateKey(value)) fail('date', path, `not a calendar day: ${String(value)}`);
+    return value;
+}
+
+function timestamp(value: unknown, path: string): string {
+    if (typeof value !== 'string' || value.length > 40) fail('timestamp', path, 'expected an ISO timestamp');
+    if (!Number.isFinite(Date.parse(value))) fail('timestamp', path, `not a date: ${value}`);
+    return value;
+}
+
+function amount(value: unknown, path: string): number {
+    if (typeof value !== 'number' || !Number.isFinite(value)) fail('quantity', path, 'expected a finite number');
+    if (value <= 0) fail('quantity', path, `expected an amount above zero, got ${value}`);
+    if (value > LIMITS.maxAmount) fail('quantity', path, `above the ${LIMITS.maxAmount} limit`);
+    return value;
+}
+
+function measureUnit(value: unknown, path: string): 'g' | 'ml' {
+    if (typeof value !== 'string' || !MEASURE_UNITS.includes(value)) fail('quantity', path, `expected g or ml, got ${String(value)}`);
+    return value as 'g' | 'ml';
+}
+
+function mealSlot(value: unknown, path: string): MealSlot {
+    if (typeof value !== 'string' || !MEALS.includes(value as MealSlot)) fail('meal', path, `unknown meal slot: ${String(value)}`);
+    return value as MealSlot;
+}
+
+export function validateQuantity(raw: unknown, path: string): Quantity {
+    if (!isRecord(raw)) fail('quantity', path, 'expected an object');
+    const unit = raw.unit;
+    const value = amount(raw.amount, `${path}.amount`);
+    if (unit === 'portion') {
+        return { amount: value, unit: 'portion', portionId: id(raw.portionId, `${path}.portionId`) };
+    }
+    return { amount: value, unit: measureUnit(unit, `${path}.unit`) };
+}
+
+function validateResolved(raw: unknown, path: string): ResolvedQuantity {
+    if (!isRecord(raw)) fail('resolved', path, 'expected an object');
+    return { amount: amount(raw.amount, `${path}.amount`), unit: measureUnit(raw.unit, `${path}.unit`) };
+}
+
+export function validateBasis(raw: unknown, path: string): Basis {
+    if (!isRecord(raw)) fail('basis', path, 'expected an object');
+    if (raw.kind === 'per_100_g') return { kind: 'per_100_g' };
+    if (raw.kind === 'per_100_ml') return { kind: 'per_100_ml' };
+    fail('basis', path, `unknown basis: ${String(raw.kind)}`);
+}
+
+export function validateNutrients(raw: unknown, path: string): NutrientAmounts {
+    if (!isRecord(raw)) fail('nutrient', path, 'expected an object');
+    const known = new Set<string>(NUTRIENT_IDS);
+    for (const key of Object.keys(raw)) {
+        if (!known.has(key)) fail('unknown_nutrient', `${path}.${key}`, 'not a known nutrient id');
+    }
+    const out: NutrientAmounts = {};
+    for (const key of Object.keys(raw) as NutrientId[]) {
+        const value = raw[key];
+        if (value === null || value === undefined) {
+            out[key] = null;
+            continue;
+        }
+        if (typeof value !== 'number' || !Number.isFinite(value)) {
+            fail('nutrient', `${path}.${key}`, 'expected a finite number or null');
+        }
+        if (Math.abs(value) > LIMITS.maxNutrientValue) fail('nutrient', `${path}.${key}`, 'above the value limit');
+        if (value < 0) fail('nutrient', `${path}.${key}`, 'a nutrient amount cannot be negative');
+        out[key] = value;
+    }
+    /* An id the record simply omits is unknown, the same as null. */
+    for (const nutrientId of NUTRIENT_IDS) {
+        if (!(nutrientId in out)) out[nutrientId] = null;
+    }
+    return out;
+}
+
+export function validateSnapshot(raw: unknown, path: string): EntrySnapshot {
+    if (!isRecord(raw)) fail('snapshot', path, 'expected an object');
+    const names = raw.name;
+    if (!isRecord(names)) fail('snapshot', `${path}.name`, 'expected an object');
+    const source = raw.source;
+    if (!isRecord(source)) fail('source', `${path}.source`, 'expected an object');
+    if (typeof source.provider !== 'string' || !PROVIDERS.includes(source.provider as FoodProvider)) {
+        fail('source', `${path}.source.provider`, `unknown provider: ${String(source.provider)}`);
+    }
+    if (typeof raw.valueStatus !== 'string' || !VALUE_STATUSES.includes(raw.valueStatus as ValueStatus)) {
+        fail('snapshot', `${path}.valueStatus`, `unknown value status: ${String(raw.valueStatus)}`);
+    }
+    if (typeof raw.preparation !== 'string' || !PREPARATIONS.includes(raw.preparation as Preparation)) {
+        fail('snapshot', `${path}.preparation`, `unknown preparation: ${String(raw.preparation)}`);
+    }
+    return {
+        name: { en: text(names.en, `${path}.name.en`), ar: optionalText(names.ar, `${path}.name.ar`) },
+        preparation: raw.preparation as Preparation,
+        basis: validateBasis(raw.basis, `${path}.basis`),
+        nutrients: validateNutrients(raw.nutrients, `${path}.nutrients`),
+        valueStatus: raw.valueStatus as ValueStatus,
+        source: {
+            provider: source.provider as FoodProvider,
+            datasetVersion: text(source.datasetVersion, `${path}.source.datasetVersion`, LIMITS.maxSourceFieldLength),
+            recordId: text(source.recordId, `${path}.source.recordId`, LIMITS.maxSourceFieldLength),
+            license: text(source.license, `${path}.source.license`, LIMITS.maxSourceFieldLength),
+        },
+    };
+}
+
+/** Checks one log entry and returns a clean copy built from known fields only. */
+export function validateEntry(raw: unknown, path = 'entry'): FoodLogEntry {
+    if (!isRecord(raw)) fail('shape', path, 'expected an object');
+    const quantity = validateQuantity(raw.quantity, `${path}.quantity`);
+    const resolved = validateResolved(raw.resolved, `${path}.resolved`);
+    const snapshot = validateSnapshot(raw.snapshot, `${path}.snapshot`);
+    const expected = basisUnit(snapshot.basis);
+    if (resolved.unit !== expected) {
+        fail('resolved', `${path}.resolved.unit`, `resolved in ${resolved.unit} but the snapshot is per 100 ${expected}`);
+    }
+    const revision = raw.foodRevision;
+    if (typeof revision !== 'number' || !Number.isInteger(revision) || revision < 1) {
+        fail('shape', `${path}.foodRevision`, 'expected an integer revision of at least 1');
+    }
+    return {
+        id: id(raw.id, `${path}.id`),
+        date: dateKey(raw.date, `${path}.date`),
+        createdAt: timestamp(raw.createdAt, `${path}.createdAt`),
+        meal: mealSlot(raw.meal, `${path}.meal`),
+        foodId: id(raw.foodId, `${path}.foodId`),
+        foodRevision: revision,
+        quantity,
+        resolved,
+        snapshot,
+    };
+}
+
+export function validateSavedMealItem(raw: unknown, path: string): SavedMealItem {
+    if (!isRecord(raw)) fail('shape', path, 'expected an object');
+    const quantity = validateQuantity(raw.quantity, `${path}.quantity`);
+    const resolved = validateResolved(raw.resolved, `${path}.resolved`);
+    const snapshot = validateSnapshot(raw.snapshot, `${path}.snapshot`);
+    const expected = basisUnit(snapshot.basis);
+    if (resolved.unit !== expected) {
+        fail('resolved', `${path}.resolved.unit`, `resolved in ${resolved.unit} but the snapshot is per 100 ${expected}`);
+    }
+    const revision = raw.foodRevision;
+    if (typeof revision !== 'number' || !Number.isInteger(revision) || revision < 1) {
+        fail('shape', `${path}.foodRevision`, 'expected an integer revision of at least 1');
+    }
+    return {
+        foodId: id(raw.foodId, `${path}.foodId`),
+        foodRevision: revision,
+        quantity,
+        resolved,
+        snapshot,
+    };
+}
+
+export function validateSavedMeal(raw: unknown, path = 'savedMeal'): SavedMeal {
+    if (!isRecord(raw)) fail('shape', path, 'expected an object');
+    if (!Array.isArray(raw.items)) fail('shape', `${path}.items`, 'expected an array');
+    if (raw.items.length === 0) fail('shape', `${path}.items`, 'a saved meal needs at least one item');
+    if (raw.items.length > LIMITS.maxItemsPerMeal) {
+        fail('too_many', `${path}.items`, `more than ${LIMITS.maxItemsPerMeal} items`);
+    }
+    return {
+        id: id(raw.id, `${path}.id`),
+        name: text(raw.name, `${path}.name`),
+        items: raw.items.map((item, index) => validateSavedMealItem(item, `${path}.items[${index}]`)),
+        createdAt: timestamp(raw.createdAt, `${path}.createdAt`),
+    };
+}
+
+/** Nutrition settings, with a null target meaning "no goal set". */
+export function validateNutritionSettings(raw: unknown, path = 'settings.nutrition'): NutritionSettings {
+    if (!isRecord(raw)) fail('settings', path, 'expected an object');
+    const target = raw.targetKcal;
+    let targetKcal: number | null;
+    if (target === null || target === undefined) {
+        targetKcal = null;
+    } else if (typeof target === 'number' && Number.isFinite(target) && target > 0 && target <= 20_000) {
+        targetKcal = target;
+    } else {
+        fail('settings', `${path}.targetKcal`, `expected null or a number in (0, 20000], got ${String(target)}`);
+    }
+    if (typeof raw.showCard !== 'boolean') fail('settings', `${path}.showCard`, 'expected a boolean');
+    return { targetKcal, showCard: raw.showCard };
+}
+
+/** Settings for a device that has none stored yet. */
+export function settingsOrDefaults(raw: unknown, path = 'settings.nutrition'): NutritionSettings {
+    if (raw === undefined || raw === null) return { ...DEFAULT_NUTRITION_SETTINGS };
+    return validateNutritionSettings(raw, path);
+}
+
+/** Rejects a list that repeats an id: a corrupt file must not half-write. */
+export function assertUniqueIds(items: { id: string }[], path: string): void {
+    const seen = new Set<string>();
+    for (const item of items) {
+        if (seen.has(item.id)) fail('duplicate_id', path, `id ${item.id} appears more than once`);
+        seen.add(item.id);
+    }
+}
+
+/** A nutrient id is only meaningful with its unit; used by tests and the UI. */
+export function unitOf(nutrient: NutrientId): string {
+    return NUTRIENTS[nutrient].unit;
+}

@@ -42,7 +42,7 @@ console.log(`# sync server ${sync.url}, site ${site.url}`);
 const playwright = path.join(sourceDir, 'node_modules', '.bin', 'playwright');
 /* Spawned, not run to completion in this process: the two servers live here, and a
    blocking call would leave them unable to answer while the browser is loading. */
-const run = spawn(playwright, ['test', 'tests/sync-two-device.spec.ts'], {
+const run = spawn(playwright, ['test', 'tests/sync-two-device.spec.ts', 'tests/sync-outbox-reopen.spec.ts'], {
     cwd: sourceDir,
     stdio: 'inherit',
     env: {

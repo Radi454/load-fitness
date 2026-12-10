@@ -111,10 +111,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const hydrated = useRef(false);
     /* The hosted viewer's change stamp. The device never uses it. */
     const lastSaved = useRef<string>('');
-    /* A restore writes the whole snapshot itself. The debounced save from an
-       earlier edit must not land on top of it, so it is held off until the
-       restore is done. */
-    const restoring = useRef(false);
     const [sync, setSync] = useState<SyncStatus>({ state: 'off', pending: 0, error: null });
     const syncClient = useRef<SyncClient | null>(null);
     const syncStarted = useRef(false);
@@ -137,6 +133,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
     const queue = queueRef.current;
 
+    /* A restore's workout half is a write of the whole snapshot, and it goes
+       through the same queue as every other write: the queue is told the new
+       state before the journal is cleared, so nothing that runs afterwards can
+       compose an edit from the state the device had before the restore. A refused
+       write throws, so the journal stays and the next open finishes the restore
+       rather than leaving half of it behind. */
+    const writeRestoreSnapshot = useCallback(async (snapshot: Snapshot) => {
+        const res = await queue.commit(() => snapshot);
+        if (!res.ok) throw new Error('restore-write-refused');
+    }, [queue]);
+
     /* A refused close says the workout is still open. It must not outlive the
        session it describes: discarding, clearing or erasing leaves nothing open,
        and a notice that still says otherwise is false on every screen. */
@@ -157,21 +164,38 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                    the complete new state instead of half of it. */
                 const journal = await idbJournalRead().catch(() => null);
                 if (journal) {
+                    /* The queue decides what a write does by this ref, so the
+                       device backend is named before anything writes through it:
+                       a recovery that ran while the backend was still 'checking'
+                       would take the viewer's no-op path and lose the restore. */
+                    backendRef.current = 'device';
+                    let recovered = false;
                     try {
                         /* The guard judges the DEVICE, not the file: the counts
                            come from what this device holds now (idbLoad), never
                            from the journal's target snapshot. */
                         await finishRestore(journal, restoreIo(await deviceCounts(fromIdb || emptySnapshot()), journal.opId, {
                             nutritionOnly: journal.nutritionOnly === true,
+                            writeWorkout: writeRestoreSnapshot,
                         }));
                         setWriteError(null);
+                        recovered = true;
                     } catch {
+                        /* The journal stays, so the next open tries again. What the
+                           device holds is what is shown, not the file's target. */
                         setWriteError('save');
                     }
                     if (!alive) return;
+                    /* Whatever happened, the queue starts from what is on disk: the
+                       restored snapshot when the recovery wrote it, the device's own
+                       state when it did not. Reading it back rather than trusting
+                       the journal is what keeps a later edit from composing on a
+                       state that never landed. */
+                    const onDisk = recovered ? await idbLoad() : null;
+                    const start = onDisk || (recovered ? journal.snapshot : null) || fromIdb || emptySnapshot();
                     setBackend('device');
                     hydrated.current = true;
-                    setSnap(journal.snapshot);
+                    setSnap(queue.replace(start));
                     return;
                 }
                 if (fromIdb && (fromIdb.sessions.length || fromIdb.templates.length || fromIdb.cardio.length || fromIdb.body.length || fromIdb.checkins.length || fromIdb.settings.onboarded)) {
@@ -271,7 +295,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
     /* The hosted viewer's store. Device storage is written by the queue above. */
     const persist = useCallback((next: Snapshot) => {
-        if (restoring.current || backend !== 'preview') return;
+        if (backend !== 'preview') return;
         const stamp = JSON.stringify({ s: next.settings, n: next.sessions.length, t: next.templates.length, u: next.updatedAt });
         if (stamp === lastSaved.current) return;
         lastSaved.current = stamp;
@@ -460,12 +484,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         let nutritionCounts: Partial<MergeSummary> | null = null;
         const onNutritionCounts = (c: Partial<MergeSummary>) => { nutritionCounts = c; };
 
-        restoring.current = true;
         if (backend === 'device') {
             try {
-                await commitRestore(journal, restoreIo(counts, opId, { nutritionOnly, onNutritionCounts }));
+                await commitRestore(journal, restoreIo(counts, opId, { nutritionOnly, onNutritionCounts, writeWorkout: writeRestoreSnapshot }));
             } catch (e) {
-                restoring.current = false;
                 if (e instanceof RestoreError && e.half === 'workout') {
                     /* The journal stays: the next open finishes the workout half,
                        so the device ends on the file's state, not a mix. */
@@ -480,16 +502,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                keep, so the halves run in order and the second cannot fail. */
             try {
                 if (journal.nutritionText !== null) {
-                    await restoreIo(counts, opId, { nutritionOnly, onNutritionCounts }).writeNutrition(journal.nutritionText, mode);
+                    await restoreIo(counts, opId, { nutritionOnly, onNutritionCounts, writeWorkout: writeRestoreSnapshot }).writeNutrition(journal.nutritionText, mode);
                 }
             } catch (e) {
-                restoring.current = false;
                 const cause = (e as { errorCode?: string; detail?: string });
                 return { ok: false, error: cause?.errorCode || 'importInvalid', detail: cause?.detail };
             }
         }
 
-        restoring.current = false;
         lastSaved.current = JSON.stringify({ s: next.settings, n: next.sessions.length, t: next.templates.length, u: next.updatedAt });
         setSnap(next);
         if (mode === 'restore') return { ok: true, restored: true };
@@ -502,7 +522,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         };
         added = { ...zero, ...(added || {}), ...(nutritionCounts || {}) };
         return { ok: true, added };
-    }, [backend]);
+    }, [backend, queue, writeRestoreSnapshot]);
 
     /* Write the running session immediately and only report success once the bytes are on disk.
        The save confirmation the user sees is a promise, so it waits for the write. */
@@ -617,12 +637,18 @@ async function deviceCounts(cur: Snapshot): Promise<DeviceCounts> {
 function restoreIo(
     counts: DeviceCounts,
     opId: string,
-    options: { nutritionOnly?: boolean; onNutritionCounts?: (counts: Partial<MergeSummary>) => void } = {},
+    options: {
+        nutritionOnly?: boolean;
+        onNutritionCounts?: (counts: Partial<MergeSummary>) => void;
+        /* The workout half is written by the caller, through the one save path;
+           there is no second way to write the snapshot from in here. */
+        writeWorkout: (snapshot: Snapshot) => Promise<void>;
+    },
 ): RestoreIo {
     return {
         writeJournal: idbJournalWrite,
         clearJournal: idbJournalClear,
-        writeWorkout: idbSave,
+        writeWorkout: options.writeWorkout,
         writeNutrition: async (file, mode) => {
             /* A nutrition-only file is judged by its own scope: it cannot put the
                workout half at risk, so the device's training data is not the

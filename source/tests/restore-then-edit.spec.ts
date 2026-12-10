@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { appReady, emptySnapshot, finishedSession, readSnapshot, seed } from './load-helpers';
-import { installWriteProbe, readProbe, refuseNextWrite } from './write-probe';
+import { installWriteProbe, readProbe } from './write-probe';
 
 /* What happens to a restore's result once the app is used again.
  *
@@ -94,11 +94,20 @@ test.describe('after a restore, the next edit', () => {
 
     test('a recovery whose write is refused shows the device, not the file', async ({ page }) => {
         await seed(page, emptySnapshot({ sessions: [finishedSession('device-only')] }));
-        await installWriteProbe(page);
 
-        /* Arm the refusal against the recovery's own write: it carries the file's
-           session, and nothing else on this device does. */
-        await refuseNextWrite(page, 1);
+        /* The probe is installed by an init script, so it takes effect on the next
+           open; the refusal is armed the same way, against the write that carries
+           the file's session, so it is still armed after the reload. */
+        await installWriteProbe(page);
+        await page.addInitScript((key) => {
+            const probe = (window as unknown as Record<string, { failWhen: ((s: unknown) => boolean) | null }>)[key];
+            if (probe) {
+                probe.failWhen = (snap: unknown) => {
+                    const sessions = (snap as { sessions?: { id?: string }[] } | null)?.sessions ?? [];
+                    return sessions.some((s) => s.id === 'restored-target');
+                };
+            }
+        }, '__loadWriteProbe');
 
         await writeJournal(page, {
             opId: 'test-op-refused',
@@ -112,14 +121,16 @@ test.describe('after a restore, the next edit', () => {
         await page.reload();
         await appReady(page);
 
-        /* The write really was refused. */
-        await expect.poll(async () => (await readProbe(page)).failed, { timeout: 20_000 }).toBeGreaterThan(0);
+        /* The write really was refused, so this is the failure path and not a
+           recovery that quietly succeeded. */
+        await expect.poll(async () => (await readProbe(page))?.failed ?? 0, { timeout: 20_000 }).toBeGreaterThan(0);
 
-        /* What is on screen and on disk is what the device actually holds: the
-           file's session is neither shown as if it had landed nor written later. */
+        /* What is shown is what the device holds: the file's session is not
+           rendered as if it had landed. */
         const shown = await readSnapshot(page);
         expect((shown?.sessions ?? []).map((s) => s.id)).toEqual(['device-only']);
 
+        /* And a later routine save does not commit it either. */
         await page.waitForTimeout(900);
         const later = await readSnapshot(page);
         expect((later?.sessions ?? []).map((s) => s.id)).toEqual(['device-only']);

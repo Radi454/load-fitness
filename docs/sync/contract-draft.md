@@ -106,6 +106,19 @@ keeps the single-connection checks.
   outbox is per account, so a pending operation for one account is never sent
   under another.
 
+What exists so far: `source/src/lib/sync/local.ts` opens
+`load-<env>-<accountId>`, writes the rows and the operations in one transaction,
+drops an operation and records the server's revision when it lands, and keeps a
+failed operation's op id so a retry cannot apply twice. `tests/sync-local.test.ts`
+proves that a write which fails takes the operation with it in both directions,
+that a pending operation is invisible from another account's database, and that
+the same operation queued twice is one record.
+
+The four visible states are derived from those facts, not stored as a fifth:
+a row with no operation is saved on this device, a pending operation makes it
+waiting to sync, a failed operation makes it failed with retry, and a settled row
+carries `synced_at`.
+
 ## 6. Migration from the current build
 
 - The current single `load-db` snapshot is read once and converted to records

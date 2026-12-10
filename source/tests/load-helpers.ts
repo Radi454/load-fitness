@@ -15,6 +15,26 @@ import { DB_SUFFIX } from '../src/lib/features';
 export const DB_NAME = 'load-db' + DB_SUFFIX;
 export const NUTRITION_DB_NAME = 'load-nutrition' + DB_SUFFIX;
 export const DB_STORE = 'state';
+
+/** The workout database the build under test actually uses.
+ *
+ *  The name is looked up in the page, longest name first, so the suite follows
+ *  whichever build it is pointed at instead of pinning the name of the tree it
+ *  was built from. A fresh profile has no database yet, so it falls back to the
+ *  name this source tree builds. */
+export async function resolveDbName(page: Page, prefix = 'load-db', fallback = DB_NAME): Promise<string> {
+  return page.evaluate(
+    async ({ prefix, fallback }) => {
+      const list = indexedDB.databases ? await indexedDB.databases() : [];
+      const names = list
+        .map((d) => d.name || '')
+        .filter((n) => n.indexOf(prefix) === 0)
+        .sort((a, b) => b.length - a.length);
+      return names[0] || fallback;
+    },
+    { prefix, fallback },
+  );
+}
 export const DB_KEY = 'snapshot';
 
 export const DEFAULT_SETTINGS = {
@@ -142,7 +162,7 @@ export async function writeSnapshot(page: Page, snap: Snapshot): Promise<void> {
       });
       db.close();
     },
-    { dbName: DB_NAME, store: DB_STORE, key: DB_KEY, snapshot: snap },
+    { dbName: await resolveDbName(page), store: DB_STORE, key: DB_KEY, snapshot: snap },
   );
 }
 
@@ -167,7 +187,7 @@ export async function readSnapshot(page: Page): Promise<Snapshot | null> {
       db.close();
       return value as Snapshot | null;
     },
-    { dbName: DB_NAME, store: DB_STORE, key: DB_KEY },
+    { dbName: await resolveDbName(page), store: DB_STORE, key: DB_KEY },
   );
 }
 
@@ -175,6 +195,9 @@ export async function readSnapshot(page: Page): Promise<Snapshot | null> {
 export async function seed(page: Page, snap: Snapshot): Promise<void> {
   await page.goto('./');
   await appReady(page);
+  /* The app debounces its own device writes by 250 ms after boot. Let that
+     write land first, or it can land after the fixture and replace it. */
+  await page.waitForTimeout(800);
   await writeSnapshot(page, snap);
   await page.reload();
   await appReady(page);

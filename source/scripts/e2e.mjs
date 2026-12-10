@@ -47,7 +47,8 @@ const HELPERS = [
     "const labelled = (label) => ALL('button,[role=\"button\"],a').filter((e) => T(e) === label);",
     "const click = (label) => { const b = labelled(label); if (!b.length) return false; b[b.length - 1].click(); return true; };",
     "const bodyText = () => document.body.innerText || '';",
-    "const snapshot = () => new Promise((resolve) => { const req = indexedDB.open('load-db', 1); req.onsuccess = () => { try { const tx = req.result.transaction('state', 'readonly'); const g = tx.objectStore('state').get('snapshot'); g.onsuccess = () => resolve(g.result || null); g.onerror = () => resolve(null); } catch (e) { resolve(null); } }; req.onerror = () => resolve(null); });",
+    "const dbName = async () => { let name = 'load-db'; if (indexedDB.databases) { try { const list = await indexedDB.databases(); const names = (list || []).map((d) => (d && d.name) || '').filter((n) => n.indexOf('load-db') === 0); names.sort((a, b) => b.length - a.length); if (names.length) name = names[0]; } catch (e) {} } return name; };",
+    "const snapshot = async () => { const name = await dbName(); return await new Promise((resolve) => { const req = indexedDB.open(name, 1); req.onsuccess = () => { try { const tx = req.result.transaction('state', 'readonly'); const g = tx.objectStore('state').get('snapshot'); g.onsuccess = () => resolve(g.result || null); g.onerror = () => resolve(null); } catch (e) { resolve(null); } }; req.onerror = () => resolve(null); }); };",
     "const state = async () => { const s = await snapshot(); if (!s) return null; return { settings: s.settings, sessions: s.sessions.length, active: s.active ? { id: s.active.session.id, ex: s.active.ex, set: s.active.set, phase: s.active.phase, endsAt: s.active.endsAt, done: s.active.session.entries.reduce((n, e) => n + e.sets.filter((x) => x.done).length, 0), total: s.active.session.entries.reduce((n, e) => n + e.sets.length, 0) } : null }; };",
 ].join('\n');
 

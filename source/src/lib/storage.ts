@@ -133,6 +133,10 @@ export type RestoreJournal = {
     snapshot: Snapshot;
     /** The backup file, or null when this build has no nutrition. */
     nutritionText: string | null;
+    /** True when the file carried only the nutrition half. A resume decides the
+     *  nutrition guard from this, the operation's own recorded scope, and never
+     *  from the target snapshot's workout counters. */
+    nutritionOnly?: boolean;
 };
 
 export class RestoreError extends Error {

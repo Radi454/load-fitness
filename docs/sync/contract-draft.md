@@ -61,6 +61,20 @@ set means it did not happen, and the history should say so.
   creates a new record with a new id, shows the deleted entry's values so they can
   be reviewed before it is logged, and never touches the tombstone (decided 10 Dec
   2026).
+- **Deleting a finished session** is an operation like the upload, not a local
+  removal. It carries the session's row id and the server stamps `deleted_at`,
+  leaving the entries and sets where they are; the row is never removed. A device
+  that pulls the tombstone drops its own copy, so a workout deleted on one device
+  disappears on the other, and the tombstone never travels back as a session. A
+  replay, or a delete for a session the server does not have, answers `duplicate`
+  and changes nothing; another account's delete answers `duplicate` too. Logging
+  the workout again is a new session with a new id, and the tombstone stays
+  (decision 2, the same policy one level down: a record that was deleted is not
+  revived). Changed: `supabase/migrations/20261210220000_session_delete.sql`,
+  `deleteUnit` and `SyncClient.deleteSession` in `source/src/lib/sync/app.ts`,
+  `mergePulled`'s removal, `tests/db/06_session_delete.test.mjs` for the server
+  rules, `tests/sync-app.test.ts` for the operation and the merge, and the second
+  check in `tests/sync-two-device.spec.ts` for the two devices.
 - **Calorie goal**: one goal per account per effective day, keyed to the local log
   day, and a day keeps the goal that was in effect then. A second goal for a day
   the account already has answers `conflict_rev`, so the client edits that day's

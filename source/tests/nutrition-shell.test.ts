@@ -90,6 +90,30 @@ test('the calorie target survives export and import on a clean device', async ()
     assert.equal(restored.showCard, false);
 });
 
+test('a label typed for a portion is stored per 100, not as if it were per 100 already', async () => {
+    const store = freshStore();
+    const ports = createNutritionPorts({ store, catalog: emptyCatalog() });
+
+    /* "30 g = 120 kcal, 6 g protein" must become 400 kcal and 20 g per 100 g. */
+    const bar = await ports.manual.create({
+        kind: 'label', name: 'Test bar', basis: { kind: 'per_100_g' }, servingAmount: 30,
+        nutrients: { energy_kcal: 120, protein_g: 6 } as never,
+    });
+    const stored = await store.getManualFood(bar.foodId, bar.revision);
+    assert.equal(stored?.nutrients.energy_kcal, 400);
+    assert.equal(stored?.nutrients.protein_g, 20);
+
+    /* The calories-only form goes through the same portion, so a 50 g serving of
+       210 kcal is 420 per 100 g, not 210. */
+    const only = await ports.manual.create({
+        kind: 'energy_only', name: 'Only kcal', basis: { kind: 'per_100_g' }, servingAmount: 50,
+        nutrients: { energy_kcal: 210 } as never,
+    });
+    const storedOnly = await store.getManualFood(only.foodId, only.revision);
+    assert.equal(storedOnly?.nutrients.energy_kcal, 420);
+    assert.equal(storedOnly?.nutrients.protein_g, null);
+});
+
 test('a food the person typed is found by search and marked manual', async () => {
     const store = freshStore();
     const typed = await store.createManualFood({

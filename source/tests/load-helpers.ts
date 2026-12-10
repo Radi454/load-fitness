@@ -18,19 +18,22 @@ export const DB_STORE = 'state';
 
 /** The workout database the build under test actually uses.
  *
- *  The name is looked up in the page, longest name first, so the suite follows
- *  whichever build it is pointed at instead of pinning the name of the tree it
- *  was built from. A fresh profile has no database yet, so it falls back to the
- *  name this source tree builds. */
+ *  The name is resolved in the page, from the page's own path (the preview lives
+ *  under a path containing "preview", the live site does not), so the suite
+ *  follows whichever build it is pointed at and never reads the other app's
+ *  database on the shared origin. */
 export async function resolveDbName(page: Page, prefix = 'load-db', fallback = DB_NAME): Promise<string> {
   return page.evaluate(
     async ({ prefix, fallback }) => {
-      const list = indexedDB.databases ? await indexedDB.databases() : [];
-      const names = list
-        .map((d) => d.name || '')
-        .filter((n) => n.indexOf(prefix) === 0)
-        .sort((a, b) => b.length - a.length);
-      return names[0] || fallback;
+      /* The live site and the preview share one origin, so both databases can
+         exist in the same profile. The page's own path says which one this page
+         is: the preview lives under a path containing "preview". Only when that
+         name does not exist yet does the lookup fall back to any matching name. */
+      const want = prefix + (location.pathname.includes('preview') ? '-preview' : '');
+      const names = (indexedDB.databases ? await indexedDB.databases() : []).map((d) => d.name || '');
+      if (names.includes(want)) return want;
+      const others = names.filter((n) => n.indexOf(prefix) === 0).sort((x, y) => y.length - x.length);
+      return others[0] || (fallback.indexOf(prefix) === 0 ? fallback : want);
     },
     { prefix, fallback },
   );

@@ -113,6 +113,21 @@ export function settle(db: IDBDatabase, op: OutboxOp, rev: number | null = null)
     });
 }
 
+/**
+ * The operation did not reach the server (no network, a dropped connection). It
+ * stays pending, so the next drain sends it again; the op id is unchanged, so a
+ * retry after a lost answer is still a duplicate and not a second copy.
+ */
+export function keepPending(db: IDBDatabase, op: OutboxOp, error: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORES.outbox, 'readwrite');
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error || new Error('local-keep-failed'));
+        tx.onabort = () => reject(tx.error || new Error('local-keep-aborted'));
+        tx.objectStore(STORES.outbox).put({ ...op, state: 'pending', attempts: op.attempts + 1, last_error: error });
+    });
+}
+
 /** The operation failed: it keeps its op id, gains an attempt and the reason. */
 export function fail(db: IDBDatabase, op: OutboxOp, error: string): Promise<void> {
     return new Promise((resolve, reject) => {

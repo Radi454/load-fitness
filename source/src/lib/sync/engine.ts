@@ -13,7 +13,7 @@
  * screen, and how a session goes up. Those live in the contract and the UI.
  */
 
-import { applyPull, fail, readCursor, readOutbox, settle } from './local';
+import { applyPull, fail, keepPending, readCursor, readOutbox, settle } from './local';
 import type { OutboxOp, Row } from './local';
 
 export type OpResult = 'applied' | 'duplicate' | 'conflict_rev' | 'conflict_deleted';
@@ -30,8 +30,16 @@ export type DrainReport = {
     stopped: null | { op: OutboxOp; result: OpResult | 'error'; error: string | null };
 };
 
+/**
+ * What to do with an operation the server never answered. The default is to fail
+ * it, which is right for a caller that has no way to tell a lost connection from a
+ * refused request. The app passes a test: an operation that did not reach the
+ * server keeps its place in the queue, so reconnecting drains it.
+ */
+export type DrainOptions = { retryable?: (err: unknown) => boolean };
+
 /** Pushes what is pending, in order, and stops at the first thing a person has to look at. */
-export async function drainOutbox(db: IDBDatabase, transport: Transport): Promise<DrainReport> {
+export async function drainOutbox(db: IDBDatabase, transport: Transport, options: DrainOptions = {}): Promise<DrainReport> {
     const pending = await readOutbox(db, 'pending');
     let sent = 0;
 
@@ -41,7 +49,8 @@ export async function drainOutbox(db: IDBDatabase, transport: Transport): Promis
             result = await transport.push(op);
         } catch (err) {
             const message = err instanceof Error ? err.message : String(err);
-            await fail(db, op, message);
+            if (options.retryable && options.retryable(err)) await keepPending(db, op, message);
+            else await fail(db, op, message);
             return { sent, remaining: (await readOutbox(db, 'pending')).length, stopped: { op, result: 'error', error: message } };
         }
 

@@ -7,9 +7,15 @@ import {
     parseBackup, withDefaults,
 } from './storage';
 import type { MergeSummary } from './storage';
+import { mergePulled, readSyncConfig, SyncClient } from './sync/app';
 
 const CHUNK = 20;
 const CHUNKS = 6;
+
+/* How often a visible tab asks the server for what changed. A placeholder: the
+   screens lane owns the real policy (backoff, what the user is told, a manual
+   retry), and this is only here so a second device shows up without a reload. */
+const SYNC_POLL_MS = 5000;
 
 type KitMeta = {
     settings: Settings; templates: Template[]; body: BodyEntry[]; checkins: Checkin[];
@@ -17,6 +23,13 @@ type KitMeta = {
 };
 
 export type Backend = 'device' | 'preview' | 'checking';
+
+/** What the app can say about sync today. The screens lane turns this into words. */
+export type SyncStatus = {
+    state: 'off' | 'idle' | 'syncing' | 'offline' | 'error';
+    pending: number;
+    error: string | null;
+};
 
 export type DB = {
     ready: boolean;
@@ -45,6 +58,7 @@ export type DB = {
     clearTraining: () => void;
     exportBackup: () => string;
     importBackup: (text: string) => { ok: boolean; error?: string; added?: MergeSummary };
+    sync: SyncStatus;
 };
 
 const Ctx = createContext<DB | null>(null);
@@ -74,6 +88,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const hydrated = useRef(false);
     const saveTimer = useRef<number | null>(null);
     const lastSaved = useRef<string>('');
+    const [sync, setSync] = useState<SyncStatus>({ state: 'off', pending: 0, error: null });
+    const syncClient = useRef<SyncClient | null>(null);
+    const syncStarted = useRef(false);
 
     /* Hydrate: device storage first, then the hosted viewer's store. */
     useEffect(() => {
@@ -105,6 +122,53 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         })();
         return () => { alive = false; };
     }, []);
+
+    /* One pass: send what is queued, take what is new, and let the snapshot show it. */
+    const syncOnce = useCallback(async (client: SyncClient) => {
+        const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+        setSync((cur) => ({ ...cur, state: offline ? 'offline' : 'syncing' }));
+        try {
+            const out = await client.syncNow();
+            if (out.rows.length) {
+                setSnap((cur) => {
+                    const merged = mergePulled(cur || emptySnapshot(), out.rows);
+                    return merged.added ? merged.next : cur;
+                });
+            }
+            setSync({ state: offline ? 'offline' : 'idle', pending: out.pending, error: out.error });
+        } catch (err) {
+            setSync({ state: offline ? 'offline' : 'error', pending: 0, error: err instanceof Error ? err.message : String(err) });
+        }
+    }, []);
+
+    const ready = !!snap;
+
+    /* Set up sync once, when the device has been told where its server is. Without
+       that setting the app stays exactly what it was: local only. */
+    useEffect(() => {
+        if (!ready || syncStarted.current) return;
+        const cfg = readSyncConfig(typeof window === 'undefined' ? null : window.localStorage);
+        if (!cfg) return;
+        syncStarted.current = true;
+        const client = new SyncClient(cfg, window.indexedDB);
+        syncClient.current = client;
+        (async () => {
+            await client.open();
+            await client.bootstrap(snapRef.current || emptySnapshot());
+            await syncOnce(client);
+        })().catch((err) => {
+            setSync({ state: 'error', pending: 0, error: err instanceof Error ? err.message : String(err) });
+        });
+        const kick = () => { void syncOnce(client); };
+        window.addEventListener('online', kick);
+        const timer = window.setInterval(() => {
+            if (document.visibilityState === 'visible') kick();
+        }, SYNC_POLL_MS);
+        return () => {
+            window.removeEventListener('online', kick);
+            window.clearInterval(timer);
+        };
+    }, [ready, syncOnce]);
 
     const kitReady = [metaSaved, k0s, k1s, k2s, k3s, k4s, k5s].every((s) => !s || s.ready !== false);
 
@@ -160,7 +224,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
     const setSettings = useCallback((s: Settings) => update((cur) => ({ ...cur, settings: withDefaults(s) })), [update]);
     const patchSettings = useCallback((p: Partial<Settings>) => update((cur) => ({ ...cur, settings: withDefaults({ ...cur.settings, ...p }) })), [update]);
-    const addSession = useCallback((s: Session) => update((cur) => ({ ...cur, sessions: [s, ...cur.sessions].sort((a, b) => b.at - a.at) })), [update]);
+    /* A finished session is the one thing that goes up (decision 1). It is queued
+       in the account's outbox first, so a reload before the upload keeps it. */
+    const addSession = useCallback((s: Session) => {
+        update((cur) => ({ ...cur, sessions: [s, ...cur.sessions].sort((a, b) => b.at - a.at) }));
+        const client = syncClient.current;
+        if (!client) return;
+        client.enqueueSession(s)
+            .then((queued) => { if (queued) return syncOnce(client); })
+            .catch((err) => setSync({ state: 'error', pending: 0, error: err instanceof Error ? err.message : String(err) }));
+    }, [update, syncOnce]);
     const deleteSession = useCallback((id: string) => update((cur) => ({ ...cur, sessions: cur.sessions.filter((x) => x.id !== id) })), [update]);
     const setTemplates = useCallback((t: Template[]) => update((cur) => ({ ...cur, templates: t })), [update]);
     const setBody = useCallback((b: BodyEntry[]) => update((cur) => ({ ...cur, body: b })), [update]);
@@ -241,6 +314,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         commitActive,
         setSettings, patchSettings, addSession, deleteSession, setTemplates, setBody, setCheckins, setCardio, setActive,
         replaceAll, clearTraining, exportBackup, importBackup,
+        sync,
     };
     return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -145,3 +145,39 @@ test('settling does not blank a revision it was not told about', async () => {
     assert.equal(stored?.data.rev, 4, 'the revision the pull will bring was blanked');
     assert.equal(typeof stored?.data.synced_at, 'number');
 });
+
+test('an operation the network never delivered stays pending, and the next drain sends it', async () => {
+    const db = await openLocalDb(fresh(), 'prod', 'acct-a');
+    await commitUnit(db, { ops: [op('a', { created_at: 100 })] });
+
+    const offline: Transport = {
+        async push() {
+            throw new TypeError('fetch failed');
+        },
+        async pull() {
+            throw new TypeError('fetch failed');
+        },
+    };
+    const first = await drainOutbox(db, offline, { retryable: (err) => err instanceof TypeError });
+    assert.equal(first.stopped?.result, 'error');
+    assert.equal((await readOutbox(db, 'pending')).length, 1, 'it is still waiting, not failed');
+    assert.equal((await readOutbox(db, 'failed')).length, 0);
+
+    /* The same op id goes again: a retry after a lost answer is still one operation. */
+    const { transport, pushed } = scripted(['applied']);
+    const second = await drainOutbox(db, transport, { retryable: (err) => err instanceof TypeError });
+    assert.deepEqual(pushed, ['a']);
+    assert.equal(second.sent, 1);
+    assert.equal((await readOutbox(db)).length, 0);
+});
+
+test('an answer the server refused is not retried, even with a retry test in place', async () => {
+    const db = await openLocalDb(fresh(), 'prod', 'acct-b');
+    await commitUnit(db, { ops: [op('a', { created_at: 100 })] });
+    const { transport } = scripted([new Error('apply_food_op: 400 bad payload')]);
+
+    await drainOutbox(db, transport, { retryable: (err) => err instanceof TypeError });
+
+    assert.equal((await readOutbox(db, 'failed')).length, 1, 'a refusal stays failed with its reason');
+    assert.equal((await readOutbox(db, 'pending')).length, 0);
+});

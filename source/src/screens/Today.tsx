@@ -62,11 +62,6 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
             </div>
         </section>
 
-        {db.writeError ? <Card className="ld-warn">
-            <div className="ld-warn-h">{t('writeFailed')}</div>
-            <Btn size="sm" onClick={db.retryWrite}>{t('retry')}</Btn>
-        </Card> : null}
-
         {active ? <Card className="ld-hero">
             <div className="ld-kicker">{t('activeSession')}</div>
             <div className="ld-hero-title">{active.session.name}</div>

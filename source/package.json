@@ -11,6 +11,7 @@
     "build": "node scripts/build.mjs",
     "build:dev": "node scripts/build.mjs --dev",
     "typecheck": "tsc --noEmit",
+    "check:unused": "tsc --noEmit --noUnusedLocals --noUnusedParameters",
     "test": "node scripts/test.mjs",
     "test:e2e": "playwright test",
     "test:e2e:nodeps": "node scripts/e2e.mjs",

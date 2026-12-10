@@ -355,13 +355,19 @@ export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPor
                         if (typeof value === 'number' && Number.isFinite(value)) nutrients[id] = value;
                     }
                 }
-                const per = input.servingAmount && input.servingAmount > 0 ? input.servingAmount : 100;
+                /* The numbers as the label states them, for the portion the
+                   label states them for. The store converts every nutrient once,
+                   onto the 100 basis, before anything is kept. */
+                const labelAmount = input.servingAmount && input.servingAmount > 0
+                    ? { amount: input.servingAmount, unit: basisUnit(input.basis) }
+                    : undefined;
                 const result = await store.createManualFood({
                     names: { en: input.name, ar: input.name },
                     basis: input.basis,
+                    labelAmount,
                     nutrients: input.kind === 'label' ? (nutrients as never) : {},
                     caloriesOnly: input.kind === 'energy_only'
-                        ? { energy_kcal: Number(input.nutrients.energy_kcal ?? 0) * (100 / per) }
+                        ? { energy_kcal: Number(input.nutrients.energy_kcal ?? 0) }
                         : undefined,
                 });
                 return result.food;

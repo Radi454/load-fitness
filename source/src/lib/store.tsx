@@ -49,7 +49,7 @@ export type DB = {
     replaceAll: (data: Partial<Snapshot>) => void;
     clearTraining: () => void;
     exportBackup: () => Promise<string>;
-    importBackup: (text: string, mode?: ImportMode) => Promise<{ ok: boolean; error?: string; added?: MergeSummary; restored?: boolean }>;
+    importBackup: (text: string, mode?: ImportMode) => Promise<{ ok: boolean; error?: string; detail?: string; added?: MergeSummary; restored?: boolean }>;
 };
 
 const Ctx = createContext<DB | null>(null);
@@ -183,22 +183,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         let slice: BackupNutritionSlice = {};
         if (NUTRITION) {
             try {
-                const own = await nutritionStore().exportBackup({ version: BACKUP_VERSION });
-                /* Prefer the block the store exports; fall back to reading the
-                   settings directly, so the calorie target is in the file even if
-                   an older exporter left it out. */
-                const nested = (own.data?.settings && typeof own.data.settings === 'object')
-                    ? (own.data.settings as Record<string, unknown>).nutrition as Record<string, unknown> | undefined
-                    : undefined;
-                const ownSettings = nested ?? (await nutritionStore().getSettings() as unknown as Record<string, unknown>);
-                slice = {
-                    foodEntries: own.data?.foodEntries,
-                    savedMeals: own.data?.savedMeals,
-                    foods: own.data?.foods,
-                    /* The nutrition store's own settings block, carried as it
-                       exports it so the importer finds the calorie target. */
-                    settings: ownSettings,
-                };
+                /* The store exports its own slice: the three lists and its
+                   settings block, which rides inside `settings` where the
+                   importer reads it back. */
+                slice = await nutritionStore().exportBackupSlice({ version: BACKUP_VERSION });
             } catch {
                 /* No nutrition storage on this device: the file still carries the
                    workout half rather than failing the whole export. */
@@ -208,7 +196,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         return makeBackup(snap || emptySnapshot(), slice);
     }, [snap]);
 
-    const importBackup = useCallback(async (text: string, mode: ImportMode = 'merge') => {
+    type ImportOutcome = { ok: boolean; error?: string; detail?: string; added?: MergeSummary; restored?: boolean };
+    const importBackup = useCallback(async (text: string, mode: ImportMode = 'merge'): Promise<ImportOutcome> => {
         const parsed = parseBackup(text);
         if (!parsed.ok) return { ok: false, error: parsed.error };
         const cur = snapRef.current || emptySnapshot();
@@ -224,7 +213,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             sessions: cur.sessions.length,
             onboarded: cur.settings.onboarded,
         });
-        if (nutrition && !nutrition.ok) return { ok: false, error: nutrition.error };
+        if (nutrition && !nutrition.ok) return { ok: false, error: nutrition.error, detail: nutrition.detail };
 
         if (mode === 'restore') {
             /* Replace, and only when the device has nothing worth keeping. */
@@ -318,7 +307,7 @@ async function importNutrition(
     text: string,
     mode: ImportMode,
     device: { sessions: number; onboarded: boolean },
-): Promise<{ ok: boolean; error?: string; counts?: Partial<MergeSummary> } | null> {
+): Promise<{ ok: boolean; error?: string; detail?: string; counts?: Partial<MergeSummary> } | null> {
     if (!NUTRITION) return null;
     try {
         const result = await nutritionStore().importBackup(text, mode, device, { maxVersion: BACKUP_VERSION });
@@ -331,10 +320,17 @@ async function importNutrition(
             },
         };
     } catch (e) {
-        const code = (e as { code?: string }).code;
+        const err = e as { code?: string; message?: string; refusals?: { path: string; reason: string }[] };
+        const code = err.code;
         if (code === 'restore_over_history') return { ok: false, error: 'restoreOverHistory' };
         if (code === 'version_newer' || code === 'nutrition_version_newer') return { ok: false, error: 'newer' };
-        if (code) return { ok: false, error: 'importInvalid' };
+        if (code) {
+            /* The nutrition store says which record it refused and why; the
+               person reads that, not a bare "not readable". */
+            const refused = err.refusals && err.refusals.length ? err.refusals[0] : null;
+            const detail = refused ? `${refused.path}: ${refused.reason}` : err.message;
+            return { ok: false, error: 'importInvalid', detail };
+        }
         /* No nutrition database on this device: the workout half still imports. */
         return null;
     }

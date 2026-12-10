@@ -61,18 +61,18 @@ test('the calorie target survives export and import on a clean device', async ()
     const source = freshStore();
     await source.saveSettings({ targetKcal: 2000, showCard: false });
 
-    /* The shell assembles the file: workout snapshot plus the nutrition slice. */
-    const slice = await source.exportBackup({ version: 2 });
+    /* The shell assembles the file: workout snapshot plus the nutrition slice the
+       store exports itself, settings block included. */
+    const slice = await source.exportBackupSlice({ version: 2 });
     const snapshot = normalizeSnapshot({
         settings: { onboarded: true, lang: 'ar', level: 'advanced', planDay: 3 },
         sessions: [], templates: [], body: [], checkins: [], cardio: [], active: null,
     });
-    const file = makeBackup(snapshot, {
-        foodEntries: slice.data?.foodEntries,
-        savedMeals: slice.data?.savedMeals,
-        foods: slice.data?.foods,
-        settings: (await source.getSettings()) as unknown as Record<string, unknown>,
-    });
+    const file = makeBackup(snapshot, slice);
+    /* The target is in the file itself, in the block the importer reads. */
+    const raw = JSON.parse(file);
+    assert.equal(raw.data.settings.nutrition.targetKcal, 2000);
+    assert.equal(raw.data.settings.lang, 'ar');
 
     /* The workout half still reads: the nutrition block did not disturb it. */
     const parsed = parseBackup(file);

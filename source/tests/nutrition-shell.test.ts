@@ -20,6 +20,7 @@ import type { NutritionStore } from '../src/features/nutrition/storage/index';
 import { isFreshDevice } from '../src/features/nutrition/contracts/backup';
 import { makeBackup, normalizeSnapshot, parseBackup } from '../src/lib/storage';
 import { createNutritionPorts } from '../src/lib/nutrition-ports';
+import { ENTRY_REFERENCE_150, SAVED_MEAL } from '../src/features/nutrition/contracts/fixtures';
 import type { Catalog } from '../src/features/nutrition/catalog';
 
 function freshStore(): NutritionStore {
@@ -138,4 +139,30 @@ test('a food the person typed is found by search and marked manual', async () =>
     const again = await ports.search.get(typed.food.foodId, typed.food.revision);
     assert.equal(again?.foodId, typed.food.foodId);
     assert.equal(again?.revision, typed.food.revision);
+});
+
+test('a saved meal is listed through the ports, with its 250 ml item counted', async () => {
+    const store = freshStore();
+    await store.saveMeal(SAVED_MEAL);
+    const ports = createNutritionPorts({ store, catalog: emptyCatalog() });
+
+    /* The sheet shows whatever this returns: a thrown call would read as an
+       empty section, which is how a saved meal became invisible. */
+    const listed = await ports.saved.list();
+    assert.equal(listed.length, 1);
+    assert.equal(listed[0].itemCount, 2);
+    assert.equal(typeof listed[0].kcal, 'number');
+});
+
+test('the add sheet browse state reads recents and saved meals in one pass', async () => {
+    const store = freshStore();
+    await store.addEntry(ENTRY_REFERENCE_150);
+    await store.saveMeal(SAVED_MEAL);
+    const ports = createNutritionPorts({ store, catalog: emptyCatalog() });
+
+    /* The sheet reads both in one Promise.all and clears both on any failure, so
+       one throwing call empties the saved-meals section too. */
+    const [recent, saved] = await Promise.all([ports.search.recent(6), ports.saved.list()]);
+    assert.equal(saved.length, 1, 'the saved meal is listed');
+    assert.ok(Array.isArray(recent));
 });

@@ -195,6 +195,9 @@ export function AddFoodSheet({ open, onClose, lang, ports, date, defaultMeal, on
     const [rows, setRows] = useState<FoodRow[]>([]);
     const [recent, setRecent] = useState<FoodRow[]>([]);
     const [saved, setSaved] = useState<SavedMealView[]>([]);
+    /* One read failing must not read as "nothing saved": the section says the
+       list could not be read instead of showing an empty state. */
+    const [listFailed, setListFailed] = useState(false);
     const [searching, setSearching] = useState(false);
     const [searchFailed, setSearchFailed] = useState(false);
     const [food, setFood] = useState<FoodRevision | null>(null);
@@ -222,9 +225,13 @@ export function AddFoodSheet({ open, onClose, lang, ports, date, defaultMeal, on
     useEffect(() => {
         if (!open) return;
         let alive = true;
-        Promise.all([ports.search.recent(6), ports.saved.list()])
-            .then(([r, s]) => { if (alive) { setRecent(r); setSaved(s); } })
-            .catch(() => { if (alive) { setRecent([]); setSaved([]); } });
+        Promise.allSettled([ports.search.recent(6), ports.saved.list()])
+            .then(([r, s]) => {
+                if (!alive) return;
+                setRecent(r.status === 'fulfilled' ? r.value : []);
+                setSaved(s.status === 'fulfilled' ? s.value : []);
+                setListFailed(r.status === 'rejected' || s.status === 'rejected');
+            });
         return () => { alive = false; };
     }, [open, ports, tick]);
 
@@ -346,7 +353,7 @@ export function AddFoodSheet({ open, onClose, lang, ports, date, defaultMeal, on
                                 {s.kcal !== null ? <Amount lang={lang} value={s.kcal} unit="kcal" /> : null}
                             </button>
                         ))}</div>
-                        : <p className="ld-note-fine">{nt(lang, 'savedMealsEmpty')}</p>}
+                        : <p className="ld-note-fine">{nt(lang, listFailed ? 'loadFailed' : 'savedMealsEmpty')}</p>}
                 </section>
             </> : null}
 

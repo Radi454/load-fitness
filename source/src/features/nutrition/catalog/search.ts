@@ -1,0 +1,132 @@
+/* Ranked search over the loaded name index (plan §3).
+ *
+ * The index is a flat array of FoodSummary rows: names, aliases folded into one
+ * `searchText`, plus preparation and value status. This file is pure: no fetch,
+ * no storage, no React. The browser reader and the coverage script both call it,
+ * so the number the coverage report prints is the number the app will produce.
+ *
+ * Ranking, highest first:
+ *   the whole query equals a name or an alias
+ *   the whole query is a prefix of a name or an alias
+ *   every query word matches a word in the row, at a word boundary
+ *   every query word appears inside a word (substring)
+ * A row that does not match every query word is not returned at all: «رز مطبوخ»
+ * must not return a raw rice just because it contains «رز».
+ *
+ * A preparation word in the query («نيء», «مطبوخ», «raw») is a filter the person
+ * typed: it is scored against the row's preparation and removed from the words
+ * that must match. */
+
+import type { FoodSummary, Preparation } from '../contracts/foods';
+import { COOKED_WORDS, QUANTITY_WORDS, RAW_WORDS, normalizeText, tokenize } from './normalize';
+
+export type ScoredHit = { row: FoodSummary; score: number };
+
+const PREPARATION_WORDS: Record<string, Preparation> = {};
+for (const word of RAW_WORDS) PREPARATION_WORDS[normalizeText(word)] = 'raw';
+for (const word of COOKED_WORDS) PREPARATION_WORDS[normalizeText(word)] = 'cooked';
+
+const QUANTITY = new Set(QUANTITY_WORDS.map((word) => normalizeText(word)));
+const isNumberWord = (word: string) => /^\d+([.,]\d+)?$/.test(word);
+
+/** Fields a row can match on, with the weight a hit in each field earns. */
+const NAME_EN = 10;
+const NAME_AR = 12;
+const ALIAS = 8;
+
+function fieldScore(field: string, phrase: string, words: string[]): number {
+    if (!field) return 0;
+    const fieldWords = field.split(' ');
+    if (field === phrase) return 4;
+    if (field.startsWith(phrase) && fieldWords.length > 1) return 2.6;
+    if (fieldWords.includes(phrase)) return 2.2;
+    let total = 0;
+    for (const word of words) {
+        if (fieldWords.includes(word)) total += 1;
+        else if (fieldWords.some((candidate) => candidate.startsWith(word))) total += 0.7;
+        else if (field.includes(word)) total += 0.35;
+        else return 0; // one unmatched word disqualifies the field
+    }
+    return total / words.length;
+}
+
+/** Best score this row earns from one field, over the name and every alias. */
+function rowFieldScore(row: FoodSummary, phrase: string, words: string[]): number {
+    let best = 0;
+    const en = normalizeText(row.name.en);
+    const ar = row.name.ar ? normalizeText(row.name.ar) : '';
+    best = Math.max(best, fieldScore(en, phrase, words) * NAME_EN);
+    best = Math.max(best, fieldScore(ar, phrase, words) * NAME_AR);
+    /* The folded text is the row's own name plus aliases; an alias hit is worth
+       less than a name hit, so an exact name always outranks an alias. */
+    const folded = row.searchText;
+    if (folded) {
+        const foldedHit = fieldScore(folded, phrase, words);
+        const isName = foldedHit >= fieldScore(en, phrase, words) || foldedHit >= fieldScore(ar, phrase, words);
+        best = Math.max(best, foldedHit * (isName ? ALIAS : ALIAS));
+    }
+    return best;
+}
+
+export type SearchOptions = {
+    /** Optional hard filter; 'unspecified' rows are kept by 'any'. */
+    preparation?: Preparation | 'any';
+};
+
+export function scoreRow(row: FoodSummary, query: string, options: SearchOptions = {}): number {
+    const phrase = normalizeText(query);
+    if (!phrase) return 0;
+    const spoken = phrase.split(' ');
+    /* «١٠٠ جرام رز» is a quantity plus a food: the quantity is the log entry's,
+       not the index's. Drop it, unless the query is nothing but quantity words. */
+    const meaningful = spoken.filter((word) => !isNumberWord(word) && !QUANTITY.has(word));
+    const allWords = meaningful.length ? meaningful : spoken;
+    const typedPreparation = allWords.map((word) => PREPARATION_WORDS[word]).find((value) => value !== undefined);
+    const words = allWords.filter((word) => PREPARATION_WORDS[word] === undefined);
+    const wanted = options.preparation && options.preparation !== 'any' ? options.preparation : typedPreparation;
+
+    if (options.preparation && options.preparation !== 'any' && row.preparation !== options.preparation) return 0;
+
+    /* Only the preparation word was typed: every row of that preparation matches,
+       ordered by how specific the name is. */
+    if (words.length === 0 && !wanted) return 0;
+    if (words.length === 0) {
+        const named = rowFieldScore(row, phrase, allWords);
+        if (named > 0) return named + 25;
+        return row.preparation === wanted ? 1 : 0;
+    }
+
+    /* Two readings of a query like «رز مطبوخ». Either the row's own name carries
+       the preparation word (رز أبيض مطبوخ) and it is exactly what was asked for,
+       or the row is that preparation and carries the rest of the words. The first
+       reading must win, otherwise a short recipe name outranks the plain food. */
+    const literal = rowFieldScore(row, phrase, allWords);
+    let score = literal > 0 ? literal + 25 : rowFieldScore(row, words.join(' '), words);
+    if (score <= 0) return 0;
+    if (wanted) {
+        if (row.preparation === wanted) score += 40;
+        else if (row.preparation !== 'unspecified') return 0; // explicitly the other state: not a match
+    }
+    /* Shorter names are more specific answers to the same words. */
+    score -= Math.min(6, row.searchText.length / 24);
+    return score;
+}
+
+/** Ranked matches, best first. Ties break on the row id so the order is stable
+ *  between the build machine and the phone. */
+export function searchIndex(rows: readonly FoodSummary[], query: string, limit = 20, options: SearchOptions = {}): ScoredHit[] {
+    if (limit <= 0) return [];
+    const hits: ScoredHit[] = [];
+    for (const row of rows) {
+        const score = scoreRow(row, query, options);
+        if (score > 0) hits.push({ row, score });
+    }
+    hits.sort((a, b) => (b.score - a.score) || (a.row.foodId < b.row.foodId ? -1 : a.row.foodId > b.row.foodId ? 1 : 0));
+    return hits.slice(0, limit);
+}
+
+/** The text a row is indexed under: both names and every alias, folded. */
+export function buildSearchText(names: { en: string; ar: string | null; aliases: string[] }): string {
+    const parts = [names.en, names.ar ?? '', ...names.aliases];
+    return tokenize(parts.join(' ')).join(' ');
+}

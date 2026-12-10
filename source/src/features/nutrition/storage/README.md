@@ -10,19 +10,24 @@ shell owns wiring and passes the few facts only it knows.
 | `entries.ts` | one record per log entry, indexed by date |
 | `meals.ts` | saved meals and replaying one |
 | `settings.ts` | the calorie target and the Today card flag |
+| `manual.ts` | the food a person typed in (label or calories only) |
 | `validate.ts` | field-by-field validation of every record that is written |
 | `backup.ts` | export, parse, preview, restore, merge |
 | `index.ts` | `createNutritionStore()` |
 
 ## The database
 
-`load-nutrition`, version 1, with three stores:
+`load-nutrition`, version 2, with four stores:
 
 | Store | Key | Index |
 |---|---|---|
 | `entries` | `id` | `by_date` on `date` (not unique) |
 | `savedMeals` | `id` | none |
+| `foods` | `id` (`foodId@revision`) | `by_foodId` on `foodId` (not unique) |
 | `meta` | out-of-line | none; holds `nutrition.settings` |
+
+Version 2 added `foods` for typed-in foods. The upgrade only creates what is
+missing, so a version 1 database keeps its log, meals and settings (tested).
 
 It is a database of its own so this path never has to change the schema version
 of the workout database in `src/lib/storage.ts`.
@@ -48,6 +53,50 @@ already exists) rolls the whole change back rather than half-applying it.
 There is no preview store and no in-memory fallback. If IndexedDB is missing the
 store rejects with `no_indexeddb` and the UI has to say so; the plan's P1 finding
 was a fallback that reported a save that never happened.
+
+## Typed-in foods (`manual.create`)
+
+`createManualFood(input)` turns a form into a stored `FoodRevision` with
+`valueStatus: 'manual'` and `source.provider: 'manual'`, so the rest of the app
+can search it, portion it and log it like a catalog food. Two forms:
+
+- a label with a nutrient set: `{ names, brand?, nutrients: { energy_kcal, protein_g, ... } }`
+- calories only: `{ names, caloriesOnly: { energy_kcal } }`
+
+Rules:
+
+- **A value the person did not type is `null`, never zero.** A calories-only
+  entry has one known nutrient and 25 unknowns, and the UI can say the rest is
+  missing instead of drawing a day of zeros.
+- The same validation and the same rebuild-from-known-fields rule as everything
+  else, plus `portions` and `density` are validated when given.
+- **A double tap does not create two revisions.** The id is derived from the
+  normalised label, the basis and the brand (`manual-<hash>`), and the content is
+  compared inside the write transaction: an identical second call returns the
+  revision that exists, and only changed content becomes the next revision. Two
+  calls at once also leave one revision.
+- A manual food has no `reviewedAt`: a person typed it, nobody reviewed it
+  against a source. `source.datasetVersion` is `user`.
+- The contract has no nullable `en`, so an Arabic-only label fills `en` with the
+  same text rather than inventing a translation.
+- `clearNutrition()` clears typed foods too, because they are nutrition data the
+  person created on this device.
+
+Typed foods are **not in the backup envelope**: `BackupEnvelope.data` has no
+field for them. Log entries carry their own snapshots, so a restore keeps the
+numbers and the names of past entries; it does not bring back the searchable
+typed food. Adding a field for them is a contract decision.
+
+## The brand on an entry
+
+`FoodRevision`, `FoodSummary` and the entry snapshot are gaining `brand:
+string | null`. Until that commit lands, storage carries it through
+`RevisionWithBrand` / `SnapshotWithBrand` in `validate.ts` (documented extension
+types; no contract file changed) and always writes `brand` on a stored snapshot,
+`null` when there is none. Use `snapshotForRevision(food)` (or
+`store.snapshotForRevision`) instead of the contracts' `snapshotOf` for a manual
+food, so the brand reaches the log. When the contracts carry `brand`, delete the
+two extension types and keep everything else.
 
 ## What is stored, exactly
 
@@ -104,8 +153,10 @@ whether a restore is allowed. A restore over existing history rejects with
 
 ## Tests
 
-`npm test` runs `tests/nutrition-domain.test.ts` and
-`tests/nutrition-storage.test.ts`. The storage tests run this real code against
-`tests/fake-idb.ts`, a small in-memory IndexedDB that implements the transaction
-and abort semantics the plan depends on, and can inject a failure into one
-request.
+`npm test` runs `tests/nutrition-domain.test.ts`,
+`tests/nutrition-storage.test.ts` and `tests/nutrition-manual.test.ts`. The
+storage tests run this real code against `tests/fake-idb.ts`, a small in-memory
+IndexedDB that implements the transaction and abort semantics the plan depends
+on: transactions on one database run one at a time, a failed request aborts the
+whole transaction, an upgrade keeps existing stores, and a failure can be
+injected into one request.

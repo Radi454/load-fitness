@@ -16,11 +16,16 @@
  *   store that pretends the write worked (the plan's P1 finding). */
 
 export const NUTRITION_DB_NAME = 'load-nutrition';
-export const NUTRITION_DB_VERSION = 1;
+/* Version 2 added the `foods` store for foods the person typed in themselves.
+   The upgrade only creates what is missing, so a version 1 database keeps its
+   log, meals and settings. */
+export const NUTRITION_DB_VERSION = 2;
 export const ENTRIES_STORE = 'entries';
 export const MEALS_STORE = 'savedMeals';
 export const META_STORE = 'meta';
+export const FOODS_STORE = 'foods';
 export const ENTRY_DATE_INDEX = 'by_date';
+export const FOOD_ID_INDEX = 'by_foodId';
 
 export type IdbKeyRangeCtor = {
     bound(lower: string | number, upper: string | number, lowerOpen?: boolean, upperOpen?: boolean): IDBKeyRange;
@@ -94,6 +99,10 @@ function upgrade(db: IDBDatabase): void {
     }
     if (!db.objectStoreNames.contains(META_STORE)) {
         db.createObjectStore(META_STORE);
+    }
+    if (!db.objectStoreNames.contains(FOODS_STORE)) {
+        const foods = db.createObjectStore(FOODS_STORE, { keyPath: 'id' });
+        foods.createIndex(FOOD_ID_INDEX, 'foodId', { unique: false });
     }
 }
 

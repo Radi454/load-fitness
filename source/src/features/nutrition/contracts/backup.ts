@@ -56,6 +56,10 @@ export type BackupEnvelope = {
         active: unknown | null;
         foodEntries?: unknown[];
         savedMeals?: unknown[];
+        /** Foods the person typed in themselves, with their revisions. They are
+         *  not in the catalog, so a restore has to carry them or the search stops
+         *  finding food the log still refers to. */
+        foods?: unknown[];
         updatedAt: number;
     };
 };

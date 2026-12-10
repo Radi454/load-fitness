@@ -18,7 +18,7 @@ import type { NutrientAmounts, NutrientId } from '../contracts/nutrients';
 import type { NutritionSettings } from '../contracts/backup';
 import { DEFAULT_NUTRITION_SETTINGS } from '../contracts/backup';
 import { basisUnit } from '../contracts/foods';
-import type { Basis, FoodProvider, Preparation, ValueStatus } from '../contracts/foods';
+import type { Basis, Density, FoodProvider, FoodRevision, Portion, PortionSource, Preparation, ValueStatus } from '../contracts/foods';
 import { isValidDateKey } from '../contracts/log';
 import type { EntrySnapshot, FoodLogEntry, MealSlot, Quantity, ResolvedQuantity, SavedMeal, SavedMealItem } from '../contracts/log';
 
@@ -35,6 +35,7 @@ export const LIMITS = {
 } as const;
 
 export type ValidationCode =
+    | 'manual'
     | 'shape'
     | 'id'
     | 'date'
@@ -177,7 +178,24 @@ export function validateNutrients(raw: unknown, path: string): NutrientAmounts {
     return out;
 }
 
-export function validateSnapshot(raw: unknown, path: string): EntrySnapshot {
+/** The contracts are gaining `brand` on FoodRevision, FoodSummary and the entry
+ *  snapshot. Until that commit lands, storage carries the brand through these
+ *  extension types: the contract files stay untouched, and a logged brand is
+ *  kept instead of being dropped by the rebuild-from-known-fields rule. */
+export type SnapshotWithBrand = EntrySnapshot & { brand?: string | null };
+export type RevisionWithBrand = FoodRevision & { brand?: string | null };
+
+/** A brand is a string or nothing. An empty string means no brand. */
+export function brandOf(value: unknown, path: string): string | null {
+    if (value === null || value === undefined) return null;
+    if (typeof value !== 'string') fail('shape', path, 'expected a string or null');
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+    if (trimmed.length > LIMITS.maxNameLength) fail('shape', path, `longer than ${LIMITS.maxNameLength} characters`);
+    return trimmed;
+}
+
+export function validateSnapshot(raw: unknown, path: string): SnapshotWithBrand {
     if (!isRecord(raw)) fail('snapshot', path, 'expected an object');
     const names = raw.name;
     if (!isRecord(names)) fail('snapshot', `${path}.name`, 'expected an object');
@@ -198,6 +216,7 @@ export function validateSnapshot(raw: unknown, path: string): EntrySnapshot {
         basis: validateBasis(raw.basis, `${path}.basis`),
         nutrients: validateNutrients(raw.nutrients, `${path}.nutrients`),
         valueStatus: raw.valueStatus as ValueStatus,
+        brand: brandOf(raw.brand, `${path}.brand`),
         source: {
             provider: source.provider as FoodProvider,
             datasetVersion: text(source.datasetVersion, `${path}.source.datasetVersion`, LIMITS.maxSourceFieldLength),
@@ -300,6 +319,49 @@ export function assertUniqueIds(items: { id: string }[], path: string): void {
         if (seen.has(item.id)) fail('duplicate_id', path, `id ${item.id} appears more than once`);
         seen.add(item.id);
     }
+}
+
+const PORTION_SOURCES: PortionSource[] = ['usda', 'label', 'recipe', 'user'];
+
+/** A measured portion. `amount: null` is allowed: the source documented no
+ *  weight, and resolving it is refused rather than guessed. */
+export function validatePortion(raw: unknown, path: string): Portion {
+    if (!isRecord(raw)) fail('shape', path, 'expected an object');
+    const label = raw.label;
+    if (!isRecord(label)) fail('shape', `${path}.label`, 'expected an object');
+    let amount: number | null;
+    if (raw.amount === null || raw.amount === undefined) {
+        amount = null;
+    } else {
+        if (typeof raw.amount !== 'number' || !Number.isFinite(raw.amount) || raw.amount <= 0) {
+            fail('shape', `${path}.amount`, 'expected a positive number or null');
+        }
+        if (raw.amount > LIMITS.maxAmount) fail('shape', `${path}.amount`, 'above the amount limit');
+        amount = raw.amount;
+    }
+    if (typeof raw.unit !== 'string' || !MEASURE_UNITS.includes(raw.unit)) {
+        fail('shape', `${path}.unit`, `expected g or ml, got ${String(raw.unit)}`);
+    }
+    if (typeof raw.source !== 'string' || !PORTION_SOURCES.includes(raw.source as PortionSource)) {
+        fail('shape', `${path}.source`, `unknown portion source: ${String(raw.source)}`);
+    }
+    return {
+        id: id(raw.id, `${path}.id`),
+        label: { en: text(label.en, `${path}.label.en`), ar: optionalText(label.ar, `${path}.label.ar`) },
+        amount,
+        unit: raw.unit as 'g' | 'ml',
+        source: raw.source as PortionSource,
+    };
+}
+
+/** A documented density. Without one, grams and millilitres cannot cross. */
+export function validateDensity(raw: unknown, path: string): Density {
+    if (!isRecord(raw)) fail('shape', path, 'expected an object');
+    const gramsPerMl = raw.gramsPerMl;
+    if (typeof gramsPerMl !== 'number' || !Number.isFinite(gramsPerMl) || gramsPerMl <= 0 || gramsPerMl > 100) {
+        fail('shape', `${path}.gramsPerMl`, `expected a positive number up to 100, got ${String(gramsPerMl)}`);
+    }
+    return { gramsPerMl, source: text(raw.source, `${path}.source`, LIMITS.maxSourceFieldLength) };
 }
 
 /** A nutrient id is only meaningful with its unit; used by tests and the UI. */

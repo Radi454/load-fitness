@@ -296,15 +296,37 @@ class FakeTransaction {
     private running = false;
     private finished = false;
     private commitTimer: ReturnType<typeof setTimeout> | null = null;
+    private started = false;
+    private release: (() => void) | null = null;
+    private readonly lock: Promise<() => void>;
 
     constructor(db: FakeDatabase, names: string[], mode: IDBTransactionMode) {
         this.db = db;
         this.names = names;
         this.mode = mode;
-        for (const name of names) {
-            const store = db.storeOrThrow(name);
-            if (mode === 'readwrite') this.working.set(name, new Map(store.data));
+        for (const name of names) db.storeOrThrow(name);
+        this.lock = db.acquire();
+    }
+
+    private begin(): void {
+        this.started = true;
+        if (this.mode !== 'readwrite') return;
+        for (const name of this.names) {
+            this.working.set(name, new Map(this.db.storeOrThrow(name).data));
         }
+    }
+
+    private releaseLock(): void {
+        const release = this.release;
+        this.release = null;
+        if (release) {
+            release();
+            return;
+        }
+        /* Finished before the lock was granted (a transaction that never queued a
+           request): give it up as soon as it arrives, or every later transaction
+           would wait forever. */
+        if (!this.started) this.lock.then((granted) => granted());
     }
 
     dataOf(storeName: string): Map<Key, Row> {
@@ -345,6 +367,18 @@ class FakeTransaction {
     private step(): void {
         this.running = false;
         if (this.finished) return;
+        if (!this.started) {
+            this.lock.then((release) => {
+                if (this.finished) {
+                    release();
+                    return;
+                }
+                this.release = release;
+                this.begin();
+                this.schedule();
+            });
+            return;
+        }
         const next = this.queue.shift();
         if (!next) {
             this.maybeCommit();
@@ -383,6 +417,7 @@ class FakeTransaction {
                 for (const [key, value] of data) store.data.set(key, value);
             }
         }
+        this.releaseLock();
         if (this.oncomplete) this.oncomplete();
     }
 
@@ -407,6 +442,7 @@ class FakeTransaction {
             clearTimeout(this.commitTimer);
             this.commitTimer = null;
         }
+        this.releaseLock();
         if (this.onerror) this.onerror({ target: this });
         if (this.onabort) this.onabort({ target: this });
     }
@@ -414,18 +450,41 @@ class FakeTransaction {
 
 class FakeDatabase {
     readonly name: string;
-    readonly version: number;
+    private _version: number;
     readonly stores = new Map<string, FakeObjectStore>();
     readonly options: FakeIdbOptions;
     readonly writes: FakeWrite[];
     onversionchange: (() => void) | null = null;
     closed = false;
+    private tail: Promise<void> = Promise.resolve();
+
+    /** Transactions on one database run one after another, so a second
+     *  transaction's reads see the first one's committed writes. Without this a
+     *  "double tap" test could not tell a real second revision from a lost one. */
+    acquire(): Promise<() => void> {
+        let release!: () => void;
+        const done = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+        const previous = this.tail;
+        this.tail = previous.then(() => done);
+        return previous.then(() => release);
+    }
 
     constructor(name: string, version: number, options: FakeIdbOptions, writes: FakeWrite[]) {
         this.name = name;
-        this.version = version;
+        this._version = version;
         this.options = options;
         this.writes = writes;
+    }
+
+    get version(): number {
+        return this._version;
+    }
+
+    /** An upgrade keeps the existing stores and their rows, as a real one does. */
+    upgradeTo(version: number): void {
+        this._version = version;
     }
 
     get objectStoreNames() {
@@ -494,10 +553,15 @@ export function createFakeIndexedDb(options: FakeIdbOptions = {}): FakeIndexedDb
                     if (request.onerror) request.onerror(requestEvent(request));
                     return;
                 }
-                if (!existing || target > existing.version) {
+                if (!existing) {
                     const fresh = new FakeDatabase(name, target, options, writes);
                     databases.set(name, fresh);
                     request.result = fresh;
+                    request.readyState = 'pending';
+                    if (request.onupgradeneeded) request.onupgradeneeded(requestEvent(request));
+                } else if (target > existing.version) {
+                    existing.upgradeTo(target);
+                    request.result = existing;
                     request.readyState = 'pending';
                     if (request.onupgradeneeded) request.onupgradeneeded(requestEvent(request));
                 }

@@ -145,6 +145,41 @@ function validateResolved(raw: unknown, path: string): ResolvedQuantity {
     return { amount: amount(raw.amount, `${path}.amount`), unit: measureUnit(raw.unit, `${path}.unit`) };
 }
 
+/** The amount a label's own numbers are stated for ("30 g = 120 kcal"), checked
+ *  against the basis those numbers will be stored on. A label stated in
+ *  millilitres on a per-100 g record is refused rather than converted: nothing
+ *  here invents a density. */
+export function validateLabelAmount(raw: unknown, basis: Basis, path: string): { amount: number; unit: 'g' | 'ml' } {
+    if (!isRecord(raw)) fail('shape', path, 'expected an object');
+    const value = amount(raw.amount, `${path}.amount`);
+    const unit = measureUnit(raw.unit, `${path}.unit`);
+    const expected = basisUnit(basis);
+    if (unit !== expected) {
+        fail('basis', `${path}.unit`, `the label is stated in ${unit} but the record is per 100 ${expected}`);
+    }
+    return { amount: value, unit };
+}
+
+/** The amount the person entered and the amount the arithmetic used have to be
+ *  the same dimension. A portion count is the one case where they differ,
+ *  because the portion supplies the grams or millilitres. Without this, a file
+ *  could say 100 g on a per-100 ml record and still be accepted, because only
+ *  `resolved` was checked. */
+function assertSameDimension(
+    quantity: Quantity,
+    resolved: ResolvedQuantity,
+    snapshot: { basis: Basis },
+    path: string,
+): void {
+    const expected = basisUnit(snapshot.basis);
+    if (resolved.unit !== expected) {
+        fail('resolved', `${path}.resolved.unit`, `resolved in ${resolved.unit} but the snapshot is per 100 ${expected}`);
+    }
+    if (quantity.unit !== 'portion' && quantity.unit !== resolved.unit) {
+        fail('quantity', `${path}.quantity.unit`, `says ${quantity.unit} on a record measured in ${resolved.unit}`);
+    }
+}
+
 export function validateBasis(raw: unknown, path: string): Basis {
     if (!isRecord(raw)) fail('basis', path, 'expected an object');
     if (raw.kind === 'per_100_g') return { kind: 'per_100_g' };
@@ -231,10 +266,7 @@ export function validateEntry(raw: unknown, path = 'entry'): FoodLogEntry {
     const quantity = validateQuantity(raw.quantity, `${path}.quantity`);
     const resolved = validateResolved(raw.resolved, `${path}.resolved`);
     const snapshot = validateSnapshot(raw.snapshot, `${path}.snapshot`);
-    const expected = basisUnit(snapshot.basis);
-    if (resolved.unit !== expected) {
-        fail('resolved', `${path}.resolved.unit`, `resolved in ${resolved.unit} but the snapshot is per 100 ${expected}`);
-    }
+    assertSameDimension(quantity, resolved, snapshot, path);
     const revision = raw.foodRevision;
     if (typeof revision !== 'number' || !Number.isInteger(revision) || revision < 1) {
         fail('shape', `${path}.foodRevision`, 'expected an integer revision of at least 1');
@@ -257,10 +289,7 @@ export function validateSavedMealItem(raw: unknown, path: string): SavedMealItem
     const quantity = validateQuantity(raw.quantity, `${path}.quantity`);
     const resolved = validateResolved(raw.resolved, `${path}.resolved`);
     const snapshot = validateSnapshot(raw.snapshot, `${path}.snapshot`);
-    const expected = basisUnit(snapshot.basis);
-    if (resolved.unit !== expected) {
-        fail('resolved', `${path}.resolved.unit`, `resolved in ${resolved.unit} but the snapshot is per 100 ${expected}`);
-    }
+    assertSameDimension(quantity, resolved, snapshot, path);
     const revision = raw.foodRevision;
     if (typeof revision !== 'number' || !Number.isInteger(revision) || revision < 1) {
         fail('shape', `${path}.foodRevision`, 'expected an integer revision of at least 1');

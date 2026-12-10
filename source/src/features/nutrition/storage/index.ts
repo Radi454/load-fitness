@@ -18,10 +18,13 @@ import {
 import type { ReplayOptions, ReplayTarget } from './meals';
 import { NUTRITION_SETTINGS_KEY, readSettings, writeSettings } from './settings';
 import {
-    MAX_SUPPORTED_BACKUP_VERSION, NUTRITION_SLICE_VERSION, applyNutritionImport, buildNutritionBackup, parseNutritionBackup,
+    MAX_SUPPORTED_BACKUP_VERSION, NUTRITION_SLICE_VERSION, applyNutritionImport, buildNutritionBackup, nutritionSlice,
+    parseNutritionBackup,
     previewNutritionImport,
 } from './backup';
-import type { DeviceState, ImportPreview, ImportResult, NutritionBackup, ParsedNutritionBackup } from './backup';
+import type {
+    DeviceState, ImportPreview, ImportRefusal, ImportResult, NutritionBackup, NutritionBackupSlice, ParsedNutritionBackup,
+} from './backup';
 import type { NutritionSettings, RestoreMode } from '../contracts/backup';
 import type { FoodLogEntry, MealSlot, SavedMeal } from '../contracts/log';
 import { newId } from './ids';
@@ -42,7 +45,9 @@ export type NutritionStoreOptions = {
 
 type IdbKeyRangeCtorLike = NonNullable<IdbEnv['keyRange']>;
 
-export type ImportPreviewResult = { ok: true; preview: ImportPreview } | { ok: false; code: string; detail: string };
+export type ImportPreviewResult =
+    | { ok: true; preview: ImportPreview }
+    | { ok: false; code: string; detail: string; refusals: ImportRefusal[] };
 
 export type NutritionStore = {
     /** Opens the database and creates the stores if needed. Called by every method. */
@@ -65,6 +70,9 @@ export type NutritionStore = {
     replayMeal(meal: SavedMeal, target: ReplayTarget, options?: ReplayOptions): Promise<FoodLogEntry[]>;
     entriesFromMeal(meal: SavedMeal, target: ReplayTarget, options?: ReplayOptions): FoodLogEntry[];
     exportBackup(options?: { version?: number; now?: Date }): Promise<NutritionBackup>;
+    /** The nutrition half of the envelope, in the shape the shell splices into
+     *  its own `data`. Carries the settings block, which the import reads back. */
+    exportBackupSlice(options?: { version?: number; now?: Date }): Promise<NutritionBackupSlice>;
     previewImport(text: string, mode: RestoreMode, device: DeviceState): Promise<ImportPreviewResult>;
     importBackup(text: string, mode: RestoreMode, device: DeviceState, options?: { maxVersion?: number }): Promise<ImportResult>;
     /** Creates the food the person typed (label or calories only), or returns the
@@ -111,12 +119,28 @@ export function createNutritionStore(options: NutritionStoreOptions = {}): Nutri
     async function parseOrThrow(text: string, maxVersion?: number): Promise<ParsedNutritionBackup> {
         const parsed = parseNutritionBackup(text, maxVersion === undefined ? {} : { maxVersion });
         if (!parsed.ok) {
-            const error = new Error(parsed.detail) as Error & { code: string };
+            const error = new Error(parsed.detail) as Error & { code: string; refusals: ImportRefusal[] };
             error.code = parsed.code;
+            error.refusals = parsed.refusals;
             error.name = 'ImportError';
             throw error;
         }
         return parsed.file;
+    }
+
+    async function buildExport(exportOptions: { version?: number; now?: Date }): Promise<NutritionBackup> {
+        const db = await ready();
+        const [entries, meals, foods, settings] = await Promise.all([
+            allEntries(db), listSavedMeals(db), allManualFoodRevisions(db), readSettings(db),
+        ]);
+        return buildNutritionBackup({
+            entries,
+            meals,
+            foods,
+            settings,
+            exportedAt: (exportOptions.now ?? now()).toISOString(),
+            version: exportOptions.version ?? MAX_SUPPORTED_BACKUP_VERSION,
+        });
     }
 
     return {
@@ -182,24 +206,15 @@ export function createNutritionStore(options: NutritionStoreOptions = {}): Nutri
         },
 
         async exportBackup(exportOptions = {}) {
-            const db = await ready();
-            const [entries, meals, foods, settings] = await Promise.all([
-                allEntries(db), listSavedMeals(db), allManualFoodRevisions(db), readSettings(db),
-            ]);
-            const exportedAt = (exportOptions.now ?? now()).toISOString();
-            return buildNutritionBackup({
-                entries,
-                meals,
-                foods,
-                settings,
-                exportedAt,
-                version: exportOptions.version ?? MAX_SUPPORTED_BACKUP_VERSION,
-            });
+            return buildExport(exportOptions);
+        },
+        async exportBackupSlice(exportOptions = {}) {
+            return nutritionSlice(await buildExport(exportOptions));
         },
 
         async previewImport(text, mode, device) {
             const parsed = parseNutritionBackup(text);
-            if (!parsed.ok) return { ok: false, code: parsed.code, detail: parsed.detail };
+            if (!parsed.ok) return { ok: false, code: parsed.code, detail: parsed.detail, refusals: parsed.refusals };
             const preview = await previewNutritionImport(await ready(), parsed.file, mode, device);
             return { ok: true, preview };
         },
@@ -250,7 +265,7 @@ export function createNutritionStore(options: NutritionStoreOptions = {}): Nutri
 }
 
 export { MAX_SUPPORTED_BACKUP_VERSION, NUTRITION_SLICE_VERSION };
-export type { DeviceState, ImportPreview, ImportResult, NutritionBackup } from './backup';
+export type { DeviceState, ImportPreview, ImportResult, NutritionBackup, NutritionBackupSlice, ImportRefusal } from './backup';
 export type { ReplayTarget } from './meals';
 export type { ManualFoodInput, ManualFoodResult } from './manual';
 export type { SnapshotWithBrand } from './validate';

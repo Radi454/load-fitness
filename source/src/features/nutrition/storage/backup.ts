@@ -72,8 +72,32 @@ export class ImportError extends Error {
     }
 }
 
-export type ImportFailure = { ok: false; code: ImportErrorCode; detail: string };
+export type ImportFailure = { ok: false; code: ImportErrorCode; detail: string; refusals: ImportRefusal[] };
 export type ParseResult = { ok: true; file: ParsedNutritionBackup } | ImportFailure;
+
+/** One record a file carried that this build will not store.
+ *
+ *  A refused file writes nothing, and the summary the person reads has to say
+ *  what was refused and why: a file that silently becomes "0 entries added" is
+ *  worse than one that is refused out loud. */
+export type ImportRefusal = {
+    /** Where the record sits in the file, e.g. `foodEntries[3]`. */
+    path: string;
+    /** What kind of record it was. */
+    kind: 'entry' | 'savedMeal' | 'typedFood' | 'settings';
+    /** The field that was wrong, e.g. `quantity.unit`, or empty for a whole record. */
+    field: string;
+    /** One plain sentence: what is wrong with it, with no paths or ids. */
+    reason: string;
+};
+
+/** The sentence a summary shows for a file that was refused, e.g.
+ *  "1 record was refused: foodEntries[0] says g on a record measured in ml". */
+export function refusalSummary(refusals: ImportRefusal[]): string {
+    const head = refusals.length === 1 ? '1 record was refused' : `${refusals.length} records were refused`;
+    const listed = refusals.map((refusal) => `${refusal.path}${refusal.field ? `.${refusal.field}` : ''} ${refusal.reason}`);
+    return `${head}: ${listed.join('; ')}`;
+}
 
 /** What the nutrition path knows about the device, so `isFreshDevice` can decide
  *  whether a restore is allowed. The shell passes its own sessions and onboarded
@@ -114,12 +138,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function asFailure(error: unknown, fallback: ImportErrorCode): ImportFailure {
-    if (error instanceof ImportError) return { ok: false, code: error.code, detail: error.message };
+    if (error instanceof ImportError) return { ok: false, code: error.code, detail: error.message, refusals: [] };
     if (error instanceof NutritionValidationError) {
-        return { ok: false, code: 'invalid', detail: `${error.path}: ${error.message.replace(/^[^:]+: /, '')}` };
+        return {
+            ok: false,
+            code: 'invalid',
+            detail: `${error.path}: ${error.message.replace(/^[^:]+: /, '')}`,
+            refusals: [],
+        };
     }
     const detail = error instanceof Error ? error.message : String(error);
-    return { ok: false, code: fallback, detail };
+    return { ok: false, code: fallback, detail, refusals: [] };
 }
 
 /** Builds the backup object the app writes into its envelope. */
@@ -155,6 +184,28 @@ export function buildNutritionBackup(input: {
     };
 }
 
+/** The nutrition half of the app's backup envelope, in the shape the shell
+ *  splices into its own `data`. The settings block is the one the import reads
+ *  back, so a shell that carries only the three lists makes a restore on a clean
+ *  device forget the calorie target while merge still looks right. */
+export type NutritionBackupSlice = {
+    settings: { nutrition: NutritionSettings };
+    foodEntries: FoodLogEntry[];
+    savedMeals: SavedMeal[];
+    foods: FoodRevision[];
+};
+
+export function nutritionSlice(backup: NutritionBackup): NutritionBackupSlice {
+    const data = backup.data;
+    const settings = data.settings.nutrition ?? DEFAULT_NUTRITION_SETTINGS;
+    return {
+        settings: { nutrition: { targetKcal: settings.targetKcal, showCard: settings.showCard } },
+        foodEntries: (data.foodEntries ?? []) as FoodLogEntry[],
+        savedMeals: (data.savedMeals ?? []) as SavedMeal[],
+        foods: (data.foods ?? []) as FoodRevision[],
+    };
+}
+
 /** Reads and validates a backup file. Writes nothing.
  *
  *  Accepts the app envelope (`{ app, version, data }`) and the older flat export
@@ -167,86 +218,150 @@ export function parseNutritionBackup(
     const maxVersion = options.maxVersion ?? MAX_SUPPORTED_BACKUP_VERSION;
     const maxNutritionVersion = options.maxNutritionVersion ?? NUTRITION_SLICE_VERSION;
 
-    if (typeof text !== 'string') return { ok: false, code: 'shape', detail: 'the file is not text' };
+    if (typeof text !== 'string') return { ok: false, code: 'shape', detail: 'the file is not text', refusals: [] };
     if (text.length > LIMITS.maxBackupChars) {
-        return { ok: false, code: 'too_large', detail: `the file is larger than ${LIMITS.maxBackupChars} characters` };
+        return {
+            ok: false,
+            code: 'too_large',
+            detail: `the file is larger than ${LIMITS.maxBackupChars} characters`,
+            refusals: [],
+        };
     }
 
     let raw: unknown;
     try {
         raw = JSON.parse(text);
     } catch {
-        return { ok: false, code: 'json', detail: 'the file is not valid JSON' };
+        return { ok: false, code: 'json', detail: 'the file is not valid JSON', refusals: [] };
     }
-    if (!isRecord(raw)) return { ok: false, code: 'shape', detail: 'the file is not a backup object' };
+    if (!isRecord(raw)) return { ok: false, code: 'shape', detail: 'the file is not a backup object', refusals: [] };
 
     if (raw.app !== undefined && raw.app !== 'load') {
-        return { ok: false, code: 'app', detail: `not a LOAD backup (app: ${String(raw.app)})` };
+        return { ok: false, code: 'app', detail: `not a LOAD backup (app: ${String(raw.app)})`, refusals: [] };
     }
 
     const version = raw.version === undefined ? 1 : raw.version;
     if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
-        return { ok: false, code: 'shape', detail: `unreadable backup version: ${String(raw.version)}` };
+        return { ok: false, code: 'shape', detail: `unreadable backup version: ${String(raw.version)}`, refusals: [] };
     }
     if (version > maxVersion) {
-        return { ok: false, code: 'version_newer', detail: `backup version ${version} is newer than this app reads (${maxVersion})` };
+        return {
+            ok: false,
+            code: 'version_newer',
+            detail: `backup version ${version} is newer than this app reads (${maxVersion})`,
+            refusals: [],
+        };
     }
 
     const nutritionVersion = raw.nutritionVersion === undefined ? 1 : raw.nutritionVersion;
     if (typeof nutritionVersion !== 'number' || !Number.isInteger(nutritionVersion) || nutritionVersion < 1) {
-        return { ok: false, code: 'shape', detail: `unreadable nutrition version: ${String(raw.nutritionVersion)}` };
+        return {
+            ok: false,
+            code: 'shape',
+            detail: `unreadable nutrition version: ${String(raw.nutritionVersion)}`,
+            refusals: [],
+        };
     }
     if (nutritionVersion > maxNutritionVersion) {
         return {
             ok: false,
             code: 'nutrition_version_newer',
             detail: `nutrition data version ${nutritionVersion} is newer than this app reads (${maxNutritionVersion})`,
+            refusals: [],
         };
     }
 
     const data = isRecord(raw.data) ? raw.data : raw;
     const hasNutrition = ['foodEntries', 'savedMeals', 'settings'].some((key) => key in data);
     if (!hasNutrition) {
-        return { ok: false, code: 'shape', detail: 'the file carries no log, meals or settings' };
+        return { ok: false, code: 'shape', detail: 'the file carries no log, meals or settings', refusals: [] };
     }
+
+    /* Every record is checked, not just up to the first bad one. A person told
+       "1 record was refused" who fixes it only to be told about the next one has
+       been told nothing useful, and a file that quietly becomes "0 entries
+       added" is worse still. Nothing is written either way. */
+    const refusals: ImportRefusal[] = [];
+    const refuse = (path: string, kind: ImportRefusal['kind'], error: unknown): void => {
+        if (!(error instanceof NutritionValidationError)) throw error;
+        const field = error.path.startsWith(`${path}.`) ? error.path.slice(path.length + 1) : '';
+        refusals.push({ path, kind, field, reason: error.message.slice(error.path.length + 2) });
+    };
 
     try {
         const settingsBlock = isRecord(data.settings) ? data.settings : {};
-        const settings = settingsOrDefaults(settingsBlock.nutrition, 'settings.nutrition');
+        let settings: NutritionSettings = { ...DEFAULT_NUTRITION_SETTINGS };
+        try {
+            settings = settingsOrDefaults(settingsBlock.nutrition, 'settings.nutrition');
+        } catch (error) {
+            refuse('settings.nutrition', 'settings', error);
+        }
 
         const rawEntries = data.foodEntries;
         if (rawEntries !== undefined && !Array.isArray(rawEntries)) {
-            return { ok: false, code: 'shape', detail: 'foodEntries is not a list' };
+            return { ok: false, code: 'shape', detail: 'foodEntries is not a list', refusals: [] };
         }
         const entriesIn = (rawEntries ?? []) as unknown[];
         if (entriesIn.length > LIMITS.maxEntries) {
-            return { ok: false, code: 'too_large', detail: `more than ${LIMITS.maxEntries} log entries` };
+            return { ok: false, code: 'too_large', detail: `more than ${LIMITS.maxEntries} log entries`, refusals: [] };
         }
-        const entries = entriesIn.map((entry, index) => validateEntry(entry, `foodEntries[${index}]`));
-        assertUniqueIds(entries, 'foodEntries');
+        const entries: FoodLogEntry[] = [];
+        entriesIn.forEach((entry, index) => {
+            try {
+                entries.push(validateEntry(entry, `foodEntries[${index}]`));
+            } catch (error) {
+                refuse(`foodEntries[${index}]`, 'entry', error);
+            }
+        });
 
         const rawMeals = data.savedMeals;
         if (rawMeals !== undefined && !Array.isArray(rawMeals)) {
-            return { ok: false, code: 'shape', detail: 'savedMeals is not a list' };
+            return { ok: false, code: 'shape', detail: 'savedMeals is not a list', refusals: [] };
         }
         const mealsIn = (rawMeals ?? []) as unknown[];
         if (mealsIn.length > LIMITS.maxSavedMeals) {
-            return { ok: false, code: 'too_large', detail: `more than ${LIMITS.maxSavedMeals} saved meals` };
+            return { ok: false, code: 'too_large', detail: `more than ${LIMITS.maxSavedMeals} saved meals`, refusals: [] };
         }
-        const meals = mealsIn.map((meal, index) => validateSavedMeal(meal, `savedMeals[${index}]`));
-        assertUniqueIds(meals, 'savedMeals');
+        const meals: SavedMeal[] = [];
+        mealsIn.forEach((meal, index) => {
+            try {
+                meals.push(validateSavedMeal(meal, `savedMeals[${index}]`));
+            } catch (error) {
+                refuse(`savedMeals[${index}]`, 'savedMeal', error);
+            }
+        });
 
         const rawFoods = data.foods;
         if (rawFoods !== undefined && !Array.isArray(rawFoods)) {
-            return { ok: false, code: 'shape', detail: 'foods is not a list' };
+            return { ok: false, code: 'shape', detail: 'foods is not a list', refusals: [] };
         }
         const foodsIn = (rawFoods ?? []) as unknown[];
         if (foodsIn.length > LIMITS.maxManualFoods) {
-            return { ok: false, code: 'too_large', detail: `more than ${LIMITS.maxManualFoods} typed foods` };
+            return { ok: false, code: 'too_large', detail: `more than ${LIMITS.maxManualFoods} typed foods`, refusals: [] };
         }
         /* A file may only put back what the typed-input path could have made. */
-        const foods = foodsIn.map((food, index) => validateImportedTypedFood(food, `foods[${index}]`));
-        assertUniqueIds(foods.map((food) => ({ id: `${food.foodId}@${food.revision}` })), 'foods');
+        const foods: FoodRevision[] = [];
+        foodsIn.forEach((food, index) => {
+            try {
+                foods.push(validateImportedTypedFood(food, `foods[${index}]`));
+            } catch (error) {
+                refuse(`foods[${index}]`, 'typedFood', error);
+            }
+        });
+
+        try {
+            assertUniqueIds(entries, 'foodEntries');
+            assertUniqueIds(meals, 'savedMeals');
+            assertUniqueIds(foods.map((food) => ({ id: `${food.foodId}@${food.revision}` })), 'foods');
+        } catch (error) {
+            const where = error instanceof NutritionValidationError ? error.path : 'foodEntries';
+            const kind: ImportRefusal['kind'] = where === 'foods' ? 'typedFood' : where === 'savedMeals' ? 'savedMeal' : 'entry';
+            refuse(where, kind, error);
+        }
+
+        if (refusals.length > 0) {
+            return { ok: false, code: 'invalid', detail: refusalSummary(refusals), refusals };
+        }
 
         return {
             ok: true,

@@ -58,11 +58,19 @@ export type CatalogCounts = {
     byProvider: Record<string, number>;
     byPreparation: Record<string, number>;
     byValueStatus: Record<string, number>;
+    /** How many records state their numbers per 100 g and how many per 100 ml. */
+    byBasis: Record<string, number>;
+    /** Foods that carry a documented density, so g and ml can both be logged. */
+    withDensity: number;
     /** Foods that carry at least one documented portion with a weight. */
     withPortionWeight: number;
     /** Foods that are grams only, because no weight is documented anywhere. */
     gramsOnly: number;
 };
+
+/** One density in the release, with the source row it came from. Published so a
+ *  reviewer can check the conversion without re-running the build. */
+export type DensityEvidence = { foodId: string; gramsPerMl: number; source: string };
 
 /** A nutrient the contract maps that this release simply does not carry.
  *  Not an error: the value is stored as null and the food card says so. */
@@ -86,6 +94,8 @@ export type CatalogManifest = {
     sources: CatalogSource[];
     recipeBook: RecipeBook | null;
     counts: CatalogCounts;
+    /** Every documented density in the release. */
+    densities: DensityEvidence[];
     reconciliation: { checked: number; absent: AbsentNutrient[]; conflicts: string[] };
     coverage: CoverageReport;
     files: { path: string; sha256: string; bytes: number }[];
@@ -136,5 +146,19 @@ export function assertCatalogManifest(value: unknown): CatalogManifest {
         }
     }
     if (!Array.isArray(m.files)) throw new CatalogError('manifest: files must be an array');
+    const byBasis = counts.byBasis as Record<string, unknown> | undefined;
+    for (const name of Object.keys(byBasis ?? {})) {
+        if (name !== 'per_100_g' && name !== 'per_100_ml') throw new CatalogError(`manifest: unknown basis ${name}`);
+    }
+    if (m.densities !== undefined) {
+        if (!Array.isArray(m.densities)) throw new CatalogError('manifest: densities must be an array');
+        for (const row of m.densities as Record<string, unknown>[]) {
+            requireString(row.foodId, 'densities[].foodId');
+            requireString(row.source, 'densities[].source');
+            if (typeof row.gramsPerMl !== 'number' || !(row.gramsPerMl > 0)) {
+                throw new CatalogError(`manifest: densities[] for ${String(row.foodId)} needs a positive gramsPerMl`);
+            }
+        }
+    }
     return value as CatalogManifest;
 }

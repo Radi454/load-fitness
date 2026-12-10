@@ -139,9 +139,10 @@ export function makeBackup(s: Snapshot, nutrition: BackupNutritionSlice = {}): s
         version: BACKUP_VERSION,
         exportedAt: new Date().toISOString(),
         data: {
-            /* `nutrition` is merged in beside the workout settings, never over
-               them: the two stores own different keys. */
-            settings: nutrition.settings ? { ...s.settings, nutrition: nutrition.settings } : s.settings,
+            /* The nutrition slice carries its own `{ nutrition: ... }` block and
+               is spread in beside the workout fields, never over them: the two
+               stores own different keys. */
+            settings: nutrition.settings ? { ...s.settings, ...nutrition.settings } : s.settings,
             sessions: s.sessions, templates: s.templates,
             body: s.body, checkins: s.checkins, cardio: s.cardio, active: s.active,
             foodEntries: nutrition.foodEntries ?? [], savedMeals: nutrition.savedMeals ?? [], foods: nutrition.foods ?? [],

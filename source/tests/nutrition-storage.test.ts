@@ -18,6 +18,7 @@ import assert from 'node:assert/strict';
 import { createFakeIndexedDb } from './fake-idb';
 import type { FakeFailureContext } from './fake-idb';
 import { createNutritionStore } from '../src/features/nutrition/storage/index';
+import { parseNutritionBackup } from '../src/features/nutrition/storage/backup';
 import type { NutritionStore } from '../src/features/nutrition/storage/index';
 import { resolveQuantity } from '../src/features/nutrition/contracts/log';
 import type { EntrySnapshot, FoodLogEntry, MealSlot, Quantity, SavedMeal } from '../src/features/nutrition/contracts/log';
@@ -391,4 +392,136 @@ test('the whole run uses one connection', async () => {
     await store.countEntries();
     assert.equal(fake.openCount(), 1);
     await store.close();
+});
+
+/* ---------------- a file the import refuses out loud ---------------- */
+
+/* The reviewer's finding: a file that claims grams on a per-100 ml record was
+   reported as "0 food entries" with no reason. A refusal has to name the record
+   and say what is wrong with it, in the summary the person reads. */
+
+function fileOf(text: string): { data: { foodEntries: Record<string, unknown>[]; savedMeals: Record<string, unknown>[] } } {
+    return JSON.parse(text) as { data: { foodEntries: Record<string, unknown>[]; savedMeals: Record<string, unknown>[] } };
+}
+
+test('a file that says grams on a per-100 ml record is refused, and the summary says which record and why', async () => {
+    const { text } = await seeded();
+    const file = fileOf(text);
+    const index = file.data.foodEntries.findIndex((entry) => entry.id === 'e-3');
+    assert.ok(index >= 0, 'the 250 ml entry is in the file');
+    file.data.foodEntries[index].quantity = { amount: 250, unit: 'g' };
+    file.data.foodEntries[index].resolved = { amount: 250, unit: 'g' };
+    const refused = JSON.stringify(file);
+
+    const parsed = parseNutritionBackup(refused);
+    assert.equal(parsed.ok, false);
+    if (parsed.ok) return;
+    assert.equal(parsed.code, 'invalid');
+    assert.equal(parsed.refusals.length, 1);
+    assert.equal(parsed.refusals[0].path, `foodEntries[${index}]`);
+    assert.equal(parsed.refusals[0].kind, 'entry');
+    assert.equal(parsed.refusals[0].field, 'resolved.unit');
+    assert.match(parsed.refusals[0].reason, /resolved in g but the snapshot is per 100 ml/);
+    assert.match(parsed.detail, new RegExp(`foodEntries\\[${index}\\]\\.resolved\\.unit`), 'the summary names the record');
+
+    /* The device is told the same thing, and nothing is written. */
+    const { store } = freshStore();
+    await assert.rejects(
+        store.importBackup(refused, 'restore', { sessions: 0, onboarded: false }),
+        /resolved in g but the snapshot is per 100 ml/,
+    );
+    assert.equal(await store.countEntries(), 0);
+
+    /* The preview carries the same refusals, so the screen can show them before
+       anything is committed. */
+    const preview = await store.previewImport(refused, 'restore', { sessions: 0, onboarded: false });
+    assert.equal(preview.ok, false);
+    if (preview.ok) return;
+    assert.equal(preview.code, 'invalid');
+    assert.equal(preview.refusals[0].path, `foodEntries[${index}]`);
+});
+
+test('an entry whose amount says grams but whose resolved amount says millilitres is refused too', async () => {
+    const { text } = await seeded();
+    const file = fileOf(text);
+    const index = file.data.foodEntries.findIndex((entry) => entry.id === 'e-3');
+    /* `resolved` still says millilitres, so checking `resolved` against the basis
+       alone would have let this through and stored grams on a millilitre record. */
+    file.data.foodEntries[index].quantity = { amount: 250, unit: 'g' };
+
+    const parsed = parseNutritionBackup(JSON.stringify(file));
+    assert.equal(parsed.ok, false);
+    if (parsed.ok) return;
+    assert.equal(parsed.refusals[0].path, `foodEntries[${index}]`);
+    assert.equal(parsed.refusals[0].field, 'quantity.unit');
+});
+
+test('every refused record is listed, not just the first', async () => {
+    const { text } = await seeded();
+    const file = fileOf(text);
+    file.data.foodEntries[0].resolved = { amount: 100, unit: 'ml' };
+    file.data.foodEntries[1].date = '2026-13-40';
+    file.data.savedMeals[0].name = '';
+
+    const parsed = parseNutritionBackup(JSON.stringify(file));
+    assert.equal(parsed.ok, false);
+    if (parsed.ok) return;
+    assert.deepEqual(parsed.refusals.map((refusal) => refusal.path), ['foodEntries[0]', 'foodEntries[1]', 'savedMeals[0]']);
+    assert.deepEqual(parsed.refusals.map((refusal) => refusal.kind), ['entry', 'entry', 'savedMeal']);
+    assert.match(parsed.detail, /^3 records were refused/);
+});
+
+/* ---------------- the settings block the shell carries ---------------- */
+
+test('the slice the shell splices into its envelope carries the goal the import reads back', async () => {
+    const { store } = await seeded();
+    const slice = await store.exportBackupSlice();
+    assert.deepEqual(slice.settings, { nutrition: { targetKcal: 2000, showCard: true } });
+    assert.equal(slice.foodEntries.length, 3);
+    assert.equal(slice.savedMeals.length, 1);
+
+    /* The app's envelope: the shell's own settings object, with the nutrition
+       block sitting next to the workout fields. */
+    const envelope = {
+        app: 'load',
+        version: 2,
+        exportedAt: '2026-12-10T12:00:00.000Z',
+        data: {
+            settings: { lang: 'ar', unit: 'kg', ...slice.settings },
+            sessions: [], templates: [], body: [], checkins: [], cardio: [], active: null,
+            foodEntries: slice.foodEntries,
+            savedMeals: slice.savedMeals,
+            foods: slice.foods,
+            updatedAt: 0,
+        },
+    };
+    const { store: device } = freshStore();
+    const result = await device.importBackup(JSON.stringify(envelope), 'restore', { sessions: 0, onboarded: false });
+    assert.equal(result.counts.foodEntries, 3);
+    assert.deepEqual(await device.getSettings(), { targetKcal: 2000, showCard: true });
+});
+
+test('an envelope whose settings block has no nutrition key restores the defaults, goal included', async () => {
+    /* The shape the shell produced before it carried the block: the log and the
+       meals arrive, the goal does not. The import cannot invent one, so the
+       block has to travel. */
+    const { store } = await seeded();
+    const slice = await store.exportBackupSlice();
+    const envelope = {
+        app: 'load',
+        version: 2,
+        exportedAt: '2026-12-10T12:00:00.000Z',
+        data: {
+            settings: { lang: 'ar', unit: 'kg' },
+            sessions: [], templates: [], body: [], checkins: [], cardio: [], active: null,
+            foodEntries: slice.foodEntries,
+            savedMeals: slice.savedMeals,
+            foods: slice.foods,
+            updatedAt: 0,
+        },
+    };
+    const { store: device } = freshStore();
+    await device.importBackup(JSON.stringify(envelope), 'restore', { sessions: 0, onboarded: false });
+    assert.deepEqual(await device.getSettings(), DEFAULT_NUTRITION_SETTINGS);
+    assert.equal(await device.countEntries(), 3, 'the log still arrives: only the goal is lost');
 });

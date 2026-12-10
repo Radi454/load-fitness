@@ -21,7 +21,7 @@ downloaded once at build time from fixed URLs and verified by SHA-256.
 ```
 data/nutrition/manifest.json                     current release, fetched first by the app
 data/nutrition/<release>/manifest.json           the same manifest, archived with the data
-data/nutrition/<release>/index.json              name index, ~50 KB for 139 foods
+data/nutrition/<release>/index.json              name index, ~55 KB for 150 foods
 data/nutrition/<release>/foods/<shard>.json      food details, 16 shards, fetched per food
 data/nutrition/<release>/reports/coverage.json   100-query sample result
 data/nutrition/<release>/reports/coverage.md     the same, readable
@@ -104,10 +104,54 @@ stay missing (see below) instead of being approximated from something similar.
 They are named `كشري (وصفة محسوبة)` in the app, with plain `كشري` as a search
 alias, so the card itself says it is one computed recipe and not every koshari.
 
+## Volume foods and densities
+
+A liquid a household measures by the glass is stored per 100 ml, not per 100 g.
+21 of the 150 foods are per 100 ml: milk (whole, 2%, skim), buttermilk, olive oil
+(both rows), sunflower and corn oil, orange, apple and lemon juice, apricot, mango
+and guava nectar, cola, brewed tea, brewed coffee, sugarcane juice, honey,
+molasses and vinegar.
+
+USDA states every nutrient per 100 g, so a per-100 ml record is converted with a
+density the source itself documents: the source's own gram weight for a stated
+volume measure of that same food.
+
+- `data/foods.json` names where the density comes from: `"basis": "per_100_ml"`
+  and `"densityFrom": { "dataset", "fdcId" }`. The id is usually the food's own
+  row; for whole milk it is SR Legacy `171265`, whose `1 fl oz = 30.5 g` is a
+  cleaner measure than the Foundation row's unqualified cup.
+- The build reads that row's portions and takes the best volume measure it has:
+  millilitres or litres first (no unit conversion at all, e.g. Foundation extra
+  virgin olive oil `100 milliliter = 90.7 g`), then fluid ounces (exact by
+  definition: 1 US fl oz = 29.5735295625 ml), then the source's cup or spoon.
+  A measure that includes ice is refused, because its grams describe the ice too.
+- A density outside 0.2-1.6 g/ml fails the build: that measure is not a volume of
+  the food.
+- The record carries `density: { gramsPerMl, source }`, and the source string
+  quotes the measure verbatim (`1 fl oz = 30.5 g`), so the number can be checked
+  without re-running anything. The manifest lists every density in the release
+  under `densities`.
+- Portions on a per-100 ml food are in millilitres, from the same documented
+  measures (`1 cup` = 236.6 ml, `1 fl oz` = 29.6 ml).
+- A recipe is weighed in grams, so an ingredient stored per 100 ml (olive oil in
+  فتة and سلطة طحينة) contributes its per-100 g value through its own density.
+  `reports/recipes.json` lists those ingredients under `crossedToGrams`.
+
+No density is invented, copied between foods, or derived from a cup the source
+did not weigh. A liquid with no documented volume measure stays per 100 g: yogurt
+is spooned, not poured, so both yogurt rows stay per 100 g even though SR Legacy
+weighs a cup of it. Rayeb has no entry at all, so it stays a miss.
+
+`npm test` covers this path end to end: for every per-100 ml record it resolves a
+250 ml entry and a 250 g entry through the record's own density, checks the
+portion resolves, and checks a per-100 g food refuses millilitres.
+
 ## Adding a food or a release
 
 1. Add the entry to `data/foods.json` with its `fdcId`, dataset, Arabic name,
-   aliases and preparation.
+   aliases and preparation. For a liquid the household measures by volume, add
+   `"basis": "per_100_ml"` and the `densityFrom` row (see above); the build stops
+   if that row documents no volume measure.
 2. Bump `releaseId` in `sources.mjs` (the reader's cache key follows it) and
    `catalogVersion` if the shape changed.
 3. `node scripts/nutrition/build.mjs && node scripts/nutrition/verify.mjs`, then

@@ -51,8 +51,11 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
     const doImport = async (text: string, mode: ImportMode) => {
         const res = await db.importBackup(text, mode);
         if (!res.ok) {
+            /* The nutrition store says which record it refused and why, so the
+               person is told that instead of a bare "not readable". */
             setMsg(res.error === 'newer' ? t('importNewer')
                 : res.error === 'restoreOverHistory' ? t('restoreNeedsEmpty')
+                : res.detail ? `${t('importInvalid')} ${res.detail}`
                 : t('importInvalid'));
             return;
         }

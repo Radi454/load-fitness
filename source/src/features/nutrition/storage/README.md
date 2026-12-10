@@ -60,11 +60,22 @@ was a fallback that reported a save that never happened.
 `valueStatus: 'manual'` and `source.provider: 'manual'`, so the rest of the app
 can search it, portion it and log it like a catalog food. Two forms:
 
-- a label with a nutrient set: `{ names, brand?, nutrients: { energy_kcal, protein_g, ... } }`
+- a label with a nutrient set: `{ names, brand?, labelAmount?, nutrients: { energy_kcal, protein_g, ... } }`
 - calories only: `{ names, caloriesOnly: { energy_kcal } }`
 
 Rules:
 
+- **A label states its numbers for a portion, not per 100 g.** `labelAmount` is
+  the portion the person read: `{ amount: 30, unit: 'g' }` for "30 g = 120 kcal".
+  Every value it carries is converted to the 100 basis once, before anything is
+  stored, so a 30 g label with 120 kcal, 5 g protein, 12 g carb and 4 g fat is
+  stored as 400 kcal and 16.67 / 40 / 13.33 per 100 g, and logging 30 g gives the
+  numbers printed on the label back. Without `labelAmount` the numbers are read
+  as a nutrition table's own per-100 column. A label stated in the other
+  dimension than the basis is refused rather than converted: that needs a
+  density, and nothing here invents one.
+- The label's portion is kept as a documented portion (`label-portion`, source
+  `label`), so "one" can be logged later without the arithmetic being redone.
 - **A value the person did not type is `null`, never zero.** A calories-only
   entry has one known nutrient and 25 unknowns, and the UI can say the rest is
   missing instead of drawing a day of zeros.
@@ -119,7 +130,11 @@ Validation rebuilds every record from known fields:
   from "unknown".
 - An entry's `resolved.unit` must match its snapshot's basis: `g` for per 100 g,
   `ml` for per 100 ml. A mismatch is refused, because it would scale the wrong
-  dimension.
+  dimension. The amount the person entered has to agree with it as well: an
+  entry that says `100 g` on a per-100 ml record is refused even when its
+  `resolved` block claims millilitres, which is the shape a hand-edited file
+  takes. A portion count is the one case where the two differ, because the
+  portion supplies the grams or millilitres.
 - Unknown nutrient ids, negative or non-finite values, impossible dates, strings
   over their ceilings and amounts above `LIMITS.maxAmount` are refused.
 - A file that repeats an id is refused, so a corrupt file cannot half-write.
@@ -155,6 +170,23 @@ The two operations are the contract's, not a flag on one operation:
 date range, resulting settings, warnings, and `blocked` when a restore would land
 on existing history) and writes nothing. `importBackup` re-parses the same text
 and applies it.
+
+**A refused file says what was refused.** Every record is checked, not just up to
+the first bad one, and a refusal carries a path, the record kind, the field and a
+plain reason (`ImportRefusal`), with a one-line `detail` built from them
+(`1 record was refused: foodEntries[3].quantity.unit says g on a record measured
+in ml`). Nothing is written either way. A file that silently becomes "0 entries
+added" tells the person nothing they can act on.
+
+**The settings block is the shell's to carry.** `exportBackup()` writes
+`data.settings.nutrition`, which is where the import reads the goal back, and
+`exportBackupSlice()` returns that block together with `foodEntries`,
+`savedMeals` and `foods` in the shape the shell splices into its own `data`. A
+shell that carries only the three lists makes a restore on a clean device forget
+the calorie target while merge still looks right, because merge keeps the
+device's own settings. A file whose settings block has no nutrition key restores
+the defaults, and that is correct: the import cannot invent a goal the file does
+not carry.
 
 `device` is `{ sessions, onboarded }`: the two facts the nutrition database
 cannot know. It passes them so `isFreshDevice` and `assertModeAllowed` can decide

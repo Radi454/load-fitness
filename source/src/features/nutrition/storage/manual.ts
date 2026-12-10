@@ -7,6 +7,10 @@
  * app can search it, portion it and log it like any catalog food.
  *
  * Rules this file exists to enforce:
+ * - A label states its numbers for a portion ("30 g = 120 kcal"), not per 100 g.
+ *   `labelAmount` says which portion the person read, and every value it carries
+ *   is converted to the 100 basis here, once, before anything is stored. Without
+ *   it the numbers are read as a nutrition table's own per-100 column.
  * - Missing values are `null`, never zero. A label that only states calories
  *   produces one known nutrient and 25 unknowns, so the UI can say the rest is
  *   missing instead of showing a day of zeros.
@@ -20,11 +24,12 @@
  * - A manual food carries no `reviewedAt`: a person typed it, and no one
  *   reviewed it against a source. */
 import { NUTRIENT_IDS } from '../contracts/nutrients';
-import type { NutrientAmounts } from '../contracts/nutrients';
-import type { Basis, Density, FoodRevision, Portion, Preparation } from '../contracts/foods';
+import type { NutrientAmounts, NutrientId } from '../contracts/nutrients';
+import type { Basis, Density, FoodRevision, MeasureUnit, Portion, Preparation } from '../contracts/foods';
 import { FOODS_STORE, FOOD_ID_INDEX, requestResult, runTransaction } from './db';
 import {
-    LIMITS, NutritionValidationError, validateBasis, validateDensity, validateNutrients, validatePortion,
+    LIMITS, NutritionValidationError, validateBasis, validateDensity, validateLabelAmount, validateNutrients,
+    validatePortion,
 } from './validate';
 import type { SnapshotWithBrand } from './validate';
 
@@ -37,7 +42,14 @@ export type ManualFoodInput = {
     preparation?: Preparation;
     /** The basis the numbers are typed on. Defaults to per 100 g. */
     basis?: Basis;
-    /** Values on `basis`. Anything omitted is unknown, never zero. */
+    /** The portion the label's numbers are stated for: `{ amount: 30, unit: 'g' }`
+     *  for "30 g = 120 kcal". When it is given, `nutrients` and `caloriesOnly`
+     *  are read as amounts for that portion and are converted to the 100 basis
+     *  before anything is stored. Leave it out when the person copied a
+     *  nutrition table's per-100 column. */
+    labelAmount?: { amount: number; unit: MeasureUnit };
+    /** Values on `basis`, or on `labelAmount` when that is given. Anything omitted
+     *  is unknown, never zero. */
     nutrients?: Partial<NutrientAmounts>;
     /** The "سعرات فقط" form: only the calories are known. */
     caloriesOnly?: { energy_kcal: number };
@@ -163,6 +175,7 @@ export function buildManualRevision(input: ManualFoodInput): FoodRevision {
 
     const basis = input.basis ? validateBasis(input.basis, 'manual.basis') : { kind: 'per_100_g' as const };
     const brand = input.brand === null || input.brand === undefined ? null : cleanName(input.brand, 'manual.brand');
+    const labelAmount = input.labelAmount ? validateLabelAmount(input.labelAmount, basis, 'manual.labelAmount') : null;
 
     if (input.caloriesOnly && input.nutrients && Object.keys(input.nutrients).length > 0) {
         manualError('manual', 'a calories-only entry cannot also carry a nutrient set');
@@ -178,7 +191,31 @@ export function buildManualRevision(input: ManualFoodInput): FoodRevision {
 
     /* Every nutrient the person did not type becomes null: a label that says
        nothing about iron is unknown for iron, not zero iron. */
-    const nutrients = validateNutrients(rawNutrients, 'manual.nutrients');
+    let nutrients = validateNutrients(rawNutrients, 'manual.nutrients');
+
+    /* "30 g = 120 kcal" is 400 kcal per 100 g. The label's portion is the basis
+       the person actually read, so every number it carries is converted here,
+       once, before anything is stored: energy and the rest alike. Storing the
+       label's numbers as if they were per 100 g would log a third of the real
+       energy on a 30 g portion. */
+    if (labelAmount) {
+        const factor = 100 / labelAmount.amount;
+        const scaled: NutrientAmounts = {};
+        for (const id of NUTRIENT_IDS) {
+            const value = nutrients[id];
+            if (value === null || value === undefined) {
+                scaled[id] = null;
+                continue;
+            }
+            const converted = value * factor;
+            if (converted > LIMITS.maxNutrientValue) {
+                manualError(`manual.nutrients.${id}`, `per 100 ${labelAmount.unit} is above the value limit`);
+            }
+            scaled[id] = converted;
+        }
+        nutrients = scaled;
+    }
+
     const known = NUTRIENT_IDS.filter((id) => nutrients[id] !== null && nutrients[id] !== undefined);
     if (known.length === 0) manualError('manual.nutrients', 'a typed food needs at least one known value');
 
@@ -186,6 +223,24 @@ export function buildManualRevision(input: ManualFoodInput): FoodRevision {
     if (!Array.isArray(portionsIn)) manualError('manual.portions', 'expected a list');
     if (portionsIn.length > 50) manualError('manual.portions', 'more than 50 portions');
     const portions = portionsIn.map((portion, index) => validatePortion(portion, `manual.portions[${index}]`));
+
+    /* The portion the label states is part of what the person read, so it is kept
+       as a documented portion: logging "one label portion" then gives back the
+       numbers printed on the label, and the per-100 figures are not the only
+       trace of where they came from. */
+    if (
+        labelAmount
+        && !portions.some((portion) => portion.id === 'label-portion'
+            || (portion.amount === labelAmount.amount && portion.unit === labelAmount.unit))
+    ) {
+        portions.push({
+            id: 'label-portion',
+            label: { en: 'the portion on the label', ar: null },
+            amount: labelAmount.amount,
+            unit: labelAmount.unit,
+            source: 'label',
+        });
+    }
 
     const preparation = input.preparation ?? 'unspecified';
     if (!PREPARATIONS.includes(preparation)) manualError('manual.preparation', `unknown preparation: ${String(preparation)}`);

@@ -49,7 +49,10 @@ set means it did not happen, and the history should say so.
   `baseRev` equals the stored `rev`, then increments. Otherwise it returns
   `conflict_rev`; the client refetches the row and re-applies on the new revision.
   Two devices editing the same quantity is the only real case here, and it is
-  last-writer-wins on a revision the user can see.
+  last-writer-wins on a revision the user can see. For a calorie goal,
+  `conflict_rev` also covers a day that already has a goal: there is no revision to
+  re-apply, so the client answers it the same way, by refetching and editing that
+  day's goal instead of adding a second one.
 - **Edit against a delete**: the delete wins. The server returns
   `conflict_deleted` and the entry stays deleted. The client keeps the user's
   edited value in the local outbox result so the UI can offer "log it again",
@@ -71,7 +74,8 @@ set means it did not happen, and the history should say so.
   written, keeps the records that are already there by default, and adds only the
   new ones under their file ids. It never overwrites a synced row and never
   duplicates one; the server's insert is `on conflict (id) do nothing`, so even a
-  file that reaches it twice cannot duplicate a row (decided 10 Dec 2026).
+  file that reaches it twice cannot duplicate a row, and it answers `duplicate`
+  rather than claiming a write it did not make (decided 10 Dec 2026).
 
 ## 4. Pull cursor
 

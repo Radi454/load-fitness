@@ -53,7 +53,7 @@ export default async function run({ as, check, eq, ok }) {
         ok((await stored(deleted)).deleted_at !== null, 'an edit revived the deleted row');
     });
 
-    await check('restoring rows that are already there adds no second copy and keeps the stored values', async () => {
+    await check('restoring rows that are already there adds no second copy, keeps the stored values, and reports duplicate', async () => {
         const id = 'aaaaaaaa-0000-4000-8000-0000000000a3';
         const before = await count();
 
@@ -61,7 +61,7 @@ export default async function run({ as, check, eq, ok }) {
         const first = await stored(id);
 
         eq(await apply('ffffffff-0000-4000-8000-000000000006', 'insert', entry(id, { quantity: { amount: 999, unit: 'g' } })),
-            'applied', 'the second restore, which must not overwrite');
+            'duplicate', 'the second restore, which changed nothing and must say so');
         const second = await stored(id);
 
         eq(await count(), before + 1, 'a second copy appeared');

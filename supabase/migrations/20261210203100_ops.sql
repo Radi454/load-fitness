@@ -3,7 +3,8 @@
 --
 -- Return codes the client maps to the three visible states plus retry:
 --   applied           the change landed now
---   duplicate         this op id already landed; nothing changed
+--   duplicate         nothing changed: this op id already landed, or the row id
+--                    is already on the server (a restore that reached it twice)
 --   conflict_deleted  the record was deleted on another device; the delete wins
 --   conflict_rev      the record changed on another device; the client refetches
 --                    and re-applies on the new revision
@@ -43,6 +44,10 @@ begin
             p_entry -> 'quantity', p_entry -> 'resolved', p_entry -> 'snapshot'
         )
         on conflict (id) do nothing;
+        get diagnostics v_hit = row_count;
+        if v_hit = 0 then
+            return 'duplicate';
+        end if;
         return 'applied';
     end if;
 

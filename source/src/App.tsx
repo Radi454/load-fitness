@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { makeT } from './i18n';
 import { StoreProvider, useDB } from './lib/store';
+import { Btn, Sheet } from './ui';
 import { EXERCISES, EX_BY_ID } from './data/exercises';
 import { metaOf, needsMet } from './data/extra';
 import { estimateMinutes, prepareDay, trimToMinutes } from './lib/plan';
@@ -136,7 +137,19 @@ function Shell() {
         if (db.ready && !db.settings.onboarded && !db.active && !skip) setAskSetup(true);
     }, [db.ready, db.settings.onboarded, db.active]);
 
+    // A running session is never replaced silently: the caller continues it, and
+    // a deliberate fresh start goes through this sheet first.
+    const [pendingStart, setPendingStart] = useState<null | { entries: TemplateEntry[]; name: string; plan?: { id: string; day: number } }>(null);
     const startSession = (entries: TemplateEntry[], name: string, plan?: { id: string; day: number }) => {
+        if (db.active) {
+            setPendingStart({ entries, name, plan });
+            go('session');
+            return;
+        }
+        beginSession(entries, name, plan);
+    };
+
+    const beginSession = (entries: TemplateEntry[], name: string, plan?: { id: string; day: number }) => {
         const built: SessionEntry[] = entries.map((e) => {
             const ex = EX_BY_ID[e.exId];
             const sets: SetLog[] = [];
@@ -203,6 +216,15 @@ function Shell() {
             {tab === 'session' ? <SessionScreen {...props} /> : null}
         </main>
         <div className="ld-navspace" aria-hidden="true" />
+        <Sheet open={!!pendingStart} onClose={() => setPendingStart(null)} title={t('activeExists')}>
+            <p className="ld-p">{t('activeExistsHint')}</p>
+            <Btn variant="primary" size="lg" full onClick={() => { setPendingStart(null); go('session'); }}>{t('resumeWorkout')}</Btn>
+            <Btn variant="ghost" size="lg" full onClick={() => {
+                const p = pendingStart;
+                setPendingStart(null);
+                if (p) beginSession(p.entries, p.name, p.plan);
+            }}>{t('startFresh')}</Btn>
+        </Sheet>
     </div>;
 }
 

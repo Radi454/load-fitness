@@ -5,7 +5,7 @@ export type Place = 'gym' | 'home';
 
 export type GroupId = 'chest' | 'back' | 'shoulders' | 'biceps' | 'triceps' | 'quads' | 'hams' | 'glutes' | 'calves' | 'forearms' | 'core' | 'cardio';
 export type EquipId = 'barbell' | 'dumbbell' | 'bench' | 'machine' | 'cable' | 'pullup-bar' | 'kettlebell' | 'band' | 'bodyweight';
-export type NeedId = 'barbell' | 'dumbbell' | 'bench' | 'incline-bench' | 'machine' | 'cable' | 'pullup-bar' | 'kettlebell' | 'band' | 'surface';
+export type NeedId = 'barbell' | 'dumbbell' | 'bench' | 'incline-bench' | 'machine' | 'cable' | 'pullup-bar' | 'kettlebell' | 'band' | 'surface' | 'plate';
 export type Level = 'beginner' | 'intermediate' | 'advanced';
 export type Pattern = 'hpush' | 'vpush' | 'hpull' | 'vpull' | 'squat' | 'hinge' | 'lunge' | 'core' | 'arms' | 'shoulders' | 'calves' | 'other';
 
@@ -106,7 +106,7 @@ export type Snapshot = {
 export const GROUPS: GroupId[] = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'quads', 'hams', 'glutes', 'calves', 'forearms', 'core', 'cardio'];
 export const EQUIPMENT: EquipId[] = ['barbell', 'dumbbell', 'bench', 'machine', 'cable', 'pullup-bar', 'kettlebell', 'band', 'bodyweight'];
 export const LEVELS: Level[] = ['beginner', 'intermediate', 'advanced'];
-export const NEEDS: NeedId[] = ['barbell', 'dumbbell', 'bench', 'incline-bench', 'machine', 'cable', 'pullup-bar', 'kettlebell', 'band', 'surface'];
+export const NEEDS: NeedId[] = ['barbell', 'dumbbell', 'bench', 'incline-bench', 'machine', 'cable', 'pullup-bar', 'kettlebell', 'band', 'surface', 'plate'];
 
 export const MUSCLE_LABEL: Record<string, { en: string; ar: string }> = {
     pecs: { en: 'Chest', ar: 'الصدر' },

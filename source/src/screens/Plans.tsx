@@ -68,6 +68,12 @@ export function Plans({ t, lang, go, startSession }: ShellProps) {
             <p className="ld-note-fine">{t('buildOwnHint')}</p>
         </Card>
 
+        {db.active ? <Card className="ld-hero">
+            <div className="ld-kicker">{t('activeSession')}</div>
+            <div className="ld-hero-title">{db.active.session.name}</div>
+            <Btn variant="primary" size="lg" full onClick={() => go('session')}>{t('resumeWorkout')}</Btn>
+        </Card> : null}
+
         {plan ? <Card className="ld-hero">
             <div className="ld-hero-top">
                 <div className="ld-kicker">{t('tabPlans')} · {t('cycle')} {db.settings.planCycle}</div>
@@ -76,7 +82,9 @@ export function Plans({ t, lang, go, startSession }: ShellProps) {
                 <p className="ld-p">{plan.desc[lang]}</p>
             </div>
             <div className="ld-kicker">{t('planProgress')} {dayIndex + 1} {t('ofWord')} {plan.days.length} · {t('planNext')}: {plan.days[dayIndex].name[lang]}</div>
-            <Btn variant="primary" size="lg" full onClick={() => startDay(plan.id, dayIndex)}>{t('startNext')}</Btn>
+            {db.active
+                ? <Btn variant="primary" size="lg" full onClick={() => go('session')}>{t('resumeWorkout')}</Btn>
+                : <Btn variant="primary" size="lg" full onClick={() => startDay(plan.id, dayIndex)}>{t('startNext')}</Btn>}
         </Card> : <Card>
             <div className="ld-card-h">{t('noPlan')}</div>
             <p className="ld-p">{t('choosePlan')}</p>

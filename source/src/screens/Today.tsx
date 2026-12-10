@@ -85,6 +85,9 @@ export function Today({ t, lang, go, startSession }: ShellProps) {
                 </div>
                 <span className="ld-tag ld-tag-1">{`${dayIndex + 1}/${plan.days.length}`}</span>
             </div>
+            {prepared && prepared.entries.length ? <div className="ld-hero-list">
+                {prepared.entries.map((e) => <span key={e.exId} className="ld-hero-pill">{EX_BY_ID[e.exId]?.name[lang] || e.exId}</span>)}
+            </div> : null}
             {prepared && prepared.replaced.length ? <p className="ld-note-fine">{t('swappedForEquipment')} {prepared.replaced.map((r) => `${EX_BY_ID[r.from]?.name[lang] || r.from} ← ${EX_BY_ID[r.to]?.name[lang] || r.to}`).join(' · ')}</p> : null}
             {prepared && prepared.dropped.length ? <p className="ld-note-fine">{t('droppedForEquipment')} {prepared.dropped.map((d) => EX_BY_ID[d]?.name[lang] || d).join(' · ')}</p> : null}
             {prepared && prepared.trimmed ? <p className="ld-note-fine">{t('shortenedToFit')}</p> : null}

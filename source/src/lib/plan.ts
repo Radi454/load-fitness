@@ -21,14 +21,33 @@ const PATTERN_GROUPS: Record<Pattern, GroupId[]> = {
     calves: ['calves'], other: [],
 };
 
+/**
+ * The single equipment rule. The plan card, the session start and the swap list
+ * all go through here, so they can never disagree about what is doable.
+ * An exercise whose movement or equipment was never reviewed (pattern 'other',
+ * no explicit needs) is not offered to a bodyweight-only trainee.
+ */
+export function isSuitable(ex: Exercise, owned: EquipId[], level: Level): boolean {
+    if (ex.group === 'cardio') return false;
+    if (LEVEL_RANK[ex.level] > LEVEL_RANK[level]) return false;
+    const meta = metaOf(ex);
+    if (meta.pattern === 'other' && !meta.needs.length) return false;
+    return needsMet(meta.needs, owned);
+}
+
 export function availableExercises(owned: EquipId[], level: Level, focus?: GroupId[]): Exercise[] {
-    const cap = LEVEL_RANK[level];
     return EXERCISES.filter((ex) => {
-        if (ex.group === 'cardio') return false;
         if (focus && focus.length && !focus.includes(ex.group)) return false;
-        if (LEVEL_RANK[ex.level] > cap) return false;
-        return needsMet(metaOf(ex).needs, owned);
+        return isSuitable(ex, owned, level);
     });
+}
+
+/** Entries whose equipment is not available, so a screen can say it plainly. */
+export function unsuitableEntries(entries: TemplateEntry[], owned: EquipId[], level: Level): { exId: string; missing: string[] }[] {
+    return entries
+        .map((e) => ({ exId: e.exId, ex: EX_BY_ID[e.exId] }))
+        .filter((r) => r.ex && !isSuitable(r.ex, owned, level))
+        .map((r) => ({ exId: r.exId, missing: missingNeeds(metaOf(r.ex as Exercise).needs, owned) }));
 }
 
 export function targetCount(minutes: number): number {

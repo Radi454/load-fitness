@@ -74,7 +74,7 @@ const M: Record<string, Partial<ExMeta> & { needs?: NeedId[] }> = {
     'donkey-calf-raise': { needs: ['surface'], pattern: 'calves', syn: ['سمانة دونكي', 'donkey calf'] },
     'reverse-curl': { needs: ['dumbbell'], pattern: 'arms', syn: ['ريفييرس', 'ساعد', 'reverse curl'] },
     'zottman-curl': { needs: ['dumbbell'], pattern: 'arms', syn: ['زوت مان', 'zottman'] },
-    'reverse-plate-curl': { needs: [], pattern: 'arms', syn: ['قرص', 'plate curl'] },
+    'reverse-plate-curl': { needs: ['plate'], pattern: 'arms', syn: ['قرص', 'plate curl'] },
     'crunch': { needs: [], pattern: 'core', syn: ['كرنش', 'بطن', 'crunch'] },
     'side-plank': { needs: [], pattern: 'core', syn: ['بلانك جانبي', 'جانبي', 'side plank'] },
     'forearm-plank': { needs: [], pattern: 'core', syn: ['بلانك', 'بلانك أمامي', 'ثبات', 'plank'] },
@@ -119,24 +119,23 @@ export const ART_NOTES: Record<string, { en: string; ar: string }> = {
     'incline-push-up': { en: 'The drawing shows the floor push-up; the incline version raises the hands.', ar: 'الرسم يوضح الضغط على الأرض، والنسخة المائلة ترفع اليدين.' },
 };
 
+/** One rule for every screen: the plan card, the session and the swap list. */
+export function needMet(n: NeedId, owned: EquipId[]): boolean {
+    const has = new Set<EquipId>(owned);
+    if (n === 'incline-bench') return has.has('bench');
+    if (n === 'surface') return has.has('bench') || has.has('machine');
+    if (n === 'plate') return has.has('barbell') || has.has('machine');
+    if (n === 'bench') return has.has('bench');
+    return has.has(n as EquipId);
+}
+
 export function needsMet(needs: NeedId[], owned: EquipId[]): boolean {
     const has = new Set<EquipId>(owned);
     if (has.has('bodyweight') === false && needs.length === 0) return true;
-    return needs.every((n) => {
-        if (n === 'incline-bench') return has.has('bench');
-        if (n === 'surface') return has.has('bench') || has.has('machine');
-        if (n === 'bench') return has.has('bench');
-        return has.has(n as EquipId);
-    });
+    return needs.every((n) => needMet(n, owned));
 }
 
 /** Equipment the trainee is missing for this exercise, for the swap suggestion. */
 export function missingNeeds(needs: NeedId[], owned: EquipId[]): NeedId[] {
-    const has = new Set<EquipId>(owned);
-    return needs.filter((n) => {
-        if (n === 'incline-bench') return !has.has('bench');
-        if (n === 'surface') return !(has.has('bench') || has.has('machine'));
-        if (n === 'bench') return !has.has('bench');
-        return !has.has(n as EquipId);
-    });
+    return needs.filter((n) => !needMet(n, owned));
 }

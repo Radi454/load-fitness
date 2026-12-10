@@ -1,0 +1,856 @@
+{
+  "releaseId": "2026.12.2",
+  "foods": {
+    "eg-fatta": {
+      "foodId": "eg-fatta",
+      "revision": 1,
+      "names": {
+        "en": "Fatta (computed recipe)",
+        "ar": "فتة (وصفة محسوبة)",
+        "aliases": [
+          "فتة",
+          "fatta"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "recipe_estimate",
+        "datasetVersion": "eg-recipes/1",
+        "recordId": "eg-fatta",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "recipe_estimate",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 188.72773536895676,
+        "protein_g": 9.980559796437658,
+        "carb_g": 18.3181679389313,
+        "fat_g": 8.062391857506361,
+        "fiber_g": 0.6704834605597964,
+        "sugar_g": 2.298982188295166,
+        "satfat_g": 3.717888040712468,
+        "vitamin_a_rae": 7.796437659033079,
+        "vitamin_c": 0.5437659033078881,
+        "vitamin_d": 0.02544529262086514,
+        "vitamin_e": 0.10745547073791348,
+        "vitamin_k": 0.4297709923664122,
+        "thiamin_b1": 0.16641984732824427,
+        "riboflavin_b2": 0.1328295165394402,
+        "niacin_b3": 2.695875318066158,
+        "vitamin_b6": 0.16243002544529261,
+        "folate_dfe": 61.45038167938931,
+        "vitamin_b12": 0.7659033078880407,
+        "calcium": 70.18829516539441,
+        "iron": 1.8607379134860051,
+        "magnesium": 17.0941475826972,
+        "potassium": 163,
+        "sodium": 321.676844783715,
+        "zinc": 2.04910941475827,
+        "phosphorus": 107.4147582697201,
+        "selenium": 12.331806615776083
+      },
+      "portions": [],
+      "reviewedAt": "2026-12-10"
+    },
+    "eg-mahshi-kousa": {
+      "foodId": "eg-mahshi-kousa",
+      "revision": 1,
+      "names": {
+        "en": "Stuffed zucchini (computed recipe)",
+        "ar": "محشي كوسة (وصفة محسوبة)",
+        "aliases": [
+          "محشي كوسة",
+          "كوسة محشي",
+          "stuffed zucchini"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "recipe_estimate",
+        "datasetVersion": "eg-recipes/1",
+        "recordId": "eg-mahshi-kousa",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "recipe_estimate",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 96.78244972577697,
+        "protein_g": 4.909597806215723,
+        "carb_g": 8.057129798903109,
+        "fat_g": 5.102010968921389,
+        "fiber_g": 0.8583180987202924,
+        "sugar_g": 2.0243144424131625,
+        "satfat_g": 1.151197440585009,
+        "vitamin_a_rae": 7.9798903107861054,
+        "vitamin_c": 10.958866544789762,
+        "vitamin_d": 0,
+        "vitamin_e": 1.3354661791590492,
+        "vitamin_k": 3.0127970749542965,
+        "thiamin_b1": 0.06579524680073126,
+        "riboflavin_b2": 0.08423217550274222,
+        "niacin_b3": 1.347404021937843,
+        "vitamin_b6": 0.17347349177330898,
+        "folate_dfe": 33.84826325411335,
+        "vitamin_b12": 0.3619744058500914,
+        "calcium": 15.828153564899452,
+        "iron": 0.8778976234003656,
+        "magnesium": 16.83180987202925,
+        "potassium": 231.65630712979893,
+        "sodium": 158.06398537477148,
+        "zinc": 1.1603290676416818,
+        "phosphorus": 60.24680073126143,
+        "selenium": 4.6109689213893965
+      },
+      "portions": [],
+      "reviewedAt": "2026-12-10"
+    },
+    "eg-molokhia": {
+      "foodId": "eg-molokhia",
+      "revision": 1,
+      "names": {
+        "en": "Molokhia with chicken (computed recipe)",
+        "ar": "ملوخية بالفراخ (وصفة محسوبة)",
+        "aliases": [
+          "ملوخية",
+          "ملوخية بالفراخ",
+          "molokhia"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "recipe_estimate",
+        "datasetVersion": "eg-recipes/1",
+        "recordId": "eg-molokhia",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "recipe_estimate",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 127.21923620933522,
+        "protein_g": 11.069745403111742,
+        "carb_g": 5.293026874115983,
+        "fat_g": 7.327878359264499,
+        "fiber_g": 1.3687411598302688,
+        "sugar_g": 0.594059405940594,
+        "satfat_g": 1.2694483734087694,
+        "vitamin_a_rae": 149.36350777934936,
+        "vitamin_c": 19.642149929278645,
+        "vitamin_d": 0.07072135785007072,
+        "vitamin_e": 2.2050919377652045,
+        "vitamin_k": 62.75954738330975,
+        "thiamin_b1": 0.09210325318246111,
+        "riboflavin_b2": 0.19005657708628007,
+        "niacin_b3": 2.7275671852899577,
+        "vitamin_b6": 0.5207920792079207,
+        "folate_dfe": 60.69306930693069,
+        "vitamin_b12": 0.1485148514851485,
+        "calcium": 130.82461103253183,
+        "iron": 2.296577086280057,
+        "magnesium": 45.677510608203676,
+        "potassium": 423.05940594059405,
+        "sodium": 263.6166902404526,
+        "zinc": 1.1792079207920791,
+        "phosphorus": 128.12871287128712,
+        "selenium": 10.605374823196605
+      },
+      "portions": [],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-169261": {
+      "foodId": "usda-169261",
+      "revision": 1,
+      "names": {
+        "en": "Okra, cooked, boiled, drained, without salt",
+        "ar": "بامية مطبوخة",
+        "aliases": [
+          "بامية مطبوخة",
+          "cooked okra",
+          "Okra, cooked, boiled"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "169261",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 22,
+        "protein_g": 1.87,
+        "carb_g": 4.51,
+        "fat_g": 0.21,
+        "fiber_g": 2.5,
+        "sugar_g": 2.4,
+        "satfat_g": 0.045,
+        "vitamin_a_rae": 14,
+        "vitamin_c": 16.3,
+        "vitamin_d": 0,
+        "vitamin_e": 0.27,
+        "vitamin_k": 40,
+        "thiamin_b1": 0.132,
+        "riboflavin_b2": 0.055,
+        "niacin_b3": 0.871,
+        "vitamin_b6": 0.187,
+        "folate_dfe": 46,
+        "vitamin_b12": 0,
+        "calcium": 77,
+        "iron": 0.28,
+        "magnesium": 36,
+        "potassium": 135,
+        "sodium": 6,
+        "zinc": 0.43,
+        "phosphorus": 32,
+        "selenium": 0.4
+      },
+      "portions": [
+        {
+          "id": "usda-169261-p1",
+          "label": {
+            "en": "0.5 cup slices",
+            "ar": null
+          },
+          "amount": 80,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169261-p2",
+          "label": {
+            "en": "8 pods (3\" long)",
+            "ar": null
+          },
+          "amount": 85,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-169737": {
+      "foodId": "usda-169737",
+      "revision": 1,
+      "names": {
+        "en": "Pasta, cooked, enriched, without added salt",
+        "ar": "مكرونة مسلوقة",
+        "aliases": [
+          "مكرونة",
+          "معكرونة",
+          "باستا",
+          "pasta",
+          "macaroni",
+          "Pasta, cooked, enriched"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "169737",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 158,
+        "protein_g": 5.8,
+        "carb_g": 30.86,
+        "fat_g": 0.93,
+        "fiber_g": 1.8,
+        "sugar_g": 0.56,
+        "satfat_g": 0.176,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 0,
+        "vitamin_d": 0,
+        "vitamin_e": 0.06,
+        "vitamin_k": 0,
+        "thiamin_b1": 0.274,
+        "riboflavin_b2": 0.136,
+        "niacin_b3": 1.689,
+        "vitamin_b6": 0.049,
+        "folate_dfe": 119,
+        "vitamin_b12": 0,
+        "calcium": 7,
+        "iron": 1.28,
+        "magnesium": 18,
+        "potassium": 44,
+        "sodium": 1,
+        "zinc": 0.51,
+        "phosphorus": 58,
+        "selenium": 26.4
+      },
+      "portions": [
+        {
+          "id": "usda-169737-p1",
+          "label": {
+            "en": "1 cup spaghetti not packed",
+            "ar": null
+          },
+          "amount": 124,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169737-p2",
+          "label": {
+            "en": "1 cup spaghetti packed",
+            "ar": null
+          },
+          "amount": 151,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169737-p3",
+          "label": {
+            "en": "1 cup elbows not packed",
+            "ar": null
+          },
+          "amount": 120,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169737-p4",
+          "label": {
+            "en": "1 cup elbows packed",
+            "ar": null
+          },
+          "amount": 132,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169737-p5",
+          "label": {
+            "en": "1 cup penne",
+            "ar": null
+          },
+          "amount": 107,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169737-p6",
+          "label": {
+            "en": "1 cup farfalle",
+            "ar": null
+          },
+          "amount": 107,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-170393": {
+      "foodId": "usda-170393",
+      "revision": 1,
+      "names": {
+        "en": "Carrots, raw",
+        "ar": "جزر",
+        "aliases": [
+          "جزر",
+          "carrot"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "170393",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 41,
+        "protein_g": 0.93,
+        "carb_g": 9.58,
+        "fat_g": 0.24,
+        "fiber_g": 2.8,
+        "sugar_g": 4.74,
+        "satfat_g": 0.032,
+        "vitamin_a_rae": 835,
+        "vitamin_c": 5.9,
+        "vitamin_d": 0,
+        "vitamin_e": 0.66,
+        "vitamin_k": 13.2,
+        "thiamin_b1": 0.066,
+        "riboflavin_b2": 0.058,
+        "niacin_b3": 0.983,
+        "vitamin_b6": 0.138,
+        "folate_dfe": 19,
+        "vitamin_b12": 0,
+        "calcium": 33,
+        "iron": 0.3,
+        "magnesium": 12,
+        "potassium": 320,
+        "sodium": 69,
+        "zinc": 0.24,
+        "phosphorus": 35,
+        "selenium": 0.1
+      },
+      "portions": [
+        {
+          "id": "usda-170393-p1",
+          "label": {
+            "en": "1 cup chopped",
+            "ar": null
+          },
+          "amount": 128,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170393-p2",
+          "label": {
+            "en": "1 cup grated",
+            "ar": null
+          },
+          "amount": 110,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170393-p3",
+          "label": {
+            "en": "1 cup strips or slices",
+            "ar": null
+          },
+          "amount": 122,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170393-p4",
+          "label": {
+            "en": "1 large (7-1/4\" to 8-/1/2\" long)",
+            "ar": null
+          },
+          "amount": 72,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170393-p5",
+          "label": {
+            "en": "1 medium",
+            "ar": "1 وسط"
+          },
+          "amount": 61,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170393-p6",
+          "label": {
+            "en": "1 small (5-1/2\" long)",
+            "ar": null
+          },
+          "amount": 50,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-173424": {
+      "foodId": "usda-173424",
+      "revision": 1,
+      "names": {
+        "en": "Egg, whole, cooked, hard-boiled",
+        "ar": "بيض مسلوق",
+        "aliases": [
+          "بيض مسلوق",
+          "boiled egg"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "173424",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 155,
+        "protein_g": 12.58,
+        "carb_g": 1.12,
+        "fat_g": 10.61,
+        "fiber_g": 0,
+        "sugar_g": 1.12,
+        "satfat_g": 3.267,
+        "vitamin_a_rae": 149,
+        "vitamin_c": 0,
+        "vitamin_d": 2.2,
+        "vitamin_e": 1.03,
+        "vitamin_k": 0.3,
+        "thiamin_b1": 0.066,
+        "riboflavin_b2": 0.513,
+        "niacin_b3": 0.064,
+        "vitamin_b6": 0.121,
+        "folate_dfe": 44,
+        "vitamin_b12": 1.11,
+        "calcium": 50,
+        "iron": 1.19,
+        "magnesium": 10,
+        "potassium": 126,
+        "sodium": 124,
+        "zinc": 1.05,
+        "phosphorus": 172,
+        "selenium": 30.8
+      },
+      "portions": [
+        {
+          "id": "usda-173424-p1",
+          "label": {
+            "en": "1 cup, chopped",
+            "ar": null
+          },
+          "amount": 136,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-173424-p2",
+          "label": {
+            "en": "1 tbsp",
+            "ar": "1 ملعقة كبيرة"
+          },
+          "amount": 8.5,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-173424-p3",
+          "label": {
+            "en": "1 large",
+            "ar": "1 كبيرة"
+          },
+          "amount": 50,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-173468": {
+      "foodId": "usda-173468",
+      "revision": 1,
+      "names": {
+        "en": "Salt, table",
+        "ar": "ملح",
+        "aliases": [
+          "ملح",
+          "salt"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "173468",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 0,
+        "protein_g": 0,
+        "carb_g": 0,
+        "fat_g": 0,
+        "fiber_g": 0,
+        "sugar_g": 0,
+        "satfat_g": 0,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 0,
+        "vitamin_d": 0,
+        "vitamin_e": 0,
+        "vitamin_k": 0,
+        "thiamin_b1": 0,
+        "riboflavin_b2": 0,
+        "niacin_b3": 0,
+        "vitamin_b6": 0,
+        "folate_dfe": 0,
+        "vitamin_b12": 0,
+        "calcium": 24,
+        "iron": 0.33,
+        "magnesium": 1,
+        "potassium": 8,
+        "sodium": 38758,
+        "zinc": 0.1,
+        "phosphorus": 0,
+        "selenium": 0.1
+      },
+      "portions": [
+        {
+          "id": "usda-173468-p1",
+          "label": {
+            "en": "1 tsp",
+            "ar": "1 ملعقة صغيرة"
+          },
+          "amount": 6,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-173468-p2",
+          "label": {
+            "en": "1 tbsp",
+            "ar": "1 ملعقة كبيرة"
+          },
+          "amount": 18,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-173468-p3",
+          "label": {
+            "en": "1 cup",
+            "ar": "1 كوب"
+          },
+          "amount": 292,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-173468-p4",
+          "label": {
+            "en": "1 dash",
+            "ar": null
+          },
+          "amount": 0.4,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-174032": {
+      "foodId": "usda-174032",
+      "revision": 1,
+      "names": {
+        "en": "Beef, ground, 85% lean meat / 15% fat, patty, cooked, broiled",
+        "ar": "لحم مفروم مشوي",
+        "aliases": [
+          "كفتة",
+          "kofta",
+          "beef patty",
+          "Beef, ground, 85% lean, patty, cooked"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "174032",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 250,
+        "protein_g": 25.93,
+        "carb_g": 0,
+        "fat_g": 15.41,
+        "fiber_g": 0,
+        "sugar_g": 0,
+        "satfat_g": 5.895,
+        "vitamin_a_rae": 3,
+        "vitamin_c": 0,
+        "vitamin_d": 0,
+        "vitamin_e": 0.12,
+        "vitamin_k": 1.2,
+        "thiamin_b1": 0.046,
+        "riboflavin_b2": 0.176,
+        "niacin_b3": 5.378,
+        "vitamin_b6": 0.382,
+        "folate_dfe": 9,
+        "vitamin_b12": 2.64,
+        "calcium": 18,
+        "iron": 2.6,
+        "magnesium": 21,
+        "potassium": 318,
+        "sodium": 72,
+        "zinc": 6.31,
+        "phosphorus": 198,
+        "selenium": 21.5
+      },
+      "portions": [
+        {
+          "id": "usda-174032-p1",
+          "label": {
+            "en": "3 oz",
+            "ar": "3 أونصة"
+          },
+          "amount": 85,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-174032-p2",
+          "label": {
+            "en": "1 patty (yield from 1/4 lb raw meat)",
+            "ar": null
+          },
+          "amount": 77,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-2346400": {
+      "foodId": "usda-2346400",
+      "revision": 1,
+      "names": {
+        "en": "Beans, snap, green, raw",
+        "ar": "فاصوليا خضراء",
+        "aliases": [
+          "فاصوليا خضراء",
+          "green beans"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_foundation",
+        "datasetVersion": "2026-10-29",
+        "recordId": "2346400",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": null,
+        "protein_g": 1.97,
+        "carb_g": 7.41,
+        "fat_g": 0.275,
+        "fiber_g": 3.01,
+        "sugar_g": null,
+        "satfat_g": null,
+        "vitamin_a_rae": null,
+        "vitamin_c": null,
+        "vitamin_d": null,
+        "vitamin_e": null,
+        "vitamin_k": 43.9,
+        "thiamin_b1": 0.06,
+        "riboflavin_b2": null,
+        "niacin_b3": 0.731,
+        "vitamin_b6": 0.121,
+        "folate_dfe": null,
+        "vitamin_b12": null,
+        "calcium": 40,
+        "iron": 0.652,
+        "magnesium": 28.2,
+        "potassium": 290,
+        "sodium": 0,
+        "zinc": 0.35,
+        "phosphorus": 41.2,
+        "selenium": null
+      },
+      "portions": [
+        {
+          "id": "usda-2346400-p1",
+          "label": {
+            "en": "1 RACC",
+            "ar": null
+          },
+          "amount": 85,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-2644283": {
+      "foodId": "usda-2644283",
+      "revision": 1,
+      "names": {
+        "en": "Lentils, dry",
+        "ar": "عدس جاف",
+        "aliases": [
+          "عدس نيء",
+          "عدس جاف",
+          "dried lentils"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_foundation",
+        "datasetVersion": "2026-10-29",
+        "recordId": "2644283",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": null,
+        "protein_g": 23.6,
+        "carb_g": 62.2,
+        "fat_g": 1.92,
+        "fiber_g": null,
+        "sugar_g": null,
+        "satfat_g": null,
+        "vitamin_a_rae": null,
+        "vitamin_c": null,
+        "vitamin_d": null,
+        "vitamin_e": null,
+        "vitamin_k": null,
+        "thiamin_b1": null,
+        "riboflavin_b2": null,
+        "niacin_b3": null,
+        "vitamin_b6": null,
+        "folate_dfe": null,
+        "vitamin_b12": null,
+        "calcium": 61.8,
+        "iron": 7.16,
+        "magnesium": 107,
+        "potassium": 949,
+        "sodium": 0,
+        "zinc": 3.86,
+        "phosphorus": 374,
+        "selenium": null
+      },
+      "portions": [
+        {
+          "id": "usda-2644283-p1",
+          "label": {
+            "en": "1 RACC",
+            "ar": null
+          },
+          "amount": 35,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    }
+  }
+}

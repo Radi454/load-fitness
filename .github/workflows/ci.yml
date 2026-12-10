@@ -68,3 +68,31 @@ jobs:
         run: LOAD_BASE_URL=http://127.0.0.1:8080/ npx playwright test
       - name: P0 negative control on a dev build
         run: node scripts/e2e.mjs --dev-control
+
+  sync-e2e:
+    name: two devices, one database
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: source/.nvmrc
+          cache: npm
+          cache-dependency-path: source/package-lock.json
+      - run: npm ci
+      - name: start the runner's own Postgres for the sync server
+        run: |
+          sudo systemctl start postgresql.service
+          for i in $(seq 1 30); do
+            if pg_isready -h /var/run/postgresql; then break; fi
+            sleep 1
+          done
+          pg_isready -h /var/run/postgresql
+          sudo -u postgres createuser -s "$USER" || true
+          createdb -h /var/run/postgresql load_e2e_test
+      - name: two browser contexts, one account: visible on the other device, offline then reconnect
+        run: LOAD_SYNC_TEST_DATABASE_URL="postgresql:///load_e2e_test?host=/var/run/postgresql" npm run test:e2e:sync

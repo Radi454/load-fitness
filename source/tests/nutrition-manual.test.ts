@@ -265,6 +265,193 @@ test('a brand that is not text is refused on import', async () => {
     assert.equal(await other.countEntries(), 0);
 });
 
+/* ---------------- typed foods in the backup ---------------- */
+
+test('the export carries every revision of a typed food', async () => {
+    const { store } = freshStore();
+    const first = await store.createManualFood(LABEL);
+    await store.createManualFood({ ...LABEL, nutrients: { ...LABEL.nutrients, protein_g: 10 } });
+
+    const backup = await store.exportBackup();
+    const foods = backup.data.foods as { foodId: string; revision: number; brand?: string | null }[];
+    assert.equal(foods.length, 2, 'both revisions travel, because the log may name either');
+    assert.deepEqual(foods.map((food) => food.revision).sort(), [1, 2]);
+    assert.equal(foods[0].foodId, first.food.foodId);
+    assert.equal(foods[0].brand, 'المراعي');
+});
+
+test('restore brings the typed foods back with every revision', async () => {
+    const { store } = freshStore();
+    const first = await store.createManualFood(LABEL);
+    await store.createManualFood({ ...LABEL, nutrients: { ...LABEL.nutrients, protein_g: 10 } });
+    const text = JSON.stringify(await store.exportBackup());
+
+    const { store: device } = freshStore();
+    const result = await device.importBackup(text, 'restore', { sessions: 0, onboarded: false });
+    assert.equal(result.counts.typedFoods, 2);
+
+    const foods = await device.listManualFoods();
+    assert.equal(foods.length, 1, 'one food, its newest revision');
+    assert.equal(foods[0].revision, 2);
+    assert.equal(foods[0].brand, 'المراعي');
+    assert.equal((await device.getManualFood(first.food.foodId, 1))!.nutrients.protein_g, 9, 'the old revision is back too');
+});
+
+test('a file with a typed food and an entry that references it restores both', async () => {
+    const { store } = freshStore();
+    const { food } = await store.createManualFood(LABEL);
+    const portion = calculatePortion(food, { amount: 50, unit: 'g' });
+    await store.addEntry({
+        id: 'e-brand',
+        date: '2026-12-10',
+        createdAt: '2026-12-10T10:00:00.000Z',
+        meal: 'snack',
+        foodId: food.foodId,
+        foodRevision: food.revision,
+        quantity: { amount: 50, unit: 'g' },
+        resolved: portion.resolved,
+        snapshot: store.snapshotForRevision(food),
+    });
+
+    const text = JSON.stringify(await store.exportBackup());
+    const { store: device } = freshStore();
+    await device.importBackup(text, 'restore', { sessions: 0, onboarded: false });
+
+    const entry = await device.getEntry('e-brand');
+    const restored = await device.getManualFood(entry!.foodId, entry!.foodRevision);
+    assert.ok(restored, 'the food the entry refers to came back');
+    assert.equal(entry!.snapshot.brand, 'المراعي');
+
+    const again = calculatePortion(restored!, entry!.quantity);
+    assert.equal(again.energy.kcal, 48.5, 'the restored food reproduces the entry');
+    assert.equal(again.nutrients.protein_g, 4.5);
+    assert.equal(again.nutrients.iron, null);
+});
+
+test('an entry whose food is not in the file still restores, because it carries its own snapshot', async () => {
+    const { store } = freshStore();
+    const { food } = await store.createManualFood(LABEL);
+    const portion = calculatePortion(food, { amount: 100, unit: 'g' });
+    await store.addEntry({
+        id: 'e-alone',
+        date: '2026-12-10',
+        createdAt: '2026-12-10T10:00:00.000Z',
+        meal: 'lunch',
+        foodId: food.foodId,
+        foodRevision: food.revision,
+        quantity: { amount: 100, unit: 'g' },
+        resolved: portion.resolved,
+        snapshot: store.snapshotForRevision(food),
+    });
+    const file = JSON.parse(JSON.stringify(await store.exportBackup())) as { data: { foods: unknown[] } };
+    file.data.foods = [];
+
+    const { store: device } = freshStore();
+    const result = await device.importBackup(JSON.stringify(file), 'restore', { sessions: 0, onboarded: false });
+    assert.equal(result.counts.foodEntries, 1);
+    assert.equal(result.counts.typedFoods, 0);
+    assert.equal((await device.getEntry('e-alone'))!.snapshot.nutrients.protein_g, 9);
+    assert.equal((await device.listManualFoods()).length, 0);
+});
+
+test('merge adds typed foods, keeps the device own food and settings, and a second import adds nothing', async () => {
+    const { store } = freshStore();
+    await store.createManualFood(LABEL);
+    const text = JSON.stringify(await store.exportBackup());
+
+    const { store: device } = freshStore();
+    const own = await device.createManualFood({ names: { en: 'Boiled egg' }, nutrients: { energy_kcal: 155 } });
+    await device.saveSettings({ targetKcal: 1800, showCard: false });
+
+    const first = await device.importBackup(text, 'merge', { sessions: 2, onboarded: true });
+    assert.equal(first.counts.typedFoods, 1);
+    assert.equal(first.counts.skippedFoods, 0);
+    assert.deepEqual(await device.getSettings(), { targetKcal: 1800, showCard: false });
+    assert.equal((await device.listManualFoods()).length, 2, 'the device food stayed, the file food was added');
+    assert.ok(await device.getManualFood(own.food.foodId));
+
+    const second = await device.importBackup(text, 'merge', { sessions: 2, onboarded: true });
+    assert.equal(second.counts.typedFoods, 0, 'the same file twice adds nothing');
+    assert.equal(second.counts.skippedFoods, 1);
+    assert.equal((await device.listManualFoods()).length, 2);
+});
+
+test('restore replaces the typed foods of the device it runs on', async () => {
+    const { store } = freshStore();
+    await store.createManualFood(LABEL);
+    const text = JSON.stringify(await store.exportBackup());
+
+    const { store: device } = freshStore();
+    const own = await device.createManualFood({ names: { en: 'Boiled egg' }, nutrients: { energy_kcal: 155 } });
+    await device.importBackup(text, 'restore', { sessions: 0, onboarded: false });
+
+    assert.equal(await device.getManualFood(own.food.foodId), null, 'restore replaces, so the old food is gone');
+    assert.equal((await device.listManualFoods()).length, 1);
+    assert.equal((await device.listManualFoods())[0].brand, 'المراعي');
+});
+
+test('the preview counts the typed foods the file would add', async () => {
+    const { store } = freshStore();
+    await store.createManualFood(LABEL);
+    await store.createManualFood({ names: { en: 'Boiled egg' }, nutrients: { energy_kcal: 155 } });
+    const text = JSON.stringify(await store.exportBackup());
+
+    const { store: device } = freshStore();
+    const preview = await device.previewImport(text, 'restore', { sessions: 0, onboarded: false });
+    assert.equal(preview.ok, true);
+    if (!preview.ok) return;
+    assert.equal(preview.preview.foods.total, 2);
+    assert.equal(preview.preview.foods.newToDevice, 2);
+    assert.equal(preview.preview.foods.alreadyOnDevice, 0);
+});
+
+test('a food the typed path would refuse is refused on import, before any write', async () => {
+    const { store } = freshStore();
+    await store.createManualFood(LABEL);
+    const original = JSON.parse(JSON.stringify(await store.exportBackup())) as {
+        data: { foods: Record<string, any>[] };
+    };
+
+    const cases: { name: string; mutate: (food: Record<string, any>) => void; expected: RegExp }[] = [
+        { name: 'a catalog provider', mutate: (food) => { food.source.provider = 'usda_foundation'; }, expected: /manual provider/ },
+        { name: 'an analyzed status', mutate: (food) => { food.valueStatus = 'analyzed'; }, expected: /must be manual/ },
+        { name: 'a dataset release', mutate: (food) => { food.source.datasetVersion = 'Foundation 2024-10'; }, expected: /user dataset/ },
+        { name: 'a source record that is not itself', mutate: (food) => { food.source.recordId = 'someone-else'; }, expected: /own id/ },
+        { name: 'revision zero', mutate: (food) => { food.revision = 0; }, expected: /revision/ },
+        { name: 'no known values', mutate: (food) => { for (const key of Object.keys(food.nutrients)) food.nutrients[key] = null; }, expected: /at least one known value/ },
+        { name: 'a brand that is not text', mutate: (food) => { food.brand = 42; }, expected: /brand/ },
+        { name: 'a negative nutrient', mutate: (food) => { food.nutrients.protein_g = -1; }, expected: /negative/ },
+        { name: 'an unknown nutrient', mutate: (food) => { food.nutrients.vitamin_z = 3; }, expected: /known nutrient id/ },
+    ];
+
+    for (const testCase of cases) {
+        const file = JSON.parse(JSON.stringify(original)) as typeof original;
+        testCase.mutate(file.data.foods[0]);
+        const { store: device } = freshStore();
+        await assert.rejects(
+            device.importBackup(JSON.stringify(file), 'restore', { sessions: 0, onboarded: false }),
+            testCase.expected,
+            testCase.name,
+        );
+        assert.equal((await device.listManualFoods()).length, 0, `${testCase.name}: nothing was written`);
+        assert.equal(await device.countEntries(), 0);
+    }
+});
+
+test('a file that repeats a food revision is refused', async () => {
+    const { store } = freshStore();
+    await store.createManualFood(LABEL);
+    const file = JSON.parse(JSON.stringify(await store.exportBackup())) as { data: { foods: unknown[] } };
+    file.data.foods.push(JSON.parse(JSON.stringify(file.data.foods[0])));
+
+    const { store: device } = freshStore();
+    await assert.rejects(
+        device.importBackup(JSON.stringify(file), 'restore', { sessions: 0, onboarded: false }),
+        /more than once/,
+    );
+    assert.equal((await device.listManualFoods()).length, 0);
+});
+
 /* ---------------- clearing and upgrading ---------------- */
 
 test('clearing nutrition clears the typed foods too', async () => {

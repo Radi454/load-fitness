@@ -234,18 +234,23 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         try {
             const out = await client.syncNow();
             if (out.rows.length) {
-                setSnap((cur) => {
+                /* A pulled row is a change to the device like any other, so it is
+                   applied through the queue: the next write composes on it, and it
+                   cannot be lost to a write that was already in flight. Applying it
+                   to React state alone left the queue holding the pre-pull snapshot,
+                   which the next save then wrote back over the pulled rows. */
+                setSnap(queue.change((cur) => {
                     const merged = mergePulled(cur || emptySnapshot(), out.rows);
                     /* Sync delete wiring: a pull that only removes a session (the
                        tombstone for one this device already has) still changes it. */
-                    return merged.added || merged.removed ? merged.next : cur;
-                });
+                    return merged.added || merged.removed ? merged.next : (cur || emptySnapshot());
+                }));
             }
             setSync({ state: offline ? 'offline' : 'idle', pending: out.pending, error: out.error });
         } catch (err) {
             setSync({ state: offline ? 'offline' : 'error', pending: 0, error: err instanceof Error ? err.message : String(err) });
         }
-    }, []);
+    }, [queue]);
 
     const ready = !!snap;
 

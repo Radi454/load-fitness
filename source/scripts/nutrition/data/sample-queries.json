@@ -128,7 +128,9 @@
     },
     {
       "q": "محشي كوسة",
-      "expect": []
+      "expect": [
+        "eg-mahshi-kousa"
+      ]
     },
     {
       "q": "رز",
@@ -600,7 +602,9 @@
     },
     {
       "q": "فتة",
-      "expect": []
+      "expect": [
+        "eg-fatta"
+      ]
     },
     {
       "q": "كنافة",
@@ -608,7 +612,9 @@
     },
     {
       "q": "فطير مشلتت",
-      "expect": []
+      "expect": [
+        "eg-feteer-meshaltet"
+      ]
     }
   ]
 }

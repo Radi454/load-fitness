@@ -1,6 +1,61 @@
 {
-  "releaseId": "2026.12.1",
+  "releaseId": "2026.12.2",
   "foods": {
+    "eg-feteer-meshaltet": {
+      "foodId": "eg-feteer-meshaltet",
+      "revision": 1,
+      "names": {
+        "en": "Feteer meshaltet (computed recipe)",
+        "ar": "فطير مشلتت (وصفة محسوبة)",
+        "aliases": [
+          "فطير",
+          "فطير مشلتت",
+          "feteer",
+          "feteer meshaltet"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "recipe_estimate",
+        "datasetVersion": "eg-recipes/1",
+        "recordId": "eg-feteer-meshaltet",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "recipe_estimate",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 513.4751773049645,
+        "protein_g": 7.326241134751772,
+        "carb_g": 54.12056737588653,
+        "fat_g": 29.06382978723404,
+        "fiber_g": 1.9148936170212765,
+        "sugar_g": 0.19148936170212766,
+        "satfat_g": 17.131205673758863,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 0,
+        "vitamin_d": 0,
+        "vitamin_e": 0.0425531914893617,
+        "vitamin_k": 0.2127659574468085,
+        "thiamin_b1": 0.5567375886524822,
+        "riboflavin_b2": 0.350354609929078,
+        "niacin_b3": 4.187234042553191,
+        "vitamin_b6": 0.031205673758865248,
+        "folate_dfe": 206.38297872340425,
+        "vitamin_b12": 0,
+        "calcium": 10.808510638297873,
+        "iron": 3.2931205673758868,
+        "magnesium": 15.609929078014185,
+        "potassium": 75.94326241134752,
+        "sodium": 276.29787234042556,
+        "zinc": 0.4971631205673759,
+        "phosphorus": 76.59574468085107,
+        "selenium": 24.043262411347516
+      },
+      "portions": [],
+      "reviewedAt": "2026-12-10"
+    },
     "eg-koshari": {
       "foodId": "eg-koshari",
       "revision": 1,

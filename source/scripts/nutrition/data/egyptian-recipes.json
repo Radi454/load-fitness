@@ -830,6 +830,141 @@
           "role": "salt"
         }
       ]
+    },
+    {
+      "id": "eg-mahshi-kousa",
+      "en": "Stuffed zucchini (computed recipe)",
+      "ar": "محشي كوسة (وصفة محسوبة)",
+      "aliases": [
+        "محشي كوسة",
+        "كوسة محشي",
+        "stuffed zucchini"
+      ],
+      "preparation": "cooked",
+      "servings": 4,
+      "note": "كوسة محشية أرز ولحم مفروم وصلصة طماطم وبصل بزيت عباد الشمس. الكوسة والأرز المطبوخ موزونين قبل الحشو.",
+      "ingredients": [
+        {
+          "food": "usda-169291",
+          "grams": 600,
+          "role": "zucchini"
+        },
+        {
+          "food": "usda-168878",
+          "grams": 200,
+          "role": "rice, cooked"
+        },
+        {
+          "food": "usda-174032",
+          "grams": 150,
+          "role": "minced beef, cooked"
+        },
+        {
+          "food": "usda-170459",
+          "grams": 30,
+          "role": "tomato paste"
+        },
+        {
+          "food": "usda-170000",
+          "grams": 80,
+          "role": "onion"
+        },
+        {
+          "food": "usda-171017",
+          "grams": 30,
+          "role": "sunflower oil"
+        },
+        {
+          "food": "usda-173468",
+          "grams": 4,
+          "role": "salt"
+        }
+      ]
+    },
+    {
+      "id": "eg-fatta",
+      "en": "Fatta (computed recipe)",
+      "ar": "فتة (وصفة محسوبة)",
+      "aliases": [
+        "فتة",
+        "fatta"
+      ],
+      "preparation": "cooked",
+      "servings": 4,
+      "note": "خبز محمص وأرز ولحم مشوي مع صلصة زبادي وتوم وسمنة. الخبز محسوب توست أبيض جاهز.",
+      "ingredients": [
+        {
+          "food": "usda-174924",
+          "grams": 150,
+          "role": "white bread, toasted"
+        },
+        {
+          "food": "usda-168878",
+          "grams": 200,
+          "role": "rice, cooked"
+        },
+        {
+          "food": "usda-174032",
+          "grams": 200,
+          "role": "minced beef, cooked"
+        },
+        {
+          "food": "usda-171284",
+          "grams": 200,
+          "role": "yogurt"
+        },
+        {
+          "food": "usda-169230",
+          "grams": 10,
+          "role": "garlic"
+        },
+        {
+          "food": "usda-171314",
+          "grams": 20,
+          "role": "ghee"
+        },
+        {
+          "food": "usda-170923",
+          "grams": 2,
+          "role": "cumin"
+        },
+        {
+          "food": "usda-173468",
+          "grams": 4,
+          "role": "salt"
+        }
+      ]
+    },
+    {
+      "id": "eg-feteer-meshaltet",
+      "en": "Feteer meshaltet (computed recipe)",
+      "ar": "فطير مشلتت (وصفة محسوبة)",
+      "aliases": [
+        "فطير",
+        "فطير مشلتت",
+        "feteer",
+        "feteer meshaltet"
+      ],
+      "preparation": "cooked",
+      "servings": 6,
+      "note": "دقيق أبيض وسمنة وملح. العجين موزون قبل الخبز على الصاج، من غير شربات أو حشو.",
+      "ingredients": [
+        {
+          "food": "usda-168894",
+          "grams": 500,
+          "role": "white flour"
+        },
+        {
+          "food": "usda-171314",
+          "grams": 200,
+          "role": "ghee"
+        },
+        {
+          "food": "usda-173468",
+          "grams": 5,
+          "role": "salt"
+        }
+      ]
     }
   ]
 }

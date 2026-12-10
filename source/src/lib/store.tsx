@@ -467,11 +467,25 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         let added: MergeSummary | undefined;
         if (!nutritionOnly && parsed.ok) {
             if (mode === 'restore') {
+                /* Restore is absolute by contract, and it is only allowed onto a
+                   device with nothing to lose, so there is no edit in flight for it
+                   to race: the file's state is the state. */
                 next = restoreSnapshot(parsed.snapshot);
             } else {
-                const merged = mergeSnapshot(cur, parsed.snapshot);
-                next = merged.next;
-                added = merged.added;
+                /* A merge is composed from the newest state at the moment it is
+                   written, not from the copy this call read: an edit made while the
+                   file was being read, or a write still in flight, is part of the
+                   device and has to survive the merge. */
+                const composed = await queue.commit((newest) => {
+                    const merged = mergeSnapshot(newest || emptySnapshot(), parsed.snapshot);
+                    added = merged.added;
+                    return merged.next;
+                });
+                if (!composed.ok) {
+                    setWriteError('save');
+                    return { ok: false, error: 'write' };
+                }
+                next = composed.state;
             }
         }
 
@@ -491,7 +505,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
         if (backend === 'device') {
             try {
-                await commitRestore(journal, restoreIo(counts, opId, { nutritionOnly, onNutritionCounts, writeWorkout: writeRestoreSnapshot }));
+                /* A restore writes the whole snapshot through the queue; a merge has
+                   already written its workout half the same way, so the journal here
+                   carries the nutrition half and the record of what landed. */
+                await commitRestore(journal, restoreIo(counts, opId, {
+                    nutritionOnly, onNutritionCounts,
+                    writeWorkout: mode === 'restore' ? writeRestoreSnapshot : async () => undefined,
+                }));
             } catch (e) {
                 if (e instanceof RestoreError && e.half === 'workout') {
                     /* The journal stays: the next open finishes the workout half,

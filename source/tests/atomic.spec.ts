@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import type { Page, Browser } from '@playwright/test';
-import { appReady, emptySnapshot, finishedSession, readSnapshot, runningSession, seed, writeSnapshot } from './load-helpers';
+import { DB_NAME, NUTRITION_DB_NAME, appReady, emptySnapshot, finishedSession, readSnapshot, runningSession, seed, writeSnapshot } from './load-helpers';
 
 /* The restore gate.
  *
@@ -21,15 +21,18 @@ const TARGET = 2137;
 
 const sheet = (page: Page) => page.getByRole('dialog').last();
 
+/* The names the build under test actually uses, taken from the same place the
+ * rest of the suite takes them. Deriving them from the URL was wrong on a build
+ * whose storage suffix does not appear in its path: the gate then watched
+ * `load-db` while the app wrote `load-db-preview`, so it never saw the
+ * transaction and never armed the interruption. */
 function dbNames() {
-    const suffix = location.pathname.includes('preview') ? '-preview' : '';
-    return { workout: 'load-db' + suffix, nutrition: 'load-nutrition' + suffix };
+    return { workout: DB_NAME, nutrition: NUTRITION_DB_NAME };
 }
 
 async function readNutrition(page: Page) {
-    return page.evaluate(async () => {
-        const suffix = location.pathname.includes('preview') ? '-preview' : '';
-        const want = 'load-nutrition' + suffix;
+    return page.evaluate(async (wantName) => {
+        const want = wantName;
         const names = (await indexedDB.databases()).map((d) => d.name || '');
         const dbName = names.includes(want) ? want : (names.find((n) => n.startsWith('load-nutrition')) || want);
         const db: IDBDatabase = await new Promise<IDBDatabase>((res, rej) => {
@@ -42,7 +45,7 @@ async function readNutrition(page: Page) {
         const out = { entries: await all('entries'), settings: await meta('nutrition.settings'), lastOp: await meta('nutrition.lastOp') };
         db.close();
         return out;
-    });
+    }, NUTRITION_DB_NAME);
 }
 
 async function stateOf(page: Page) {
@@ -121,13 +124,13 @@ async function armInterruption(page: Page, phase: 'journal-before-nutrition' | '
             }, { capture: true });
             return tx;
         };
-    }, { phase, names: await page.evaluate(dbNames) });
+    }, { phase, names: dbNames() });
 }
 
 async function readJournal(page: Page) {
-    return page.evaluate(async () => {
+    return page.evaluate(async (wantName) => {
         const db = await new Promise<IDBDatabase>((resolve, reject) => {
-            const request = indexedDB.open('load-db-preview');
+            const request = indexedDB.open(wantName);
             request.onsuccess = () => resolve(request.result);
             request.onerror = () => reject(request.error);
         });
@@ -138,7 +141,7 @@ async function readJournal(page: Page) {
                 request.onerror = () => reject(request.error);
             });
         } finally { db.close(); }
-    });
+    }, DB_NAME);
 }
 
 test.describe('restore under interruption', () => {

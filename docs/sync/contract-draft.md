@@ -1,13 +1,18 @@
-# LOAD sync: storage contract (draft, not frozen)
+# LOAD sync: storage contract (frozen 10 December 2026)
 
-This is the shared contract the three lanes build against. It is a draft: the
-open questions at the end have to be answered before anything merges, and the
-schema in `supabase/migrations` changes with it.
+This is the shared contract the three lanes build against. Ibrahim settled the
+four open questions on 10 December 2026, so this file is no longer a draft: the
+first delivery builds to it, and changing it takes a new decision from him. The
+file keeps its `-draft` name because the branches and the lanes already point at
+it.
 
 Scope of the first delivery: one account, sign-in once online, log food and one
 workout with the network down, close and reopen offline, reconnect, and see both
 records exactly once on a second device. The open session and the timers stay
-local. Live session hand-off between two devices is out of scope.
+local: a set logged during a session goes up with the session, once the session is
+finished (decided 10 Dec 2026). The first acceptance test therefore saves a set
+offline and completes the session before it expects the result to arrive. Live
+session hand-off between two devices is out of scope.
 
 ## 1. Identity
 
@@ -30,10 +35,10 @@ tabs sending one operation apply it once.
 | --- | --- | --- | --- |
 | Logged set | event, never edited | not allowed; undo writes a tombstone and the set is re-logged | tombstone (`deleted_at`) |
 | Workout session (closed) | record | name/notes only, `rev` checked | tombstone |
-| Open session and timers | local only | local | local |
+| Open session and timers | local only; its sets sync with the session once it is finished | local | local |
 | Food entry | record | quantity, unit, meal slot: `rev` checked | tombstone |
 | Saved meal | record | name and items, `rev` checked | tombstone |
-| Targets | record per account | `rev` checked | n/a |
+| Calorie goal | record per account per effective day (§3) | `rev` checked | n/a; changing it is an edit to the day's goal |
 
 A set is an event because the user asked for set undo, not set editing: undoing a
 set means it did not happen, and the history should say so.
@@ -49,11 +54,24 @@ set means it did not happen, and the history should say so.
   `conflict_deleted` and the entry stays deleted. The client keeps the user's
   edited value in the local outbox result so the UI can offer "log it again",
   instead of silently resurrecting a row the other device removed.
+- **Log it again** is the user's explicit choice, never an automatic repair: it
+  creates a new record with a new id, shows the deleted entry's values so they can
+  be reviewed before it is logged, and never touches the tombstone (decided 10 Dec
+  2026).
+- **Calorie goal**: one goal per account per effective day, keyed to the local log
+  day, and a day keeps the goal that was in effect then. A second goal for a day
+  the account already has answers `conflict_rev`, so the client edits that day's
+  goal instead of adding a second one. An edit from two devices on the same day is
+  decided by the row: the second update finds a revision it did not base on and is
+  told `conflict_rev` (decided 10 Dec 2026).
 - **Two edits in one tab**: serialised by the tab that owns the outbox lock; the
   second edit is computed on the first edit's revision.
-- **Restore from a backup file**: rows keep their file ids. A row whose id is
-  already on the server is skipped when identical and reported as a conflict when
-  it differs; restore never overwrites a synced row and never duplicates one.
+- **Restore from a backup file**: the file keeps its ids. Restore into a synced
+  account shows a preview with the counts and the conflicts before anything is
+  written, keeps the records that are already there by default, and adds only the
+  new ones under their file ids. It never overwrites a synced row and never
+  duplicates one; the server's insert is `on conflict (id) do nothing`, so even a
+  file that reaches it twice cannot duplicate a row (decided 10 Dec 2026).
 
 ## 4. Pull cursor
 
@@ -137,11 +155,19 @@ logged), never from its position, so adding or removing one set does not
 renumber the others and a re-run derives the same ids. `tests/sync-migrate.test.ts`
 holds that, plus the row shapes matching the table columns.
 
-What it does not convert, and reports in `skipped` instead: the open session
-(open question 1), a set that was planned but never logged, and a session with no
-end time. Cardio, body entries and check-ins have no table in the schema yet, so
-they stay local in the first delivery; adding tables for them is not one of the
-four open questions, and it is not in the first delivery's scope.
+What it does not convert, and reports in `skipped` instead: the open session, a
+set that was planned but never logged, and a session with no end time. The open
+session stays local by decision (10 Dec 2026): its sets go up with the session
+when it is finished. Cardio, body entries and check-ins have no table in the
+schema yet, so they stay local in the first delivery.
+
+The calorie goal is the one setting that becomes a record. The current build keeps
+a single number, `settings.nutrition.targetKcal`, with no date on it. The migration
+writes it as one effective-dated goal: effective from the earliest logged day in
+the snapshot, or from today's local day when the log is empty, so no logged day
+changes the goal it was logged against. Macros stay null, because the app has only
+ever stored calories. `goalRow` in `source/src/lib/sync/migrate.ts` is that rule
+and `tests/sync-migrate.test.ts` holds it.
 
 ## 7. Environments
 
@@ -158,27 +184,29 @@ four open questions, and it is not in the first delivery's scope.
 - Hosted staging and production are separate Supabase projects, decided later.
   The client only ever holds the publishable key; RLS is the boundary.
 
-## What the open questions still decide
+## Decisions settled 10 December 2026
 
-Nothing below is built yet, because each answer changes it. The two guarantees in
-§1 and §4 are not on this list: they hold whatever the answers are, which is why
-they are the part that is built and tested.
+Final for the first delivery. Each one names what it changed.
 
-| Open question | What the answer changes | Already built, unaffected |
-| --- | --- | --- |
-| 1. Does the open session sync in the first delivery? | §2's open-session row, the workout writes the outbox sends during a session, the local/synced split in §5, and the acceptance script in the scope paragraph | §1 and §4: a session row that syncs later is stamped and pulled like every other row |
-| 2. Edit loses to a delete: offer "log it again" at once, or in a conflict list? | §3's client behaviour, the visible states in §5 that lane U builds, and what the outbox keeps for a `conflict_deleted` result | the server's return codes and both database gates: the server answers `conflict_deleted` either way |
-| 3. Targets as one row per account, or dated revisions? | the `nutrition_targets` key and its pull, the migration of the single target in the local snapshot, and restore for targets | §1 and §4, and every other table |
-| 4. Restore into a synced account: skip silently, or a merge report? | §3's restore rule, §6's restore test, the restore path on the nutrition branch (`idbSave` plus the journal), and the reviewer's restore checklist | §1, §4, and the migration itself: ids are derived and the local database is kept |
-
-## Open questions to settle before freeze
-
-1. Does the open session sync at all in the first delivery, or is it explicitly
-   local until the second one? (Current draft: local, and the record is written
-   when the session is finished.)
-2. When an edit loses to a delete, does the UI offer "log it again" immediately,
-   or only in a conflict list?
-3. Do targets travel as one row per account (draft) or as dated revisions so a
-   historical day keeps the target it had?
-4. Restore into a synced account: skip differing rows silently, or show a merge
-   report with the conflicts?
+1. **The open session and its timer stay local.** A set syncs with its session,
+   once the session is finished. The first acceptance test saves a set offline and
+   completes the session before it expects the result to arrive. Changed: the
+   scope paragraph, §2's open-session row, and the migration, which reports the
+   open session as skipped instead of converting it.
+2. **Delete stays a tombstone, and "log it again" is a new record.** A new id, the
+   deleted entry's values shown for review, and the tombstone untouched. Changed:
+   §3, plus `tests/db/04_relog_and_restore.test.mjs`, which proves the new record
+   is separate and that an edit aimed at the deleted row still answers
+   `conflict_deleted`.
+3. **Calorie goals are effective-dated**, one per account per effective day, keyed
+   to the local log day, with older days keeping the goal in effect then. Changed:
+   the schema (`supabase/migrations/20261210213000_targets_dated.sql`: an
+   `effective_date` in the key, `target_for_day(day)`, and `apply_target_op`), §2,
+   §3, §6's goal migration, `tests/db/03_targets_dated.test.mjs` for the rules and
+   `tests/db-pg/03_targets_same_day.test.mjs` for the same-day race between two
+   devices.
+4. **Restore into a synced account previews before it writes**: counts and
+   conflicts first, existing records kept by default, only the new ones added under
+   their file ids. Changed: §3 and §6, plus the second check in
+   `tests/db/04_relog_and_restore.test.mjs`, where a second restore adds no copy
+   and the stored row keeps its own values.

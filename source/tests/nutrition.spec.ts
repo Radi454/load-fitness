@@ -17,8 +17,7 @@ test.describe('nutrition: logging through the screens', () => {
 
     await addFromLabel(page, { name: 'Test yogurt', amount: '200', kcal: '629' });
 
-    const counts = await nutritionCounts(page);
-    expect(counts?.entries).toBe(1);
+    await expect.poll(async () => (await nutritionCounts(page))?.entries ?? -1, { timeout: 15_000 }).toBe(1);
 
     // The day log shows the food and its calories.
     await expect(page.locator('.ld-nt-num', { hasText: '629' }).first()).toBeVisible();

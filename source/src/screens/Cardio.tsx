@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Bars, Btn, Card, Chip, Num } from '../ui';
 import { useDB } from '../lib/store';
 import { EXERCISES, EX_BY_ID } from '../data/exercises';
-import { cardioWeek, fmtDate, uid } from '../lib/logic';
+import { cardioWeek, fmtDate, fmtMinutes, uid } from '../lib/logic';
 import type { CardioEntry } from '../lib/types';
 import type { ShellProps } from '../App';
 
@@ -45,7 +45,7 @@ export function Cardio({ t, lang }: ShellProps) {
             <p className="ld-p">{t('zone2Body')}</p>
             <div className="ld-zone">
                 <div className="ld-zone-row"><span>RPE 4-6 / 10</span><b dir="ltr">60-70% HRmax</b></div>
-                <div className="ld-zone-row"><span>{t('thisWeek')}</span><b dir="ltr">{thisWeek.min} min</b></div>
+                <div className="ld-zone-row"><span>{t('thisWeek')}</span><b>{fmtMinutes(thisWeek.min, lang)}</b></div>
             </div>
         </Card>
         <Card>
@@ -54,7 +54,7 @@ export function Cardio({ t, lang }: ShellProps) {
             {db.cardio.length ? <div className="ld-list">{db.cardio.slice(0, 10).map((c) => {
                 const ex = EX_BY_ID[c.kind];
                 return <div key={c.id} className="ld-listrow">
-                    <div className="ld-listrow-main"><b>{ex ? ex.name[lang] : c.kind}</b><span>{fmtDate(c.at, lang)} · {c.min} min{c.km ? ` · ${c.km} km` : ''}{c.hr ? ` · ${c.hr} bpm` : ''}</span></div>
+                    <div className="ld-listrow-main"><b>{ex ? ex.name[lang] : c.kind}</b><span>{fmtDate(c.at, lang)} · {fmtMinutes(c.min, lang)}{c.km ? ` · ${c.km} km` : ''}{c.hr ? ` · ${c.hr} bpm` : ''}</span></div>
                     <div className="ld-listrow-v" dir="ltr">RPE {c.rpe}</div>
                 </div>;
             })}</div> : <p className="ld-p">{t('cardioEmpty')}</p>}

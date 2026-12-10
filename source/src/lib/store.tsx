@@ -31,6 +31,7 @@ export type DB = {
     cardio: CardioEntry[];
     active: Active | null;
     activeBroken: boolean;
+    commitActive: (a: Active | null) => Promise<boolean>;
     setSettings: (s: Settings) => void;
     patchSettings: (p: Partial<Settings>) => void;
     addSession: (s: Session) => void;
@@ -66,6 +67,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const [k5, setK5, k5s] = useLocalState('load.v2.s5', [] as Session[]);
 
     const [snap, setSnap] = useState<Snapshot | null>(null);
+    const snapRef = useRef<Snapshot | null>(null);
+    snapRef.current = snap;
     const [backend, setBackend] = useState<Backend>('checking');
     const [writeError, setWriteError] = useState<string | null>(null);
     const hydrated = useRef(false);
@@ -183,6 +186,35 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         return { ok: true, added };
     }, []);
 
+    /* Write the running session immediately and only report success once the bytes are on disk.
+       The save confirmation the user sees is a promise, so it waits for the write. */
+    const commitActive = useCallback(async (next: Active | null) => {
+        const cur = snapRef.current || emptySnapshot();
+        const nextSnap: Snapshot = { ...cur, active: next, updatedAt: Date.now() };
+        if (backend === 'device') {
+            try {
+                await idbSave(nextSnap);
+            } catch {
+                setWriteError('write');
+                return false;
+            }
+        }
+        lastSaved.current = JSON.stringify({ s: nextSnap.settings, n: nextSnap.sessions.length, t: nextSnap.templates.length, u: nextSnap.updatedAt });
+        setWriteError(null);
+        setSnap(nextSnap);
+        if (backend === 'preview') {
+            const list = [...nextSnap.sessions].sort((a, b) => b.at - a.at);
+            setMeta({
+                settings: nextSnap.settings, templates: nextSnap.templates, body: nextSnap.body,
+                checkins: nextSnap.checkins, cardio: nextSnap.cardio, active: nextSnap.active, updatedAt: nextSnap.updatedAt,
+            });
+            [setK0, setK1, setK2, setK3, setK4, setK5].forEach((setter, i) => {
+                setter(list.slice(i * CHUNK, (i + 1) * CHUNK));
+            });
+        }
+        return true;
+    }, [backend, setMeta, setK0, setK1, setK2, setK3, setK4, setK5]);
+
     const retryWrite = useCallback(() => {
         if (!snap) return;
         lastSaved.current = '';
@@ -206,6 +238,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         cardio: snap ? snap.cardio : [],
         active: activeSafe,
         activeBroken,
+        commitActive,
         setSettings, patchSettings, addSession, deleteSession, setTemplates, setBody, setCheckins, setCardio, setActive,
         replaceAll, clearTraining, exportBackup, importBackup,
     };

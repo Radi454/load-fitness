@@ -7425,7 +7425,15 @@
     actualReps: ["Actual reps", "\u0627\u0644\u062A\u0643\u0631\u0627\u0631\u0627\u062A \u0627\u0644\u0641\u0639\u0644\u064A\u0629"],
     rir: ["RIR (reps in reserve)", "\u0627\u0644\u062A\u0643\u0631\u0627\u0631\u0627\u062A \u0627\u0644\u0645\u062A\u0628\u0642\u064A\u0629 RIR"],
     progressSets: ["sets done", "\u0645\u062C\u0645\u0648\u0639\u0629 \u0645\u0643\u062A\u0645\u0644\u0629"],
-    sessionSaved: ["Session saved.", "\u062A\u0645 \u062D\u0641\u0638 \u0627\u0644\u062A\u0645\u0631\u064A\u0646."],
+    sessionSaved: ["Set saved.", "\u062A\u0645 \u062D\u0641\u0638 \u0627\u0644\u0645\u062C\u0645\u0648\u0639\u0629."],
+    workSetsLabel: ["Working sets", "\u0645\u062C\u0645\u0648\u0639\u0627\u062A \u0639\u0645\u0644"],
+    warmupSetsLabel: ["Warm-up sets", "\u0645\u062C\u0645\u0648\u0639\u0627\u062A \u062A\u0633\u062E\u064A\u0646"],
+    workVolume: ["Work volume", "\u062D\u062C\u0645 \u0627\u0644\u0639\u0645\u0644"],
+    swappedForEquipment: ["Swapped for your equipment:", "\u0645\u0628\u062F\u064E\u0651\u0644 \u062D\u0633\u0628 \u0645\u0639\u062F\u0627\u062A\u0643:"],
+    droppedForEquipment: ["Not available with your equipment, left out:", "\u0645\u0634 \u0645\u062A\u0627\u062D \u0628\u0645\u0639\u062F\u0627\u062A\u0643\u060C \u0627\u062A\u0634\u0627\u0644:"],
+    shortenedToFit: ["Shortened to fit your session time.", "\u0627\u062A\u0642\u0635\u0651\u0631 \u0639\u0634\u0627\u0646 \u064A\u0645\u0634\u064A \u0645\u0639 \u0648\u0642\u062A \u062D\u0635\u062A\u0643."],
+    saving: ["Saving\u2026", "\u0628\u064A\u062A\u062D\u0641\u0638\u2026"],
+    saveFailed: ["Could not save. Your set is not recorded yet.", "\u0627\u0644\u062D\u0641\u0638 \u0641\u0634\u0644. \u0627\u0644\u0645\u062C\u0645\u0648\u0639\u0629 \u0644\u0633\u0647 \u0645\u0627\u0627\u062A\u0633\u062C\u0644\u062A\u0634."],
     summary: ["Session summary", "\u0645\u0644\u062E\u0635 \u0627\u0644\u062C\u0644\u0633\u0629"],
     totalVolume: ["Volume", "\u0627\u0644\u062D\u062C\u0645"],
     totalSets: ["Sets", "\u0627\u0644\u0645\u062C\u0645\u0648\u0639\u0627\u062A"],
@@ -7544,7 +7552,13 @@
     todaysSession: ["Today", "\u0627\u0644\u0646\u0647\u0627\u0631\u062F\u0647"],
     nextInPlan: ["Next in your plan", "\u0627\u0644\u062D\u0635\u0629 \u0627\u0644\u062A\u0627\u0644\u064A\u0629 \u0641\u064A \u062E\u0637\u062A\u0643"],
     suggested: ["Suggested first session", "\u0627\u0642\u062A\u0631\u0627\u062D \u0644\u0623\u0648\u0644 \u062D\u0635\u0629"],
+    overBudget: ["Longer than the time you picked", "\u0623\u0637\u0648\u0644 \u0645\u0646 \u0627\u0644\u0648\u0642\u062A \u0627\u0644\u0644\u064A \u0627\u062E\u062A\u0631\u062A\u0647"],
+    overBudgetHint: ["The estimate counts warm-up sets and rest. Shorten it to fit, or start it as it is.", "\u0627\u0644\u062D\u0633\u0627\u0628 \u0628\u064A\u0634\u0645\u0644 \u0645\u062C\u0645\u0648\u0639\u0627\u062A \u0627\u0644\u0625\u062D\u0645\u0627\u0621 \u0648\u0627\u0644\u0631\u0627\u062D\u0629. \u0642\u0635\u0651\u0631\u0647\u0627 \u0639\u0634\u0627\u0646 \u062A\u0638\u0628\u0637\u060C \u0623\u0648 \u0627\u0628\u062F\u0623\u0647\u0627 \u0632\u064A \u0645\u0627 \u0647\u064A."],
+    shortenTo: ["Shorten to", "\u0642\u0635\u0651\u0631\u0647\u0627 \u0644\u0640"],
+    buildOwnHint: ["Pick the exercises, sets and rest yourself, then start it or save it as a template.", "\u0627\u062E\u062A\u0627\u0631 \u0627\u0644\u062A\u0645\u0627\u0631\u064A\u0646 \u0648\u0627\u0644\u0645\u062C\u0645\u0648\u0639\u0627\u062A \u0648\u0627\u0644\u0631\u0627\u062D\u0629 \u0628\u0646\u0641\u0633\u0643\u060C \u0648\u0627\u0628\u062F\u0623\u0647\u0627 \u0623\u0648 \u0627\u062D\u0641\u0638\u0647\u0627 \u0643\u0642\u0627\u0644\u0628."],
     editSession: ["Edit session", "\u0639\u062F\u0651\u0644 \u0627\u0644\u062D\u0635\u0629"],
+    editSessionList: ["Edit the exercises", "\u0639\u062F\u0651\u0644 \u0627\u0644\u062A\u0645\u0627\u0631\u064A\u0646"],
+    cardioWeek: ["Cardio this week", "\u0643\u0627\u0631\u062F\u064A\u0648 \u0647\u0630\u0627 \u0627\u0644\u0623\u0633\u0628\u0648\u0639"],
     aboutMin: ["about", "\u062D\u0648\u0627\u0644\u064A"],
     minutesWord: ["min", "\u062F\u0642\u064A\u0642\u0629"],
     exercisesWord: ["exercises", "\u062A\u0645\u0627\u0631\u064A\u0646"],
@@ -7925,6 +7939,8 @@
     const [k4, setK4, k4s] = useLocalState("load.v2.s4", []);
     const [k5, setK5, k5s] = useLocalState("load.v2.s5", []);
     const [snap, setSnap] = (0, import_react2.useState)(null);
+    const snapRef = (0, import_react2.useRef)(null);
+    snapRef.current = snap;
     const [backend, setBackend] = (0, import_react2.useState)("checking");
     const [writeError, setWriteError] = (0, import_react2.useState)(null);
     const hydrated = (0, import_react2.useRef)(false);
@@ -8047,6 +8063,37 @@
       });
       return { ok: true, added };
     }, []);
+    const commitActive = (0, import_react2.useCallback)(async (next) => {
+      const cur = snapRef.current || emptySnapshot();
+      const nextSnap = { ...cur, active: next, updatedAt: Date.now() };
+      if (backend === "device") {
+        try {
+          await idbSave(nextSnap);
+        } catch {
+          setWriteError("write");
+          return false;
+        }
+      }
+      lastSaved.current = JSON.stringify({ s: nextSnap.settings, n: nextSnap.sessions.length, t: nextSnap.templates.length, u: nextSnap.updatedAt });
+      setWriteError(null);
+      setSnap(nextSnap);
+      if (backend === "preview") {
+        const list = [...nextSnap.sessions].sort((a, b) => b.at - a.at);
+        setMeta({
+          settings: nextSnap.settings,
+          templates: nextSnap.templates,
+          body: nextSnap.body,
+          checkins: nextSnap.checkins,
+          cardio: nextSnap.cardio,
+          active: nextSnap.active,
+          updatedAt: nextSnap.updatedAt
+        });
+        [setK0, setK1, setK2, setK3, setK4, setK5].forEach((setter, i) => {
+          setter(list.slice(i * CHUNK, (i + 1) * CHUNK));
+        });
+      }
+      return true;
+    }, [backend, setMeta, setK0, setK1, setK2, setK3, setK4, setK5]);
     const retryWrite = (0, import_react2.useCallback)(() => {
       if (!snap) return;
       lastSaved.current = "";
@@ -8068,6 +8115,7 @@
       cardio: snap ? snap.cardio : [],
       active: activeSafe,
       activeBroken,
+      commitActive,
       setSettings,
       patchSettings,
       addSession,
@@ -10104,6 +10152,266 @@
     return lang === "ar" ? e2.name.ar : e2.name.en;
   }
 
+  // src/data/extra.ts
+  var M = {
+    "bench-press": { needs: ["barbell", "bench"], pattern: "hpush", syn: ["\u0628\u0646\u0634", "\u0628\u0646\u0634 \u0628\u0631\u0633", "\u0628\u0627\u0631 \u0628\u0646\u0634", "bench", "bp", "\u0643\u0628\u0633", "\u0628\u0646\u0634 \u0628\u0627\u0644\u0628\u0627\u0631"] },
+    "dumbbell-bench": { needs: ["dumbbell", "bench"], pattern: "hpush", syn: ["\u0628\u0646\u0634 \u062F\u0645\u0628\u0644", "\u0628\u0646\u0634 \u0645\u0633\u062A\u0648\u064A", "dumbbell press"] },
+    "incline-barbell-press": { needs: ["barbell", "incline-bench"], pattern: "hpush", syn: ["\u0628\u0646\u0634 \u0645\u0627\u064A\u0644", "\u0628\u0646\u0634 \u0639\u0627\u0644\u064A", "incline"] },
+    "dumbbell-fly": { needs: ["dumbbell", "bench"], pattern: "hpush", syn: ["\u0641\u0644\u0627\u064A", "\u062A\u0641\u062A\u064A\u062D", "fly"] },
+    "cable-crossover": { needs: ["cable"], pattern: "hpush", syn: ["\u0643\u0631\u0648\u0633", "\u062A\u0641\u062A\u064A\u062D \u0643\u064A\u0628\u0644", "crossover"] },
+    "chest-dip": { needs: ["machine"], pattern: "hpush", syn: ["\u0645\u062A\u0648\u0627\u0632\u064A", "\u062F\u064A\u0628\u0633 \u0635\u062F\u0631", "dip"] },
+    "push-up": { needs: [], pattern: "hpush", syn: ["\u0636\u063A\u0637", "\u0628\u0648\u0634 \u0623\u0628", "\u0628\u0648\u0634\u0627\u0628", "push up"] },
+    "incline-dumbbell-press": { needs: ["dumbbell", "incline-bench"], pattern: "hpush", syn: ["\u0628\u0646\u0634 \u0639\u0627\u0644\u064A \u062F\u0627\u0645\u0628\u0644", "\u0628\u0646\u0634 \u0645\u0627\u064A\u0644 \u062F\u0645\u0628\u0644", "\u0627\u0646\u0643\u0644\u0627\u064A\u0646 \u062F\u0645\u0628\u0644", "incline dumbbell"] },
+    "pec-deck": { needs: ["machine"], pattern: "hpush", syn: ["\u062A\u0641\u062A\u064A\u062D \u062C\u0647\u0627\u0632", "\u0641\u0631\u0627\u0634\u0629 \u0635\u062F\u0631", "\u0628\u064A\u0643 \u062F\u064A\u0643", "pec deck", "machine fly"] },
+    "incline-push-up": { needs: ["surface"], pattern: "hpush", syn: ["\u0636\u063A\u0637 \u0645\u0627\u0626\u0644", "\u0628\u0648\u0634 \u0623\u0628 \u0645\u0627\u0626\u0644", "incline push up"] },
+    "pull-up": { needs: ["pullup-bar"], pattern: "vpull", syn: ["\u0639\u0642\u0644\u0629", "\u0639\u0642\u0644\u0629 \u0642\u0628\u0636\u0629 \u0623\u0645\u0627\u0645\u064A\u0629", "pull up", "\u0628\u0627\u0644\u0628 \u0623\u0648\u0628", "\u0633\u062D\u0628 \u0644\u0623\u0639\u0644\u0649"] },
+    "chin-up": { needs: ["pullup-bar"], pattern: "vpull", syn: ["\u0639\u0642\u0644\u0629 \u0642\u0628\u0636\u0629 \u0633\u0641\u0644\u064A\u0629", "chin up"] },
+    "v-bar-pulldown": { needs: ["cable"], pattern: "vpull", syn: ["\u0633\u062D\u0628 \u0623\u0645\u0627\u0645\u064A", "\u0633\u062D\u0628 \u0639\u0627\u0644\u064A V", "lat pulldown"] },
+    "underhand-pulldown": { needs: ["cable"], pattern: "vpull", syn: ["\u0633\u062D\u0628 \u0639\u0627\u0644\u064A \u0642\u0628\u0636\u0629 \u0633\u0641\u0644\u064A\u0629", "underhand pulldown"] },
+    "lat-pulldown-overhand": { needs: ["cable"], pattern: "vpull", syn: ["\u0633\u062D\u0628 \u0639\u0627\u0644\u064A", "\u0633\u062D\u0628 \u0623\u0645\u0627\u0645\u064A \u0639\u0631\u064A\u0636", "\u0644\u0627\u062A \u0628\u0648\u0644 \u062F\u0627\u0648\u0646", "lat pulldown", "pulldown"] },
+    "straight-arm-pulldown": { needs: ["cable"], pattern: "vpull", syn: ["\u0633\u062D\u0628 \u0628\u0630\u0631\u0627\u0639 \u0645\u0633\u062A\u0642\u064A\u0645\u0629", "straight arm"] },
+    "seated-cable-row": { needs: ["cable"], pattern: "hpull", syn: ["\u0633\u062D\u0628 \u0623\u0631\u0636\u064A", "\u062A\u062C\u062F\u064A\u0641 \u0643\u064A\u0628\u0644", "seated row"] },
+    "t-bar-row": { needs: ["barbell"], pattern: "hpull", syn: ["\u062A\u064A \u0628\u0627\u0631", "t bar"] },
+    "back-extension": { needs: ["machine"], pattern: "hinge", syn: ["\u0623\u0633\u0641\u0644 \u0627\u0644\u0638\u0647\u0631", "back extension"] },
+    "reverse-grip-row": { needs: ["barbell"], pattern: "hpull", syn: ["\u0633\u062D\u0628 \u0628\u0642\u0628\u0636\u0629 \u0633\u0641\u0644\u064A\u0629", "reverse row"] },
+    "one-arm-dumbbell-row": { needs: ["dumbbell", "bench"], pattern: "hpull", syn: ["\u0645\u0646\u0634\u0627\u0631", "\u062A\u062C\u062F\u064A\u0641", "\u0631\u0648 \u062F\u0645\u0628\u0644", "\u0633\u062D\u0628 \u0628\u0630\u0631\u0627\u0639", "dumbbell row", "one arm row"], perSide: true },
+    "barbell-shoulder-press": { needs: ["barbell"], pattern: "vpush", syn: ["\u0643\u062A\u0641 \u0628\u0627\u0631", "\u0628\u0631\u0633 \u0643\u062A\u0641", "shoulder press"] },
+    "dumbbell-shoulder-press": { needs: ["dumbbell"], pattern: "vpush", syn: ["\u0643\u062A\u0641 \u062F\u0645\u0628\u0644", "\u0628\u0631\u0633 \u0643\u062A\u0641 \u062F\u0645\u0628\u0644"] },
+    "arnold-press": { needs: ["dumbbell"], pattern: "vpush", syn: ["\u0623\u0631\u0646\u0648\u0644\u062F", "arnold"] },
+    "lateral-raise": { needs: ["dumbbell"], pattern: "shoulders", syn: ["\u0631\u0641 \u062C\u0627\u0646\u0628\u064A", "\u0643\u062A\u0641 \u062C\u0627\u0646\u0628\u064A", "lateral"] },
+    "front-raise": { needs: ["dumbbell"], pattern: "shoulders", syn: ["\u0631\u0641 \u0623\u0645\u0627\u0645\u064A", "front raise"] },
+    "rear-delt-raise": { needs: ["cable"], pattern: "shoulders", syn: ["\u0631\u0641 \u062E\u0644\u0641\u064A", "\u0643\u062A\u0641 \u062E\u0644\u0641\u064A", "rear delt"] },
+    "upright-row": { needs: ["barbell"], pattern: "shoulders", syn: ["\u0633\u062D\u0628 \u0639\u0645\u0648\u062F\u064A", "upright row"] },
+    "barbell-curl": { needs: ["barbell"], pattern: "arms", syn: ["\u0628\u0627\u064A\u0633\u0628\u0633 \u0628\u0627\u0631", "\u0628\u0627\u064A", "curl"] },
+    "dumbbell-curl": { needs: ["dumbbell"], pattern: "arms", syn: ["\u0628\u0627\u064A\u0633\u0628\u0633 \u062F\u0645\u0628\u0644", "\u0628\u0627\u064A", "curl"] },
+    "incline-curl": { needs: ["dumbbell", "incline-bench"], pattern: "arms", syn: ["\u0628\u0627\u064A\u0633\u0628\u0633 \u0645\u0627\u064A\u0644", "incline curl"] },
+    "hammer-curl": { needs: ["dumbbell"], pattern: "arms", syn: ["\u0647\u0627\u0645\u0631", "hammer"] },
+    "preacher-curl": { needs: ["machine"], pattern: "arms", syn: ["\u0628\u0631\u064A\u062A\u0634\u0631", "preacher"] },
+    "cable-curl": { needs: ["cable"], pattern: "arms", syn: ["\u0628\u0627\u064A\u0633\u0628\u0633 \u0643\u064A\u0628\u0644", "cable curl"] },
+    "triceps-pushdown": { needs: ["cable"], pattern: "arms", syn: ["\u062A\u0631\u0627\u064A\u0633\u0628\u0633 \u0643\u064A\u0628\u0644", "\u0628\u0648\u0634 \u062F\u0627\u0648\u0646", "pushdown"] },
+    "lying-triceps-press": { needs: ["barbell", "bench"], pattern: "arms", syn: ["\u062A\u0631\u0627\u064A\u0633\u0628\u0633 \u0646\u0627\u0626\u0645", "lying triceps"] },
+    "overhead-triceps-extension": { needs: ["dumbbell"], pattern: "arms", syn: ["\u062A\u0631\u0627\u064A\u0633\u0628\u0633 \u0641\u0648\u0642 \u0627\u0644\u0631\u0623\u0633", "overhead triceps"] },
+    "rope-pushdown": { needs: ["cable"], pattern: "arms", syn: ["\u062A\u0631\u0627\u064A\u0633\u0628\u0633 \u062D\u0628\u0644", "rope pushdown"] },
+    "close-grip-bench": { needs: ["barbell", "bench"], pattern: "arms", syn: ["\u0628\u0646\u0634 \u0636\u064A\u0642", "close grip"] },
+    "bench-dip": { needs: ["bench"], pattern: "arms", syn: ["\u062F\u064A\u0628\u0633 \u0628\u0646\u0634", "bench dip"] },
+    "barbell-squat": { needs: ["barbell"], pattern: "squat", syn: ["\u0633\u0643\u0648\u0627\u062A", "\u0642\u0631\u0641\u0635\u0627\u0621", "squat"] },
+    "front-squat": { needs: ["barbell"], pattern: "squat", syn: ["\u0633\u0643\u0648\u0627\u062A \u0623\u0645\u0627\u0645\u064A", "front squat"] },
+    "leg-press": { needs: ["machine"], pattern: "squat", syn: ["\u0644\u064A\u062C \u0628\u0631\u0633", "\u062F\u0641\u0639 \u0628\u0627\u0644\u0623\u0631\u062C\u0644", "leg press"] },
+    "hack-squat": { needs: ["machine"], pattern: "squat", syn: ["\u0647\u0627\u0643 \u0633\u0643\u0648\u0627\u062A", "hack squat"] },
+    "barbell-lunge": { needs: ["barbell"], pattern: "lunge", syn: ["\u0644\u0627\u0646\u062C\u0632", "\u0637\u0639\u0646", "lunge"] },
+    "dumbbell-lunge": { needs: ["dumbbell"], pattern: "lunge", syn: ["\u0644\u0627\u0646\u062C\u0632 \u062F\u0645\u0628\u0644", "lunge"] },
+    "leg-extension": { needs: ["machine"], pattern: "squat", syn: ["\u0644\u064A\u062C \u0625\u0643\u0633\u062A\u0646\u0634\u0646", "\u0641\u0631\u062F \u0627\u0644\u0631\u062C\u0644", "leg extension"] },
+    "barbell-step-up": { needs: ["barbell", "bench"], pattern: "lunge", syn: ["\u0633\u062A\u064A\u0628 \u0623\u0628", "step up"] },
+    "wide-squat": { needs: ["barbell"], pattern: "squat", syn: ["\u0633\u0643\u0648\u0627\u062A \u0639\u0631\u064A\u0636", "wide squat"] },
+    "walking-lunge": { needs: ["dumbbell"], pattern: "lunge", syn: ["\u0644\u0627\u0646\u062C\u0632 \u0645\u062A\u062D\u0631\u0643", "walking lunge"] },
+    "step-up-dumbbell": { needs: ["dumbbell", "bench"], pattern: "lunge", syn: ["\u0633\u062A\u064A\u0628 \u0623\u0628 \u062F\u0645\u0628\u0644", "step up"] },
+    "sumo-squat": { needs: ["dumbbell"], pattern: "squat", syn: ["\u0633\u0648\u0645\u0648", "sumo"] },
+    "barbell-hip-thrust": { needs: ["barbell", "bench"], pattern: "hinge", syn: ["\u0647\u064A\u0628 \u062B\u0631\u0633\u062A", "\u062F\u0641\u0639 \u0627\u0644\u062D\u0648\u0636", "hip thrust"] },
+    "bulgarian-split-squat": { needs: ["dumbbell", "bench"], pattern: "lunge", syn: ["\u0628\u0644\u063A\u0627\u0631\u064A", "\u0633\u0643\u0648\u0627\u062A \u0628\u0644\u063A\u0627\u0631\u064A", "\u0633\u0628\u0644\u064A\u062A \u0633\u0643\u0648\u0627\u062A", "bulgarian", "split squat"], perSide: true },
+    "bodyweight-squat": { needs: [], pattern: "squat", syn: ["\u0642\u0631\u0641\u0635\u0627\u0621", "\u0633\u0643\u0648\u0627\u062A \u0628\u062F\u0648\u0646 \u0648\u0632\u0646", "\u0633\u0643\u0648\u0627\u062A \u0648\u0632\u0646 \u0627\u0644\u062C\u0633\u0645", "air squat", "bodyweight squat"] },
+    "goblet-squat": { needs: ["dumbbell"], pattern: "squat", syn: ["\u062C\u0648\u0628\u0644\u062A", "\u0633\u0643\u0648\u0627\u062A \u0628\u0643\u064A\u062A\u0644", "\u0642\u0631\u0641\u0635\u0627\u0621 \u0628\u062F\u0645\u0628\u0644", "goblet"] },
+    "romanian-deadlift": { needs: ["barbell"], pattern: "hinge", syn: ["\u0631\u0648\u0645\u0627\u0646\u064A", "\u0631\u062C\u0644 \u0645\u064A\u062A", "rdl", "\u0631\u0641\u0639\u0629 \u0631\u0648\u0645\u0627\u0646\u064A\u0629", "\u0631\u0648\u0645\u0627\u0646\u064A\u0629"] },
+    "lying-leg-curl": { needs: ["machine"], pattern: "hinge", syn: ["\u0644\u064A\u062C \u0643\u064A\u0631\u0644", "leg curl"] },
+    "seated-leg-curl": { needs: ["machine"], pattern: "hinge", syn: ["\u0644\u064A\u062C \u0643\u064A\u0631\u0644 \u062C\u0627\u0644\u0633", "leg curl"] },
+    "good-morning": { needs: ["barbell"], pattern: "hinge", syn: ["\u062C\u0648\u062F \u0645\u0648\u0631\u0646\u064A\u0646\u062C", "good morning"] },
+    "deadlift": { needs: ["barbell"], pattern: "hinge", syn: ["\u062F\u064A\u062F\u0644\u064A\u0641\u062A", "\u0631\u0641 \u0645\u064A\u062A", "deadlift", "\u0631\u0641\u0639\u0629 \u0645\u064A\u062A\u0629", "\u0631\u0641\u0639\u0629", "\u0645\u064A\u062A\u0629", "\u0627\u0644\u0631\u0641\u0639\u0629 \u0627\u0644\u0645\u064A\u062A\u0629"] },
+    "glute-bridge": { needs: [], pattern: "hinge", syn: ["\u062C\u0633\u0631", "\u0645\u0624\u062E\u0631\u0629 \u0623\u0631\u0636\u064A", "bridge"] },
+    "cable-kickback": { needs: ["cable"], pattern: "hinge", syn: ["\u0631\u0641 \u0627\u0644\u0645\u0624\u062E\u0631\u0629", "kickback"] },
+    "standing-calf-raise": { needs: ["machine"], pattern: "calves", syn: ["\u0633\u0645\u0627\u0646\u0629", "calf"] },
+    "seated-calf-raise": { needs: ["machine"], pattern: "calves", syn: ["\u0633\u0645\u0627\u0646\u0629 \u062C\u0627\u0644\u0633", "calf"] },
+    "calf-press": { needs: ["machine"], pattern: "calves", syn: ["\u0633\u0645\u0627\u0646\u0629 \u0644\u064A\u062C \u0628\u0631\u0633", "calf press"] },
+    "donkey-calf-raise": { needs: ["surface"], pattern: "calves", syn: ["\u0633\u0645\u0627\u0646\u0629 \u062F\u0648\u0646\u0643\u064A", "donkey calf"] },
+    "reverse-curl": { needs: ["dumbbell"], pattern: "arms", syn: ["\u0631\u064A\u0641\u064A\u064A\u0631\u0633", "\u0633\u0627\u0639\u062F", "reverse curl"] },
+    "zottman-curl": { needs: ["dumbbell"], pattern: "arms", syn: ["\u0632\u0648\u062A \u0645\u0627\u0646", "zottman"] },
+    "reverse-plate-curl": { needs: [], pattern: "arms", syn: ["\u0642\u0631\u0635", "plate curl"] },
+    "crunch": { needs: [], pattern: "core", syn: ["\u0643\u0631\u0646\u0634", "\u0628\u0637\u0646", "crunch"] },
+    "side-plank": { needs: [], pattern: "core", syn: ["\u0628\u0644\u0627\u0646\u0643 \u062C\u0627\u0646\u0628\u064A", "\u062C\u0627\u0646\u0628\u064A", "side plank"] },
+    "forearm-plank": { needs: [], pattern: "core", syn: ["\u0628\u0644\u0627\u0646\u0643", "\u0628\u0644\u0627\u0646\u0643 \u0623\u0645\u0627\u0645\u064A", "\u062B\u0628\u0627\u062A", "plank"] },
+    "ab-rollout": { needs: ["barbell"], pattern: "core", syn: ["\u0631\u0648\u0644 \u0623\u0648\u062A", "rollout"] },
+    "cable-crunch": { needs: ["cable"], pattern: "core", syn: ["\u0643\u0631\u0646\u0634 \u0643\u064A\u0628\u0644", "cable crunch"] },
+    "air-bike": { needs: [], pattern: "core", syn: ["\u062F\u0631\u0627\u062C\u0629 \u0623\u0631\u0636\u064A\u0629", "air bike"] },
+    "leg-raise": { needs: ["bench"], pattern: "core", syn: ["\u0631\u0641 \u0623\u0631\u062C\u0644", "leg raise"] },
+    "decline-crunch": { needs: ["bench"], pattern: "core", syn: ["\u0643\u0631\u0646\u0634 \u0645\u0627\u0626\u0644", "decline crunch"] }
+  };
+  var DEFAULT_PATTERN = {
+    chest: "hpush",
+    back: "hpull",
+    shoulders: "shoulders",
+    biceps: "arms",
+    triceps: "arms",
+    quads: "squat",
+    hams: "hinge",
+    glutes: "hinge",
+    calves: "calves",
+    forearms: "arms",
+    core: "core",
+    cardio: "other"
+  };
+  var EQ_NEEDS = {
+    barbell: ["barbell"],
+    dumbbell: ["dumbbell"],
+    machine: ["machine"],
+    cable: ["cable"],
+    bodyweight: [],
+    band: ["band"],
+    kettlebell: ["kettlebell"],
+    other: []
+  };
+  function metaOf(ex) {
+    var _a, _b, _c, _d, _e;
+    const m = M[ex.id] || {};
+    return {
+      needs: (_b = (_a = m.needs) != null ? _a : EQ_NEEDS[ex.eq]) != null ? _b : [],
+      pattern: (_d = (_c = m.pattern) != null ? _c : DEFAULT_PATTERN[ex.group]) != null ? _d : "other",
+      syn: (_e = m.syn) != null ? _e : [],
+      perSide: m.perSide,
+      artNote: m.artNote
+    };
+  }
+  var ART_NOTES = {
+    "lat-pulldown-overhand": { en: "The drawing shows the pulldown with a V handle; the bar path is the same.", ar: "\u0627\u0644\u0631\u0633\u0645 \u064A\u0648\u0636\u062D \u0627\u0644\u0633\u062D\u0628 \u0628\u0645\u0642\u0628\u0636 V\u060C \u0648\u0645\u0633\u0627\u0631 \u0627\u0644\u062D\u0631\u0643\u0629 \u0648\u0627\u062D\u062F." },
+    "one-arm-dumbbell-row": { en: "The drawing shows the bent-over row posture with a barbell.", ar: "\u0627\u0644\u0631\u0633\u0645 \u064A\u0648\u0636\u062D \u0648\u0636\u0639 \u0627\u0644\u062A\u062C\u062F\u064A\u0641 \u0627\u0644\u0645\u0646\u062D\u0646\u064A \u0628\u0627\u0644\u0628\u0627\u0631." },
+    "pec-deck": { en: "The drawing shows the fly arc with dumbbells; the machine arc is the same.", ar: "\u0627\u0644\u0631\u0633\u0645 \u064A\u0648\u0636\u062D \u0642\u0648\u0633 \u0627\u0644\u062A\u0641\u062A\u064A\u062D \u0628\u0627\u0644\u062F\u0645\u0628\u0644\u060C \u0648\u0642\u0648\u0633 \u0627\u0644\u062C\u0647\u0627\u0632 \u0648\u0627\u062D\u062F." },
+    "barbell-hip-thrust": { en: "The drawing shows the floor bridge; the bench-supported thrust is the same hip movement.", ar: "\u0627\u0644\u0631\u0633\u0645 \u064A\u0648\u0636\u062D \u0627\u0644\u062C\u0633\u0631 \u0627\u0644\u0623\u0631\u0636\u064A\u060C \u0648\u062F\u0641\u0639 \u0627\u0644\u062D\u0648\u0636 \u0639\u0644\u0649 \u0627\u0644\u0628\u0646\u0634 \u0646\u0641\u0633 \u062D\u0631\u0643\u0629 \u0627\u0644\u0645\u0641\u0635\u0644." },
+    "bulgarian-split-squat": { en: "The drawing shows the rear lunge; the Bulgarian squat adds a raised back foot.", ar: "\u0627\u0644\u0631\u0633\u0645 \u064A\u0648\u0636\u062D \u0627\u0644\u0644\u0627\u0646\u062C\u0632 \u0627\u0644\u062E\u0644\u0641\u064A\u060C \u0648\u0627\u0644\u0628\u0644\u063A\u0627\u0631\u064A \u064A\u0636\u064A\u0641 \u0631\u0641\u0639 \u0627\u0644\u0642\u062F\u0645 \u0627\u0644\u062E\u0644\u0641\u064A\u0629." },
+    "bodyweight-squat": { en: "The drawing shows the squat holding dumbbells; the movement is the same without them.", ar: "\u0627\u0644\u0631\u0633\u0645 \u064A\u0648\u0636\u062D \u0627\u0644\u0633\u0643\u0648\u0627\u062A \u0628\u0627\u0644\u062F\u0645\u0628\u0644\u060C \u0648\u0627\u0644\u062D\u0631\u0643\u0629 \u0648\u0627\u062D\u062F\u0629 \u0628\u062F\u0648\u0646\u0647." },
+    "goblet-squat": { en: "The drawing shows a dumbbell squat; the goblet hold keeps the weight at the chest.", ar: "\u0627\u0644\u0631\u0633\u0645 \u064A\u0648\u0636\u062D \u0627\u0644\u0633\u0643\u0648\u0627\u062A \u0628\u0627\u0644\u062F\u0645\u0628\u0644\u060C \u0648\u0645\u0633\u0643\u0629 \u0627\u0644\u062C\u0648\u0628\u0644\u062A \u062A\u062D\u0641\u0638 \u0627\u0644\u0648\u0632\u0646 \u0639\u0646\u062F \u0627\u0644\u0635\u062F\u0631." },
+    "forearm-plank": { en: "The drawing shows the push-up position; the plank holds the same line on the forearms.", ar: "\u0627\u0644\u0631\u0633\u0645 \u064A\u0648\u0636\u062D \u0648\u0636\u0639 \u0627\u0644\u0636\u063A\u0637\u060C \u0648\u0627\u0644\u0628\u0644\u0627\u0646\u0643 \u064A\u062D\u0641\u0638 \u0646\u0641\u0633 \u0627\u0644\u062E\u0637 \u0639\u0644\u0649 \u0627\u0644\u0633\u0627\u0639\u062F\u064A\u0646." },
+    "incline-push-up": { en: "The drawing shows the floor push-up; the incline version raises the hands.", ar: "\u0627\u0644\u0631\u0633\u0645 \u064A\u0648\u0636\u062D \u0627\u0644\u0636\u063A\u0637 \u0639\u0644\u0649 \u0627\u0644\u0623\u0631\u0636\u060C \u0648\u0627\u0644\u0646\u0633\u062E\u0629 \u0627\u0644\u0645\u0627\u0626\u0644\u0629 \u062A\u0631\u0641\u0639 \u0627\u0644\u064A\u062F\u064A\u0646." }
+  };
+  function needsMet(needs, owned) {
+    const has = new Set(owned);
+    if (has.has("bodyweight") === false && needs.length === 0) return true;
+    return needs.every((n) => {
+      if (n === "incline-bench") return has.has("bench");
+      if (n === "surface") return has.has("bench") || has.has("machine");
+      if (n === "bench") return has.has("bench");
+      return has.has(n);
+    });
+  }
+
+  // src/data/programs.ts
+  function e(exId, sets, lo, hi, rest, alt) {
+    return { exId, sets, warmup: 1, reps: [lo, hi], weight: 0, rest, active: 40, alt };
+  }
+  var PROGRAMS = [
+    {
+      id: "full-body-3",
+      name: { en: "Full body \xB7 3 days", ar: "\u062C\u0633\u0645 \u0643\u0627\u0645\u0644 \xB7 \u0663 \u0623\u064A\u0627\u0645" },
+      desc: {
+        en: "Three full-body sessions a week (A, B, C) for anyone training three days. Every session covers a squat, a push, a pull and the trunk, so a missed day costs less than in a split.",
+        ar: "\u062B\u0644\u0627\u062B \u062D\u0635\u0635 \u062C\u0633\u0645 \u0643\u0627\u0645\u0644 \u0623\u0633\u0628\u0648\u0639\u064A\u0627\u064B (A\u060C B\u060C C) \u0644\u0645\u0646 \u064A\u062A\u062F\u0631\u0628 \u062B\u0644\u0627\u062B\u0629 \u0623\u064A\u0627\u0645. \u0643\u0644 \u062D\u0635\u0629 \u0641\u064A\u0647\u0627 \u0633\u0643\u0648\u0627\u062A \u0648\u062F\u0641\u0639 \u0648\u0633\u062D\u0628 \u0648\u062C\u0630\u0639\u060C \u0641\u062A\u0641\u0648\u064A\u062A \u064A\u0648\u0645 \u0623\u0642\u0644 \u062A\u0623\u062B\u064A\u0631\u0627\u064B \u0645\u0646 \u0627\u0644\u062A\u0642\u0633\u064A\u0645."
+      },
+      level: "beginner",
+      equipment: ["dumbbell", "bench"],
+      minutes: 45,
+      days: [
+        {
+          id: "A",
+          name: { en: "Full body A", ar: "\u062C\u0633\u0645 \u0643\u0627\u0645\u0644 A" },
+          entries: [
+            e("goblet-squat", 3, 8, 12, 105, "bodyweight-squat"),
+            e("incline-dumbbell-press", 3, 8, 12, 150, "push-up"),
+            e("one-arm-dumbbell-row", 3, 8, 12, 120, "reverse-grip-row"),
+            e("lateral-raise", 2, 12, 15, 75),
+            e("forearm-plank", 3, 30, 45, 60)
+          ]
+        },
+        {
+          id: "B",
+          name: { en: "Full body B", ar: "\u062C\u0633\u0645 \u0643\u0627\u0645\u0644 B" },
+          entries: [
+            e("romanian-deadlift", 3, 8, 10, 150, "glute-bridge"),
+            e("lat-pulldown-overhand", 3, 10, 12, 120, "pull-up"),
+            e("dumbbell-shoulder-press", 3, 8, 12, 120, "incline-push-up"),
+            e("dumbbell-curl", 2, 10, 12, 75),
+            e("crunch", 3, 12, 15, 60)
+          ]
+        },
+        {
+          id: "C",
+          name: { en: "Full body C", ar: "\u062C\u0633\u0645 \u0643\u0627\u0645\u0644 C" },
+          entries: [
+            e("bulgarian-split-squat", 3, 8, 10, 120, "dumbbell-lunge"),
+            e("dumbbell-bench", 3, 8, 12, 150, "push-up"),
+            e("seated-cable-row", 3, 10, 12, 120, "one-arm-dumbbell-row"),
+            e("triceps-pushdown", 2, 10, 15, 75, "bench-dip"),
+            e("standing-calf-raise", 3, 12, 15, 60)
+          ]
+        }
+      ]
+    },
+    {
+      id: "upper-lower-4",
+      name: { en: "Upper / lower \xB7 4 days", ar: "\u0639\u0644\u0648\u064A/\u0633\u0641\u0644\u064A \xB7 \u0664 \u0623\u064A\u0627\u0645" },
+      desc: {
+        en: "Four days split into upper and lower sessions (upper A, lower A, upper B, lower B). Each muscle is trained twice a week with one heavy and one moderate session.",
+        ar: "\u0623\u0631\u0628\u0639\u0629 \u0623\u064A\u0627\u0645 \u0645\u0642\u0633\u0645\u0629 \u0625\u0644\u0649 \u062D\u0635\u0635 \u0639\u0644\u0648\u064A \u0648\u0633\u0641\u0644\u064A (\u0639\u0644\u0648\u064A A\u060C \u0633\u0641\u0644\u064A A\u060C \u0639\u0644\u0648\u064A B\u060C \u0633\u0641\u0644\u064A B). \u0643\u0644 \u0639\u0636\u0644\u0629 \u062A\u064F\u062F\u0631\u064E\u0651\u0628 \u0645\u0631\u062A\u064A\u0646 \u0623\u0633\u0628\u0648\u0639\u064A\u0627\u064B\u060C \u0645\u0631\u0629 \u062B\u0642\u064A\u0644\u0629 \u0648\u0645\u0631\u0629 \u0645\u062A\u0648\u0633\u0637\u0629."
+      },
+      level: "intermediate",
+      equipment: ["barbell", "dumbbell", "bench", "machine", "cable"],
+      minutes: 60,
+      days: [
+        {
+          id: "UA",
+          name: { en: "Upper A", ar: "\u0639\u0644\u0648\u064A A" },
+          entries: [
+            e("bench-press", 4, 5, 8, 180, "dumbbell-bench"),
+            e("one-arm-dumbbell-row", 4, 8, 10, 120, "seated-cable-row"),
+            e("dumbbell-shoulder-press", 3, 8, 10, 120, "barbell-shoulder-press"),
+            e("lat-pulldown-overhand", 3, 10, 12, 105, "pull-up"),
+            e("barbell-curl", 2, 10, 12, 75, "dumbbell-curl"),
+            e("rope-pushdown", 2, 10, 12, 75, "triceps-pushdown")
+          ]
+        },
+        {
+          id: "LA",
+          name: { en: "Lower A", ar: "\u0633\u0641\u0644\u064A A" },
+          entries: [
+            e("barbell-squat", 4, 5, 8, 180, "leg-press"),
+            e("romanian-deadlift", 3, 8, 10, 150, "glute-bridge"),
+            e("leg-press", 3, 10, 12, 120, "bulgarian-split-squat"),
+            e("seated-leg-curl", 3, 10, 12, 90, "lying-leg-curl"),
+            e("standing-calf-raise", 4, 10, 15, 60),
+            e("forearm-plank", 3, 40, 60, 60)
+          ]
+        },
+        {
+          id: "UB",
+          name: { en: "Upper B", ar: "\u0639\u0644\u0648\u064A B" },
+          entries: [
+            e("incline-dumbbell-press", 4, 8, 10, 150, "incline-barbell-press"),
+            e("pull-up", 4, 6, 10, 150, "v-bar-pulldown"),
+            e("pec-deck", 3, 12, 15, 90, "dumbbell-fly"),
+            e("seated-cable-row", 3, 10, 12, 105, "t-bar-row"),
+            e("lateral-raise", 3, 12, 15, 75),
+            e("hammer-curl", 2, 10, 12, 75)
+          ]
+        },
+        {
+          id: "LB",
+          name: { en: "Lower B", ar: "\u0633\u0641\u0644\u064A B" },
+          entries: [
+            e("barbell-hip-thrust", 4, 8, 12, 150, "glute-bridge"),
+            e("bulgarian-split-squat", 3, 8, 10, 120, "dumbbell-lunge"),
+            e("lying-leg-curl", 3, 10, 12, 90, "seated-leg-curl"),
+            e("leg-extension", 3, 12, 15, 90),
+            e("seated-calf-raise", 4, 12, 15, 60),
+            e("cable-crunch", 3, 12, 15, 75, "crunch")
+          ]
+        }
+      ]
+    }
+  ];
+  var PROGRAM_BY_ID = PROGRAMS.reduce((acc, p) => {
+    acc[p.id] = p;
+    return acc;
+  }, {});
+  function programDays(programId) {
+    const p = programId ? PROGRAM_BY_ID[programId] : null;
+    return p ? p.days : [];
+  }
+
   // src/lib/logic.ts
   var DAY = 864e5;
   function startOfDay(t) {
@@ -10143,19 +10451,31 @@
     if (weight <= 0 || reps <= 0) return 0;
     return Math.round(weight * (1 + reps / 30) * 10) / 10;
   }
+  function sessionStats(s) {
+    let workSets = 0, warmupSets = 0, workVolume = 0, warmupVolume = 0, exercisesDone = 0;
+    s.entries.forEach((e2) => {
+      let any = false;
+      e2.sets.forEach((x) => {
+        if (!x.done) return;
+        any = true;
+        const v = x.reps * x.weight;
+        if (x.kind === "warmup") {
+          warmupSets += 1;
+          warmupVolume += v;
+        } else {
+          workSets += 1;
+          workVolume += v;
+        }
+      });
+      if (any) exercisesDone += 1;
+    });
+    return { exercisesDone, workSets, warmupSets, workVolume: Math.round(workVolume), warmupVolume: Math.round(warmupVolume) };
+  }
   function sessionVolume(s) {
-    let v = 0;
-    s.entries.forEach((e2) => e2.sets.forEach((x) => {
-      if (x.done) v += x.reps * x.weight;
-    }));
-    return Math.round(v);
+    return sessionStats(s).workVolume;
   }
   function sessionSets(s) {
-    let n = 0;
-    s.entries.forEach((e2) => e2.sets.forEach((x) => {
-      if (x.done) n += 1;
-    }));
-    return n;
+    return sessionStats(s).workSets;
   }
   function groupOf(exId) {
     const ex = EXERCISES.find((e2) => e2.id === exId);
@@ -10168,7 +10488,7 @@
       s.entries.forEach((e2) => {
         const g = groupOf(e2.exId);
         if (!g) return;
-        const n = e2.sets.filter((x) => x.done).length;
+        const n = e2.sets.filter((x) => x.done && x.kind !== "warmup").length;
         out[g] = (out[g] || 0) + n;
       });
     });
@@ -10304,6 +10624,230 @@
   }
   function r1(n) {
     return Math.round(n * 10) / 10;
+  }
+  function fmtRest(sec, lang) {
+    return lang === "ar" ? `${sec} \u062B` : `${sec}s`;
+  }
+  function fmtMinutes(min, lang) {
+    if (lang === "ar") return min === 1 ? "\u062F\u0642\u064A\u0642\u0629" : min === 2 ? "\u062F\u0642\u064A\u0642\u062A\u0627\u0646" : `${min} \u062F\u0642\u064A\u0642\u0629`;
+    return min === 1 ? "1 min" : `${min} min`;
+  }
+
+  // src/lib/plan.ts
+  var LEVEL_RANK = { beginner: 0, intermediate: 1, advanced: 2 };
+  var GROUP_WORD = {
+    chest: { en: "Chest", ar: "\u0635\u062F\u0631" },
+    back: { en: "Back", ar: "\u0638\u0647\u0631" },
+    shoulders: { en: "Shoulders", ar: "\u0643\u062A\u0641" },
+    biceps: { en: "Biceps", ar: "\u0628\u0627\u064A\u0633\u0628\u0633" },
+    triceps: { en: "Triceps", ar: "\u062A\u0631\u0627\u064A\u0633\u0628\u0633" },
+    quads: { en: "Quads", ar: "\u0641\u062E\u0630 \u0623\u0645\u0627\u0645\u064A" },
+    hams: { en: "Hamstrings", ar: "\u0641\u062E\u0630 \u062E\u0644\u0641\u064A" },
+    glutes: { en: "Glutes", ar: "\u0645\u0624\u062E\u0631\u0629" },
+    calves: { en: "Calves", ar: "\u0633\u0645\u0627\u0646\u0629" },
+    forearms: { en: "Forearms", ar: "\u0633\u0627\u0639\u062F" },
+    core: { en: "Core", ar: "\u0628\u0637\u0646" },
+    cardio: { en: "Cardio", ar: "\u0643\u0627\u0631\u062F\u064A\u0648" }
+  };
+  var ORDER = ["squat", "hpush", "hpull", "hinge", "vpush", "vpull", "lunge", "core", "shoulders", "arms", "calves"];
+  var PATTERN_GROUPS = {
+    squat: ["quads", "glutes"],
+    hpush: ["chest"],
+    hpull: ["back"],
+    hinge: ["hams", "glutes"],
+    vpush: ["shoulders"],
+    vpull: ["back"],
+    lunge: ["quads", "glutes"],
+    core: ["core"],
+    shoulders: ["shoulders"],
+    arms: ["biceps", "triceps", "forearms"],
+    calves: ["calves"],
+    other: []
+  };
+  function availableExercises(owned, level, focus) {
+    const cap = LEVEL_RANK[level];
+    return EXERCISES.filter((ex) => {
+      if (ex.group === "cardio") return false;
+      if (focus && focus.length && !focus.includes(ex.group)) return false;
+      if (LEVEL_RANK[ex.level] > cap) return false;
+      return needsMet(metaOf(ex).needs, owned);
+    });
+  }
+  function targetCount(minutes) {
+    if (minutes <= 20) return 3;
+    if (minutes <= 30) return 4;
+    if (minutes <= 45) return 5;
+    if (minutes <= 60) return 6;
+    return 7;
+  }
+  function estimateMinutes(entries) {
+    const work = entries.reduce((sum, e2) => {
+      const active = e2.active || 40;
+      const sets = Math.max(1, e2.sets) + Math.max(0, e2.warmup || 0);
+      return sum + sets * (active + Math.max(0, e2.rest)) / 60;
+    }, 0);
+    return Math.round(work + 5);
+  }
+  function sessionName(groups, lang) {
+    const uniq = groups.filter((g, i) => groups.indexOf(g) === i);
+    if (uniq.length >= 4) return lang === "ar" ? "\u062C\u0633\u0645 \u0643\u0627\u0645\u0644" : "Full body";
+    if (!uniq.length) return lang === "ar" ? "\u062D\u0635\u0629" : "Workout";
+    const words = uniq.map((g) => GROUP_WORD[g][lang]);
+    return words.join(lang === "ar" ? " \u0648" : " & ");
+  }
+  function buildSession(opts) {
+    const { owned, minutes, level, focus } = opts;
+    const activeSet = opts.activeSet || 40;
+    const pool = availableExercises(owned, level, focus);
+    const target = targetCount(minutes);
+    const patterns = focus && focus.length ? ORDER.filter((p) => focus.some((g) => PATTERN_GROUPS[p].includes(g))) : ORDER;
+    const chosen = [];
+    const groupCount = {};
+    const take = (candidates) => {
+      const scored = [...candidates].sort((a, b) => {
+        const ga = groupCount[a.group] || 0;
+        const gb = groupCount[b.group] || 0;
+        if (ga !== gb) return ga - gb;
+        if (a.tier !== b.tier) return a.tier - b.tier;
+        return a.name.en.localeCompare(b.name.en);
+      });
+      const pick = scored[0];
+      if (!pick) return false;
+      chosen.push(pick);
+      groupCount[pick.group] = (groupCount[pick.group] || 0) + 1;
+      return true;
+    };
+    for (const p of patterns) {
+      if (chosen.length >= target) break;
+      const cands = pool.filter((e2) => !chosen.includes(e2) && metaOf(e2).pattern === p);
+      if (cands.length) take(cands);
+    }
+    if (chosen.length < target) {
+      for (const ex of [...pool].sort((a, b) => a.tier - b.tier)) {
+        if (chosen.length >= target) break;
+        if (!chosen.includes(ex)) take([ex]);
+      }
+    }
+    const entries = chosen.map((ex) => {
+      const compound = ex.tier === 1 && ex.group !== "core" && ex.group !== "calves" && ex.unit === "reps";
+      return {
+        exId: ex.id,
+        sets: ex.group === "core" || ex.group === "calves" ? 3 : 3,
+        warmup: compound ? 1 : 0,
+        reps: ex.reps,
+        weight: 0,
+        rest: ex.rest,
+        active: activeSet
+      };
+    });
+    const groups = chosen.map((e2) => e2.group);
+    const result = {
+      entries,
+      minutes: estimateMinutes(entries),
+      groups,
+      name: sessionName(groups, "en")
+    };
+    if (chosen.length < target) {
+      result.shortfall = { requested: target, available: chosen.length };
+      result.relaxed = pool.length ? "equipment" : "none";
+    }
+    return result;
+  }
+  function swapOptions(exId, owned, level) {
+    const ex = EX_BY_ID[exId];
+    if (!ex) return [];
+    const pattern = metaOf(ex).pattern;
+    return availableExercises(owned, level).filter((c) => c.id !== exId && metaOf(c).pattern === pattern).sort((a, b) => a.tier - b.tier || a.name.en.localeCompare(b.name.en));
+  }
+  function prepareDay(opts) {
+    const { programId, dayIndex, owned, level, minutes } = opts;
+    const days = programDays(programId);
+    const day = days[dayIndex % Math.max(1, days.length)];
+    if (!day) return { entries: [], replaced: [], dropped: [], minutes: 0, trimmed: false };
+    const replaced = [];
+    const dropped = [];
+    let entries = [];
+    day.entries.forEach((entry) => {
+      const base = { exId: entry.exId, sets: entry.sets, warmup: entry.warmup, reps: entry.reps, weight: entry.weight, rest: entry.rest, active: entry.active };
+      const ex = EX_BY_ID[entry.exId];
+      const meta = ex ? metaOf(ex) : null;
+      if (meta && needsMet(meta.needs, owned)) {
+        entries.push(base);
+        return;
+      }
+      const used = new Set(entries.map((e2) => e2.exId));
+      const alts = swapOptions(entry.exId, owned, level).filter((a) => !used.has(a.id));
+      if (alts.length) {
+        replaced.push({ from: entry.exId, to: alts[0].id });
+        entries.push({ ...base, exId: alts[0].id, reps: alts[0].reps, rest: alts[0].rest });
+        return;
+      }
+      dropped.push(entry.exId);
+    });
+    let trimmed = false;
+    if (minutes && minutes > 0) {
+      while (entries.length > 2 && estimateMinutes(entries) > minutes) {
+        entries = entries.slice(0, -1);
+        trimmed = true;
+      }
+    }
+    return { entries, replaced, dropped, minutes: estimateMinutes(entries), trimmed };
+  }
+  function trimToMinutes(entries, minutes) {
+    let list = entries.slice();
+    while (list.length > 2 && estimateMinutes(list) > minutes) list = list.slice(0, -1);
+    return list;
+  }
+  function lastPerformance(sessions, exId, kind, index) {
+    const ordered = [...sessions].sort((a, b) => b.at - a.at);
+    for (const s of ordered) {
+      const entry = s.entries.find((e2) => e2.exId === exId);
+      if (!entry) continue;
+      const done = entry.sets.filter((x) => x.done && x.kind === kind);
+      if (!done.length) continue;
+      const pick = done[Math.min(index, done.length - 1)];
+      return { weight: pick.weight, reps: pick.reps, at: s.at, fromTarget: false };
+    }
+    return null;
+  }
+  function bestSet(entry) {
+    const work = entry.sets.filter((s) => s.done && s.kind === "work");
+    if (!work.length) return null;
+    return work.reduce((best, s) => s.weight > best.weight || s.weight === best.weight && s.reps > best.reps ? s : best, work[0]);
+  }
+  function compareExercise(sessions, exId, seconds) {
+    const rows = [...sessions].sort((a, b) => b.at - a.at).map((s) => ({ at: s.at, entry: s.entries.find((e2) => e2.exId === exId) })).filter((r) => !!r.entry && !!bestSet(r.entry));
+    if (rows.length < 2) return null;
+    const now = bestSet(rows[0].entry);
+    const prev = bestSet(rows[1].entry);
+    const from = { weight: prev.weight, reps: prev.reps };
+    const to = { weight: now.weight, reps: now.reps };
+    if (now.weight === prev.weight && now.reps === prev.reps) return { exId, kind: "same", from, to, at: rows[0].at, seconds };
+    if (now.weight === prev.weight && now.reps > prev.reps) return { exId, kind: "reps", from, to, at: rows[0].at, seconds };
+    if (now.weight > prev.weight && now.reps >= prev.reps) return { exId, kind: now.reps > prev.reps ? "both" : "weight", from, to, at: rows[0].at, seconds };
+    if (now.weight < prev.weight && now.reps <= prev.reps) return { exId, kind: "down", from, to, at: rows[0].at, seconds };
+    const vNow = now.weight * now.reps;
+    const vPrev = prev.weight * prev.reps;
+    if (vNow > vPrev) return { exId, kind: "volume", from, to, at: rows[0].at, seconds };
+    return { exId, kind: "down", from, to, at: rows[0].at, seconds };
+  }
+  function comparableExercises(sessions) {
+    const seen = {};
+    sessions.forEach((s) => s.entries.forEach((e2) => {
+      if (bestSet(e2)) seen[e2.exId] = (seen[e2.exId] || 0) + 1;
+    }));
+    return Object.keys(seen).filter((id) => seen[id] >= 2);
+  }
+  var UNIT_WORD = {
+    kg: { en: "kg", ar: "\u0643\u062C\u0645" },
+    lb: { en: "lb", ar: "\u0631\u0637\u0644" }
+  };
+  function fmtLoad(weight, reps, unit, seconds, lang = "en") {
+    const word = UNIT_WORD[unit] ? UNIT_WORD[unit][lang] : unit;
+    if (seconds) return lang === "ar" ? `${reps} \u062B` : `${reps}s`;
+    const w = toDisplay(weight, unit);
+    if (!weight) return `${reps} ${lang === "ar" ? "\u0639\u062F\u0629" : "reps"}`;
+    return `${w} ${word} \xD7 ${reps}`;
   }
 
   // src/lib/sample.ts
@@ -11027,429 +11571,6 @@
     ] });
   }
 
-  // src/data/extra.ts
-  var M = {
-    "bench-press": { needs: ["barbell", "bench"], pattern: "hpush", syn: ["\u0628\u0646\u0634", "\u0628\u0646\u0634 \u0628\u0631\u0633", "\u0628\u0627\u0631 \u0628\u0646\u0634", "bench", "bp", "\u0643\u0628\u0633", "\u0628\u0646\u0634 \u0628\u0627\u0644\u0628\u0627\u0631"] },
-    "dumbbell-bench": { needs: ["dumbbell", "bench"], pattern: "hpush", syn: ["\u0628\u0646\u0634 \u062F\u0645\u0628\u0644", "\u0628\u0646\u0634 \u0645\u0633\u062A\u0648\u064A", "dumbbell press"] },
-    "incline-barbell-press": { needs: ["barbell", "incline-bench"], pattern: "hpush", syn: ["\u0628\u0646\u0634 \u0645\u0627\u064A\u0644", "\u0628\u0646\u0634 \u0639\u0627\u0644\u064A", "incline"] },
-    "dumbbell-fly": { needs: ["dumbbell", "bench"], pattern: "hpush", syn: ["\u0641\u0644\u0627\u064A", "\u062A\u0641\u062A\u064A\u062D", "fly"] },
-    "cable-crossover": { needs: ["cable"], pattern: "hpush", syn: ["\u0643\u0631\u0648\u0633", "\u062A\u0641\u062A\u064A\u062D \u0643\u064A\u0628\u0644", "crossover"] },
-    "chest-dip": { needs: ["machine"], pattern: "hpush", syn: ["\u0645\u062A\u0648\u0627\u0632\u064A", "\u062F\u064A\u0628\u0633 \u0635\u062F\u0631", "dip"] },
-    "push-up": { needs: [], pattern: "hpush", syn: ["\u0636\u063A\u0637", "\u0628\u0648\u0634 \u0623\u0628", "\u0628\u0648\u0634\u0627\u0628", "push up"] },
-    "incline-dumbbell-press": { needs: ["dumbbell", "incline-bench"], pattern: "hpush", syn: ["\u0628\u0646\u0634 \u0639\u0627\u0644\u064A \u062F\u0627\u0645\u0628\u0644", "\u0628\u0646\u0634 \u0645\u0627\u064A\u0644 \u062F\u0645\u0628\u0644", "\u0627\u0646\u0643\u0644\u0627\u064A\u0646 \u062F\u0645\u0628\u0644", "incline dumbbell"] },
-    "pec-deck": { needs: ["machine"], pattern: "hpush", syn: ["\u062A\u0641\u062A\u064A\u062D \u062C\u0647\u0627\u0632", "\u0641\u0631\u0627\u0634\u0629 \u0635\u062F\u0631", "\u0628\u064A\u0643 \u062F\u064A\u0643", "pec deck", "machine fly"] },
-    "incline-push-up": { needs: ["surface"], pattern: "hpush", syn: ["\u0636\u063A\u0637 \u0645\u0627\u0626\u0644", "\u0628\u0648\u0634 \u0623\u0628 \u0645\u0627\u0626\u0644", "incline push up"] },
-    "pull-up": { needs: ["pullup-bar"], pattern: "vpull", syn: ["\u0639\u0642\u0644\u0629", "\u0639\u0642\u0644\u0629 \u0642\u0628\u0636\u0629 \u0623\u0645\u0627\u0645\u064A\u0629", "pull up", "\u0628\u0627\u0644\u0628 \u0623\u0648\u0628", "\u0633\u062D\u0628 \u0644\u0623\u0639\u0644\u0649"] },
-    "chin-up": { needs: ["pullup-bar"], pattern: "vpull", syn: ["\u0639\u0642\u0644\u0629 \u0642\u0628\u0636\u0629 \u0633\u0641\u0644\u064A\u0629", "chin up"] },
-    "v-bar-pulldown": { needs: ["cable"], pattern: "vpull", syn: ["\u0633\u062D\u0628 \u0623\u0645\u0627\u0645\u064A", "\u0633\u062D\u0628 \u0639\u0627\u0644\u064A V", "lat pulldown"] },
-    "underhand-pulldown": { needs: ["cable"], pattern: "vpull", syn: ["\u0633\u062D\u0628 \u0639\u0627\u0644\u064A \u0642\u0628\u0636\u0629 \u0633\u0641\u0644\u064A\u0629", "underhand pulldown"] },
-    "lat-pulldown-overhand": { needs: ["cable"], pattern: "vpull", syn: ["\u0633\u062D\u0628 \u0639\u0627\u0644\u064A", "\u0633\u062D\u0628 \u0623\u0645\u0627\u0645\u064A \u0639\u0631\u064A\u0636", "\u0644\u0627\u062A \u0628\u0648\u0644 \u062F\u0627\u0648\u0646", "lat pulldown", "pulldown"] },
-    "straight-arm-pulldown": { needs: ["cable"], pattern: "vpull", syn: ["\u0633\u062D\u0628 \u0628\u0630\u0631\u0627\u0639 \u0645\u0633\u062A\u0642\u064A\u0645\u0629", "straight arm"] },
-    "seated-cable-row": { needs: ["cable"], pattern: "hpull", syn: ["\u0633\u062D\u0628 \u0623\u0631\u0636\u064A", "\u062A\u062C\u062F\u064A\u0641 \u0643\u064A\u0628\u0644", "seated row"] },
-    "t-bar-row": { needs: ["barbell"], pattern: "hpull", syn: ["\u062A\u064A \u0628\u0627\u0631", "t bar"] },
-    "back-extension": { needs: ["machine"], pattern: "hinge", syn: ["\u0623\u0633\u0641\u0644 \u0627\u0644\u0638\u0647\u0631", "back extension"] },
-    "reverse-grip-row": { needs: ["barbell"], pattern: "hpull", syn: ["\u0633\u062D\u0628 \u0628\u0642\u0628\u0636\u0629 \u0633\u0641\u0644\u064A\u0629", "reverse row"] },
-    "one-arm-dumbbell-row": { needs: ["dumbbell", "bench"], pattern: "hpull", syn: ["\u0645\u0646\u0634\u0627\u0631", "\u062A\u062C\u062F\u064A\u0641", "\u0631\u0648 \u062F\u0645\u0628\u0644", "\u0633\u062D\u0628 \u0628\u0630\u0631\u0627\u0639", "dumbbell row", "one arm row"], perSide: true },
-    "barbell-shoulder-press": { needs: ["barbell"], pattern: "vpush", syn: ["\u0643\u062A\u0641 \u0628\u0627\u0631", "\u0628\u0631\u0633 \u0643\u062A\u0641", "shoulder press"] },
-    "dumbbell-shoulder-press": { needs: ["dumbbell"], pattern: "vpush", syn: ["\u0643\u062A\u0641 \u062F\u0645\u0628\u0644", "\u0628\u0631\u0633 \u0643\u062A\u0641 \u062F\u0645\u0628\u0644"] },
-    "arnold-press": { needs: ["dumbbell"], pattern: "vpush", syn: ["\u0623\u0631\u0646\u0648\u0644\u062F", "arnold"] },
-    "lateral-raise": { needs: ["dumbbell"], pattern: "shoulders", syn: ["\u0631\u0641 \u062C\u0627\u0646\u0628\u064A", "\u0643\u062A\u0641 \u062C\u0627\u0646\u0628\u064A", "lateral"] },
-    "front-raise": { needs: ["dumbbell"], pattern: "shoulders", syn: ["\u0631\u0641 \u0623\u0645\u0627\u0645\u064A", "front raise"] },
-    "rear-delt-raise": { needs: ["cable"], pattern: "shoulders", syn: ["\u0631\u0641 \u062E\u0644\u0641\u064A", "\u0643\u062A\u0641 \u062E\u0644\u0641\u064A", "rear delt"] },
-    "upright-row": { needs: ["barbell"], pattern: "shoulders", syn: ["\u0633\u062D\u0628 \u0639\u0645\u0648\u062F\u064A", "upright row"] },
-    "barbell-curl": { needs: ["barbell"], pattern: "arms", syn: ["\u0628\u0627\u064A\u0633\u0628\u0633 \u0628\u0627\u0631", "\u0628\u0627\u064A", "curl"] },
-    "dumbbell-curl": { needs: ["dumbbell"], pattern: "arms", syn: ["\u0628\u0627\u064A\u0633\u0628\u0633 \u062F\u0645\u0628\u0644", "\u0628\u0627\u064A", "curl"] },
-    "incline-curl": { needs: ["dumbbell", "incline-bench"], pattern: "arms", syn: ["\u0628\u0627\u064A\u0633\u0628\u0633 \u0645\u0627\u064A\u0644", "incline curl"] },
-    "hammer-curl": { needs: ["dumbbell"], pattern: "arms", syn: ["\u0647\u0627\u0645\u0631", "hammer"] },
-    "preacher-curl": { needs: ["machine"], pattern: "arms", syn: ["\u0628\u0631\u064A\u062A\u0634\u0631", "preacher"] },
-    "cable-curl": { needs: ["cable"], pattern: "arms", syn: ["\u0628\u0627\u064A\u0633\u0628\u0633 \u0643\u064A\u0628\u0644", "cable curl"] },
-    "triceps-pushdown": { needs: ["cable"], pattern: "arms", syn: ["\u062A\u0631\u0627\u064A\u0633\u0628\u0633 \u0643\u064A\u0628\u0644", "\u0628\u0648\u0634 \u062F\u0627\u0648\u0646", "pushdown"] },
-    "lying-triceps-press": { needs: ["barbell", "bench"], pattern: "arms", syn: ["\u062A\u0631\u0627\u064A\u0633\u0628\u0633 \u0646\u0627\u0626\u0645", "lying triceps"] },
-    "overhead-triceps-extension": { needs: ["dumbbell"], pattern: "arms", syn: ["\u062A\u0631\u0627\u064A\u0633\u0628\u0633 \u0641\u0648\u0642 \u0627\u0644\u0631\u0623\u0633", "overhead triceps"] },
-    "rope-pushdown": { needs: ["cable"], pattern: "arms", syn: ["\u062A\u0631\u0627\u064A\u0633\u0628\u0633 \u062D\u0628\u0644", "rope pushdown"] },
-    "close-grip-bench": { needs: ["barbell", "bench"], pattern: "arms", syn: ["\u0628\u0646\u0634 \u0636\u064A\u0642", "close grip"] },
-    "bench-dip": { needs: ["bench"], pattern: "arms", syn: ["\u062F\u064A\u0628\u0633 \u0628\u0646\u0634", "bench dip"] },
-    "barbell-squat": { needs: ["barbell"], pattern: "squat", syn: ["\u0633\u0643\u0648\u0627\u062A", "\u0642\u0631\u0641\u0635\u0627\u0621", "squat"] },
-    "front-squat": { needs: ["barbell"], pattern: "squat", syn: ["\u0633\u0643\u0648\u0627\u062A \u0623\u0645\u0627\u0645\u064A", "front squat"] },
-    "leg-press": { needs: ["machine"], pattern: "squat", syn: ["\u0644\u064A\u062C \u0628\u0631\u0633", "\u062F\u0641\u0639 \u0628\u0627\u0644\u0623\u0631\u062C\u0644", "leg press"] },
-    "hack-squat": { needs: ["machine"], pattern: "squat", syn: ["\u0647\u0627\u0643 \u0633\u0643\u0648\u0627\u062A", "hack squat"] },
-    "barbell-lunge": { needs: ["barbell"], pattern: "lunge", syn: ["\u0644\u0627\u0646\u062C\u0632", "\u0637\u0639\u0646", "lunge"] },
-    "dumbbell-lunge": { needs: ["dumbbell"], pattern: "lunge", syn: ["\u0644\u0627\u0646\u062C\u0632 \u062F\u0645\u0628\u0644", "lunge"] },
-    "leg-extension": { needs: ["machine"], pattern: "squat", syn: ["\u0644\u064A\u062C \u0625\u0643\u0633\u062A\u0646\u0634\u0646", "\u0641\u0631\u062F \u0627\u0644\u0631\u062C\u0644", "leg extension"] },
-    "barbell-step-up": { needs: ["barbell", "bench"], pattern: "lunge", syn: ["\u0633\u062A\u064A\u0628 \u0623\u0628", "step up"] },
-    "wide-squat": { needs: ["barbell"], pattern: "squat", syn: ["\u0633\u0643\u0648\u0627\u062A \u0639\u0631\u064A\u0636", "wide squat"] },
-    "walking-lunge": { needs: ["dumbbell"], pattern: "lunge", syn: ["\u0644\u0627\u0646\u062C\u0632 \u0645\u062A\u062D\u0631\u0643", "walking lunge"] },
-    "step-up-dumbbell": { needs: ["dumbbell", "bench"], pattern: "lunge", syn: ["\u0633\u062A\u064A\u0628 \u0623\u0628 \u062F\u0645\u0628\u0644", "step up"] },
-    "sumo-squat": { needs: ["dumbbell"], pattern: "squat", syn: ["\u0633\u0648\u0645\u0648", "sumo"] },
-    "barbell-hip-thrust": { needs: ["barbell", "bench"], pattern: "hinge", syn: ["\u0647\u064A\u0628 \u062B\u0631\u0633\u062A", "\u062F\u0641\u0639 \u0627\u0644\u062D\u0648\u0636", "hip thrust"] },
-    "bulgarian-split-squat": { needs: ["dumbbell", "bench"], pattern: "lunge", syn: ["\u0628\u0644\u063A\u0627\u0631\u064A", "\u0633\u0643\u0648\u0627\u062A \u0628\u0644\u063A\u0627\u0631\u064A", "\u0633\u0628\u0644\u064A\u062A \u0633\u0643\u0648\u0627\u062A", "bulgarian", "split squat"], perSide: true },
-    "bodyweight-squat": { needs: [], pattern: "squat", syn: ["\u0642\u0631\u0641\u0635\u0627\u0621", "\u0633\u0643\u0648\u0627\u062A \u0628\u062F\u0648\u0646 \u0648\u0632\u0646", "\u0633\u0643\u0648\u0627\u062A \u0648\u0632\u0646 \u0627\u0644\u062C\u0633\u0645", "air squat", "bodyweight squat"] },
-    "goblet-squat": { needs: ["dumbbell"], pattern: "squat", syn: ["\u062C\u0648\u0628\u0644\u062A", "\u0633\u0643\u0648\u0627\u062A \u0628\u0643\u064A\u062A\u0644", "\u0642\u0631\u0641\u0635\u0627\u0621 \u0628\u062F\u0645\u0628\u0644", "goblet"] },
-    "romanian-deadlift": { needs: ["barbell"], pattern: "hinge", syn: ["\u0631\u0648\u0645\u0627\u0646\u064A", "\u0631\u062C\u0644 \u0645\u064A\u062A", "rdl", "\u0631\u0641\u0639\u0629 \u0631\u0648\u0645\u0627\u0646\u064A\u0629", "\u0631\u0648\u0645\u0627\u0646\u064A\u0629"] },
-    "lying-leg-curl": { needs: ["machine"], pattern: "hinge", syn: ["\u0644\u064A\u062C \u0643\u064A\u0631\u0644", "leg curl"] },
-    "seated-leg-curl": { needs: ["machine"], pattern: "hinge", syn: ["\u0644\u064A\u062C \u0643\u064A\u0631\u0644 \u062C\u0627\u0644\u0633", "leg curl"] },
-    "good-morning": { needs: ["barbell"], pattern: "hinge", syn: ["\u062C\u0648\u062F \u0645\u0648\u0631\u0646\u064A\u0646\u062C", "good morning"] },
-    "deadlift": { needs: ["barbell"], pattern: "hinge", syn: ["\u062F\u064A\u062F\u0644\u064A\u0641\u062A", "\u0631\u0641 \u0645\u064A\u062A", "deadlift", "\u0631\u0641\u0639\u0629 \u0645\u064A\u062A\u0629", "\u0631\u0641\u0639\u0629", "\u0645\u064A\u062A\u0629", "\u0627\u0644\u0631\u0641\u0639\u0629 \u0627\u0644\u0645\u064A\u062A\u0629"] },
-    "glute-bridge": { needs: [], pattern: "hinge", syn: ["\u062C\u0633\u0631", "\u0645\u0624\u062E\u0631\u0629 \u0623\u0631\u0636\u064A", "bridge"] },
-    "cable-kickback": { needs: ["cable"], pattern: "hinge", syn: ["\u0631\u0641 \u0627\u0644\u0645\u0624\u062E\u0631\u0629", "kickback"] },
-    "standing-calf-raise": { needs: ["machine"], pattern: "calves", syn: ["\u0633\u0645\u0627\u0646\u0629", "calf"] },
-    "seated-calf-raise": { needs: ["machine"], pattern: "calves", syn: ["\u0633\u0645\u0627\u0646\u0629 \u062C\u0627\u0644\u0633", "calf"] },
-    "calf-press": { needs: ["machine"], pattern: "calves", syn: ["\u0633\u0645\u0627\u0646\u0629 \u0644\u064A\u062C \u0628\u0631\u0633", "calf press"] },
-    "donkey-calf-raise": { needs: ["surface"], pattern: "calves", syn: ["\u0633\u0645\u0627\u0646\u0629 \u062F\u0648\u0646\u0643\u064A", "donkey calf"] },
-    "reverse-curl": { needs: ["dumbbell"], pattern: "arms", syn: ["\u0631\u064A\u0641\u064A\u064A\u0631\u0633", "\u0633\u0627\u0639\u062F", "reverse curl"] },
-    "zottman-curl": { needs: ["dumbbell"], pattern: "arms", syn: ["\u0632\u0648\u062A \u0645\u0627\u0646", "zottman"] },
-    "reverse-plate-curl": { needs: [], pattern: "arms", syn: ["\u0642\u0631\u0635", "plate curl"] },
-    "crunch": { needs: [], pattern: "core", syn: ["\u0643\u0631\u0646\u0634", "\u0628\u0637\u0646", "crunch"] },
-    "side-plank": { needs: [], pattern: "core", syn: ["\u0628\u0644\u0627\u0646\u0643 \u062C\u0627\u0646\u0628\u064A", "\u062C\u0627\u0646\u0628\u064A", "side plank"] },
-    "forearm-plank": { needs: [], pattern: "core", syn: ["\u0628\u0644\u0627\u0646\u0643", "\u0628\u0644\u0627\u0646\u0643 \u0623\u0645\u0627\u0645\u064A", "\u062B\u0628\u0627\u062A", "plank"] },
-    "ab-rollout": { needs: ["barbell"], pattern: "core", syn: ["\u0631\u0648\u0644 \u0623\u0648\u062A", "rollout"] },
-    "cable-crunch": { needs: ["cable"], pattern: "core", syn: ["\u0643\u0631\u0646\u0634 \u0643\u064A\u0628\u0644", "cable crunch"] },
-    "air-bike": { needs: [], pattern: "core", syn: ["\u062F\u0631\u0627\u062C\u0629 \u0623\u0631\u0636\u064A\u0629", "air bike"] },
-    "leg-raise": { needs: ["bench"], pattern: "core", syn: ["\u0631\u0641 \u0623\u0631\u062C\u0644", "leg raise"] },
-    "decline-crunch": { needs: ["bench"], pattern: "core", syn: ["\u0643\u0631\u0646\u0634 \u0645\u0627\u0626\u0644", "decline crunch"] }
-  };
-  var DEFAULT_PATTERN = {
-    chest: "hpush",
-    back: "hpull",
-    shoulders: "shoulders",
-    biceps: "arms",
-    triceps: "arms",
-    quads: "squat",
-    hams: "hinge",
-    glutes: "hinge",
-    calves: "calves",
-    forearms: "arms",
-    core: "core",
-    cardio: "other"
-  };
-  var EQ_NEEDS = {
-    barbell: ["barbell"],
-    dumbbell: ["dumbbell"],
-    machine: ["machine"],
-    cable: ["cable"],
-    bodyweight: [],
-    band: ["band"],
-    kettlebell: ["kettlebell"],
-    other: []
-  };
-  function metaOf(ex) {
-    var _a, _b, _c, _d, _e;
-    const m = M[ex.id] || {};
-    return {
-      needs: (_b = (_a = m.needs) != null ? _a : EQ_NEEDS[ex.eq]) != null ? _b : [],
-      pattern: (_d = (_c = m.pattern) != null ? _c : DEFAULT_PATTERN[ex.group]) != null ? _d : "other",
-      syn: (_e = m.syn) != null ? _e : [],
-      perSide: m.perSide,
-      artNote: m.artNote
-    };
-  }
-  var ART_NOTES = {
-    "lat-pulldown-overhand": { en: "The drawing shows the pulldown with a V handle; the bar path is the same.", ar: "\u0627\u0644\u0631\u0633\u0645 \u064A\u0648\u0636\u062D \u0627\u0644\u0633\u062D\u0628 \u0628\u0645\u0642\u0628\u0636 V\u060C \u0648\u0645\u0633\u0627\u0631 \u0627\u0644\u062D\u0631\u0643\u0629 \u0648\u0627\u062D\u062F." },
-    "one-arm-dumbbell-row": { en: "The drawing shows the bent-over row posture with a barbell.", ar: "\u0627\u0644\u0631\u0633\u0645 \u064A\u0648\u0636\u062D \u0648\u0636\u0639 \u0627\u0644\u062A\u062C\u062F\u064A\u0641 \u0627\u0644\u0645\u0646\u062D\u0646\u064A \u0628\u0627\u0644\u0628\u0627\u0631." },
-    "pec-deck": { en: "The drawing shows the fly arc with dumbbells; the machine arc is the same.", ar: "\u0627\u0644\u0631\u0633\u0645 \u064A\u0648\u0636\u062D \u0642\u0648\u0633 \u0627\u0644\u062A\u0641\u062A\u064A\u062D \u0628\u0627\u0644\u062F\u0645\u0628\u0644\u060C \u0648\u0642\u0648\u0633 \u0627\u0644\u062C\u0647\u0627\u0632 \u0648\u0627\u062D\u062F." },
-    "barbell-hip-thrust": { en: "The drawing shows the floor bridge; the bench-supported thrust is the same hip movement.", ar: "\u0627\u0644\u0631\u0633\u0645 \u064A\u0648\u0636\u062D \u0627\u0644\u062C\u0633\u0631 \u0627\u0644\u0623\u0631\u0636\u064A\u060C \u0648\u062F\u0641\u0639 \u0627\u0644\u062D\u0648\u0636 \u0639\u0644\u0649 \u0627\u0644\u0628\u0646\u0634 \u0646\u0641\u0633 \u062D\u0631\u0643\u0629 \u0627\u0644\u0645\u0641\u0635\u0644." },
-    "bulgarian-split-squat": { en: "The drawing shows the rear lunge; the Bulgarian squat adds a raised back foot.", ar: "\u0627\u0644\u0631\u0633\u0645 \u064A\u0648\u0636\u062D \u0627\u0644\u0644\u0627\u0646\u062C\u0632 \u0627\u0644\u062E\u0644\u0641\u064A\u060C \u0648\u0627\u0644\u0628\u0644\u063A\u0627\u0631\u064A \u064A\u0636\u064A\u0641 \u0631\u0641\u0639 \u0627\u0644\u0642\u062F\u0645 \u0627\u0644\u062E\u0644\u0641\u064A\u0629." },
-    "bodyweight-squat": { en: "The drawing shows the squat holding dumbbells; the movement is the same without them.", ar: "\u0627\u0644\u0631\u0633\u0645 \u064A\u0648\u0636\u062D \u0627\u0644\u0633\u0643\u0648\u0627\u062A \u0628\u0627\u0644\u062F\u0645\u0628\u0644\u060C \u0648\u0627\u0644\u062D\u0631\u0643\u0629 \u0648\u0627\u062D\u062F\u0629 \u0628\u062F\u0648\u0646\u0647." },
-    "goblet-squat": { en: "The drawing shows a dumbbell squat; the goblet hold keeps the weight at the chest.", ar: "\u0627\u0644\u0631\u0633\u0645 \u064A\u0648\u0636\u062D \u0627\u0644\u0633\u0643\u0648\u0627\u062A \u0628\u0627\u0644\u062F\u0645\u0628\u0644\u060C \u0648\u0645\u0633\u0643\u0629 \u0627\u0644\u062C\u0648\u0628\u0644\u062A \u062A\u062D\u0641\u0638 \u0627\u0644\u0648\u0632\u0646 \u0639\u0646\u062F \u0627\u0644\u0635\u062F\u0631." },
-    "forearm-plank": { en: "The drawing shows the push-up position; the plank holds the same line on the forearms.", ar: "\u0627\u0644\u0631\u0633\u0645 \u064A\u0648\u0636\u062D \u0648\u0636\u0639 \u0627\u0644\u0636\u063A\u0637\u060C \u0648\u0627\u0644\u0628\u0644\u0627\u0646\u0643 \u064A\u062D\u0641\u0638 \u0646\u0641\u0633 \u0627\u0644\u062E\u0637 \u0639\u0644\u0649 \u0627\u0644\u0633\u0627\u0639\u062F\u064A\u0646." },
-    "incline-push-up": { en: "The drawing shows the floor push-up; the incline version raises the hands.", ar: "\u0627\u0644\u0631\u0633\u0645 \u064A\u0648\u0636\u062D \u0627\u0644\u0636\u063A\u0637 \u0639\u0644\u0649 \u0627\u0644\u0623\u0631\u0636\u060C \u0648\u0627\u0644\u0646\u0633\u062E\u0629 \u0627\u0644\u0645\u0627\u0626\u0644\u0629 \u062A\u0631\u0641\u0639 \u0627\u0644\u064A\u062F\u064A\u0646." }
-  };
-  function needsMet(needs, owned) {
-    const has = new Set(owned);
-    if (has.has("bodyweight") === false && needs.length === 0) return true;
-    return needs.every((n) => {
-      if (n === "incline-bench") return has.has("bench");
-      if (n === "surface") return has.has("bench") || has.has("machine");
-      if (n === "bench") return has.has("bench");
-      return has.has(n);
-    });
-  }
-
-  // src/data/programs.ts
-  function e(exId, sets, lo, hi, rest, alt) {
-    return { exId, sets, warmup: 1, reps: [lo, hi], weight: 0, rest, active: 40, alt };
-  }
-  var PROGRAMS = [
-    {
-      id: "full-body-3",
-      name: { en: "Full body \xB7 3 days", ar: "\u062C\u0633\u0645 \u0643\u0627\u0645\u0644 \xB7 \u0663 \u0623\u064A\u0627\u0645" },
-      desc: {
-        en: "Three full-body sessions a week (A, B, C) for anyone training three days. Every session covers a squat, a push, a pull and the trunk, so a missed day costs less than in a split.",
-        ar: "\u062B\u0644\u0627\u062B \u062D\u0635\u0635 \u062C\u0633\u0645 \u0643\u0627\u0645\u0644 \u0623\u0633\u0628\u0648\u0639\u064A\u0627\u064B (A\u060C B\u060C C) \u0644\u0645\u0646 \u064A\u062A\u062F\u0631\u0628 \u062B\u0644\u0627\u062B\u0629 \u0623\u064A\u0627\u0645. \u0643\u0644 \u062D\u0635\u0629 \u0641\u064A\u0647\u0627 \u0633\u0643\u0648\u0627\u062A \u0648\u062F\u0641\u0639 \u0648\u0633\u062D\u0628 \u0648\u062C\u0630\u0639\u060C \u0641\u062A\u0641\u0648\u064A\u062A \u064A\u0648\u0645 \u0623\u0642\u0644 \u062A\u0623\u062B\u064A\u0631\u0627\u064B \u0645\u0646 \u0627\u0644\u062A\u0642\u0633\u064A\u0645."
-      },
-      level: "beginner",
-      equipment: ["dumbbell", "bench"],
-      minutes: 45,
-      days: [
-        {
-          id: "A",
-          name: { en: "Full body A", ar: "\u062C\u0633\u0645 \u0643\u0627\u0645\u0644 A" },
-          entries: [
-            e("goblet-squat", 3, 8, 12, 105, "bodyweight-squat"),
-            e("incline-dumbbell-press", 3, 8, 12, 150, "push-up"),
-            e("one-arm-dumbbell-row", 3, 8, 12, 120, "reverse-grip-row"),
-            e("lateral-raise", 2, 12, 15, 75),
-            e("forearm-plank", 3, 30, 45, 60)
-          ]
-        },
-        {
-          id: "B",
-          name: { en: "Full body B", ar: "\u062C\u0633\u0645 \u0643\u0627\u0645\u0644 B" },
-          entries: [
-            e("romanian-deadlift", 3, 8, 10, 150, "glute-bridge"),
-            e("lat-pulldown-overhand", 3, 10, 12, 120, "pull-up"),
-            e("dumbbell-shoulder-press", 3, 8, 12, 120, "incline-push-up"),
-            e("dumbbell-curl", 2, 10, 12, 75),
-            e("crunch", 3, 12, 15, 60)
-          ]
-        },
-        {
-          id: "C",
-          name: { en: "Full body C", ar: "\u062C\u0633\u0645 \u0643\u0627\u0645\u0644 C" },
-          entries: [
-            e("bulgarian-split-squat", 3, 8, 10, 120, "dumbbell-lunge"),
-            e("dumbbell-bench", 3, 8, 12, 150, "push-up"),
-            e("seated-cable-row", 3, 10, 12, 120, "one-arm-dumbbell-row"),
-            e("triceps-pushdown", 2, 10, 15, 75, "bench-dip"),
-            e("standing-calf-raise", 3, 12, 15, 60)
-          ]
-        }
-      ]
-    },
-    {
-      id: "upper-lower-4",
-      name: { en: "Upper / lower \xB7 4 days", ar: "\u0639\u0644\u0648\u064A/\u0633\u0641\u0644\u064A \xB7 \u0664 \u0623\u064A\u0627\u0645" },
-      desc: {
-        en: "Four days split into upper and lower sessions (upper A, lower A, upper B, lower B). Each muscle is trained twice a week with one heavy and one moderate session.",
-        ar: "\u0623\u0631\u0628\u0639\u0629 \u0623\u064A\u0627\u0645 \u0645\u0642\u0633\u0645\u0629 \u0625\u0644\u0649 \u062D\u0635\u0635 \u0639\u0644\u0648\u064A \u0648\u0633\u0641\u0644\u064A (\u0639\u0644\u0648\u064A A\u060C \u0633\u0641\u0644\u064A A\u060C \u0639\u0644\u0648\u064A B\u060C \u0633\u0641\u0644\u064A B). \u0643\u0644 \u0639\u0636\u0644\u0629 \u062A\u064F\u062F\u0631\u064E\u0651\u0628 \u0645\u0631\u062A\u064A\u0646 \u0623\u0633\u0628\u0648\u0639\u064A\u0627\u064B\u060C \u0645\u0631\u0629 \u062B\u0642\u064A\u0644\u0629 \u0648\u0645\u0631\u0629 \u0645\u062A\u0648\u0633\u0637\u0629."
-      },
-      level: "intermediate",
-      equipment: ["barbell", "dumbbell", "bench", "machine", "cable"],
-      minutes: 60,
-      days: [
-        {
-          id: "UA",
-          name: { en: "Upper A", ar: "\u0639\u0644\u0648\u064A A" },
-          entries: [
-            e("bench-press", 4, 5, 8, 180, "dumbbell-bench"),
-            e("one-arm-dumbbell-row", 4, 8, 10, 120, "seated-cable-row"),
-            e("dumbbell-shoulder-press", 3, 8, 10, 120, "barbell-shoulder-press"),
-            e("lat-pulldown-overhand", 3, 10, 12, 105, "pull-up"),
-            e("barbell-curl", 2, 10, 12, 75, "dumbbell-curl"),
-            e("rope-pushdown", 2, 10, 12, 75, "triceps-pushdown")
-          ]
-        },
-        {
-          id: "LA",
-          name: { en: "Lower A", ar: "\u0633\u0641\u0644\u064A A" },
-          entries: [
-            e("barbell-squat", 4, 5, 8, 180, "leg-press"),
-            e("romanian-deadlift", 3, 8, 10, 150, "glute-bridge"),
-            e("leg-press", 3, 10, 12, 120, "bulgarian-split-squat"),
-            e("seated-leg-curl", 3, 10, 12, 90, "lying-leg-curl"),
-            e("standing-calf-raise", 4, 10, 15, 60),
-            e("forearm-plank", 3, 40, 60, 60)
-          ]
-        },
-        {
-          id: "UB",
-          name: { en: "Upper B", ar: "\u0639\u0644\u0648\u064A B" },
-          entries: [
-            e("incline-dumbbell-press", 4, 8, 10, 150, "incline-barbell-press"),
-            e("pull-up", 4, 6, 10, 150, "v-bar-pulldown"),
-            e("pec-deck", 3, 12, 15, 90, "dumbbell-fly"),
-            e("seated-cable-row", 3, 10, 12, 105, "t-bar-row"),
-            e("lateral-raise", 3, 12, 15, 75),
-            e("hammer-curl", 2, 10, 12, 75)
-          ]
-        },
-        {
-          id: "LB",
-          name: { en: "Lower B", ar: "\u0633\u0641\u0644\u064A B" },
-          entries: [
-            e("barbell-hip-thrust", 4, 8, 12, 150, "glute-bridge"),
-            e("bulgarian-split-squat", 3, 8, 10, 120, "dumbbell-lunge"),
-            e("lying-leg-curl", 3, 10, 12, 90, "seated-leg-curl"),
-            e("leg-extension", 3, 12, 15, 90),
-            e("seated-calf-raise", 4, 12, 15, 60),
-            e("cable-crunch", 3, 12, 15, 75, "crunch")
-          ]
-        }
-      ]
-    }
-  ];
-  var PROGRAM_BY_ID = PROGRAMS.reduce((acc, p) => {
-    acc[p.id] = p;
-    return acc;
-  }, {});
-
-  // src/lib/plan.ts
-  var LEVEL_RANK = { beginner: 0, intermediate: 1, advanced: 2 };
-  var GROUP_WORD = {
-    chest: { en: "Chest", ar: "\u0635\u062F\u0631" },
-    back: { en: "Back", ar: "\u0638\u0647\u0631" },
-    shoulders: { en: "Shoulders", ar: "\u0643\u062A\u0641" },
-    biceps: { en: "Biceps", ar: "\u0628\u0627\u064A\u0633\u0628\u0633" },
-    triceps: { en: "Triceps", ar: "\u062A\u0631\u0627\u064A\u0633\u0628\u0633" },
-    quads: { en: "Quads", ar: "\u0641\u062E\u0630 \u0623\u0645\u0627\u0645\u064A" },
-    hams: { en: "Hamstrings", ar: "\u0641\u062E\u0630 \u062E\u0644\u0641\u064A" },
-    glutes: { en: "Glutes", ar: "\u0645\u0624\u062E\u0631\u0629" },
-    calves: { en: "Calves", ar: "\u0633\u0645\u0627\u0646\u0629" },
-    forearms: { en: "Forearms", ar: "\u0633\u0627\u0639\u062F" },
-    core: { en: "Core", ar: "\u0628\u0637\u0646" },
-    cardio: { en: "Cardio", ar: "\u0643\u0627\u0631\u062F\u064A\u0648" }
-  };
-  var ORDER = ["squat", "hpush", "hpull", "hinge", "vpush", "vpull", "lunge", "core", "shoulders", "arms", "calves"];
-  var PATTERN_GROUPS = {
-    squat: ["quads", "glutes"],
-    hpush: ["chest"],
-    hpull: ["back"],
-    hinge: ["hams", "glutes"],
-    vpush: ["shoulders"],
-    vpull: ["back"],
-    lunge: ["quads", "glutes"],
-    core: ["core"],
-    shoulders: ["shoulders"],
-    arms: ["biceps", "triceps", "forearms"],
-    calves: ["calves"],
-    other: []
-  };
-  function availableExercises(owned, level, focus) {
-    const cap = LEVEL_RANK[level];
-    return EXERCISES.filter((ex) => {
-      if (ex.group === "cardio") return false;
-      if (focus && focus.length && !focus.includes(ex.group)) return false;
-      if (LEVEL_RANK[ex.level] > cap) return false;
-      return needsMet(metaOf(ex).needs, owned);
-    });
-  }
-  function targetCount(minutes) {
-    if (minutes <= 20) return 3;
-    if (minutes <= 30) return 4;
-    if (minutes <= 45) return 5;
-    if (minutes <= 60) return 6;
-    return 7;
-  }
-  function estimateMinutes(entries) {
-    const work = entries.reduce((sum, e2) => {
-      const active = e2.active || 40;
-      const sets = Math.max(1, e2.sets);
-      return sum + sets * (active + Math.max(0, e2.rest)) / 60;
-    }, 0);
-    return Math.round(work + 5);
-  }
-  function sessionName(groups, lang) {
-    const uniq = groups.filter((g, i) => groups.indexOf(g) === i);
-    if (uniq.length >= 4) return lang === "ar" ? "\u062C\u0633\u0645 \u0643\u0627\u0645\u0644" : "Full body";
-    if (!uniq.length) return lang === "ar" ? "\u062D\u0635\u0629" : "Workout";
-    const words = uniq.map((g) => GROUP_WORD[g][lang]);
-    return words.join(lang === "ar" ? " \u0648" : " & ");
-  }
-  function buildSession(opts) {
-    const { owned, minutes, level, focus } = opts;
-    const activeSet = opts.activeSet || 40;
-    const pool = availableExercises(owned, level, focus);
-    const target = targetCount(minutes);
-    const patterns = focus && focus.length ? ORDER.filter((p) => focus.some((g) => PATTERN_GROUPS[p].includes(g))) : ORDER;
-    const chosen = [];
-    const groupCount = {};
-    const take = (candidates) => {
-      const scored = [...candidates].sort((a, b) => {
-        const ga = groupCount[a.group] || 0;
-        const gb = groupCount[b.group] || 0;
-        if (ga !== gb) return ga - gb;
-        if (a.tier !== b.tier) return a.tier - b.tier;
-        return a.name.en.localeCompare(b.name.en);
-      });
-      const pick = scored[0];
-      if (!pick) return false;
-      chosen.push(pick);
-      groupCount[pick.group] = (groupCount[pick.group] || 0) + 1;
-      return true;
-    };
-    for (const p of patterns) {
-      if (chosen.length >= target) break;
-      const cands = pool.filter((e2) => !chosen.includes(e2) && metaOf(e2).pattern === p);
-      if (cands.length) take(cands);
-    }
-    if (chosen.length < target) {
-      for (const ex of [...pool].sort((a, b) => a.tier - b.tier)) {
-        if (chosen.length >= target) break;
-        if (!chosen.includes(ex)) take([ex]);
-      }
-    }
-    const entries = chosen.map((ex) => {
-      const compound = ex.tier === 1 && ex.group !== "core" && ex.group !== "calves" && ex.unit === "reps";
-      return {
-        exId: ex.id,
-        sets: ex.group === "core" || ex.group === "calves" ? 3 : 3,
-        warmup: compound ? 1 : 0,
-        reps: ex.reps,
-        weight: 0,
-        rest: ex.rest,
-        active: activeSet
-      };
-    });
-    const groups = chosen.map((e2) => e2.group);
-    const result = {
-      entries,
-      minutes: estimateMinutes(entries),
-      groups,
-      name: sessionName(groups, "en")
-    };
-    if (chosen.length < target) {
-      result.shortfall = { requested: target, available: chosen.length };
-      result.relaxed = pool.length ? "equipment" : "none";
-    }
-    return result;
-  }
-  function swapOptions(exId, owned, level) {
-    const ex = EX_BY_ID[exId];
-    if (!ex) return [];
-    const pattern = metaOf(ex).pattern;
-    return availableExercises(owned, level).filter((c) => c.id !== exId && metaOf(c).pattern === pattern).sort((a, b) => a.tier - b.tier || a.name.en.localeCompare(b.name.en));
-  }
-  function lastPerformance(sessions, exId, kind, index) {
-    const ordered = [...sessions].sort((a, b) => b.at - a.at);
-    for (const s of ordered) {
-      const entry = s.entries.find((e2) => e2.exId === exId);
-      if (!entry) continue;
-      const done = entry.sets.filter((x) => x.done && x.kind === kind);
-      if (!done.length) continue;
-      const pick = done[Math.min(index, done.length - 1)];
-      return { weight: pick.weight, reps: pick.reps, at: s.at, fromTarget: false };
-    }
-    return null;
-  }
-  function bestSet(entry) {
-    const work = entry.sets.filter((s) => s.done && s.kind === "work");
-    if (!work.length) return null;
-    return work.reduce((best, s) => s.weight > best.weight || s.weight === best.weight && s.reps > best.reps ? s : best, work[0]);
-  }
-  function compareExercise(sessions, exId, seconds) {
-    const rows = [...sessions].sort((a, b) => b.at - a.at).map((s) => ({ at: s.at, entry: s.entries.find((e2) => e2.exId === exId) })).filter((r) => !!r.entry && !!bestSet(r.entry));
-    if (rows.length < 2) return null;
-    const now = bestSet(rows[0].entry);
-    const prev = bestSet(rows[1].entry);
-    const from = { weight: prev.weight, reps: prev.reps };
-    const to = { weight: now.weight, reps: now.reps };
-    if (now.weight === prev.weight && now.reps === prev.reps) return { exId, kind: "same", from, to, at: rows[0].at, seconds };
-    if (now.weight === prev.weight && now.reps > prev.reps) return { exId, kind: "reps", from, to, at: rows[0].at, seconds };
-    if (now.weight > prev.weight && now.reps >= prev.reps) return { exId, kind: now.reps > prev.reps ? "both" : "weight", from, to, at: rows[0].at, seconds };
-    if (now.weight < prev.weight && now.reps <= prev.reps) return { exId, kind: "down", from, to, at: rows[0].at, seconds };
-    const vNow = now.weight * now.reps;
-    const vPrev = prev.weight * prev.reps;
-    if (vNow > vPrev) return { exId, kind: "volume", from, to, at: rows[0].at, seconds };
-    return { exId, kind: "down", from, to, at: rows[0].at, seconds };
-  }
-  function comparableExercises(sessions) {
-    const seen = {};
-    sessions.forEach((s) => s.entries.forEach((e2) => {
-      if (bestSet(e2)) seen[e2.exId] = (seen[e2.exId] || 0) + 1;
-    }));
-    return Object.keys(seen).filter((id) => seen[id] >= 2);
-  }
-
   // src/screens/shared.tsx
   var import_react4 = __toESM(require_react());
   var import_jsx_runtime4 = __toESM(require_jsx_runtime());
@@ -11566,10 +11687,7 @@
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: t("rest") }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("b", { dir: "ltr", children: [
-            ex.rest,
-            "s"
-          ] })
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { children: fmtRest(ex.rest, lang) })
         ] }),
         meta.needs.length ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: t("needsLabel") }),
@@ -11749,10 +11867,16 @@
     const last = db.sessions[0];
     const active = db.active;
     const activeEntry = active ? active.session.entries[active.ex] : null;
+    const prepared = (0, import_react6.useMemo)(() => plan ? prepareDay({
+      programId: plan.id,
+      dayIndex,
+      owned: db.settings.equipment,
+      level: db.settings.level,
+      minutes: db.settings.timeMin
+    }) : null, [plan, dayIndex, db.settings.equipment, db.settings.level, db.settings.timeMin]);
     const startPlan = () => {
-      if (!plan || !planDay) return;
-      const built = planDay.entries.map((e2) => ({ exId: e2.exId, sets: e2.sets, warmup: e2.warmup, reps: e2.reps, weight: e2.weight, rest: e2.rest, active: e2.active }));
-      startSession(built, planDay.name[lang], { id: plan.id, day: dayIndex });
+      if (!plan || !planDay || !prepared || !prepared.entries.length) return;
+      startSession(prepared.entries, planDay.name[lang], { id: plan.id, day: dayIndex });
     };
     const sessionTitle = (list) => {
       const groups = list.map((e2) => EX_BY_ID[e2.exId] ? EX_BY_ID[e2.exId].group : "core");
@@ -11788,16 +11912,33 @@
           /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
             /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "ld-last-name", children: t("nextInPlan") }),
             /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "ld-last-meta", children: [
-              countPhrase(lang, planDay.entries.length, "exercise"),
+              countPhrase(lang, prepared ? prepared.entries.length : 0, "exercise"),
               " \xB7 ",
               t("aboutMin"),
               " ",
-              countPhrase(lang, plan.minutes, "minute")
+              countPhrase(lang, prepared ? prepared.minutes : plan.minutes, "minute")
             ] })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "ld-tag ld-tag-1", children: `${dayIndex + 1}/${plan.days.length}` })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Btn, { variant: "primary", size: "lg", full: true, onClick: startPlan, children: t("startNext") }),
+        prepared && prepared.replaced.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "ld-note-fine", children: [
+          t("swappedForEquipment"),
+          " ",
+          prepared.replaced.map((r) => {
+            var _a2, _b;
+            return `${((_a2 = EX_BY_ID[r.from]) == null ? void 0 : _a2.name[lang]) || r.from} \u2190 ${((_b = EX_BY_ID[r.to]) == null ? void 0 : _b.name[lang]) || r.to}`;
+          }).join(" \xB7 ")
+        ] }) : null,
+        prepared && prepared.dropped.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "ld-note-fine", children: [
+          t("droppedForEquipment"),
+          " ",
+          prepared.dropped.map((d) => {
+            var _a2;
+            return ((_a2 = EX_BY_ID[d]) == null ? void 0 : _a2.name[lang]) || d;
+          }).join(" \xB7 ")
+        ] }) : null,
+        prepared && prepared.trimmed ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "ld-note-fine", children: t("shortenedToFit") }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Btn, { variant: "primary", size: "lg", full: true, disabled: !prepared || !prepared.entries.length, onClick: startPlan, children: t("startNext") }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Btn, { variant: "ghost", full: true, onClick: () => go("plans"), children: t("planWeek") })
       ] }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "ld-stats3", children: [
@@ -11806,7 +11947,10 @@
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Stat, { value: streakDays(db.sessions), valueText: dualText(lang, streakDays(db.sessions), "\u064A\u0648\u0645\u0627\u0646"), label: streakDays(db.sessions) === 2 && lang === "ar" ? "\u0645\u062A\u062A\u0627\u0644\u064A\u0627\u0646" : streakLabel(lang, streakDays(db.sessions)) })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(Card, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "ld-card-h", children: t("muscles") }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "ld-card-hrow", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "ld-card-h", children: t("editSession") }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "ld-mini-btn", onClick: () => go("settings"), children: t("settings") })
+        ] }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "ld-chips", children: GROUPS.filter((g) => g !== "cardio").map((g) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Chip, { active: focus.includes(g), onClick: () => setFocus(focus.includes(g) ? focus.filter((x) => x !== g) : [...focus, g]), children: gLabel(g, lang) }, g)) }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "ld-note-fine", children: [
           sessionTitle(sessionEntries),
@@ -11824,11 +11968,30 @@
           ". ",
           t("relaxHint")
         ] }) : null,
+        minutes > db.settings.timeMin ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "ld-fitbox", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "ld-warn-h", children: t("overBudget") }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "ld-note-fine", children: t("overBudgetHint") }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(Btn, { size: "sm", variant: "primary", onClick: () => setEntries(trimToMinutes(sessionEntries, db.settings.timeMin)), children: [
+            t("shortenTo"),
+            " ",
+            countPhrase(lang, db.settings.timeMin, "minute")
+          ] })
+        ] }) : null,
         /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "ld-row2", children: [
           /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Btn, { variant: "primary", size: "lg", full: true, disabled: !sessionEntries.length, onClick: () => startSession(sessionEntries, sessionTitle(sessionEntries)), children: t("quickStart") }),
           /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Btn, { variant: "ghost", size: "lg", onClick: () => go("build"), children: t("tabBuild") })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { style: { display: "flex" }, children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Btn, { size: "sm", variant: "quiet", onClick: () => setEditOpen(true), disabled: !sessionEntries.length, children: t("editSession") }) })
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { style: { display: "flex" }, children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Btn, { size: "sm", variant: "quiet", onClick: () => setEditOpen(true), disabled: !sessionEntries.length, children: t("editSessionList") }) })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(Card, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "ld-card-h", children: t("cardioLog") }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "ld-lastrow", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "ld-last-name", children: t("cardioWeek") }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "ld-last-meta", children: fmtMinutes(cardioWeek(db.cardio, 1)[0].min, lang) })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Btn, { size: "sm", onClick: () => go("cardio"), children: t("logCardio") })
+        ] })
       ] }),
       last ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(Card, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "ld-card-h", children: t("lastSession") }),
@@ -11838,7 +12001,7 @@
             /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "ld-last-meta", children: [
               fmtDate(last.at, lang),
               " \xB7 ",
-              countPhrase(lang, last.entries.length, "exercise")
+              countPhrase(lang, sessionStats(last).exercisesDone, "exercise")
             ] })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "ld-last-vol", dir: "ltr", children: [
@@ -11922,6 +12085,13 @@
           /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: t("plansTitle") }),
           /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "ld-section-m", children: plan ? plan.name[lang] : t("noPlan") })
         ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(Card, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "ld-card-hrow", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "ld-card-h", children: t("buildOwn") }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Btn, { size: "sm", variant: "primary", onClick: () => go("build"), children: t("tabBuild") })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "ld-note-fine", children: t("buildOwnHint") })
       ] }),
       plan ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(Card, { className: "ld-hero", children: [
         /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "ld-hero-top", children: [
@@ -12342,9 +12512,7 @@
           /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "ld-listrow-main", children: [
             /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("b", { children: exerciseName(p.exId, lang) }),
             /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("span", { dir: "ltr", children: [
-              r1(p.weight),
-              " kg x ",
-              p.reps,
+              fmtLoad(p.weight, p.reps, db.settings.unit, false, lang),
               " \xB7 e1RM ",
               p.e1
             ] })
@@ -12408,7 +12576,7 @@
               " \xB7 ",
               countPhrase(lang, sessionSets(s), "set"),
               " \xB7 ",
-              countPhrase(lang, s.entries.length, "exercise")
+              countPhrase(lang, sessionStats(s).exercisesDone, "exercise")
             ] })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "ld-listrow-v", dir: "ltr", children: [
@@ -12434,7 +12602,9 @@
     const [infoOpen, setInfoOpen] = (0, import_react10.useState)(false);
     const [summary, setSummary] = (0, import_react10.useState)(false);
     const [flash, setFlash] = (0, import_react10.useState)("");
-    const guard = (0, import_react10.useRef)(0);
+    const [saving, setSaving] = (0, import_react10.useState)(false);
+    const [saveErr, setSaveErr] = (0, import_react10.useState)(false);
+    const busy = (0, import_react10.useRef)(false);
     const announced = (0, import_react10.useRef)("");
     const now = Date.now();
     const entry = a ? a.session.entries[a.ex] : void 0;
@@ -12443,6 +12613,10 @@
     const kind = set ? set.kind : "work";
     const doneSets = a ? a.session.entries.reduce((n, e2) => n + e2.sets.filter((s) => s.done).length, 0) : 0;
     const totalSets = a ? a.session.entries.reduce((n, e2) => n + e2.sets.length, 0) : 0;
+    const workDone = a ? a.session.entries.reduce((n, e2) => n + e2.sets.filter((s) => s.done && s.kind !== "warmup").length, 0) : 0;
+    const workTotal = a ? a.session.entries.reduce((n, e2) => n + e2.sets.filter((s) => s.kind !== "warmup").length, 0) : 0;
+    const warmDone = a ? a.session.entries.reduce((n, e2) => n + e2.sets.filter((s) => s.done && s.kind === "warmup").length, 0) : 0;
+    const stats = a ? sessionStats({ ...a.session, end: Date.now() }) : null;
     const workIndex = entry && set ? entry.sets.slice(0, a.set).filter((s) => s.kind === "work").length : 0;
     const last = (0, import_react10.useMemo)(() => a && entry ? lastPerformance(db.sessions, entry.exId, kind, workIndex) : null, [a, entry, kind, workIndex, db.sessions]);
     const seedKey = a ? `${a.session.id}:${a.ex}:${a.set}` : "";
@@ -12490,11 +12664,11 @@
     const elapsed = now - a.startedAt;
     const update = (patch) => db.setActive({ ...a, ...patch });
     const allDone = a.session.entries.every((e2) => e2.sets.every((s) => s.done));
-    const logSet = () => {
+    const logSet = async () => {
       if (!entry || !set) return;
-      if (Date.now() - guard.current < 700) return;
-      guard.current = Date.now();
-      if (set.done) return;
+      if (busy.current || saving || set.done) return;
+      busy.current = true;
+      setSaving(true);
       const kg = toKg(weight, db.settings.unit);
       const entries = a.session.entries.map((e2, i) => i !== a.ex ? e2 : {
         ...e2,
@@ -12505,29 +12679,44 @@
       const nextEx = isLastOfEx ? a.ex + 1 : a.ex;
       const nextSet = isLastOfEx ? 0 : a.set + 1;
       const finished = nextEx >= entries.length;
-      beep("set", db.settings.sound);
-      buzz(db.settings.vibrate, 40);
-      setFlash(t("sessionSaved"));
-      window.setTimeout(() => setFlash(""), 1200);
-      db.setActive({
+      const restSec = finished ? 0 : cur.rest;
+      const next = {
         ...a,
         session: { ...a.session, entries },
         ex: finished ? a.ex : nextEx,
         set: finished ? a.set : nextSet,
-        phase: finished || cur.rest === 0 ? "ready" : "rest",
-        endsAt: finished || cur.rest === 0 ? null : Date.now() + cur.rest * 1e3,
+        phase: finished || restSec === 0 ? "ready" : "rest",
+        endsAt: finished || restSec === 0 ? null : Date.now() + restSec * 1e3,
         pausedLeft: null
-      });
+      };
+      const ok = await db.commitActive(next);
+      busy.current = false;
+      setSaving(false);
+      if (!ok) {
+        setSaveErr(true);
+        return;
+      }
+      setSaveErr(false);
+      beep("set", db.settings.sound);
+      buzz(db.settings.vibrate, 40);
+      setFlash(t("sessionSaved"));
+      window.setTimeout(() => setFlash(""), 1200);
       if (finished) setSummary(true);
     };
-    const undoLast = () => {
+    const undoLast = async () => {
+      if (busy.current || saving) return;
       const entries = a.session.entries.map((e2) => ({ ...e2, sets: e2.sets.map((s) => ({ ...s })) }));
       for (let i = entries.length - 1; i >= 0; i -= 1) {
         for (let k = entries[i].sets.length - 1; k >= 0; k -= 1) {
           if (entries[i].sets[k].done) {
             entries[i].sets[k] = { ...entries[i].sets[k], done: false, at: 0 };
             seeded.current = "";
-            db.setActive({ ...a, session: { ...a.session, entries }, ex: i, set: k, phase: "ready", endsAt: null, pausedLeft: null });
+            busy.current = true;
+            setSaving(true);
+            const ok = await db.commitActive({ ...a, session: { ...a.session, entries }, ex: i, set: k, phase: "ready", endsAt: null, pausedLeft: null });
+            busy.current = false;
+            setSaving(false);
+            if (!ok) setSaveErr(true);
             return;
           }
         }
@@ -12604,11 +12793,12 @@
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "ld-session-right", children: [
           /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "ld-kicker", children: [
-            doneSets,
+            workDone,
             "/",
-            totalSets,
+            workTotal,
             " ",
-            t("setsDone")
+            t("setsDone"),
+            warmDone ? ` \xB7 ${warmDone} ${t("warmupShort")}` : ""
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "ld-progress", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "ld-progress-fill", style: { width: `${totalSets ? doneSets / totalSets * 100 : 0}%` } }) })
         ] })
@@ -12632,7 +12822,7 @@
         /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "ld-last", children: last ? /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(import_jsx_runtime10.Fragment, { children: [
           t("lastTime"),
           ": ",
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("b", { dir: "ltr", children: last.weight ? `${toDisplay(last.weight, db.settings.unit)} ${db.settings.unit} \xD7 ${last.reps}` : `${last.reps} ${ex.unit === "sec" ? t("seconds") : t("repsWord")}` })
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("b", { dir: "ltr", children: last.weight ? fmtLoad(last.weight, last.reps, db.settings.unit, ex.unit === "sec", lang) : `${last.reps} ${ex.unit === "sec" ? t("seconds") : t("repsWord")}` })
         ] }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("b", { children: t("firstTime") }) }),
         /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "ld-phase", children: a.phase === "ready" ? /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(import_jsx_runtime10.Fragment, { children: [
           /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "ld-editgrid", children: [
@@ -12651,13 +12841,10 @@
             ] }) : null,
             /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("label", { children: [
               /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: t("rest") }),
-              /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("b", { dir: "ltr", children: [
-                entry.rest,
-                "s"
-              ] })
+              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("b", { children: fmtRest(entry.rest, lang) })
             ] })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Btn, { variant: "primary", size: "lg", full: true, onClick: logSet, children: t("logSet") })
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Btn, { variant: "primary", size: "lg", full: true, onClick: logSet, disabled: saving, children: saving ? t("saving") : t("logSet") })
         ] }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(import_jsx_runtime10.Fragment, { children: [
           /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "ld-kicker", children: a.phase === "rest" ? expired ? t("restDone") : t("resting") : t("setTimer") }),
           /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: `ld-timer${expired ? " is-done" : ""}`, dir: "ltr", children: fmtClock(remaining) }),
@@ -12665,7 +12852,7 @@
             /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Btn, { size: "lg", onClick: extend, children: t("add30sec") }),
             /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Btn, { size: "lg", variant: "ghost", onClick: skipRest, children: t("skipRest") })
           ] }) : paused ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Btn, { size: "lg", variant: "ghost", onClick: resumeTimer, children: t("resumeTimer") }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Btn, { size: "lg", onClick: pause, children: t("pause") }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Btn, { variant: "primary", size: "lg", full: true, onClick: logSet, children: t("logSet") })
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Btn, { variant: "primary", size: "lg", full: true, onClick: logSet, disabled: saving, children: saving ? t("saving") : t("logSet") })
         ] }) }),
         /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "ld-row2", children: [
           a.phase === "ready" ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Btn, { size: "sm", onClick: startSet, children: t("startSet") }) : null,
@@ -12675,7 +12862,11 @@
           /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Btn, { size: "sm", variant: "ghost", onClick: () => setInfoOpen(true), children: t("execution") }),
           /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Btn, { size: "sm", variant: "ghost", onClick: () => setSwapOpen(true), children: t("swap") })
         ] }),
-        flash ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "ld-msg", role: "status", children: flash }) : null
+        flash ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "ld-msg", role: "status", children: flash }) : null,
+        saveErr ? /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "ld-banner", role: "alert", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { children: t("saveFailed") }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Btn, { size: "sm", onClick: logSet, children: t("retry") })
+        ] }) : null
       ] }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(Card, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "ld-card-h", children: allDone ? t("sessionDone") : t("emptyWorkout") }),
         /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Btn, { variant: "primary", size: "lg", full: true, onClick: finish, children: t("finish") })
@@ -12715,16 +12906,27 @@
       /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(Sheet, { open: summary, onClose: () => setSummary(false), title: t("summary"), children: [
         /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "ld-kv", children: [
           /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: t("totalSets") }),
-            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("b", { dir: "ltr", children: doneSets })
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: t("kvExercises") }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("b", { dir: "ltr", children: countPhrase(lang, a.session.entries.filter((e2) => e2.sets.some((s) => s.done)).length, "exercise") })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: t("workSetsLabel") }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("b", { dir: "ltr", children: stats ? stats.workSets : 0 })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: t("warmupSetsLabel") }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("b", { dir: "ltr", children: stats ? stats.warmupSets : 0 })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: t("workVolume") }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("b", { dir: "ltr", children: [
+              stats ? stats.workVolume : 0,
+              " kg"
+            ] })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
             /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: t("duration") }),
             /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("b", { dir: "ltr", children: fmtDuration(elapsed) })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: t("kvExercises") }),
-            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("b", { dir: "ltr", children: countPhrase(lang, a.session.entries.filter((e2) => e2.sets.some((s) => s.done)).length, "exercise") })
           ] })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Btn, { variant: "primary", size: "lg", full: true, onClick: finish, children: t("finish") }),
@@ -13149,10 +13351,7 @@
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "ld-zone-row", children: [
             /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { children: t("thisWeek") }),
-            /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("b", { dir: "ltr", children: [
-              thisWeek.min,
-              " min"
-            ] })
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("b", { children: fmtMinutes(thisWeek.min, lang) })
           ] })
         ] })
       ] }),
@@ -13167,8 +13366,7 @@
               /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("span", { children: [
                 fmtDate(c.at, lang),
                 " \xB7 ",
-                c.min,
-                " min",
+                fmtMinutes(c.min, lang),
                 c.km ? ` \xB7 ${c.km} km` : "",
                 c.hr ? ` \xB7 ${c.hr} bpm` : ""
               ] })
@@ -13189,10 +13387,7 @@
     { id: "today", key: "tabToday", icon: "today" },
     { id: "plans", key: "tabPlans", icon: "plans" },
     { id: "library", key: "tabLibrary", icon: "library" },
-    { id: "build", key: "tabBuild", icon: "build" },
-    { id: "cardio", key: "tabCardio", icon: "cardio" },
-    { id: "progress", key: "tabProgress", icon: "progress" },
-    { id: "settings", key: "tabSettings", icon: "settings" }
+    { id: "progress", key: "tabProgress", icon: "progress" }
   ];
   var VALID = ["today", "plans", "library", "build", "cardio", "progress", "settings", "session"];
   function initialTab() {
@@ -13316,7 +13511,7 @@
         return {
           exId: e2.exId,
           target: e2.reps,
-          rest: e2.rest || (ex ? ex.rest : 120),
+          rest: typeof e2.rest === "number" ? e2.rest : ex ? ex.rest : 120,
           active: e2.active || db.settings.activeSet,
           sets
         };
@@ -13341,9 +13536,10 @@
         /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("span", { className: `ld-store${storeOk ? " is-ok" : " is-off"}`, title: storageLabel, children: [
           /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "ld-store-dot", "aria-hidden": "true" }),
           /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "ld-store-t", children: storeOk ? t("storage") : storageLabel })
-        ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("button", { type: "button", className: "ld-mast-settings", "aria-label": t("tabSettings"), title: t("tabSettings"), onClick: () => go("settings"), children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(TabIcon, { name: "settings" }) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("nav", { className: "ld-tabs", "aria-label": "sections", children: TABS.map((x) => {
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("nav", { className: "ld-tabs ld-bottomnav", "aria-label": "sections", children: TABS.map((x) => {
         const current = tab === x.id || tab === "session" && sessionFrom === x.id;
         return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
           "button",
@@ -13370,7 +13566,8 @@
         tab === "progress" ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Progress, { ...props }) : null,
         tab === "settings" ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(SettingsScreen, { ...props, onBack: () => go("today") }) : null,
         tab === "session" ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(SessionScreen, { ...props }) : null
-      ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "ld-navspace", "aria-hidden": "true" })
     ] });
   }
   var Boundary = class extends import_react15.default.Component {
@@ -13402,6 +13599,25 @@
     }
     return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Shell, {});
   }
+  function installDevHooks() {
+    if (new URLSearchParams(window.location.search).get("dev") !== "1") return;
+    window.__load = {
+      needs: (id) => {
+        const ex = EX_BY_ID[id];
+        return ex ? metaOf(ex).needs : null;
+      },
+      ok: (id, owned) => {
+        const ex = EX_BY_ID[id];
+        return ex ? needsMet(metaOf(ex).needs, owned) : false;
+      },
+      ids: () => EXERCISES.map((e2) => e2.id),
+      names: () => EXERCISES.map((e2) => [e2.id, e2.name.ar, e2.name.en]),
+      estimate: estimateMinutes,
+      prepareDay,
+      trimToMinutes
+    };
+  }
+  installDevHooks();
   function App() {
     return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Boundary, { children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(StoreProvider, { children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Gate, {}) }) });
   }

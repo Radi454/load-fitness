@@ -3,10 +3,10 @@ import { Bars, Btn, Card, Line, Num, Stat } from '../ui';
 import { useDB } from '../lib/store';
 import { EX_BY_ID, exerciseName } from '../data/exercises';
 import {
-    DAY, checkinTrend, exerciseHistory, fmtDate, personalRecords, r1, sessionSets, sessionVolume,
+    DAY, checkinTrend, exerciseHistory, fmtDate, personalRecords, r1, sessionSets, sessionStats, sessionVolume,
     sessionsThisWeek, setsByGroup, streakDays, weekStart, weeklySets, weeklyVolume,
 } from '../lib/logic';
-import { compareExercise, comparableExercises } from '../lib/plan';
+import { compareExercise, comparableExercises, fmtLoad } from '../lib/plan';
 import type { Checkin, Lang, Session, Unit } from '../lib/types';
 import { GROUPS } from '../lib/types';
 import type { ShellProps } from '../App';
@@ -157,7 +157,7 @@ export function Progress({ t, lang, go }: ShellProps) {
             <div className="ld-card-h">{t('prs')}</div>
             {prs.length ? <div className="ld-list">{prs.slice(0, 8).map((p) => (
                 <div key={p.exId} className="ld-listrow">
-                    <div className="ld-listrow-main"><b>{exerciseName(p.exId, lang)}</b><span dir="ltr">{r1(p.weight)} kg x {p.reps} · e1RM {p.e1}</span></div>
+                    <div className="ld-listrow-main"><b>{exerciseName(p.exId, lang)}</b><span dir="ltr">{fmtLoad(p.weight, p.reps, db.settings.unit, false, lang)} · e1RM {p.e1}</span></div>
                     <div className="ld-listrow-v">{fmtDate(p.at, lang)}</div>
                 </div>
             ))}</div> : <p className="ld-p">{t('noHistory')}</p>}
@@ -188,7 +188,7 @@ export function Progress({ t, lang, go }: ShellProps) {
             <div className="ld-card-h">{t('history')}</div>
             <div className="ld-list">{sessions.slice(0, 12).map((s: Session) => (
                 <div key={s.id} className="ld-listrow">
-                    <div className="ld-listrow-main"><b>{s.name}</b><span>{fmtDate(s.at, lang)} · {countPhrase(lang, sessionSets(s), 'set')} · {countPhrase(lang, s.entries.length, 'exercise')}</span></div>
+                    <div className="ld-listrow-main"><b>{s.name}</b><span>{fmtDate(s.at, lang)} · {countPhrase(lang, sessionSets(s), 'set')} · {countPhrase(lang, sessionStats(s).exercisesDone, 'exercise')}</span></div>
                     <div className="ld-listrow-v" dir="ltr">{sessionVolume(s)} kg</div>
                 </div>
             ))}</div>

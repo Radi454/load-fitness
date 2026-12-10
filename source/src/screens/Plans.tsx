@@ -60,6 +60,14 @@ export function Plans({ t, lang, go, startSession }: ShellProps) {
             </div>
         </section>
 
+        <Card>
+            <div className="ld-card-hrow">
+                <div className="ld-card-h">{t('buildOwn')}</div>
+                <Btn size="sm" variant="primary" onClick={() => go('build')}>{t('tabBuild')}</Btn>
+            </div>
+            <p className="ld-note-fine">{t('buildOwnHint')}</p>
+        </Card>
+
         {plan ? <Card className="ld-hero">
             <div className="ld-hero-top">
                 <div className="ld-kicker">{t('tabPlans')} · {t('cycle')} {db.settings.planCycle}</div>

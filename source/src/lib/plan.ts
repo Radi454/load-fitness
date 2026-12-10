@@ -39,10 +39,12 @@ export function targetCount(minutes: number): number {
     return 7;
 }
 
+/** Duration includes warm-up sets and the rest after each of them, so the number
+    on screen is the time the session actually takes. */
 export function estimateMinutes(entries: TemplateEntry[]): number {
     const work = entries.reduce((sum, e) => {
         const active = e.active || 40;
-        const sets = Math.max(1, e.sets);
+        const sets = Math.max(1, e.sets) + Math.max(0, e.warmup || 0);
         return sum + (sets * (active + Math.max(0, e.rest))) / 60;
     }, 0);
     return Math.round(work + 5);
@@ -171,6 +173,61 @@ export function resolveDay(programId: string, dayIndex: number, owned: EquipId[]
     return { entries, usedAlt };
 }
 
+export type PreparedDay = {
+    entries: TemplateEntry[];
+    /** Exercises replaced because the trainee does not have their equipment. */
+    replaced: { from: string; to: string }[];
+    /** Exercises removed because nothing in the library fits the equipment. */
+    dropped: string[];
+    minutes: number;
+    trimmed: boolean;
+};
+
+/**
+ * Resolves a program day against the equipment the trainee actually has, then fits it
+ * to the time they asked for: unavailable movements are replaced by the closest
+ * movement with the same pattern, and the day is shortened when it runs long.
+ */
+export function prepareDay(opts: { programId: string; dayIndex: number; owned: EquipId[]; level: Level; minutes?: number }): PreparedDay {
+    const { programId, dayIndex, owned, level, minutes } = opts;
+    const days = programDays(programId);
+    const day = days[dayIndex % Math.max(1, days.length)];
+    if (!day) return { entries: [], replaced: [], dropped: [], minutes: 0, trimmed: false };
+    const replaced: { from: string; to: string }[] = [];
+    const dropped: string[] = [];
+    let entries: TemplateEntry[] = [];
+    day.entries.forEach((entry) => {
+        const base: TemplateEntry = { exId: entry.exId, sets: entry.sets, warmup: entry.warmup, reps: entry.reps, weight: entry.weight, rest: entry.rest, active: entry.active };
+        const ex = EX_BY_ID[entry.exId];
+        const meta = ex ? metaOf(ex) : null;
+        if (meta && needsMet(meta.needs, owned)) { entries.push(base); return; }
+        // Never let two different exercises fall back to the same stand-in.
+        const used = new Set(entries.map((e) => e.exId));
+        const alts = swapOptions(entry.exId, owned, level).filter((a) => !used.has(a.id));
+        if (alts.length) {
+            replaced.push({ from: entry.exId, to: alts[0].id });
+            entries.push({ ...base, exId: alts[0].id, reps: alts[0].reps, rest: alts[0].rest });
+            return;
+        }
+        dropped.push(entry.exId);
+    });
+    let trimmed = false;
+    if (minutes && minutes > 0) {
+        while (entries.length > 2 && estimateMinutes(entries) > minutes) {
+            entries = entries.slice(0, -1);
+            trimmed = true;
+        }
+    }
+    return { entries, replaced, dropped, minutes: estimateMinutes(entries), trimmed };
+}
+
+/** Drop the last exercises until the session fits the time the user picked. */
+export function trimToMinutes(entries: TemplateEntry[], minutes: number): TemplateEntry[] {
+    let list = entries.slice();
+    while (list.length > 2 && estimateMinutes(list) > minutes) list = list.slice(0, -1);
+    return list;
+}
+
 export type LastPerf = { weight: number; reps: number; at: number; fromTarget: boolean };
 
 /**
@@ -239,9 +296,14 @@ export function comparableExercises(sessions: Session[]): string[] {
     return Object.keys(seen).filter((id) => seen[id] >= 2);
 }
 
-export function fmtLoad(weight: number, reps: number, unit: Unit, seconds: boolean): string {
-    if (seconds) return `${reps} ${unit === 'kg' ? 'ث' : 's'}`;
+export const UNIT_WORD: Record<Unit, { en: string; ar: string }> = {
+    kg: { en: 'kg', ar: 'كجم' }, lb: { en: 'lb', ar: 'رطل' },
+};
+
+export function fmtLoad(weight: number, reps: number, unit: Unit, seconds: boolean, lang: Lang = 'en'): string {
+    const word = UNIT_WORD[unit] ? UNIT_WORD[unit][lang] : unit;
+    if (seconds) return lang === 'ar' ? `${reps} ث` : `${reps}s`;
     const w = toDisplay(weight, unit);
-    if (!weight) return `${reps} ${unit === 'kg' ? 'عدة' : 'reps'}`;
-    return `${w} ${unit} × ${reps}`;
+    if (!weight) return `${reps} ${lang === 'ar' ? 'عدة' : 'reps'}`;
+    return `${w} ${word} × ${reps}`;
 }

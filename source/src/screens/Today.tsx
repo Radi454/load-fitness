@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { Btn, Card, Chip, Stat, Sheet } from '../ui';
 import { useDB } from '../lib/store';
-import { buildSession, estimateMinutes } from '../lib/plan';
+import { buildSession, estimateMinutes, prepareDay, trimToMinutes } from '../lib/plan';
 import { EX_BY_ID } from '../data/exercises';
 import { PROGRAM_BY_ID } from '../data/programs';
-import { fmtDate, sessionVolume, sessionsThisWeek, setsByGroup, streakDays, weekStart } from '../lib/logic';
+import { cardioWeek, fmtDate, fmtMinutes, sessionStats, sessionVolume, sessionsThisWeek, setsByGroup, streakDays, weekStart } from '../lib/logic';
 import type { TemplateEntry } from '../lib/types';
 import { GROUPS } from '../lib/types';
 import type { ShellProps } from '../App';
@@ -37,10 +37,13 @@ export function Today({ t, lang, go, startSession }: ShellProps) {
     const active = db.active;
     const activeEntry = active ? active.session.entries[active.ex] : null;
 
+    const prepared = useMemo(() => (plan ? prepareDay({
+        programId: plan.id, dayIndex, owned: db.settings.equipment, level: db.settings.level, minutes: db.settings.timeMin,
+    }) : null), [plan, dayIndex, db.settings.equipment, db.settings.level, db.settings.timeMin]);
+
     const startPlan = () => {
-        if (!plan || !planDay) return;
-        const built: TemplateEntry[] = planDay.entries.map((e) => ({ exId: e.exId, sets: e.sets, warmup: e.warmup, reps: e.reps, weight: e.weight, rest: e.rest, active: e.active }));
-        startSession(built, planDay.name[lang], { id: plan.id, day: dayIndex });
+        if (!plan || !planDay || !prepared || !prepared.entries.length) return;
+        startSession(prepared.entries, planDay.name[lang], { id: plan.id, day: dayIndex });
     };
 
     const sessionTitle = (list: TemplateEntry[]) => {
@@ -78,11 +81,14 @@ export function Today({ t, lang, go, startSession }: ShellProps) {
             <div className="ld-lastrow">
                 <div>
                     <div className="ld-last-name">{t('nextInPlan')}</div>
-                    <div className="ld-last-meta">{countPhrase(lang, planDay.entries.length, 'exercise')} · {t('aboutMin')} {countPhrase(lang, plan.minutes, 'minute')}</div>
+                    <div className="ld-last-meta">{countPhrase(lang, prepared ? prepared.entries.length : 0, 'exercise')} · {t('aboutMin')} {countPhrase(lang, prepared ? prepared.minutes : plan.minutes, 'minute')}</div>
                 </div>
                 <span className="ld-tag ld-tag-1">{`${dayIndex + 1}/${plan.days.length}`}</span>
             </div>
-            <Btn variant="primary" size="lg" full onClick={startPlan}>{t('startNext')}</Btn>
+            {prepared && prepared.replaced.length ? <p className="ld-note-fine">{t('swappedForEquipment')} {prepared.replaced.map((r) => `${EX_BY_ID[r.from]?.name[lang] || r.from} ← ${EX_BY_ID[r.to]?.name[lang] || r.to}`).join(' · ')}</p> : null}
+            {prepared && prepared.dropped.length ? <p className="ld-note-fine">{t('droppedForEquipment')} {prepared.dropped.map((d) => EX_BY_ID[d]?.name[lang] || d).join(' · ')}</p> : null}
+            {prepared && prepared.trimmed ? <p className="ld-note-fine">{t('shortenedToFit')}</p> : null}
+            <Btn variant="primary" size="lg" full disabled={!prepared || !prepared.entries.length} onClick={startPlan}>{t('startNext')}</Btn>
             <Btn variant="ghost" full onClick={() => go('plans')}>{t('planWeek')}</Btn>
         </Card> : null}
 
@@ -93,7 +99,10 @@ export function Today({ t, lang, go, startSession }: ShellProps) {
         </div>
 
         <Card>
-            <div className="ld-card-h">{t('muscles')}</div>
+            <div className="ld-card-hrow">
+                <div className="ld-card-h">{t('editSession')}</div>
+                <button type="button" className="ld-mini-btn" onClick={() => go('settings')}>{t('settings')}</button>
+            </div>
             <div className="ld-chips">
                 {GROUPS.filter((g) => g !== 'cardio').map((g) => (
                     <Chip key={g} active={focus.includes(g)} onClick={() => setFocus(focus.includes(g) ? focus.filter((x) => x !== g) : [...focus, g])}>{gLabel(g, lang)}</Chip>
@@ -103,12 +112,28 @@ export function Today({ t, lang, go, startSession }: ShellProps) {
                 {sessionTitle(sessionEntries)} · {countPhrase(lang, sessionEntries.length, 'exercise')} · {t('aboutMin')} {countPhrase(lang, minutes, 'minute')}
             </p>
             {suggestion.shortfall ? <p className="ld-note-fine">{t('couldNotFill')} {countPhrase(lang, suggestion.shortfall.available, 'exercise')}. {t('relaxHint')}</p> : null}
+            {minutes > db.settings.timeMin ? <div className="ld-fitbox">
+                <div className="ld-warn-h">{t('overBudget')}</div>
+                <p className="ld-note-fine">{t('overBudgetHint')}</p>
+                <Btn size="sm" variant="primary" onClick={() => setEntries(trimToMinutes(sessionEntries, db.settings.timeMin))}>{t('shortenTo')} {countPhrase(lang, db.settings.timeMin, 'minute')}</Btn>
+            </div> : null}
             <div className="ld-row2">
                 <Btn variant="primary" size="lg" full disabled={!sessionEntries.length} onClick={() => startSession(sessionEntries, sessionTitle(sessionEntries))}>{t('quickStart')}</Btn>
                 <Btn variant="ghost" size="lg" onClick={() => go('build')}>{t('tabBuild')}</Btn>
             </div>
             <div style={{ display: 'flex' }}>
-                <Btn size="sm" variant="quiet" onClick={() => setEditOpen(true)} disabled={!sessionEntries.length}>{t('editSession')}</Btn>
+                <Btn size="sm" variant="quiet" onClick={() => setEditOpen(true)} disabled={!sessionEntries.length}>{t('editSessionList')}</Btn>
+            </div>
+        </Card>
+
+        <Card>
+            <div className="ld-card-h">{t('cardioLog')}</div>
+            <div className="ld-lastrow">
+                <div>
+                    <div className="ld-last-name">{t('cardioWeek')}</div>
+                    <div className="ld-last-meta">{fmtMinutes(cardioWeek(db.cardio, 1)[0].min, lang)}</div>
+                </div>
+                <Btn size="sm" onClick={() => go('cardio')}>{t('logCardio')}</Btn>
             </div>
         </Card>
 
@@ -117,7 +142,7 @@ export function Today({ t, lang, go, startSession }: ShellProps) {
             <div className="ld-lastrow">
                 <div>
                     <div className="ld-last-name">{last.name}</div>
-                    <div className="ld-last-meta">{fmtDate(last.at, lang)} · {countPhrase(lang, last.entries.length, 'exercise')}</div>
+                    <div className="ld-last-meta">{fmtDate(last.at, lang)} · {countPhrase(lang, sessionStats(last).exercisesDone, 'exercise')}</div>
                 </div>
                 <div className="ld-last-vol" dir="ltr">{sessionVolume(last)} kg</div>
             </div>

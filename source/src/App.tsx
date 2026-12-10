@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { makeT } from './i18n';
 import { StoreProvider, useDB } from './lib/store';
-import { EX_BY_ID } from './data/exercises';
+import { EXERCISES, EX_BY_ID } from './data/exercises';
+import { metaOf, needsMet } from './data/extra';
+import { estimateMinutes, prepareDay, trimToMinutes } from './lib/plan';
 import { uid } from './lib/logic';
 import { sampleData } from './lib/sample';
 import type { Active, Lang, Session, SessionEntry, SetLog, Settings, TemplateEntry, ThemeMode } from './lib/types';
@@ -22,10 +24,7 @@ const TABS = [
     { id: 'today', key: 'tabToday', icon: 'today' },
     { id: 'plans', key: 'tabPlans', icon: 'plans' },
     { id: 'library', key: 'tabLibrary', icon: 'library' },
-    { id: 'build', key: 'tabBuild', icon: 'build' },
-    { id: 'cardio', key: 'tabCardio', icon: 'cardio' },
     { id: 'progress', key: 'tabProgress', icon: 'progress' },
-    { id: 'settings', key: 'tabSettings', icon: 'settings' },
 ];
 const VALID = ['today', 'plans', 'library', 'build', 'cardio', 'progress', 'settings', 'session'];
 
@@ -150,7 +149,7 @@ function Shell() {
             return {
                 exId: e.exId,
                 target: e.reps,
-                rest: e.rest || (ex ? ex.rest : 120),
+                rest: typeof e.rest === 'number' ? e.rest : (ex ? ex.rest : 120),
                 active: e.active || db.settings.activeSet,
                 sets,
             };
@@ -178,8 +177,11 @@ function Shell() {
                 <span className="ld-store-dot" aria-hidden="true" />
                 <span className="ld-store-t">{storeOk ? t('storage') : storageLabel}</span>
             </span>
+            <button type="button" className="ld-mast-settings" aria-label={t('tabSettings')} title={t('tabSettings')} onClick={() => go('settings')}>
+                <TabIcon name="settings" />
+            </button>
         </header>
-        <nav className="ld-tabs" aria-label="sections">
+        <nav className="ld-tabs ld-bottomnav" aria-label="sections">
             {TABS.map((x) => {
                 const current = tab === x.id || (tab === 'session' && sessionFrom === x.id);
                 return <button key={x.id} type="button" onClick={() => go(x.id)} aria-current={current ? 'true' : 'false'}
@@ -200,6 +202,7 @@ function Shell() {
             {tab === 'settings' ? <SettingsScreen {...props} onBack={() => go('today')} /> : null}
             {tab === 'session' ? <SessionScreen {...props} /> : null}
         </main>
+        <div className="ld-navspace" aria-hidden="true" />
     </div>;
 }
 
@@ -231,6 +234,28 @@ function Gate() {
     }
     return <Shell />;
 }
+
+// Dev-only test hooks: they let the automated UI test check equipment needs and
+// time estimates against the same code the screens use. Absent without ?dev=1.
+function installDevHooks() {
+    if (new URLSearchParams(window.location.search).get('dev') !== '1') return;
+    (window as unknown as { __load: unknown }).__load = {
+        needs: (id: string) => {
+            const ex = EX_BY_ID[id];
+            return ex ? metaOf(ex).needs : null;
+        },
+        ok: (id: string, owned: string[]) => {
+            const ex = EX_BY_ID[id];
+            return ex ? needsMet(metaOf(ex).needs, owned as never) : false;
+        },
+        ids: () => EXERCISES.map((e) => e.id),
+        names: () => EXERCISES.map((e) => [e.id, e.name.ar, e.name.en]),
+        estimate: estimateMinutes,
+        prepareDay,
+        trimToMinutes,
+    };
+}
+installDevHooks();
 
 export function App() {
     return <Boundary><StoreProvider><Gate /></StoreProvider></Boundary>;

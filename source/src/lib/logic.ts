@@ -48,16 +48,37 @@ export function e1rm(weight: number, reps: number): number {
     return Math.round(weight * (1 + reps / 30) * 10) / 10;
 }
 
+export type SessionStats = {
+    exercisesDone: number;
+    workSets: number;
+    warmupSets: number;
+    workVolume: number;
+    warmupVolume: number;
+};
+
+/** One counting rule for every screen: only sets that were actually logged count,
+    warm-ups are kept apart, and work volume ignores them. */
+export function sessionStats(s: Session): SessionStats {
+    let workSets = 0, warmupSets = 0, workVolume = 0, warmupVolume = 0, exercisesDone = 0;
+    s.entries.forEach((e) => {
+        let any = false;
+        e.sets.forEach((x) => {
+            if (!x.done) return;
+            any = true;
+            const v = x.reps * x.weight;
+            if (x.kind === 'warmup') { warmupSets += 1; warmupVolume += v; } else { workSets += 1; workVolume += v; }
+        });
+        if (any) exercisesDone += 1;
+    });
+    return { exercisesDone, workSets, warmupSets, workVolume: Math.round(workVolume), warmupVolume: Math.round(warmupVolume) };
+}
+
 export function sessionVolume(s: Session): number {
-    let v = 0;
-    s.entries.forEach((e) => e.sets.forEach((x) => { if (x.done) v += x.reps * x.weight; }));
-    return Math.round(v);
+    return sessionStats(s).workVolume;
 }
 
 export function sessionSets(s: Session): number {
-    let n = 0;
-    s.entries.forEach((e) => e.sets.forEach((x) => { if (x.done) n += 1; }));
-    return n;
+    return sessionStats(s).workSets;
 }
 
 export function groupOf(exId: string): GroupId | null {
@@ -72,7 +93,7 @@ export function setsByGroup(sessions: Session[], since: number): Record<string, 
         s.entries.forEach((e) => {
             const g = groupOf(e.exId);
             if (!g) return;
-            const n = e.sets.filter((x) => x.done).length;
+            const n = e.sets.filter((x) => x.done && x.kind !== 'warmup').length;
             out[g] = (out[g] || 0) + n;
         });
     });
@@ -236,4 +257,14 @@ export function clamp(n: number, lo: number, hi: number): number {
 
 export function r1(n: number): number {
     return Math.round(n * 10) / 10;
+}
+
+/** Readable units in both languages: 150 s reads as «150 ث» in Arabic, never «150s». */
+export function fmtRest(sec: number, lang: Lang): string {
+    return lang === 'ar' ? `${sec} ث` : `${sec}s`;
+}
+
+export function fmtMinutes(min: number, lang: Lang): string {
+    if (lang === 'ar') return min === 1 ? 'دقيقة' : min === 2 ? 'دقيقتان' : `${min} دقيقة`;
+    return min === 1 ? '1 min' : `${min} min`;
 }

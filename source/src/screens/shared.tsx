@@ -3,6 +3,7 @@ import { Btn, Figure, Sheet } from '../ui';
 import type { EquipId, Exercise, GroupId, Lang, Level } from '../lib/types';
 import { MUSCLE_LABEL } from '../lib/types';
 import { ART_NOTES, metaOf } from '../data/extra';
+import { fmtRest } from '../lib/logic';
 import type { T } from '../App';
 
 export function useTick(ms = 500) {
@@ -81,7 +82,7 @@ export function ExerciseSheet({ ex, lang, t, onClose, onAdd, added }: {
             <div><span>{t('primary')}</span><b>{ex.primary.map((m) => (MUSCLE_LABEL[m] ? MUSCLE_LABEL[m][lang] : m)).join(lang === 'ar' ? '، ' : ', ')}</b></div>
             {ex.secondary.length ? <div><span>{t('secondary')}</span><b>{ex.secondary.map((m) => (MUSCLE_LABEL[m] ? MUSCLE_LABEL[m][lang] : m)).join(lang === 'ar' ? '، ' : ', ')}</b></div> : null}
             <div><span>{t('repRange')}</span><b dir="ltr">{ex.unit === 'sec' ? `${ex.reps[0]}-${ex.reps[1]} s` : `${ex.reps[0]}-${ex.reps[1]}`}</b></div>
-            <div><span>{t('rest')}</span><b dir="ltr">{ex.rest}s</b></div>
+            <div><span>{t('rest')}</span><b>{fmtRest(ex.rest, lang)}</b></div>
             {meta.needs.length ? <div><span>{t('needsLabel')}</span><b>{meta.needs.map((n) => (lang === 'ar' ? NEED_LABEL[n].ar : NEED_LABEL[n].en)).join(lang === 'ar' ? '، ' : ', ')}</b></div> : null}
             {meta.perSide ? <div><span>{t('repsWord')}</span><b>{lang === 'ar' ? (ex.group === 'quads' ? t('perLeg') : t('perArm')) : (ex.group === 'quads' ? t('perLeg') : t('perArm'))}</b></div> : null}
         </div>

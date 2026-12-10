@@ -36,3 +36,35 @@ html,body,#root{margin:0;min-height:100%}:root{--ld-bg: #f3efe9;--ld-surface: #f
 .ld-tag-2 { background: var(--ld-surface-2); color: var(--ld-ink-2); }
 .ld-tag-3 { background: transparent; color: var(--ld-ink-3); border: 1px solid var(--ld-line); }
 .ld-target .ld-num { background: var(--ld-surface); }
+
+/* Bottom navigation: four destinations, the old card language kept. */
+.ld-bottomnav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+    max-width: 620px; margin: 0 auto;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-radius: 16px 16px 0 0; border-bottom: 0;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -6px 24px rgba(23, 19, 15, .08);
+}
+[data-ld-theme=dark] .ld-bottomnav { box-shadow: 0 -6px 24px rgba(0, 0, 0, .5); }
+.ld-bottomnav .ld-tab { min-height: 52px; }
+.ld-bottomnav .ld-tab-l { font-size: 11px; }
+.ld-navspace { height: 84px; flex: 0 0 auto; }
+.ld-mast-settings {
+    flex: 0 0 auto; border: 1px solid var(--ld-line); background: var(--ld-surface);
+    color: var(--ld-ink-2); border-radius: 11px; width: 38px; height: 38px;
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.ld-mast-settings:active { transform: scale(.97); }
+.ld-app { padding-bottom: 12px; }
+.ld-card-hrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ld-mini-btn { border: 1px solid var(--ld-line); background: var(--ld-surface-2); color: var(--ld-ink-2); border-radius: 999px; padding: 5px 11px; font-size: 11.5px; font-weight: 600; cursor: pointer; font-family: inherit; }
+.ld-fitbox { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; border: 1px solid var(--ld-accent); background: var(--ld-accent-soft); border-radius: 14px; padding: 10px 12px; }
+/* The tagline must read whole on 360 and 390: two lines at most, never an ellipsis. */
+.ld-brand-sub {
+    white-space: normal; overflow: visible; text-overflow: clip;
+    line-height: 1.15; max-width: 100%;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+}
+[dir=rtl] .ld-brand-sub { font-size: 10px; }
+.ld-mast-txt { min-width: 0; }

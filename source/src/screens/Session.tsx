@@ -2,8 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Btn, Card, Figure, Num, Sheet } from '../ui';
 import { useDB } from '../lib/store';
 import { EX_BY_ID } from '../data/exercises';
-import { beep, buzz, fmtClock, fmtDuration, toDisplay, toKg } from '../lib/logic';
-import { lastPerformance, swapOptions } from '../lib/plan';
+import { beep, buzz, fmtClock, fmtDuration, fmtRest, sessionStats, toDisplay, toKg } from '../lib/logic';
+import { fmtLoad, lastPerformance, swapOptions } from '../lib/plan';
 import { PROGRAM_BY_ID } from '../data/programs';
 import type { Active, Session, SessionEntry } from '../lib/types';
 import type { ShellProps } from '../App';
@@ -21,7 +21,9 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
     const [infoOpen, setInfoOpen] = useState(false);
     const [summary, setSummary] = useState(false);
     const [flash, setFlash] = useState('');
-    const guard = useRef(0);
+    const [saving, setSaving] = useState(false);
+    const [saveErr, setSaveErr] = useState(false);
+    const busy = useRef(false);
     const announced = useRef<string>('');
     const now = Date.now();
 
@@ -32,6 +34,10 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
 
     const doneSets = a ? a.session.entries.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0) : 0;
     const totalSets = a ? a.session.entries.reduce((n, e) => n + e.sets.length, 0) : 0;
+    const workDone = a ? a.session.entries.reduce((n, e) => n + e.sets.filter((s) => s.done && s.kind !== 'warmup').length, 0) : 0;
+    const workTotal = a ? a.session.entries.reduce((n, e) => n + e.sets.filter((s) => s.kind !== 'warmup').length, 0) : 0;
+    const warmDone = a ? a.session.entries.reduce((n, e) => n + e.sets.filter((s) => s.done && s.kind === 'warmup').length, 0) : 0;
+    const stats = a ? sessionStats({ ...a.session, end: Date.now() }) : null;
     const workIndex = entry && set ? entry.sets.slice(0, a!.set).filter((s) => s.kind === 'work').length : 0;
 
     const last = useMemo(() => (a && entry ? lastPerformance(db.sessions, entry.exId, kind, workIndex) : null), [a, entry, kind, workIndex, db.sessions]);
@@ -90,11 +96,11 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
 
     const allDone = a.session.entries.every((e) => e.sets.every((s) => s.done));
 
-    const logSet = () => {
+    const logSet = async () => {
         if (!entry || !set) return;
-        if (Date.now() - guard.current < 700) return;
-        guard.current = Date.now();
-        if (set.done) return;
+        if (busy.current || saving || set.done) return;
+        busy.current = true;
+        setSaving(true);
         const kg = toKg(weight, db.settings.unit);
         const entries = a.session.entries.map((e, i) => i !== a.ex ? e : {
             ...e,
@@ -105,30 +111,46 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
         const nextEx = isLastOfEx ? a.ex + 1 : a.ex;
         const nextSet = isLastOfEx ? 0 : a.set + 1;
         const finished = nextEx >= entries.length;
-        beep('set', db.settings.sound);
-        buzz(db.settings.vibrate, 40);
-        setFlash(t('sessionSaved'));
-        window.setTimeout(() => setFlash(''), 1200);
-        db.setActive({
+        const restSec = finished ? 0 : cur.rest;
+        const next: Active = {
             ...a,
             session: { ...a.session, entries },
             ex: finished ? a.ex : nextEx,
             set: finished ? a.set : nextSet,
-            phase: finished || cur.rest === 0 ? 'ready' : 'rest',
-            endsAt: finished || cur.rest === 0 ? null : Date.now() + cur.rest * 1000,
+            phase: finished || restSec === 0 ? 'ready' : 'rest',
+            endsAt: finished || restSec === 0 ? null : Date.now() + restSec * 1000,
             pausedLeft: null,
-        });
+        };
+        /* The confirmation waits for the write: set, next position and rest end land together. */
+        const ok = await db.commitActive(next);
+        busy.current = false;
+        setSaving(false);
+        if (!ok) {
+            setSaveErr(true);
+            return;
+        }
+        setSaveErr(false);
+        beep('set', db.settings.sound);
+        buzz(db.settings.vibrate, 40);
+        setFlash(t('sessionSaved'));
+        window.setTimeout(() => setFlash(''), 1200);
         if (finished) setSummary(true);
     };
 
-    const undoLast = () => {
+    const undoLast = async () => {
+        if (busy.current || saving) return;
         const entries = a.session.entries.map((e) => ({ ...e, sets: e.sets.map((s) => ({ ...s })) }));
         for (let i = entries.length - 1; i >= 0; i -= 1) {
             for (let k = entries[i].sets.length - 1; k >= 0; k -= 1) {
                 if (entries[i].sets[k].done) {
                     entries[i].sets[k] = { ...entries[i].sets[k], done: false, at: 0 };
                     seeded.current = '';
-                    db.setActive({ ...a, session: { ...a.session, entries }, ex: i, set: k, phase: 'ready', endsAt: null, pausedLeft: null });
+                    busy.current = true;
+                    setSaving(true);
+                    const ok = await db.commitActive({ ...a, session: { ...a.session, entries }, ex: i, set: k, phase: 'ready', endsAt: null, pausedLeft: null });
+                    busy.current = false;
+                    setSaving(false);
+                    if (!ok) setSaveErr(true);
                     return;
                 }
             }
@@ -206,7 +228,7 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
                     <div className="ld-timer-sm" dir="ltr">{fmtDuration(elapsed)}</div>
                 </div>
                 <div className="ld-session-right">
-                    <div className="ld-kicker">{doneSets}/{totalSets} {t('setsDone')}</div>
+                    <div className="ld-kicker">{workDone}/{workTotal} {t('setsDone')}{warmDone ? ` · ${warmDone} ${t('warmupShort')}` : ''}</div>
                     <div className="ld-progress"><div className="ld-progress-fill" style={{ width: `${totalSets ? (doneSets / totalSets) * 100 : 0}%` }} /></div>
                 </div>
             </div>
@@ -221,7 +243,7 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
             <div className="ld-fig-hero"><Figure ex={ex} height={150} playing={a.phase === 'ready'} /></div>
 
             <div className="ld-last">
-                {last ? <>{t('lastTime')}: <b dir="ltr">{last.weight ? `${toDisplay(last.weight, db.settings.unit)} ${db.settings.unit} × ${last.reps}` : `${last.reps} ${ex.unit === 'sec' ? t('seconds') : t('repsWord')}`}</b></> : <b>{t('firstTime')}</b>}
+                {last ? <>{t('lastTime')}: <b dir="ltr">{last.weight ? fmtLoad(last.weight, last.reps, db.settings.unit, ex.unit === 'sec', lang) : `${last.reps} ${ex.unit === 'sec' ? t('seconds') : t('repsWord')}`}</b></> : <b>{t('firstTime')}</b>}
             </div>
 
             <div className="ld-phase">
@@ -237,10 +259,10 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
                         </label> : null}
                         <label>
                             <span>{t('rest')}</span>
-                            <b dir="ltr">{entry.rest}s</b>
+                            <b>{fmtRest(entry.rest, lang)}</b>
                         </label>
                     </div>
-                    <Btn variant="primary" size="lg" full onClick={logSet}>{t('logSet')}</Btn>
+                    <Btn variant="primary" size="lg" full onClick={logSet} disabled={saving}>{saving ? t('saving') : t('logSet')}</Btn>
                 </> : <>
                     <div className="ld-kicker">{a.phase === 'rest' ? (expired ? t('restDone') : t('resting')) : t('setTimer')}</div>
                     <div className={`ld-timer${expired ? ' is-done' : ''}`} dir="ltr">{fmtClock(remaining)}</div>
@@ -252,7 +274,7 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
                             ? <Btn size="lg" variant="ghost" onClick={resumeTimer}>{t('resumeTimer')}</Btn>
                             : <Btn size="lg" onClick={pause}>{t('pause')}</Btn>)}
                     </div>
-                    <Btn variant="primary" size="lg" full onClick={logSet}>{t('logSet')}</Btn>
+                    <Btn variant="primary" size="lg" full onClick={logSet} disabled={saving}>{saving ? t('saving') : t('logSet')}</Btn>
                 </>}
             </div>
 
@@ -265,6 +287,10 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
                 <Btn size="sm" variant="ghost" onClick={() => setSwapOpen(true)}>{t('swap')}</Btn>
             </div>
             {flash ? <p className="ld-msg" role="status">{flash}</p> : null}
+            {saveErr ? <div className="ld-banner" role="alert">
+                <div>{t('saveFailed')}</div>
+                <Btn size="sm" onClick={logSet}>{t('retry')}</Btn>
+            </div> : null}
         </Card> : <Card>
             <div className="ld-card-h">{allDone ? t('sessionDone') : t('emptyWorkout')}</div>
             <Btn variant="primary" size="lg" full onClick={finish}>{t('finish')}</Btn>
@@ -290,9 +316,11 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
 
         <Sheet open={summary} onClose={() => setSummary(false)} title={t('summary')}>
             <div className="ld-kv">
-                <div><span>{t('totalSets')}</span><b dir="ltr">{doneSets}</b></div>
-                <div><span>{t('duration')}</span><b dir="ltr">{fmtDuration(elapsed)}</b></div>
                 <div><span>{t('kvExercises')}</span><b dir="ltr">{countPhrase(lang, a.session.entries.filter((e) => e.sets.some((s) => s.done)).length, 'exercise')}</b></div>
+                <div><span>{t('workSetsLabel')}</span><b dir="ltr">{stats ? stats.workSets : 0}</b></div>
+                <div><span>{t('warmupSetsLabel')}</span><b dir="ltr">{stats ? stats.warmupSets : 0}</b></div>
+                <div><span>{t('workVolume')}</span><b dir="ltr">{stats ? stats.workVolume : 0} kg</b></div>
+                <div><span>{t('duration')}</span><b dir="ltr">{fmtDuration(elapsed)}</b></div>
             </div>
             <Btn variant="primary" size="lg" full onClick={finish}>{t('finish')}</Btn>
             <Btn variant="ghost" full onClick={() => setSummary(false)}>{t('close')}</Btn>

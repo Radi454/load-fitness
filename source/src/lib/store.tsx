@@ -107,6 +107,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
     const queue = queueRef.current;
 
+    /* A refused close says the workout is still open. It must not outlive the
+       session it describes: discarding, clearing or erasing leaves nothing open,
+       and a notice that still says otherwise is false on every screen. */
+    const activeOpen = !!snap?.active;
+    useEffect(() => {
+        if (!activeOpen) setWriteError((cur) => (cur === 'close' ? null : cur));
+    }, [activeOpen]);
+
     /* Hydrate: device storage first, then the hosted viewer's store. */
     useEffect(() => {
         let alive = true;

@@ -222,7 +222,7 @@ function Shell() {
         </nav>
         {/* One notice, on every screen: a refused set is reported where the user
             is, not only on the screen that happened to start the write. */}
-        {db.writeError ? <div className="ld-banner" role="alert">
+        {db.writeError && (db.writeError !== 'close' || db.active) ? <div className="ld-banner" role="alert">
             <div>{db.writeError === 'set'
                 ? (db.active ? t('saveFailed') : t('setLost'))
                 : db.writeError === 'close' ? t('closeFailed') : t('writeFailed')}</div>

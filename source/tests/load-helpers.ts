@@ -195,6 +195,9 @@ export async function readSnapshot(page: Page): Promise<Snapshot | null> {
 export async function seed(page: Page, snap: Snapshot): Promise<void> {
   await page.goto('./');
   await appReady(page);
+  /* The app debounces its own device writes by 250 ms after boot. Let that
+     write land first, or it can land after the fixture and replace it. */
+  await page.waitForTimeout(800);
   await writeSnapshot(page, snap);
   await page.reload();
   await appReady(page);

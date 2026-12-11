@@ -62,7 +62,7 @@ export function streakLabel(lang: Lang, n: number): string {
 }
 
 
-const T: Dict = {
+export const T: Dict = {
     appName: ['LOAD', 'LOAD'],
     tagline: ['Evidence-first strength training', 'تدريب مقاومة مبني على الأساس العلمي'],
     tabToday: ['Today', 'اليوم'],
@@ -154,6 +154,7 @@ const T: Dict = {
     show: ['Show', 'اعرض'],
     hide: ['Hide', 'اخفي'],
     nutritionTitle: ['Nutrition', 'التغذية'],
+    tabNutrition: ['Nutrition', 'التغذية'],
     kcalToday: ["Today's calories", 'سعرات اليوم'],
     kcalWord: ['kcal', 'سعرة'],
     addFood: ['Add food', 'أضف أكل'],
@@ -286,7 +287,6 @@ const T: Dict = {
     imported: ['Data imported.', 'تم استيراد البيانات.'],
     storage: ['Saved on this device', 'محفوظ على هذا الجهاز'],
     storageOff: ['Device storage unavailable: this session only', 'التخزين غير متاح: هذه الجلسة فقط'],
-    rtlNote: ['', ''],
     logCardio: ['Save cardio', 'احفظ الكارديو'],
     cardioEmpty: ['No cardio logged yet.', 'لا كارديو مسجّل.'],
     weekVolume: ['Volume this week', 'الحجم هذا الأسبوع'],

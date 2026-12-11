@@ -22,14 +22,21 @@
  *   transaction: an identical second call returns the revision that already
  *   exists, and only a changed label becomes the next revision.
  * - A manual food carries no `reviewedAt`: a person typed it, and no one
- *   reviewed it against a source. */
+ *   reviewed it against a source.
+ *
+ * "احفظ وأضف للوجبة" (plan §2.4) is `saveManualFoodAndLog`: the food and the log
+ * entry are written in ONE transaction, so a failure leaves neither behind, and
+ * the entry's id comes from the caller's attempt id, so a second tap or a retry
+ * of the same attempt finds the entry already there instead of logging twice. */
 import { NUTRIENT_IDS } from '../contracts/nutrients';
 import type { NutrientAmounts, NutrientId } from '../contracts/nutrients';
 import type { Basis, Density, FoodRevision, MeasureUnit, Portion, Preparation } from '../contracts/foods';
-import { FOODS_STORE, FOOD_ID_INDEX, requestResult, runTransaction } from './db';
+import { isValidDateKey, resolveQuantity } from '../contracts/log';
+import type { FoodLogEntry, MealSlot, Quantity } from '../contracts/log';
+import { ENTRIES_STORE, FOODS_STORE, FOOD_ID_INDEX, requestResult, runTransaction } from './db';
 import {
-    LIMITS, NutritionValidationError, validateBasis, validateDensity, validateLabelAmount, validateNutrients,
-    validatePortion,
+    LIMITS, NutritionValidationError, validateBasis, validateDensity, validateEntry, validateLabelAmount,
+    validateNutrients, validatePortion,
 } from './validate';
 import type { SnapshotWithBrand } from './validate';
 
@@ -288,23 +295,105 @@ function newest(rows: StoredRevision[]): StoredRevision | null {
     );
 }
 
-/** Creates the typed food, or returns the revision that already matches it.
+/** The revision a save would store, inside a transaction the caller already owns.
  *
- *  The read and the write happen in one transaction, so two taps in a row, or two
- *  calls at once, leave one revision behind, not two. */
+ *  The read and the write happen in the same transaction as whatever else the
+ *  caller is writing, so two taps in a row, or two calls at once, leave one
+ *  revision behind, not two. */
+async function createManualFoodInTx(tx: IDBTransaction, candidate: FoodRevision): Promise<ManualFoodResult> {
+    const store = tx.objectStore(FOODS_STORE);
+    const rows = (await requestResult(store.index(FOOD_ID_INDEX).getAll(candidate.foodId))) as StoredRevision[];
+    const latest = newest(rows);
+    if (latest && contentKeyOf(latest.food) === contentKeyOf(candidate)) {
+        return { food: latest.food, created: false };
+    }
+    const revision = (latest?.food.revision ?? 0) + 1;
+    const food: FoodRevision = { ...candidate, revision };
+    store.add(foodRecord(food));
+    return { food, created: true };
+}
+
+/** Creates the typed food, or returns the revision that already matches it. */
 export async function createManualFood(db: IDBDatabase, input: ManualFoodInput): Promise<ManualFoodResult> {
     const candidate = buildManualRevision(input);
-    return runTransaction(db, [FOODS_STORE], 'readwrite', async (tx) => {
-        const store = tx.objectStore(FOODS_STORE);
-        const rows = (await requestResult(store.index(FOOD_ID_INDEX).getAll(candidate.foodId))) as StoredRevision[];
-        const latest = newest(rows);
-        if (latest && contentKeyOf(latest.food) === contentKeyOf(candidate)) {
-            return { food: latest.food, created: false };
+    return runTransaction(db, [FOODS_STORE], 'readwrite', (tx) => createManualFoodInTx(tx, candidate));
+}
+
+/* --------------------------- save and add to a meal ---------------------- */
+
+/** The entry id one attempt writes. The caller keeps its attempt id across a
+ *  retry, so the retry lands on the same record instead of a second one. */
+export function manualEntryId(opId: string): string {
+    const clean = typeof opId === 'string' ? opId.trim() : '';
+    if (!clean || !/^[A-Za-z0-9._:-]{1,60}$/.test(clean)) {
+        throw new NutritionValidationError('manual', 'manual.opId', 'not a usable attempt id');
+    }
+    return `add-${clean}`;
+}
+
+export type SaveManualAndLogInput = {
+    /** The food as the form typed it. */
+    food: ManualFoodInput;
+    /** How much was eaten, in the unit the person entered it in. */
+    quantity: Quantity;
+    date: string;
+    meal: MealSlot;
+    /** Stable for one attempt: a double tap or a retry never logs twice. */
+    opId: string;
+};
+
+export type SaveManualAndLogResult = {
+    food: FoodRevision;
+    /** False when the same label was already stored. */
+    created: boolean;
+    entry: FoodLogEntry;
+    /** 'already' means this attempt had logged it before; nothing was written. */
+    logged: 'added' | 'already';
+};
+
+const MEALS: MealSlot[] = ['breakfast', 'lunch', 'dinner', 'snack'];
+
+/** "احفظ وأضف للوجبة": the typed food and its log entry, in one transaction.
+ *
+ *  One transaction over both stores is what the plan asks for when the layer
+ *  allows it: a refused write leaves neither the food nor the entry behind, so a
+ *  retry starts from the state the person saw. The entry id is the attempt's, so
+ *  the same attempt never logs the same portion twice. */
+export async function saveManualFoodAndLog(
+    db: IDBDatabase,
+    input: SaveManualAndLogInput,
+    options: { now?: Date } = {},
+): Promise<SaveManualAndLogResult> {
+    const candidate = buildManualRevision(input.food);
+    const entryId = manualEntryId(input.opId);
+    if (!isValidDateKey(input.date)) {
+        throw new NutritionValidationError('manual', 'manual.date', 'not a calendar day');
+    }
+    if (!MEALS.includes(input.meal)) {
+        throw new NutritionValidationError('manual', 'manual.meal', 'unknown meal slot');
+    }
+    const createdAt = (options.now ?? new Date()).toISOString();
+
+    return runTransaction(db, [FOODS_STORE, ENTRIES_STORE], 'readwrite', async (tx) => {
+        const { food, created } = await createManualFoodInTx(tx, candidate);
+        const entries = tx.objectStore(ENTRIES_STORE);
+        const existing = await requestResult(entries.get(entryId));
+        if (existing) {
+            return { food, created, entry: existing as FoodLogEntry, logged: 'already' as const };
         }
-        const revision = (latest?.food.revision ?? 0) + 1;
-        const food: FoodRevision = { ...candidate, revision };
-        store.add(foodRecord(food));
-        return { food, created: true };
+        const entry = validateEntry({
+            id: entryId,
+            date: input.date,
+            createdAt,
+            meal: input.meal,
+            foodId: food.foodId,
+            foodRevision: food.revision,
+            quantity: input.quantity,
+            resolved: resolveQuantity(food, input.quantity),
+            snapshot: snapshotForRevision(food),
+        });
+        entries.add(entry);
+        return { food, created, entry, logged: 'added' as const };
     });
 }
 

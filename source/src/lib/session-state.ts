@@ -36,8 +36,50 @@
 import type { Active, Session, SessionEntry, SetDraft, SetLog } from './types';
 
 /** What the person changed on the set they are recording. Everything is optional:
- *  the rest comes from the draft and the timing from the state. */
-export type SetPatch = { weight?: number; reps?: number; rir?: number; bodyweight?: boolean };
+ *  the rest comes from the draft and the timing from the state.
+ *
+ *  The weight is in kilograms, the unit the log keeps and the unit every number
+ *  in `SetLog` is in. `weightKg` is the name to use: it says the unit at the call
+ *  site, which is what stops a number read off a screen set to pounds from being
+ *  written into the log as kilograms. `weight` still works, for callers written
+ *  before the name existed, and `weightKg` wins when both are given. */
+export type SetPatch = {
+    weightKg?: number;
+    /** @deprecated Pass `weightKg`. This name carries no unit, which is how a
+     *  number read off a pounds screen reached a log that keeps kilograms. It is
+     *  kept only until every call site is on `weightKg`, and then it goes. */
+    weight?: number;
+    reps?: number;
+    rir?: number;
+    bodyweight?: boolean;
+};
+
+/** The weight a patch carries, in kilograms. */
+export function patchWeightKg(patch: SetPatch): number | undefined {
+    return patch.weightKg ?? patch.weight;
+}
+
+/** How close a tap has to be to the set just recorded, with the same numbers, to
+ *  be the same intent rather than a second set.
+ *
+ *  A double tap is two presses 100 to 300 ms apart, and a pointer press and its
+ *  click can arrive together. A real next set cannot: the person has to do the
+ *  set first. This is the guard the write needs, because the in-flight guard in
+ *  the save queue only covers the 10 to 30 ms a write takes. */
+export const DUPLICATE_TAP_MS = 800;
+
+/** The last set actually recorded in the session, and where it is. A set that was
+ *  undone is not recorded, which is why `at` is checked. */
+function lastRecorded(a: Active): { ex: number; set: number; log: SetLog } | null {
+    for (let i = a.session.entries.length - 1; i >= 0; i -= 1) {
+        const sets = a.session.entries[i].sets;
+        for (let k = sets.length - 1; k >= 0; k -= 1) {
+            const set = sets[k];
+            if (set.done && set.at > 0) return { ex: i, set: k, log: set };
+        }
+    }
+    return null;
+}
 
 /** Where a set sits in the session. */
 export type SetPosition = { ex: number; set: number; finished: boolean };
@@ -180,10 +222,35 @@ export function finishSet(a: Active, now: number): Active {
 }
 
 function sameNumbers(set: SetLog, patch: SetPatch): boolean {
-    const weight = patch.weight ?? set.weight;
+    const weight = patchWeightKg(patch) ?? set.weight;
     const reps = patch.reps ?? set.reps;
     const rir = patch.rir ?? set.rir;
     return set.done && set.weight === weight && set.reps === reps && set.rir === rir;
+}
+
+/** The same intent, already recorded: this write must not happen.
+ *
+ *  Two ways it happens. The set at this index is already done with these numbers,
+ *  which is a retry whose answer was lost. Or the set just recorded, a moment
+ *  ago, carries the same numbers: a double tap, or a pointer press and its click,
+ *  landing on the next index because the first write already moved the state on.
+ *  Both return the state untouched, so the rest the first press started keeps
+ *  running and nothing is written again. */
+function duplicateOf(a: Active, now: number, patch: SetPatch): SetWrite | null {
+    const current = currentSet(a);
+    if (!current) return null;
+    if (sameNumbers(current.set, patch)) return { active: a, set: current.set, duplicate: true };
+
+    const previous = lastRecorded(a);
+    if (
+        previous
+        && now - previous.log.at >= 0
+        && now - previous.log.at < DUPLICATE_TAP_MS
+        && sameNumbers(previous.log, patch)
+    ) {
+        return { active: a, set: previous.log, duplicate: true };
+    }
+    return null;
 }
 
 /** Writes the current set into the session, once, and moves on. Shared by the
@@ -194,14 +261,15 @@ function writeSet(
     patch: SetPatch,
     timing: { startedAt: number | null; finishedAt: number | null },
 ): SetWrite {
+    const duplicate = duplicateOf(a, now, patch);
+    if (duplicate) return duplicate;
     const current = currentSet(a);
     if (!current) return { active: a, set: null, duplicate: false };
-    if (sameNumbers(current.set, patch)) return { active: a, set: current.set, duplicate: true };
 
     const written: SetLog = {
         ...current.set,
         reps: patch.reps ?? current.set.reps,
-        weight: patch.weight ?? current.set.weight,
+        weight: patchWeightKg(patch) ?? current.set.weight,
         rir: patch.rir ?? current.set.rir,
         at: now,
         done: true,
@@ -253,6 +321,10 @@ export function confirmSet(a: Active, now: number, patch: SetPatch = {}): SetWri
 /** The fast path: one tap records the set with no duration and starts the rest.
  *  The set carries no stamps, so it reads as «غير مقاس» for ever. */
 export function logSetFast(a: Active, now: number, patch: SetPatch = {}): SetWrite {
+    /* Checked before anything is settled or built: a swallowed tap must leave the
+       running rest exactly as it was. */
+    const duplicate = duplicateOf(a, now, patch);
+    if (duplicate) return duplicate;
     const current = currentSet(a);
     if (!current) return { active: a, set: null, duplicate: false };
     /* A rest still running from the set before this one is settled first: it is

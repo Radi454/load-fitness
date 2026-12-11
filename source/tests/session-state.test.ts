@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 
 import {
     confirmSet, currentSet, draftFromLastSession, extendRest, finishSet, isLastSet, logSetFast, positionAfter,
-    restTakenMs, seedDraft, settleExpiredRest, skipRest, startSet, summaryOf, undoLastSet, viewOf,
+    DUPLICATE_TAP_MS, restTakenMs, seedDraft, settleExpiredRest, skipRest, startSet, summaryOf, undoLastSet, viewOf,
 } from '../src/lib/session-state';
 import type { Active, Session, SetLog } from '../src/lib/types';
 
@@ -323,4 +323,57 @@ test('a session from the old log has no timings, and the summary says so instead
     assert.equal(both.measuredSets, 1);
     assert.equal(both.unmeasuredSets, 0);
     assert.equal(both.measuredSetMs, 30_000);
+});
+
+/* ---------------- one tap, one set ---------------- */
+
+test('a double tap records one set, and a deliberate second set is still recorded', () => {
+    const first = logSetFast(fixture(), T0, { weightKg: 40, reps: 10 });
+    assert.equal(first.duplicate, false);
+
+    /* The second press of a double tap, 150 ms later, on the next index with the
+       same numbers: same intent, nothing written, and the rest keeps running. */
+    const tap = logSetFast(first.active, T0 + 150, { weightKg: 40, reps: 10 });
+    assert.equal(tap.duplicate, true);
+    assert.equal(tap.active, first.active, 'the state does not move, so nothing is written again');
+    assert.equal(tap.active.session.entries[0].sets.filter((s) => s.done).length, 1);
+
+    /* Two deliberate identical sets, a real interval apart: both are recorded. */
+    const later = logSetFast(first.active, T0 + 40_000, { weightKg: 40, reps: 10 });
+    assert.equal(later.duplicate, false);
+    assert.equal(later.active.session.entries[0].sets.filter((s) => s.done).length, 2);
+});
+
+test('the window is DUPLICATE_TAP_MS: inside it the tap is swallowed, at and past it the set is recorded', () => {
+    const first = logSetFast(fixture(), T0, { weightKg: 40, reps: 10 });
+
+    const inside = logSetFast(first.active, T0 + DUPLICATE_TAP_MS - 1, { weightKg: 40, reps: 10 });
+    assert.equal(inside.duplicate, true, 'one millisecond inside the window');
+
+    const edge = logSetFast(first.active, T0 + DUPLICATE_TAP_MS, { weightKg: 40, reps: 10 });
+    assert.equal(edge.duplicate, false, 'the window is half-open: at its edge the set is real');
+    assert.equal(edge.active.session.entries[0].sets.filter((s) => s.done).length, 2);
+});
+
+test('a double tap with different numbers is a real second set', () => {
+    const first = logSetFast(fixture(), T0, { weightKg: 40, reps: 10 });
+    const changed = logSetFast(first.active, T0 + 150, { weightKg: 42.5, reps: 10 });
+    assert.equal(changed.duplicate, false, 'the person changed something, so it is not the same intent');
+    assert.equal(changed.active.session.entries[0].sets.filter((s) => s.done).length, 2);
+});
+
+test('a double tap on the confirm button records one set, measured once', () => {
+    const finished = finishSet(startSet(fixture(), T0), T0 + 30_000);
+    const first = confirmSet(finished, T0 + 31_000, { weightKg: 60, reps: 8 });
+    assert.equal(first.duplicate, false);
+
+    const again = confirmSet(first.active, T0 + 31_150, { weightKg: 60, reps: 8 });
+    assert.equal(again.duplicate, true);
+    assert.equal(again.active.session.entries[0].sets.filter((s) => s.done).length, 1);
+    assert.equal(summaryOf({ ...again.active.session, end: T0 + 60_000 }, T0 + 60_000).measuredSets, 1);
+});
+
+test('a patch may name the unit: weightKg wins over a bare weight', () => {
+    const written = logSetFast(fixture(), T0, { weight: 45, weightKg: 20.4, reps: 8 });
+    assert.equal(written.set?.weight, 20.4, 'the kilograms the log keeps, not the pounds on the screen');
 });

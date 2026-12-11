@@ -97,9 +97,15 @@ export function Progress({ t, lang, go }: ShellProps) {
 
         <Card>
             <div className="ld-card-h">{t('weekSummary')}</div>
-            <p className="ld-p">
-                {fmtDate(last.at, lang)} · {last.name} · {countPhrase(lang, sessionSets(last), 'set')} · <span dir="ltr">{sessionVolume(last)} kg</span>
-            </p>
+            {/* One run of a date, a plan name, a count and a volume cannot be read:
+                each part gets its own label, and the unit sits after its own number
+                in both languages rather than landing before it in Arabic. */}
+            <div className="ld-kv">
+                <div><span>{t('lastSession')}</span><b>{last.name}</b></div>
+                <div><span>{t('dateWord')}</span><b>{fmtDate(last.at, lang)}</b></div>
+                <div><span>{t('setsLabel')}</span><b>{countPhrase(lang, sessionSets(last), 'set')}</b></div>
+                <div><span>{t('totalVolume')}</span><b><span dir="ltr">{sessionVolume(last)} kg</span></b></div>
+            </div>
             <div className="ld-cmp">
                 <div><span>{t('thisWeek')}</span><b dir="ltr">{thisWeekSets}</b></div>
                 <div><span>{t('prevWeek')}</span><b dir="ltr">{Object.values(prevSets).reduce((a, b) => a + b, 0)}</b></div>

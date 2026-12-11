@@ -59,7 +59,10 @@ export function ExerciseCard({ ex, lang, t, onOpen }: { ex: Exercise; lang: Lang
             </div>
             <div className="ld-excard-tags">
                 <span className={`ld-tag ld-tag-${ex.tier}`}>{t(tone)}</span>
-                <span className="ld-tag-quiet" dir="ltr">{ex.unit === 'sec' ? `${ex.reps[0]}-${ex.reps[1]} s` : `${ex.reps[0]}-${ex.reps[1]} reps`}</span>
+                {/* The range is Latin digits and stays isolated, the word after it is
+                    the screen's own language: the card is the same card the workout
+                    overview draws, so it must not say "reps" on an Arabic screen. */}
+                <span className="ld-tag-quiet"><span dir="ltr">{ex.reps[0]}-{ex.reps[1]}</span> {ex.unit === 'sec' ? t('secShort') : t('repsWord')}</span>
             </div>
         </div>
     </button>;
@@ -81,7 +84,7 @@ export function ExerciseSheet({ ex, lang, t, onClose, onAdd, added }: {
         <div className="ld-kv">
             <div><span>{t('primary')}</span><b>{ex.primary.map((m) => (MUSCLE_LABEL[m] ? MUSCLE_LABEL[m][lang] : m)).join(lang === 'ar' ? '، ' : ', ')}</b></div>
             {ex.secondary.length ? <div><span>{t('secondary')}</span><b>{ex.secondary.map((m) => (MUSCLE_LABEL[m] ? MUSCLE_LABEL[m][lang] : m)).join(lang === 'ar' ? '، ' : ', ')}</b></div> : null}
-            <div><span>{t('repRange')}</span><b dir="ltr">{ex.unit === 'sec' ? `${ex.reps[0]}-${ex.reps[1]} s` : `${ex.reps[0]}-${ex.reps[1]}`}</b></div>
+            <div><span>{t('repRange')}</span><b><span dir="ltr">{ex.reps[0]}-{ex.reps[1]}</span> {ex.unit === 'sec' ? t('secShort') : ''}</b></div>
             <div><span>{t('rest')}</span><b>{fmtRest(ex.rest, lang)}</b></div>
             {meta.needs.length ? <div><span>{t('needsLabel')}</span><b>{meta.needs.map((n) => (lang === 'ar' ? NEED_LABEL[n].ar : NEED_LABEL[n].en)).join(lang === 'ar' ? '، ' : ', ')}</b></div> : null}
             {meta.perSide ? <div><span>{t('repsWord')}</span><b>{lang === 'ar' ? (ex.group === 'quads' ? t('perLeg') : t('perArm')) : (ex.group === 'quads' ? t('perLeg') : t('perArm'))}</b></div> : null}

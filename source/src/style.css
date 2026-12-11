@@ -412,10 +412,33 @@ body { background: var(--ld-bg); }
 }
 .ld-plan-row.is-on { border-color: var(--ld-line-2); background: var(--ld-accent-soft); box-shadow: none; }
 
-/* Segmented control: the container is the trough, the choice is a white pill. */
+/* Segmented control: the container is the trough, the choice is a white pill.
+   Inside a labelled row the control keeps its own width and never shrinks below
+   what its labels need: in Arabic the two words are short, and a control that
+   collapsed to them read as one option and half of another. The pill's shadow is
+   a hairline of its own, not the card shadow, so it cannot fall across the
+   neighbour's label. */
 .ld-seg { background: var(--ld-surface-2); border-radius: var(--ld-radius-pill); padding: 4px; gap: 2px; }
-.ld-seg-b { border-radius: var(--ld-radius-pill); font-weight: 600; color: var(--ld-ink-3); }
-.ld-seg-b.is-on { background: var(--ld-surface); color: var(--ld-accent-ink); box-shadow: var(--ld-shadow); }
+.ld-seg { flex-wrap: wrap; }
+.ld-seg-b {
+    border-radius: var(--ld-radius-pill); font-weight: 600; color: var(--ld-ink-2);
+    white-space: nowrap; padding-inline: 12px;
+    /* Sized from its own words, so a control whose labels are whole sentences
+       wraps to one option per line instead of running past the card. */
+    flex: 1 1 auto; min-width: 0;
+}
+.ld-seg-b.is-on {
+    background: var(--ld-surface); color: var(--ld-accent-ink);
+    box-shadow: 0 1px 2px rgba(16, 29, 53, .10);
+}
+.ld-inline > .ld-seg { flex: 0 1 auto; }
+.ld-inline-l { flex: 1 1 auto; }
+/* A control with three words in it does not fit beside a label at 390: it stacks
+   under its label and takes the card's width, the way the language control at the
+   top of the screen already does. Nothing is clipped and nothing is abbreviated. */
+.ld-inline-stack { flex-direction: column; align-items: stretch; gap: 6px; }
+.ld-inline-stack .ld-inline-l { flex: 0 0 auto; }
+.ld-inline-stack > .ld-seg { flex: 1 1 auto; min-width: 0; }
 
 /* Inputs: white, one hairline, the focus ring from the token layer. */
 .ld-input, .ld-num, .ld-ta {

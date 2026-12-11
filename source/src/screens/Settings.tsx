@@ -117,8 +117,9 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
     };
 
     return <>
+        {/* The tab name and the screen name are the same word here, so a kicker
+            would print it twice; the title carries the header on its own. */}
         <section className="ld-section">
-            <div className="ld-section-k">{t('tabSettings')}</div>
             <div className="ld-section-t"><span>{t('settings')}</span></div>
         </section>
 
@@ -144,7 +145,7 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
                 <div className="ld-inline-l">{t('sessionLength')}</div>
                 <Num value={s.timeMin} onChange={(v) => set({ timeMin: v })} step={5} min={10} max={120} suffix={t('minutesWord')} label={t('sessionLength')} />
             </div>
-            <div className="ld-inline">
+            <div className="ld-inline ld-inline-stack">
                 <div className="ld-inline-l">{t('levelQ')}</div>
                 <Seg label={t('levelQ')} options={LEVELS.map((l) => ({ id: l, label: lvLabel(l as Level, lang) }))} value={s.level} onChange={(v) => set({ level: v as Level })} />
             </div>
@@ -220,8 +221,12 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
         <Card>
             <div className="ld-card-h">{t('credits')}</div>
             <p className="ld-p">{t('creditsBody')}</p>
-            <p className="ld-note-fine">Everkinetic · https://everkinetic.com · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0/</p>
-            <p className="ld-note-fine">free-exercise-db · https://github.com/yuhonas/free-exercise-db · Unlicense</p>
+            {/* Attribution lines are all Latin, and in an Arabic paragraph a URL is
+                reordered at its trailing slash, so the licence link read
+                "/https://creativecommons.org/…". Each line is one isolated LTR run:
+                the licence has to be readable as written, not as bidi renders it. */}
+            <p className="ld-note-fine"><span dir="ltr">Everkinetic · https://everkinetic.com · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0/</span></p>
+            <p className="ld-note-fine"><span dir="ltr">free-exercise-db · https://github.com/yuhonas/free-exercise-db · Unlicense</span></p>
         </Card>
     </>;
 }

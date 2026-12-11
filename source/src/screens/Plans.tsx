@@ -56,7 +56,7 @@ export function Plans({ t, lang, go, startSession, previewNext }: ShellProps) {
             <div className="ld-section-k">{t('tabPlans')}</div>
             <div className="ld-section-t">
                 <span>{t('plansTitle')}</span>
-                <span className="ld-section-m">{plan ? plan.name[lang] : t('noPlan')}</span>
+                {plan ? <span className="ld-section-m">{plan.name[lang]}</span> : null}
             </div>
         </section>
 

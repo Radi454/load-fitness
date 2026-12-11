@@ -4,7 +4,25 @@ import type { Active, BodyEntry, CardioEntry, Checkin, Session, Settings, Snapsh
 
 export const BACKUP_APP = 'load';
 export const BACKUP_VERSION = 2;
-const DB_NAME = 'load-db' + DB_SUFFIX;
+/* The device's own data belongs to whoever is signed in on it. A device with no
+ * session keeps its work in the anonymous database; an account keeps its own work in
+ * a database named for it. That is what stops a second account on the same browser
+ * from being shown the first account's rows, and stops a signed-in account from being
+ * shown work recorded before anyone signed in. The sync outbox is scoped the same
+ * way, separately, in sync/local.ts. */
+let deviceScope = '';
+
+export function deviceDbName(accountId: string | null): string {
+    return 'load-db' + DB_SUFFIX + (accountId ? `-${accountId}` : '');
+}
+
+/** Point the device's own data at an account, or at nobody. True when it changed. */
+export function setDeviceScope(accountId: string | null): boolean {
+    const next = accountId ? `-${accountId}` : '';
+    if (next === deviceScope) return false;
+    deviceScope = next;
+    return true;
+}
 const DB_STORE = 'state';
 const DB_KEY = 'snapshot';
 const DB_JOURNAL = 'restore-journal';
@@ -60,7 +78,7 @@ function openDb(): Promise<IDBDatabase> {
     return new Promise((resolve, reject) => {
         const w = window as unknown as { indexedDB?: IDBFactory };
         if (!w.indexedDB) { reject(new Error('no-indexeddb')); return; }
-        const req = w.indexedDB.open(DB_NAME, 1);
+        const req = w.indexedDB.open('load-db' + DB_SUFFIX + deviceScope, 1);
         req.onupgradeneeded = () => {
             const db = req.result;
             if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE);

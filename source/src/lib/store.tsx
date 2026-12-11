@@ -4,7 +4,7 @@ import { DEFAULT_SETTINGS } from './types';
 import type { Active, BodyEntry, CardioEntry, Checkin, Session, Settings, Snapshot, Template } from './types';
 import {
     commitRestore, emptySnapshot, finishRestore, idbJournalClear, idbJournalRead, idbJournalWrite,
-    idbLoad, idbSave, isNutritionOnlyFile, makeBackup, mergeSnapshot, migrateLegacy, normalizeSnapshot,
+    idbLoad, idbSave, isNutritionOnlyFile, makeBackup, mergeSnapshot, migrateLegacy, normalizeSnapshot, setDeviceScope,
     parseBackup, restoreSnapshot, withDefaults, RestoreError,
 } from './storage';
 import type { ImportMode, RestoreIo, RestoreJournal } from './storage';
@@ -206,6 +206,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         let alive = true;
         (async () => {
             try {
+                /* Which device database this app reads is decided before anything is
+                   read: the account's when a session is stored, the anonymous one
+                   otherwise. A reload while signed in therefore lands on the
+                   account's own data and not on the device's shared history. */
+                setDeviceScope(readSession(window.localStorage)?.userId ?? null);
                 const fromIdb = await idbLoad();
                 if (!alive) return;
                 /* An interrupted restore leaves a journal naming the end state.
@@ -397,6 +402,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setEndpoint(clean);
     }, []);
 
+    /* Switching account switches which device database the screens read. The
+       previous scope's writes are settled first, so nothing composed under one
+       account can land in another's store. */
+    const reloadFor = useCallback(async (accountId: string | null) => {
+        await queue.settled();
+        if (!setDeviceScope(accountId)) return;
+        backendRef.current = 'device';
+        setBackend('device');
+        const next = await idbLoad().catch(() => null);
+        hydrated.current = true;
+        setSnap(queue.replace(next || emptySnapshot()));
+    }, [queue]);
+
     const signIn = useCallback(async (email: string, password: string): Promise<boolean> => {
         if (!endpoint) {
             setSignInState({ busy: false, error: 'no sync server is set up on this device' });
@@ -406,6 +424,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         try {
             const next = await authSignIn(endpoint, { email, password });
             writeSession(window.localStorage, next);
+            /* The account's own store before the session exists, so the first pull
+               merges into it and the anonymous history is not on screen under it. */
+            await reloadFor(next.userId);
             setSession(next);
             setSignInState({ busy: false, error: null });
             setSync((cur) => ({ ...cur, auth: 'ok', email: next.email }));
@@ -417,7 +438,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             setSignInState({ busy: false, error: message });
             return false;
         }
-    }, [endpoint]);
+    }, [endpoint, reloadFor]);
 
     const signOut = useCallback(async () => {
         const current = tokensRef.current?.peek() ?? session;
@@ -430,7 +451,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         syncClient.current = null;
         tokensRef.current = null;
         setSync((cur) => ({ ...cur, state: 'idle', auth: 'signed-out', email: null }));
-    }, [endpoint, session]);
+        /* Back to the device's own data: work recorded before anyone signed in is
+           visible again, and the account's rows are gone from the screen. */
+        await reloadFor(null);
+    }, [endpoint, session, reloadFor]);
 
     const retryFailed = useCallback(async () => {
         const client = syncClient.current;

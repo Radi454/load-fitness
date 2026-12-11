@@ -6,7 +6,7 @@
    features/nutrition/storage, and search from features/nutrition/catalog. */
 import { buildSearchText, createCatalog, scoreRow, type Catalog } from '../features/nutrition/catalog';
 import {
-    calculatePortion, macroEnergyKcal, macroEnergyShareOf, parseAmountInput, summarizeDay,
+    calculatePortion, macroEnergyKcal, macroEnergyShareOf, parseAmountInput, parseNutrientInput, summarizeDay,
 } from '../features/nutrition/domain';
 import { scaleNutrients } from '../features/nutrition/contracts/nutrients';
 import { basisUnit } from '../features/nutrition/contracts/foods';
@@ -175,6 +175,18 @@ export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPor
             try {
                 const n = parseAmountInput(raw);
                 return Number.isFinite(n) && n > 0 ? n : null;
+            } catch {
+                return null;
+            }
+        },
+
+        /* A label that states "fat 0 g" recorded 0, not "unknown": the two mean
+           different things and only one of them is a gap in the day. */
+        parseValue(raw: string): number | null {
+            if (typeof raw !== 'string' || !raw.trim()) return null;
+            try {
+                const n = parseNutrientInput(raw);
+                return Number.isFinite(n) ? n : null;
             } catch {
                 return null;
             }

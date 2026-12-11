@@ -227,6 +227,31 @@ test('personal foods stay inside their own storage scope: a second scope sees no
     setNutritionDbName('load-nutrition');
 });
 
+test('a zero the label states is a value, and an empty field stays unknown', async () => {
+    const store = storeOn(createFakeIndexedDb());
+    const ports = createNutritionPorts({ store, catalog: emptyCatalog() });
+
+    assert.equal(ports.parseValue('0'), 0, 'zero is a value on a label');
+    assert.equal(ports.parseValue('٠'), 0);
+    assert.equal(ports.parseValue(''), null, 'an empty field is unknown, not zero');
+    assert.equal(ports.parseValue('-1'), null);
+    assert.equal(ports.parseAmount('0'), null, 'a quantity of zero is still refused');
+
+    /* "40 g: 200 kcal, fat 0 g" stores fat as 0 and leaves carb unknown. */
+    const result = await ports.manual.saveAndLog(
+        { ...HALWA, nutrients: { energy_kcal: 200, protein_g: 8, fat_g: 0 } },
+        { date: DAY, meal: 'breakfast', quantity: EATEN_20, opId: 'attempt-zero' },
+    );
+    const stored = await store.getManualFood(result.food.foodId);
+    assert.equal(stored?.nutrients.fat_g, 0, 'a measured zero is kept as zero');
+    assert.equal(stored?.nutrients.carb_g, null, 'a field nobody typed is unknown');
+
+    const day = await ports.log.day(DAY);
+    const row = day.meals.find((m) => m.meal === 'breakfast')?.entries[0];
+    assert.equal(row?.amounts.nutrients.fat_g, 0, 'and half of zero is still zero');
+    assert.equal(row?.amounts.nutrients.carb_g, null);
+});
+
 test('a food typed from search is in my foods and is found by search afterwards', async () => {
     const fake = createFakeIndexedDb();
     const store = storeOn(fake);

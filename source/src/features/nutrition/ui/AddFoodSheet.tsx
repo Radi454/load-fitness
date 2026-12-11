@@ -25,7 +25,7 @@ import type { Lang } from '../../../lib/types';
 import type { FoodRevision, MeasureUnit, MealSlot, NutrientAmounts, Quantity } from '../contracts';
 import { basisUnit } from '../contracts';
 import { Amount, Failure, Field, Sheet } from './parts';
-import { MacroCells, PreviewBlock, QuantityPicker } from './QuantityPicker';
+import { PreviewBlock, QuantityPicker } from './QuantityPicker';
 import { dateShort, mealLabel, MEALS, prepLabel, statusLabel, latin, unitLabel } from './format';
 import { nt, ntFill } from './i18n';
 import type { FoodRow, ManualFoodInput, NutritionPorts, PortionPreview, SavedMealView } from './ports';
@@ -124,7 +124,12 @@ type FormSubmit = { input: ManualFoodInput; quantity: Quantity };
 
 /** What the form currently says, in the shape the ports take. Null until the two
  *  amounts and the calories are usable. */
-function readForm(f: ManualFields, kind: 'label' | 'energy_only', parse: (raw: string) => number | null): FormSubmit | null {
+function readForm(
+    f: ManualFields,
+    kind: 'label' | 'energy_only',
+    parse: (raw: string) => number | null,
+    parseValue: (raw: string) => number | null,
+): FormSubmit | null {
     const name = f.name.trim();
     const kcal = parse(f.kcal);
     const labelAmount = f.mode === 'portion' ? parse(f.labelAmount) : 100;
@@ -139,7 +144,8 @@ function readForm(f: ManualFields, kind: 'label' | 'energy_only', parse: (raw: s
         ]
         : [];
     for (const [field, nutrient] of rows) {
-        const value = parse(String(f[field]));
+        /* A zero the label states is a value; an empty field stays unknown. */
+        const value = parseValue(String(f[field]));
         if (value !== null) nutrients[nutrient] = value;
     }
 
@@ -156,13 +162,14 @@ function readForm(f: ManualFields, kind: 'label' | 'energy_only', parse: (raw: s
     };
 }
 
-function ManualForm({ lang, kind, busy, error, retry, parse, ports, initialName, onCancel, onSaveAndLog, onSaveOnly }: {
+function ManualForm({ lang, kind, busy, error, retry, parse, parseValue, ports, initialName, onCancel, onSaveAndLog, onSaveOnly }: {
     lang: Lang;
     kind: 'label' | 'energy_only';
     busy: boolean;
     error: string | null;
     retry: boolean;
     parse: (raw: string) => number | null;
+    parseValue: (raw: string) => number | null;
     ports: NutritionPorts;
     initialName: string;
     onCancel: () => void;
@@ -201,7 +208,7 @@ function ManualForm({ lang, kind, busy, error, retry, parse, ports, initialName,
     const kcalOk = (parse(f.kcal) ?? 0) > 0;
     const labelOk = f.mode === 'per100' || (parse(f.labelAmount) ?? 0) > 0;
     const eatenOk = (parse(f.eaten) ?? 0) > 0;
-    const submit = readForm(f, kind, parse);
+    const submit = readForm(f, kind, parse, parseValue);
 
     const rows: { key: keyof ManualFields; label: string }[] = kind === 'label'
         ? [
@@ -214,7 +221,7 @@ function ManualForm({ lang, kind, busy, error, retry, parse, ports, initialName,
             { key: 'sodium', label: nt(lang, 'sodiumMg') },
         ]
         : [];
-    const missing = rows.filter((r) => parse(String(f[r.key])) === null).map((r) => r.label);
+    const missing = rows.filter((r) => parseValue(String(f[r.key])) === null).map((r) => r.label);
 
     /* The preview is path B's: the form sends what it has and shows what comes
        back, including the share between the label's portion and the eaten one. */
@@ -631,7 +638,7 @@ export function AddFoodSheet({ open, onClose, lang, ports, date, defaultMeal, on
             <p className="ld-note-fine">{nt(lang, 'labelHint')}</p>
             <MealSelect lang={lang} meal={meal} onChange={setMeal} />
             <ManualForm key={`label-${manualName}`} lang={lang} kind="label" busy={busy} error={error} retry={retryable}
-                parse={ports.parseAmount} ports={ports} initialName={manualName}
+                parse={ports.parseAmount} parseValue={ports.parseValue} ports={ports} initialName={manualName}
                 onCancel={() => setStep('search')}
                 onSaveAndLog={(submit) => { void saveAndLog(submit); }}
                 onSaveOnly={(submit) => { void saveOnly(submit); }} />
@@ -641,7 +648,7 @@ export function AddFoodSheet({ open, onClose, lang, ports, date, defaultMeal, on
             <p className="ld-note-fine">{nt(lang, 'energyOnlyHint')}</p>
             <MealSelect lang={lang} meal={meal} onChange={setMeal} />
             <ManualForm key={`energy-${manualName}`} lang={lang} kind="energy_only" busy={busy} error={error} retry={retryable}
-                parse={ports.parseAmount} ports={ports} initialName={manualName}
+                parse={ports.parseAmount} parseValue={ports.parseValue} ports={ports} initialName={manualName}
                 onCancel={() => setStep('search')}
                 onSaveAndLog={(submit) => { void saveAndLog(submit); }}
                 onSaveOnly={(submit) => { void saveOnly(submit); }} />

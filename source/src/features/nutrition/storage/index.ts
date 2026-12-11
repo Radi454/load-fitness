@@ -29,7 +29,7 @@ import type { NutritionSettings, RestoreMode } from '../contracts/backup';
 import type { FoodLogEntry, MealSlot, SavedMeal } from '../contracts/log';
 import { newId } from './ids';
 import {
-    allManualFoodRevisions, createManualFood, getManualFood, listManualFoods, manualEntryId, saveManualFoodAndLog,
+    allManualFoodRevisions, createManualFood, getManualFood, listManualFoods, saveManualFoodAndLog,
     snapshotForRevision,
 } from './manual';
 import type { ManualFoodInput, ManualFoodResult, SaveManualAndLogInput, SaveManualAndLogResult } from './manual';
@@ -275,7 +275,6 @@ export { MAX_SUPPORTED_BACKUP_VERSION, NUTRITION_SLICE_VERSION };
 export type { DeviceState, ImportPreview, ImportResult, NutritionBackup, NutritionBackupSlice, ImportRefusal } from './backup';
 export type { ReplayTarget } from './meals';
 export type { ManualFoodInput, ManualFoodResult, SaveManualAndLogInput, SaveManualAndLogResult } from './manual';
-export { manualEntryId } from './manual';
 export type { SnapshotWithBrand } from './validate';
 export type { FoodRevision } from '../contracts/foods';
 export type { MealSlot };

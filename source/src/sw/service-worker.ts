@@ -88,6 +88,18 @@ const BUILD_BAKED = !/^__BUILD/.test(BUILD);
 
 const absolute = (path: string) => new URL(path, SCOPE).href;
 
+/* Two identifiers, two questions, and they are not interchangeable.
+ *
+ * BUILD is the file's own identity, and its only job is to change when the app
+ * changes: the browser installs a new worker only when sw.js differs, so a release
+ * that ships new code has to change these bytes. It is a hash of the page and the
+ * catalog, twelve hex characters.
+ *
+ * `buildId` is the shell this worker precached, written by precacheShell from the
+ * assets the served page names: `<js hash>-<css hash>`, and it is also the suffix
+ * of the shell cache name. Every question about "which shell is this page on" is a
+ * shell question and uses this one. Comparing the two would compare a hash against
+ * a pair of hashes: never equal, on any build, for any window. */
 async function currentBuildId(): Promise<string> {
     /* The build this file belongs to, before anything read back from the caches:
        a worker that answered with a cache name would be reporting the build an
@@ -97,6 +109,13 @@ async function currentBuildId(): Promise<string> {
     if (buildId) return buildId;
     const names = (await caches.keys()).filter((name) => name.startsWith(SHELL_PREFIX));
     return names.length ? names[0].slice(SHELL_PREFIX.length) : 'unknown';
+}
+
+/** The shell this worker keeps, in the same id space a page answers in. Null after
+ *  a restart, before any install or refresh has run in this worker's life: then the
+ *  worker cannot compare, and says so instead of guessing. */
+function shellIdentity(): string | null {
+    return buildId;
 }
 
 /* ---- who is still on an older build ---------------------------------------- */
@@ -134,9 +153,14 @@ function buildOfClient(client: WindowClientLike): Promise<string | null> {
  *  first release carrying this change keeps its old shell cache until that tab
  *  reloads. Nothing breaks in the meantime; the disk carries one extra shell. */
 async function anyOtherClientOnOldBuild(exceptId?: string): Promise<boolean> {
-    const mine = await currentBuildId();
     const list = await sw.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const others = list.filter((client) => client.id !== exceptId);
+    if (!others.length) return false;
+    const mine = shellIdentity();
+    /* A worker that has just been restarted by the browser remembers no shell, so it
+       has nothing to compare a window's answer against. Keep the caches rather than
+       delete files on a guess; the next release's install sets the identity again. */
+    if (!mine) return true;
     const ids = await Promise.all(others.map(buildOfClient));
     return ids.some((id) => id === null || id !== mine);
 }
@@ -204,15 +228,27 @@ async function precacheCatalog(): Promise<number> {
         kept += 1;
     }
 
-    /* One release at a time: a phone that updated the catalog should not also
-       carry the one before it. Not while a page is still on an older build,
-       though: that page is reading the release this would delete. */
-    if (await anyOtherClientOnOldBuild()) return kept;
-    for (const key of await cache.keys()) {
-        if (new URL(key.url).pathname === new URL(manifestUrl).pathname) continue;
-        if (!new URL(key.url).pathname.includes(`/data/nutrition/${release}/`)) await cache.delete(key);
-    }
+    /* One release at a time, but not from here: install always runs with a page open
+       on the build before it, so a prune at this point would either never run or run
+       against a page still reading the older release. It lives in the deferred
+       cleanup below, which runs once no window is on an older build. */
     return kept;
+}
+
+/** Keep the release the manifest names and drop every other one. */
+async function pruneCatalogReleases(): Promise<void> {
+    if (!(await caches.has(CATALOG_CACHE))) return;
+    const cache = await caches.open(CATALOG_CACHE);
+    const manifestUrl = absolute('data/nutrition/manifest.json');
+    const stored = await cache.match(manifestUrl);
+    if (!stored) return;
+    const release = catalogRelease(await stored.clone().json());
+    if (!release) return;
+    for (const key of await cache.keys()) {
+        const path = new URL(key.url).pathname;
+        if (path === new URL(manifestUrl).pathname) continue;
+        if (!path.includes(`/data/nutrition/${release}/`)) await cache.delete(key);
+    }
 }
 
 sw.addEventListener('install', (event) => {
@@ -247,6 +283,22 @@ async function dropOlderShells(): Promise<void> {
     }
 }
 
+/** Everything a release leaves behind, in one place, and only when no window is
+ *  still on an older build: the shells before this one, the build files an older
+ *  page pulled into the runtime cache, and the catalog releases before the one the
+ *  manifest names.
+ *
+ *  It has three callers, because the one trigger it cannot rely on is the next
+ *  release: activate runs at install, a page asks for a refresh, and a page asks
+ *  which build it is. That last one is why the app asks on start (client.ts): with
+ *  one tab open and nothing else happening, it is the only trigger in the release. */
+async function deferredCleanup(exceptId?: string): Promise<void> {
+    if (await anyOtherClientOnOldBuild(exceptId)) return;
+    await dropOlderShells();
+    await pruneRuntimeCache();
+    await pruneCatalogReleases();
+}
+
 async function pruneRuntimeCache(): Promise<void> {
     if (!(await caches.has(RUNTIME_CACHE))) return;
     const cache = await caches.open(RUNTIME_CACHE);
@@ -263,10 +315,7 @@ sw.addEventListener('activate', (event) => {
            from the runtime cache, which is what the prune below empties. The next
            activate, or the next refresh, finishes the job once every window has
            moved on. */
-        if (!(await anyOtherClientOnOldBuild())) {
-            await dropOlderShells();
-            await pruneRuntimeCache();
-        }
+        await deferredCleanup();
         await sw.clients.claim();
     })());
 });
@@ -385,11 +434,7 @@ async function refreshShell(requesterId?: string): Promise<{ buildId: string; ch
        for this. It deletes the older shell once no other window is still on it.
        The window that asked is excluded because it reloads into the new build
        as soon as the answer arrives. */
-    if (!(await anyOtherClientOnOldBuild(requesterId))) {
-        for (const name of before) {
-            if (name !== cacheName) await caches.delete(name);
-        }
-    }
+    await deferredCleanup(requesterId);
     return { buildId: buildId || 'unknown', changed: !before.includes(cacheName) };
 }
 
@@ -415,10 +460,7 @@ sw.addEventListener('message', (event) => {
                one and no other window is still on an older build, the cleanup
                that activate deferred can run now. */
             const asking = event.source as WindowClientLike | null;
-            if (!(await anyOtherClientOnOldBuild(asking && typeof asking.id === 'string' ? asking.id : undefined))) {
-                await dropOlderShells();
-                await pruneRuntimeCache();
-            }
+            await deferredCleanup(asking && typeof asking.id === 'string' ? asking.id : undefined);
         })());
     }
 });

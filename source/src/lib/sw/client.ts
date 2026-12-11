@@ -161,6 +161,11 @@ export function registerOffline(): void {
 
     lastCheck = Date.now();
     answerWhichBuild();
+    /* Ask the worker which build this page is, once, on every start. The answer is
+       not needed here: the question is what lets a worker whose install had to defer
+       its cleanup (a window was still on the older build) finish the job now that
+       this page is the only one, and it is the only trigger a quiet release has. */
+    ask({ type: 'LOAD_BUILD' }, REFRESH_TIMEOUT_MS).catch(() => null);
     navigator.serviceWorker.register(new URL(SW_PATH, document.baseURI).href, { scope: './' })
         .then(watch)
         .catch(() => { /* the app runs without offline support; never block it */ });

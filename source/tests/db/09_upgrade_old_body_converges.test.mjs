@@ -14,19 +14,20 @@
  *   food_op_reconciled_before_guard.sql 7569b45 20261211030000_food_op_reconciled.sql
  *
  * All three are installed in that order, which is the order a database that ran
- * those files applies them, so the function in force before the upgrade is the
- * last one. Every body in this chain defines both paths this leg covers:
+ * those files applies them, so the body in force for a fully migrated database is
+ * the chained one: the last of the three, which is what the upgrade starts from.
+ * Two functions diverge there, and this leg covers both:
  *
  *   * the food path (apply_food_op), where the divergence is real and measured
  *     below: the 050895e body revives a tombstone unconditionally, so a stale
  *     insert brings the meal back and reports applied;
- *   * the ops path (apply_food_op's op-id recording, and apply_target_op), where
- *     the divergence D found at c68e991 is already closed in the pinned 91a0d6a
- *     body: a replayed op id answers duplicate there, and the leg asserts it still
- *     does after the upgrade rather than pretending it flips. The one thing this
- *     migration changes on that path is which row the tombstone guard protects,
- *     and the op-id answer is asserted before and after so a reader can see it did
- *     not move.
+ *   * the goals path (apply_target_op), which this migration restates unchanged and
+ *     which has no tombstone to revive. The leg asserts a replayed goal op answers
+ *     duplicate before and after, so a reader can see it does not move.
+ *
+ * The replayed-row-id case on the food path is not a divergence: the chained body
+ * answers duplicate there already, and the leg asserts that too rather than
+ * claiming an upgrade fixed something it did not.
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';

@@ -189,6 +189,10 @@ async function launchBrowser() {
         };
 
         const shot = async (name) => {
+            /* Read the pixels of this tab, not of whichever tab is in front. With one
+               page open it made no difference; with two, captureScreenshot on a
+               background target never answers. */
+            await conn.send('Target.activateTarget', { targetId }).catch(() => {});
             await mkdir(SHOTS, { recursive: true });
             /* Read the pixels only after React has painted: a shot taken on the
                load event is one uniform colour, which looks like proof and is not. */
@@ -509,6 +513,16 @@ async function runOnce(basePath, tag) {
             return 'no mark, no notice';
         });
 
+        /* A second window on the same build, open across the deploy. This is the case
+           the cleanup guard exists for and the one a single-tab pass cannot reach:
+           with one tab the only window is the one the message paths exclude, so the
+           cleanup runs and looks correct whether or not the guard compares anything
+           that can match. */
+        const second = await browser.openTab();
+        await second.goto(base);
+        await poll(() => second.evaluate("return !!(document.querySelector('.ld-app') && document.body.innerText.length > 20);"),
+            20000, 'the second window on the same build');
+
         const files = (await readdir(path.join(root, 'assets'))).sort();
         const jsName = files.find((f) => f.endsWith('.js'));
         const cssName = files.find((f) => f.endsWith('.css'));
@@ -589,6 +603,30 @@ async function runOnce(basePath, tag) {
             return `running ${nextJs.split('/').pop()}, worker ${build}`;
         });
         await tab.shot(`${tag}-offline-4-updated`);
+
+        const shellCaches = (evaluate) => evaluate("return (await caches.keys()).filter((n) => n.startsWith('load-shell-'));");
+
+        await check('the older build stays on the device while a window is still running it', async () => {
+            const shells = await shellCaches(tab.evaluate);
+            if (shells.length !== 2) throw new Error(`shell caches: ${shells.join(', ') || 'none'}`);
+            return `two shells kept, the older one still on disk for the window that is running it`;
+        });
+
+        await check('and it goes once that window is on the new build too', async () => {
+            await second.goto(base);
+            await poll(async () => {
+                const running = await second
+                    .evaluate('return document.querySelector(\'script[src*="app."]\')?.getAttribute("src") || null;')
+                    .catch(() => null);
+                return running && running.includes(nextJs) ? running : null;
+            }, 30000, 'the second window on the new build');
+            const shells = await poll(async () => {
+                const names = await shellCaches(tab.evaluate).catch(() => null);
+                return names && names.length === 1 ? names : null;
+            }, 30000, 'exactly one shell cache once every window is on the new build');
+            return `one shell left: ${shells[0].split('-').slice(-2).join('-')}`;
+        });
+        await second.shot(`${tag}-offline-4b-second-window`);
 
         /* --- 5. the new build is the one that survives a cut ---------------- */
         await browser.closeAllTabs();

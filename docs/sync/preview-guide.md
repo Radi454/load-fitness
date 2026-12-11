@@ -71,14 +71,3 @@ that no longer has an account to send it under, and the queue waits until the ne
 sign-in.
 What to do: let a sign-out finish before closing the app, and sign back in as the same
 account if you are not sure it did.
-
-## Per-row ordering inside one write is not covered by the queue fix
-
-One write can carry several operations for the same row, and those are ordered by the
-device's timestamp first, separately from the queue's own ordering.
-
-What you will see: nothing on a device whose clock moves forward. On a device whose
-clock moves backwards, two pending operations for the same row could be applied in the
-other order.
-What to do: treat it as the same limit as the clock above, and wait for the queue fix
-before trusting a backwards clock with unsent work.

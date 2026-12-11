@@ -132,7 +132,17 @@ export function targetOp(
 }
 
 /** Every operation still waiting for one row, oldest first. Read inside the
- *  write's own transaction, so the plan below is made from the queue as it is. */
+ *  write's own transaction, so the plan below is made from the queue as it is.
+ *
+ *  This is a second copy of the order `orderOps` in src/lib/sync/local.ts defines
+ *  once, and the two disagree: this one sorts by the device's clock first and the
+ *  counter second, while orderOps puts the counter first for stamped operations. A
+ *  clock that goes backwards can therefore reorder two waiting operations for one
+ *  row here where the drain would not. Nothing a person sees today, because every
+ *  food write collapses a row's pending operations to one before it adds another,
+ *  and the survivor keeps its own base_rev, so two waiting operations for one row do
+ *  not coexist in normal use. The fix when this is touched next is to delete the
+ *  comparator here and call orderOps. */
 export async function opsForRow(tx: IDBTransaction, rowId: string): Promise<FoodOp[]> {
     const index = tx.objectStore(OUTBOX_STORE).index('by_row');
     const rows = (await requestResult(index.getAll(rowId))) as FoodOp[];

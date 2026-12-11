@@ -1,0 +1,25 @@
+The muscle-card renders in this directory are derived from BodyParts3D.
+
+  BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International
+
+Source: Database Center for Life Science (DBCLS), LSDB Archive
+  Data:     isa_BP3D_4.0_obj_99.zip  ("Compatibility version : 4.0" in every OBJ header)
+  Licence:  Creative Commons Attribution 4.0 International (CC BY 4.0)
+            https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html
+  Release notice relied on (licence change to CC BY 4.0, 2026-11-26):
+            https://dbarchive.biosciencedbc.jp/update_histories/180
+
+The release notice states that some OBJ files in circulation still carry header
+comments naming CC BY-SA 2.1 Japan, and that the effective licence is CC BY 4.0.
+The archive used here carries no such header: every OBJ points at the licence page
+above and reports "Compatibility version : 4.0".
+
+What was done to the data: OBJ triangle meshes were projected orthographically
+(front: -Y, back: +Y) and composited into flat 512x768 raster plates and six
+muscle-group cards. No mesh geometry was edited; no third-party data was merged.
+
+Coverage note: this release has no latissimus dorsi and no rectus abdominis part
+(checked against all 2,234 OBJ "English name" headers and isa_parts_list_e.txt).
+The back card therefore shows trapezius + erector spinae + posterior deltoid only,
+and the core card shows external oblique only. Those two cards do not represent
+the full muscle group and must not ship as if they do.

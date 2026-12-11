@@ -212,6 +212,7 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
             <p className="ld-p">{t('creditsBody')}</p>
             <p className="ld-note-fine">Everkinetic · https://everkinetic.com · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0/</p>
             <p className="ld-note-fine">free-exercise-db · https://github.com/yuhonas/free-exercise-db · Unlicense</p>
+            <p className="ld-note-fine">BodyParts3D · https://dbarchive.biosciencedbc.jp/en/bodyparts3d/ · CC BY 4.0 · BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International</p>
         </Card>
     </>;
 }

@@ -256,6 +256,47 @@ test('a clock that went backwards does not invert two operations that were made 
     assert.deepEqual(pushed, ['zzzz-insert', 'aaaa-delete'], 'the server took the delete before the insert it depends on');
 });
 
+test('operations written before the counter existed go out first, and the stamped ones still follow the counter', async () => {
+    /* The upgrade, on a queue that already had work in it: every unstamped operation was
+       made before every stamped one, so they go out first, in their own clock order among
+       themselves. Nothing else here agrees with that order: the stamped pair is the oldest
+       by the clock and the first by id, and the unstamped pair sorts by id the other way
+       round. */
+    const db = await openLocalDb(fresh(), 'prod', 'acct-a');
+    await putRaw(db, [
+        op('mmmm-s1', { created_at: 500, seq: 1 }),
+        op('zzzz-old', { created_at: 1000 }),
+        op('aaaa-new', { created_at: 3000 }),
+        op('nnnn-s2', { created_at: 600, seq: 2 }),
+    ]);
+    const queued = await readOutbox(db, 'pending');
+    assert.deepEqual(
+        queued.map((o) => o.op_id),
+        ['zzzz-old', 'aaaa-new', 'mmmm-s1', 'nnnn-s2'],
+        'the mixed queue did not put the unstamped work first, in its own clock order',
+    );
+    const { transport, pushed } = scripted(['applied', 'applied', 'applied', 'applied']);
+    await drainOutbox(db, transport);
+    assert.deepEqual(pushed, ['zzzz-old', 'aaaa-new', 'mmmm-s1', 'nnnn-s2'], 'the drain did not send the unstamped work first');
+
+    /* And the counter still decides between the stamped ones with an unstamped operation
+       between them: seq 1 goes before seq 2 although the clock and the ids both put seq 2
+       first. */
+    const second = await openLocalDb(fresh(), 'prod', 'acct-b');
+    await putRaw(second, [
+        op('xxxx-s2', { created_at: 100, seq: 2 }),
+        op('wwww-old', { created_at: 200 }),
+        op('yyyy-s1', { created_at: 300, seq: 1 }),
+    ]);
+    const { transport: aroundTransport, pushed: aroundPushed } = scripted(['applied', 'applied', 'applied']);
+    await drainOutbox(second, aroundTransport);
+    assert.deepEqual(
+        aroundPushed,
+        ['wwww-old', 'yyyy-s1', 'xxxx-s2'],
+        'a stamped operation did not follow the counter around the unstamped one',
+    );
+});
+
 /** An operation written straight into the store, the way the outbox held it before the
  *  counter existed: no `seq` field at all. */
 function putRaw(db: IDBDatabase, ops: OutboxOp[]): Promise<void> {

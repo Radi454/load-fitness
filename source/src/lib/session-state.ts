@@ -84,8 +84,29 @@ function lastRecorded(a: Active): { ex: number; set: number; log: SetLog } | nul
 /** Where a set sits in the session. */
 export type SetPosition = { ex: number; set: number; finished: boolean };
 
-/** The result of a transition that writes a set. */
-export type SetWrite = { active: Active; set: SetLog | null; duplicate: boolean };
+/** Why a set was not written, when the numbers themselves are wrong.
+ *
+ *  Reps are whole. A typed 13.5 is refused rather than rounded: quietly turning
+ *  what the person typed into something else is the failure mode the spec names,
+ *  and a rounded rep in the log is a number nobody entered. */
+export type SetRefusal = 'fractional_reps' | 'invalid_reps';
+
+/** What is wrong with this rep count, or null when it is a whole number. */
+export function repsRefusal(reps: number | undefined): SetRefusal | null {
+    if (reps === undefined) return null;
+    if (typeof reps !== 'number' || !Number.isFinite(reps)) return 'invalid_reps';
+    if (reps < 0) return 'invalid_reps';
+    return Number.isInteger(reps) ? null : 'fractional_reps';
+}
+
+/** The result of a transition that writes a set. `refused` says the numbers were
+ *  not a set at all, so nothing was written and nothing moved. */
+export type SetWrite = {
+    active: Active;
+    set: SetLog | null;
+    duplicate: boolean;
+    refused: SetRefusal | null;
+};
 
 /** Everything the screen needs for one render, all of it derived from `now`. */
 export type SessionView = {
@@ -239,7 +260,7 @@ function sameNumbers(set: SetLog, patch: SetPatch): boolean {
 function duplicateOf(a: Active, now: number, patch: SetPatch): SetWrite | null {
     const current = currentSet(a);
     if (!current) return null;
-    if (sameNumbers(current.set, patch)) return { active: a, set: current.set, duplicate: true };
+    if (sameNumbers(current.set, patch)) return { active: a, set: current.set, duplicate: true, refused: null };
 
     const previous = lastRecorded(a);
     if (
@@ -248,7 +269,7 @@ function duplicateOf(a: Active, now: number, patch: SetPatch): SetWrite | null {
         && now - previous.log.at < DUPLICATE_TAP_MS
         && sameNumbers(previous.log, patch)
     ) {
-        return { active: a, set: previous.log, duplicate: true };
+        return { active: a, set: previous.log, duplicate: true, refused: null };
     }
     return null;
 }
@@ -261,10 +282,15 @@ function writeSet(
     patch: SetPatch,
     timing: { startedAt: number | null; finishedAt: number | null },
 ): SetWrite {
+    /* The numbers first: a fractional rep is not a set, so it is not a duplicate
+       and it is not written. Nothing moves, and the caller is told why. */
+    const refusal = repsRefusal(patch.reps);
+    if (refusal) return { active: a, set: null, duplicate: false, refused: refusal };
+
     const duplicate = duplicateOf(a, now, patch);
     if (duplicate) return duplicate;
     const current = currentSet(a);
-    if (!current) return { active: a, set: null, duplicate: false };
+    if (!current) return { active: a, set: null, duplicate: false, refused: null };
 
     const written: SetLog = {
         ...current.set,
@@ -306,6 +332,7 @@ function writeSet(
         },
         set: written,
         duplicate: false,
+        refused: null,
     };
 }
 
@@ -321,12 +348,14 @@ export function confirmSet(a: Active, now: number, patch: SetPatch = {}): SetWri
 /** The fast path: one tap records the set with no duration and starts the rest.
  *  The set carries no stamps, so it reads as «غير مقاس» for ever. */
 export function logSetFast(a: Active, now: number, patch: SetPatch = {}): SetWrite {
+    const refusal = repsRefusal(patch.reps);
+    if (refusal) return { active: a, set: null, duplicate: false, refused: refusal };
     /* Checked before anything is settled or built: a swallowed tap must leave the
        running rest exactly as it was. */
     const duplicate = duplicateOf(a, now, patch);
     if (duplicate) return duplicate;
     const current = currentSet(a);
-    if (!current) return { active: a, set: null, duplicate: false };
+    if (!current) return { active: a, set: null, duplicate: false, refused: null };
     /* A rest still running from the set before this one is settled first: it is
        that set's rest, and this set starts a new deadline. */
     const settled = settleRest(a, now);

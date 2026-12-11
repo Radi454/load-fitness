@@ -28,7 +28,7 @@ import {
     logSetFast as logSetFastState, settleExpiredRest, skipRest as skipRestState, startSet as startSetState,
     undoLastSet as undoLastSetState,
 } from './session-state';
-import type { SetPatch, SetWrite } from './session-state';
+import type { SetPatch, SetRefusal, SetWrite } from './session-state';
 import { createSaveQueue } from './save-queue';
 import type { SaveQueue } from './save-queue';
 import { tr } from '../i18n';
@@ -77,7 +77,13 @@ export type WriteError = 'set' | 'save' | 'close';
 
 /** What a set write resolved to. `duplicate` means the newest state already
  *  held this set with these numbers: a retry that changed nothing. */
-export type SetWriteResult = { ok: boolean; set: SetLog | null; duplicate: boolean };
+export type SetWriteResult = {
+    ok: boolean;
+    set: SetLog | null;
+    duplicate: boolean;
+    /** The numbers were refused (a fractional rep count), so nothing was written. */
+    refused: SetRefusal | null;
+};
 
 export type DB = {
     ready: boolean;
@@ -780,7 +786,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const addBody = useCallback((b: BodyEntry) => update((cur) => ({ ...cur, body: [...cur.body.filter((x) => x.d !== b.d), b] })), [update]);
     const addCheckin = useCallback((c: Checkin) => update((cur) => ({ ...cur, checkins: [...cur.checkins.filter((x) => x.d !== c.d), c] })), [update]);
     const addCardio = useCallback((c: CardioEntry) => update((cur) => ({ ...cur, cardio: [c, ...cur.cardio] })), [update]);
-    const setActive = useCallback((a: Active | null) => update((cur) => ({ ...cur, active: a })), [update]);
+    /* Starting or discarding a session is a deliberate act, and it has to survive a
+       close a moment later: a session begun from a plan and abandoned within the
+       debounce was never written at all. So this one writes now instead of waiting
+       for the timer, and the navigation that follows does not race it. */
+    const setActive = useCallback((a: Active | null) => {
+        update((cur) => ({ ...cur, active: a }));
+        void queue.flush();
+    }, [update, queue]);
 
     /** Compose the running session on the newest state, never on a render copy. */
     const updateActive = useCallback((fn: (cur: Active) => Active) => {
@@ -1041,15 +1054,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const writeSetStep = useCallback(async (step: (a: Active, now: number) => SetWrite): Promise<SetWriteResult> => {
         let written: SetLog | null = null;
         let duplicate = false;
+        let refused: SetRefusal | null = null;
         const ok = await commitActive((cur) => {
             const a = safeActive(cur);
             if (!a) return cur;
             const result = step(a, Date.now());
             written = result.set;
             duplicate = result.duplicate;
-            return result.duplicate ? cur : result.active;
+            refused = result.refused;
+            return result.duplicate || result.refused ? cur : result.active;
         });
-        return { ok, set: written, duplicate };
+        return { ok: ok && refused === null, set: written, duplicate, refused };
     }, [commitActive]);
 
     const startSet = useCallback(() => commitActive((cur) => {

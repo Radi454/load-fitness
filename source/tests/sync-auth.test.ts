@@ -18,10 +18,11 @@ import {
     writeEndpoint, writeSession,
 } from '../src/lib/sync/auth';
 import type { AuthEndpoint, SyncSession } from '../src/lib/sync/auth';
-import { SyncClient } from '../src/lib/sync/app';
+import { refusalKind, SyncClient } from '../src/lib/sync/app';
 import { openLocalDb, readOutbox } from '../src/lib/sync/local';
-import { postgrestTransport } from '../src/lib/sync/postgrest';
+import { HttpError, postgrestTransport } from '../src/lib/sync/postgrest';
 import { emptySnapshot } from '../src/lib/storage';
+import { tr } from '../src/i18n';
 import type { Session } from '../src/lib/types';
 
 const USER = '11111111-1111-1111-1111-111111111111';
@@ -366,4 +367,25 @@ test('no source file reaches for a service key', async () => {
     };
     await walk(dir);
     assert.deepEqual(offenders, [], 'a service key in the client bundle would bypass every row level security policy');
+});
+
+test('a refusal is explained by its status, and the wire text is not the explanation', () => {
+    /* The card shows a sentence; the body it was built from goes to the console.
+       These are the statuses PostgREST actually answers with: 401 PGRST303 for a
+       token it will not take, 403 for a policy that says no, 400 for a payload the
+       function rejects, 409 for a revision that moved. */
+    assert.equal(refusalKind(new HttpError(401, 'apply_session_op: 401 {"code":"PGRST303","message":"JWT expired"}')), 'auth');
+    assert.equal(refusalKind(new HttpError(403, 'apply_food_op: 403 {"code":"42501","message":"new row violates row-level security policy"}')), 'policy');
+    assert.equal(refusalKind(new HttpError(400, 'apply_food_op: 400 {"code":"22P02","message":"invalid input syntax for type uuid"}')), 'data');
+    assert.equal(refusalKind(new HttpError(409, 'apply_food_op: 409 conflict_rev')), 'data');
+    assert.equal(refusalKind(new HttpError(503, 'apply_food_op: 503 upstream')), 'other');
+    /* A network failure never reaches this: it is not an HttpError, and the pass
+       keeps the operation queued instead of calling it refused. */
+    assert.equal(refusalKind(new Error('Failed to fetch')), 'other');
+    for (const kind of ['auth', 'policy', 'data', 'other']) {
+        const en = tr('en', `syncWhy_${kind}`);
+        const ar = tr('ar', `syncWhy_${kind}`);
+        assert.ok(en !== `syncWhy_${kind}` && en.length > 20, `syncWhy_${kind} is a sentence in English`);
+        assert.ok(ar !== `syncWhy_${kind}` && ar.length > 20, `syncWhy_${kind} is a sentence in Arabic`);
+    }
 });

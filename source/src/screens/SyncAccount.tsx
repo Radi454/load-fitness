@@ -79,7 +79,11 @@ export function SyncAccountCard({ t, lang }: { t: (key: string) => string; lang:
                         <div><span>{t('syncSignedInAs')}</span><b dir="ltr">{db.session.email ?? db.session.userId}</b></div>
                         <div><span>{t('syncTitle')}</span><b>{line}</b></div>
                     </div>
-                    {db.sync.error ? <p className="ld-msg" role="status">{db.sync.error}</p> : null}
+                    {db.sync.failed ? (
+                        <p className="ld-msg" role="status">{t(`syncWhy_${db.sync.errorKind ?? 'other'}`)}</p>
+                    ) : db.sync.error ? (
+                        <p className="ld-msg" role="status">{db.sync.error}</p>
+                    ) : null}
                     {db.sync.failed ? (
                         <>
                             <p className="ld-msg" role="alert">{t('syncRefusedNote')}</p>

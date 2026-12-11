@@ -14,7 +14,7 @@ import { BACKUP_VERSION } from './storage';
 import { DB_SUFFIX, NUTRITION } from './features';
 import { nutritionStore } from './nutrition-bridge';
 import { mergePulled, SyncClient, syncConfigFromSession } from './sync/app';
-import type { SyncAuth } from './sync/app';
+import type { SyncAuth, SyncErrorKind } from './sync/app';
 import {
     AuthError, clearSession, createTokenSource, readEndpoint, readSession,
     signIn as authSignIn, signOut as authSignOut, writeEndpoint, writeSession,
@@ -48,6 +48,11 @@ export type SyncStatus = {
      * waiting on them instead of showing a queue that looks finished.
      */
     failed: number;
+    /**
+     * Which kind of refusal the server gave, when it refused. The card turns this
+     * into a sentence; the response body itself is only in the console.
+     */
+    errorKind: SyncErrorKind | null;
     error: string | null;
     /** Whether this device has a session to sync under. */
     auth: SyncAuth;
@@ -145,7 +150,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const hydrated = useRef(false);
     /* The hosted viewer's change stamp. The device never uses it. */
     const lastSaved = useRef<string>('');
-    const [sync, setSync] = useState<SyncStatus>({ state: 'off', pending: 0, failed: 0, error: null, auth: 'ok', email: null });
+    const [sync, setSync] = useState<SyncStatus>({ state: 'off', pending: 0, failed: 0, errorKind: null, error: null, auth: 'ok', email: null });
     const syncClient = useRef<SyncClient | null>(null);
     const syncStarted = useRef(false);
     /* Where this device syncs and who it is signed in as. Read once at boot, then
@@ -297,6 +302,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                 state: offline ? 'offline' : 'idle',
                 pending: out.pending,
                 failed: out.failed,
+                errorKind: out.errorKind ?? null,
                 error: out.error,
                 auth: out.auth,
                 email: client.session()?.email ?? null,

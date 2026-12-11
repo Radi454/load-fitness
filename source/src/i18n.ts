@@ -449,8 +449,27 @@ const T: Dict = {
     syncPending: ['waiting to sync', 'بانتظار المزامنة'],
     syncRefused: ['refused by the server', 'رفضها الخادم'],
     syncRefusedNote: [
-        'The server refused some of your changes, so they are not in the queue any more. Check the project URL and the publishable key above, then send them again. Nothing is lost: they are still on this device.',
-        'رفض الخادم بعض تغييراتك، فخرجت من قائمة الانتظار. تحقّق من رابط المشروع والمفتاح العام أعلاه ثم أرسلها مرة أخرى. لم يضع شيء: ما زالت محفوظة على هذا الجهاز.',
+        'The server refused some of your changes, so they are not in the queue any more. Sign out, check the project URL and the publishable key, then sign in and send them again. Nothing is lost: they are still on this device.',
+        'رفض الخادم بعض تغييراتك، فخرجت من قائمة الانتظار. سجّل الخروج، وتحقّق من رابط المشروع والمفتاح العام، ثم سجّل الدخول وأرسلها مرة أخرى. لم يضع شيء: ما زالت محفوظة على هذا الجهاز.',
+    ],
+    /* Why the server refused, said as a sentence. The response body itself is on
+       the console: it is for whoever is debugging, not for the person setting a
+       project up. */
+    syncWhy_auth: [
+        'The server would not accept the session for this change. It may have expired, or the project may not share a signing secret with its Auth server.',
+        'الخادم لم يقبل الجلسة لهذا التغيير. ربما انتهت صلاحيتها، أو أن المشروع لا يشارك سرّ التوقيع مع خادم المصادقة.',
+    ],
+    syncWhy_policy: [
+        'The server refused this change for this account. It belongs to someone else, or the project\'s rules do not allow it.',
+        'رفض الخادم هذا التغيير لهذا الحساب. إما أنه يخصّ حسابًا آخر، أو أن قواعد المشروع لا تسمح به.',
+    ],
+    syncWhy_data: [
+        'The server rejected this change as invalid, so nothing was written for it.',
+        'رفض الخادم هذا التغيير لأنه غير صالح، فلم يُكتب شيء.',
+    ],
+    syncWhy_other: [
+        'The server refused this change. The details are in the browser console.',
+        'رفض الخادم هذا التغيير. التفاصيل في طرفية المتصفح.',
     ],
     syncRetry: ['Send the refused changes again', 'أعد إرسال التغييرات المرفوضة'],
 };

@@ -309,6 +309,17 @@ export function mergePulled(
 /** What a sync pass could say about the session it ran on. */
 export type SyncAuth = 'ok' | 'signed-out' | 'expired';
 
+export type SyncErrorKind = 'auth' | 'policy' | 'data' | 'other';
+
+/** A status the card can explain, from the status the server answered with. */
+export function refusalKind(err: unknown): SyncErrorKind {
+    const status = err instanceof HttpError ? err.status : 0;
+    if (status === 401) return 'auth';
+    if (status === 403) return 'policy';
+    if (status === 400 || status === 409 || status === 422) return 'data';
+    return 'other';
+}
+
 export type SyncOutcome = {
     /** Operations the server took. */
     pushed: number;
@@ -321,6 +332,12 @@ export type SyncOutcome = {
      * that looks finished.
      */
     failed: number;
+    /**
+     * Why the server refused, in as much detail as the card is allowed to use. The
+     * wire text itself goes to the console: a person reading the card needs a
+     * sentence, and whoever is debugging needs the body.
+     */
+    errorKind?: SyncErrorKind;
     /** Every row this account has locally, ready for `mergePulled`. */
     rows: Row[];
     /** The reason the last operation stopped, when it was the server that refused it. */
@@ -445,6 +462,9 @@ export class SyncClient {
         /* An operation the server never answered means the network is not there:
            the queue keeps it, and asking for a page would only fail the same way. */
         let unreachable = false;
+        /* The refusal itself, kept so the card can say what kind it was rather than
+           print the response body at a person. */
+        let refusal: unknown = null;
         /* A session the server ended mid-drain: the operation stays queued, and the
            pass reports the session rather than a broken device. */
         let sessionGone: SyncAuth | null = null;
@@ -456,6 +476,7 @@ export class SyncClient {
                 }
                 const retry = !(err instanceof HttpError);
                 if (retry) unreachable = true;
+                else refusal = err;
                 return retry;
             },
         });
@@ -468,7 +489,11 @@ export class SyncClient {
            and how many operations are now waiting on a person rather than on the
            network. Returning here is what keeps a wrong key from looking like a
            crash and losing the count. */
-        if (error) return { pushed: drained.sent, pending, failed: await failedNow(), rows: [], error, auth: 'ok' };
+        if (error) {
+            /* The body stays available, out of the way of the card. */
+            if (typeof console !== 'undefined') console.warn('[sync] the server refused an operation:', error);
+            return { pushed: drained.sent, pending, failed: await failedNow(), rows: [], error, errorKind: refusalKind(refusal), auth: 'ok' };
+        }
 
         try {
             await pullOnce(db, this.transport, PULL_TABLES);

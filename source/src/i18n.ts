@@ -487,6 +487,21 @@ const T: Dict = {
         'رفض الخادم هذا التغيير. التفاصيل في طرفية المتصفح.',
     ],
     syncRetry: ['Send the refused changes again', 'أعد إرسال التغييرات المرفوضة'],
+
+    /* Glacier Blue — Today, first pass. */
+    greetMorning: ['Good morning', 'صباح الخير'],
+    greetAfternoon: ['Good afternoon', 'طاب يومك'],
+    greetEvening: ['Good evening', 'مساء الخير'],
+    greetReady: ['Ready to train today?', 'جاهز تتمرن النهاردة؟'],
+    greetRest: ['Nothing scheduled today. A free session counts.', 'مفيش حصة مجدولة النهاردة. تمرين حر بيفتح الشغل.'],
+    todayWorkout: ["Today's workout", 'تمرين اليوم'],
+    sessionActive: ['Session in progress', 'حصة جارية'],
+    freeSession: ['Free session', 'تمرين حر'],
+    startNow: ['Start workout', 'ابدأ التمرين'],
+    workoutsDone: ['Workouts done', 'حصص مكتملة'],
+    volumeEmpty: ['No volume logged this week yet', 'مفيش حجم تدريب مسجل هذا الأسبوع'],
+    volumeEmptyHint: ['Log a set and the line starts here.', 'سجّل مجموعة والخط يبدأ من هنا.'],
+    daysOfWeek: ['days', 'أيام'],
 };
 
 export function tr(lang: Lang, key: string): string {

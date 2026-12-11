@@ -1,0 +1,585 @@
+{
+  "releaseId": "2026.12.5",
+  "foods": {
+    "eg-ful-medames": {
+      "foodId": "eg-ful-medames",
+      "revision": 1,
+      "names": {
+        "en": "Ful medames (estimated recipe)",
+        "ar": "فول مدمس (وصفة تقديرية)",
+        "aliases": [
+          "فول مدمس",
+          "فول بالزيت",
+          "ful medames"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "recipe_estimate",
+        "datasetVersion": "eg-recipes/2",
+        "recordId": "eg-ful-medames",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "recipe_estimate",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 141.73529411764707,
+        "protein_g": 6.952705882352942,
+        "carb_g": 18.495823529411766,
+        "fat_g": 4.916294117647058,
+        "fiber_g": 4.980882352941177,
+        "sugar_g": 1.7441176470588233,
+        "satfat_g": 0.6794705882352942,
+        "vitamin_a_rae": 1.302941176470588,
+        "vitamin_c": 3.1070588235294117,
+        "vitamin_d": 0,
+        "vitamin_e": 0.6781176470588236,
+        "vitamin_k": 5.271470588235293,
+        "thiamin_b1": 0.09398823529411766,
+        "riboflavin_b2": 0.08295294117647059,
+        "niacin_b3": 0.6689941176470589,
+        "vitamin_b6": 0.08777941176470587,
+        "folate_dfe": 92.35294117647057,
+        "vitamin_b12": 0,
+        "calcium": 41.305882352941175,
+        "iron": 1.7929705882352942,
+        "magnesium": 40.8235294117647,
+        "potassium": 259.0882352941176,
+        "sodium": 347.80882352941177,
+        "zinc": 0.9399999999999998,
+        "phosphorus": 116.18529411764705,
+        "selenium": 2.552058823529412
+      },
+      "portions": [],
+      "reviewedAt": "2026-12-11"
+    },
+    "eg-macarona-bechamel": {
+      "foodId": "eg-macarona-bechamel",
+      "revision": 1,
+      "names": {
+        "en": "Macaroni bechamel (estimated recipe)",
+        "ar": "مكرونة بالبشاميل (وصفة تقديرية)",
+        "aliases": [
+          "مكرونة بالبشاميل",
+          "بشاميل",
+          "macaroni bechamel"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "recipe_estimate",
+        "datasetVersion": "eg-recipes/2",
+        "recordId": "eg-macarona-bechamel",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "recipe_estimate",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 171.75479930191972,
+        "protein_g": 9.311858638743455,
+        "carb_g": 15.774738219895287,
+        "fat_g": 7.679895287958116,
+        "fiber_g": 0.768150087260035,
+        "sugar_g": 0.2098952879581152,
+        "satfat_g": 3.797567190226877,
+        "vitamin_a_rae": 35.7216404886562,
+        "vitamin_c": 0,
+        "vitamin_d": 0.3350785340314136,
+        "vitamin_e": 0.14907504363001745,
+        "vitamin_k": 0.6620418848167539,
+        "thiamin_b1": 0.15973647469458988,
+        "riboflavin_b2": 0.1569284467713787,
+        "niacin_b3": 2.0594441535776618,
+        "vitamin_b6": 0.12400610820244327,
+        "folate_dfe": 56.31500872600349,
+        "vitamin_b12": 0.7703315881326351,
+        "calcium": 51.28534031413613,
+        "iron": 1.2270157068062828,
+        "magnesium": 16.200698080279235,
+        "potassium": 143.78621291448516,
+        "sodium": 220.96858638743458,
+        "zinc": 1.7362914485165797,
+        "phosphorus": 104.37870855148341,
+        "selenium": 16.08673647469459
+      },
+      "portions": [],
+      "reviewedAt": "2026-12-11"
+    },
+    "usda-168170": {
+      "foodId": "usda-168170",
+      "revision": 1,
+      "names": {
+        "en": "Roselle, raw",
+        "ar": "كركديه",
+        "aliases": [
+          "كركديه",
+          "karkade",
+          "hibiscus"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "168170",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 49,
+        "protein_g": 0.96,
+        "carb_g": 11.31,
+        "fat_g": 0.64,
+        "fiber_g": null,
+        "sugar_g": null,
+        "satfat_g": null,
+        "vitamin_a_rae": 14,
+        "vitamin_c": 12,
+        "vitamin_d": null,
+        "vitamin_e": null,
+        "vitamin_k": null,
+        "thiamin_b1": 0.011,
+        "riboflavin_b2": 0.028,
+        "niacin_b3": 0.31,
+        "vitamin_b6": null,
+        "folate_dfe": null,
+        "vitamin_b12": 0,
+        "calcium": 215,
+        "iron": 1.48,
+        "magnesium": 51,
+        "potassium": 208,
+        "sodium": 6,
+        "zinc": null,
+        "phosphorus": 37,
+        "selenium": null
+      },
+      "portions": [
+        {
+          "id": "usda-168170-p1",
+          "label": {
+            "en": "1 cup, without refuse",
+            "ar": null
+          },
+          "amount": 57,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-169098": {
+      "foodId": "usda-169098",
+      "revision": 1,
+      "names": {
+        "en": "Orange juice, raw (Includes foods for USDA's Food Distribution Program)",
+        "ar": "عصير برتقال",
+        "aliases": [
+          "عصير برتقال",
+          "orange juice",
+          "Orange juice, raw"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "169098",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_ml"
+      },
+      "nutrients": {
+        "energy_kcal": 47.170575,
+        "protein_g": 0.7337644999999999,
+        "carb_g": 10.901644000000001,
+        "fat_g": 0.20964700000000003,
+        "fiber_g": 0.20964700000000003,
+        "sugar_g": 8.805174000000001,
+        "satfat_g": 0.025157640000000002,
+        "vitamin_a_rae": 10.48235,
+        "vitamin_c": 52.41175,
+        "vitamin_d": 0,
+        "vitamin_e": 0.0419294,
+        "vitamin_k": 0.10482350000000001,
+        "thiamin_b1": 0.09434115,
+        "riboflavin_b2": 0.03144705,
+        "niacin_b3": 0.41929400000000006,
+        "vitamin_b6": 0.0419294,
+        "folate_dfe": 31.44705,
+        "vitamin_b12": 0,
+        "calcium": 11.530585,
+        "iron": 0.20964700000000003,
+        "magnesium": 11.530585,
+        "potassium": 209.647,
+        "sodium": 1.048235,
+        "zinc": 0.05241175000000001,
+        "phosphorus": 17.819995,
+        "selenium": 0.10482350000000001
+      },
+      "density": {
+        "gramsPerMl": 1.048235,
+        "source": "USDA FoodData Central - SR Legacy 2018-04, FDC 169098 (Orange juice, raw (Includes foods for USDA's Food Distribution Program)): 1 fl oz = 31 g"
+      },
+      "portions": [
+        {
+          "id": "usda-169098-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "كوب"
+          },
+          "amount": 236.6,
+          "unit": "ml",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169098-p2",
+          "label": {
+            "en": "1 fl oz",
+            "ar": "أونصة سائلة"
+          },
+          "amount": 29.6,
+          "unit": "ml",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-170416": {
+      "foodId": "usda-170416",
+      "revision": 1,
+      "names": {
+        "en": "Parsley, fresh",
+        "ar": "بقدونس",
+        "aliases": [
+          "بقدونس",
+          "parsley"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "170416",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 36,
+        "protein_g": 2.97,
+        "carb_g": 6.33,
+        "fat_g": 0.79,
+        "fiber_g": 3.3,
+        "sugar_g": 0.85,
+        "satfat_g": 0.132,
+        "vitamin_a_rae": 421,
+        "vitamin_c": 133,
+        "vitamin_d": 0,
+        "vitamin_e": 0.75,
+        "vitamin_k": 1640,
+        "thiamin_b1": 0.086,
+        "riboflavin_b2": 0.098,
+        "niacin_b3": 1.313,
+        "vitamin_b6": 0.09,
+        "folate_dfe": 152,
+        "vitamin_b12": 0,
+        "calcium": 138,
+        "iron": 6.2,
+        "magnesium": 50,
+        "potassium": 554,
+        "sodium": 56,
+        "zinc": 1.07,
+        "phosphorus": 58,
+        "selenium": 0.1
+      },
+      "portions": [
+        {
+          "id": "usda-170416-p1",
+          "label": {
+            "en": "1 cup chopped",
+            "ar": null
+          },
+          "amount": 60,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170416-p2",
+          "label": {
+            "en": "1 tbsp",
+            "ar": "1 ملعقة كبيرة"
+          },
+          "amount": 3.8,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170416-p3",
+          "label": {
+            "en": "10 sprigs",
+            "ar": null
+          },
+          "amount": 10,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-170845": {
+      "foodId": "usda-170845",
+      "revision": 1,
+      "names": {
+        "en": "Cheese, mozzarella, whole milk",
+        "ar": "جبنة موتزاريلا",
+        "aliases": [
+          "موتزاريلا",
+          "mozzarella"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "170845",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 299,
+        "protein_g": 22.17,
+        "carb_g": 2.4,
+        "fat_g": 22.14,
+        "fiber_g": 0,
+        "sugar_g": 0,
+        "satfat_g": 13.9,
+        "vitamin_a_rae": 179,
+        "vitamin_c": 0,
+        "vitamin_d": 0.4,
+        "vitamin_e": 0.19,
+        "vitamin_k": 2.3,
+        "thiamin_b1": 0.03,
+        "riboflavin_b2": 0.283,
+        "niacin_b3": 0.104,
+        "vitamin_b6": 0.037,
+        "folate_dfe": 7,
+        "vitamin_b12": 2.28,
+        "calcium": 505,
+        "iron": 0.44,
+        "magnesium": 20,
+        "potassium": 76,
+        "sodium": 486,
+        "zinc": 2.92,
+        "phosphorus": 354,
+        "selenium": 17
+      },
+      "portions": [
+        {
+          "id": "usda-170845-p1",
+          "label": {
+            "en": "1 cup, shredded",
+            "ar": null
+          },
+          "amount": 112,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170845-p2",
+          "label": {
+            "en": "1 oz",
+            "ar": "1 أونصة"
+          },
+          "amount": 28.35,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170845-p3",
+          "label": {
+            "en": "6 slices",
+            "ar": null
+          },
+          "amount": 170,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-172111": {
+      "foodId": "usda-172111",
+      "revision": 1,
+      "names": {
+        "en": "Chicken, nuggets, dark and white meat, precooked, frozen, not reheated",
+        "ar": "ناجتس فراخ",
+        "aliases": [
+          "ناجتس",
+          "chicken nuggets",
+          "Chicken, nuggets, frozen"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "172111",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 268,
+        "protein_g": 12.02,
+        "carb_g": 16.09,
+        "fat_g": 17.31,
+        "fiber_g": 1.6,
+        "sugar_g": 0.72,
+        "satfat_g": 3.598,
+        "vitamin_a_rae": 16,
+        "vitamin_c": 0.4,
+        "vitamin_d": 0.3,
+        "vitamin_e": 1.92,
+        "vitamin_k": 10,
+        "thiamin_b1": 0.087,
+        "riboflavin_b2": 0.147,
+        "niacin_b3": 3.275,
+        "vitamin_b6": 0.221,
+        "folate_dfe": 35,
+        "vitamin_b12": 0.23,
+        "calcium": 47,
+        "iron": 0.95,
+        "magnesium": 25,
+        "potassium": 206,
+        "sodium": 540,
+        "zinc": 0.78,
+        "phosphorus": 165,
+        "selenium": 17
+      },
+      "portions": [
+        {
+          "id": "usda-172111-p1",
+          "label": {
+            "en": "1 serving",
+            "ar": "1 حصة"
+          },
+          "amount": 87,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-172111-p2",
+          "label": {
+            "en": "1 piece",
+            "ar": "1 قطعة"
+          },
+          "amount": 18,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-172388": {
+      "foodId": "usda-172388",
+      "revision": 1,
+      "names": {
+        "en": "Chicken, broilers or fryers, thigh, meat only, cooked, roasted",
+        "ar": "وراك فراخ مشوية",
+        "aliases": [
+          "وراك مشوية",
+          "roast chicken thigh",
+          "Chicken, thigh, meat only, cooked, roasted"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "172388",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 179,
+        "protein_g": 24.76,
+        "carb_g": 0,
+        "fat_g": 8.15,
+        "fiber_g": 0,
+        "sugar_g": 0,
+        "satfat_g": 2.311,
+        "vitamin_a_rae": 8,
+        "vitamin_c": 0,
+        "vitamin_d": 0.2,
+        "vitamin_e": 0.18,
+        "vitamin_k": 3.9,
+        "thiamin_b1": 0.096,
+        "riboflavin_b2": 0.218,
+        "niacin_b3": 6.208,
+        "vitamin_b6": 0.462,
+        "folate_dfe": 5,
+        "vitamin_b12": 0.42,
+        "calcium": 9,
+        "iron": 1.13,
+        "magnesium": 24,
+        "potassium": 269,
+        "sodium": 106,
+        "zinc": 1.92,
+        "phosphorus": 230,
+        "selenium": 27.1
+      },
+      "portions": [
+        {
+          "id": "usda-172388-p1",
+          "label": {
+            "en": "3 oz",
+            "ar": "3 أونصة"
+          },
+          "amount": 85,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-172388-p2",
+          "label": {
+            "en": "1 thigh without skin",
+            "ar": null
+          },
+          "amount": 116,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-172388-p3",
+          "label": {
+            "en": "1 thigh with skin",
+            "ar": null
+          },
+          "amount": 137,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    }
+  }
+}

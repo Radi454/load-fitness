@@ -41,10 +41,11 @@ search happens in JSX.
    | `portion.calculate(food, quantity)` | `calculatePortion` |
    | `portion.scaleFromSnapshot(row, quantity)` | rescale from the entry's frozen snapshot (used when the catalog revision is gone) |
    | `parseAmount(raw)` | `parseAmountInput` |
+   | `parseValue(raw)` | `parseNutrientInput`: a zero the label states is a value |
    | `search(query, limit)` | path A's reader (`FoodSummary` -> `FoodRow`) |
    | `backup.export()` | `store.exportBackup()` or `exportBackupSlice()`, stringified, plus the filename it should be saved under |
    | `backup.wipe()` | `store.clearNutrition()`: entries, saved meals, typed foods and the nutrition settings, in one transaction |
-   | `manual.create(input)` | **missing in path B**, needs a small use case (see gaps) |
+   | `manual.saveOnly / saveAndLog / preview / isStored` | `createManualFood`, `saveManualFoodAndLog`, the revision builder + `calculatePortion`, `getManualFood` |
    | `now()` | `new Date()` (injected so the preview and tests can move it) |
 
    The UI treats `energy.kcal === null` as "unknown", never as zero, and it
@@ -69,9 +70,11 @@ that scope instead of saying "erase everything".
 - **Storage**: `dev/ports-fixture.ts` is a test double with its own day totals
   and portion math. Delete it from the build; it is only imported by
   `dev/preview.tsx`.
-- **`manual.create`**: typed-from-label and calories-only entries need a
-  `manual` `FoodRevision` built from the form. Path B has no use case for it,
-  so the adapter has to provide one (or path B adds it).
+- **`manual`**: `saveOnly` is path B's `createManualFood`; `saveAndLog` is its
+  one-transaction `saveManualFoodAndLog`, keyed by the attempt id the form keeps
+  across a retry; `preview` runs path B's own builder and portion arithmetic so
+  the form shows the number that will be logged; `isStored` lets a failure say
+  whether the food was kept and only the log stopped.
 
 ## Contract gaps found while building (not edited, reported instead)
 
@@ -79,7 +82,7 @@ that scope instead of saying "erase everything".
    brand next to the name on a search result. The UI renders `FoodRow.brand`
    (nullable, supplied by the adapter) and never invents one. Either the
    contracts grow a brand field or the adapter has to merge it in.
-2. `manual.create` has no counterpart in path B (see above).
+2. ~~`manual.create` has no counterpart in path B~~: path B added `createManualFood` and `saveManualFoodAndLog`, and the port is `saveOnly` / `saveAndLog`.
 3. There is no restore-by-id helper; undo is `addEntry` with the same id.
 4. Two energy numbers exist on purpose: `nutrients.energy_kcal` (source kcal
    sum only) and `energy.kcal` (day energy including estimates, `null` when an

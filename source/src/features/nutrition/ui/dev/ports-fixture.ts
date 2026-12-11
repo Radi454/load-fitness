@@ -17,7 +17,7 @@ import type {
 } from '../../contracts';
 import type {
     DayView, DayTotalsView, FoodRow, LoggedEntry, ManualFoodInput, MealView, NutritionPorts, PortionPreview,
-    SavedMealView,
+    PortionTotals, RecipeInput, RecipePreview, SavedMealView,
 } from '../ports';
 import { SAMPLE_BRANDS, SAMPLE_FOODS } from './sample-foods';
 
@@ -52,6 +52,76 @@ const preview = (snapshot: EntrySnapshot, quantity: Quantity, resolved: Resolved
         return { protein: r(p), carb: r(c), fat: r(f) };
     })();
     return { quantity, resolved, basis: snapshot.basis, nutrients, energy, macroEnergyShare: share };
+};
+
+/** The running total the add sheet shows, over the previews it holds. Same rule
+ *  as path B's `summarizePortions`: a nutrient one item does not know makes the
+ *  total unknown rather than quietly smaller. */
+const totalOf = (items: PortionPreview[]): PortionTotals => {
+    const sum = (pick: (item: PortionPreview) => number | null | undefined): number | null => {
+        let total = 0;
+        for (const item of items) {
+            const value = pick(item);
+            if (!isKnown(value)) return null;
+            total += value;
+        }
+        return items.length ? total : 0;
+    };
+    return {
+        count: items.length,
+        kcal: sum((item) => item.energy.kcal),
+        protein: sum((item) => item.nutrients.protein_g),
+        carb: sum((item) => item.nutrients.carb_g),
+        fat: sum((item) => item.nutrients.fat_g),
+        unknownEnergy: items.filter((item) => !isKnown(item.energy.kcal)).length,
+    };
+};
+
+/** A recipe in the harness: the same shape the app's builder produces, so the
+ *  sheet can be screenshotted without storage. */
+const recipePreview = (input: RecipeInput, stored: boolean): RecipePreview => {
+    const grams = input.items.reduce((sum, item) => sum + item.grams, 0);
+    const cookedWeightG = input.cookedWeightG ?? grams;
+    const servings = input.servings ?? 1;
+    const gramsPerServing = cookedWeightG / servings;
+    const nutrients: NutrientAmounts = {};
+    for (const id of NUTRIENT_IDS) {
+        let total = 0;
+        let known = true;
+        for (const item of input.items) {
+            const value = scaleNutrients(item.food.nutrients, 100, item.grams)[id];
+            if (!isKnown(value)) { known = false; break; }
+            total += value;
+        }
+        nutrients[id] = known ? (total * 100) / cookedWeightG : null;
+    }
+    const food: FoodRevision = {
+        foodId: stored ? `recipe-${input.name}` : 'recipe-preview',
+        revision: stored ? 1 : 0,
+        names: { en: input.name, ar: input.name, aliases: [] },
+        preparation: 'cooked',
+        source: { provider: 'recipe_estimate', datasetVersion: 'user', recordId: 'recipe-preview', license: 'n/a' },
+        valueStatus: 'recipe_estimate',
+        basis: { kind: 'per_100_g' },
+        nutrients,
+        portions: [{ id: 'serving', label: { en: 'serving', ar: 'حصة' }, amount: gramsPerServing, unit: 'g', source: 'recipe' }],
+        recipe: {
+            ingredients: input.items.map((item) => ({
+                foodId: item.food.foodId, foodRevision: item.food.revision, name: item.food.names, grams: item.grams,
+            })),
+            cookedWeightG, servings, gramsPerServing, cookedWeightFromIngredients: input.cookedWeightG === null,
+        },
+    };
+    const perServing = preview(snapshotOf(food), { amount: 1, unit: 'portion', portionId: 'serving' }, { amount: gramsPerServing, unit: 'g' });
+    return {
+        food,
+        cookedWeightG,
+        gramsPerServing,
+        servings,
+        cookedWeightFromIngredients: input.cookedWeightG === null,
+        perServing,
+        total: totalOf([preview(snapshotOf(food), { amount: cookedWeightG, unit: 'g' }, { amount: cookedWeightG, unit: 'g' })]),
+    };
 };
 
 const rowOf = (food: FoodRevision): FoodRow => ({
@@ -264,6 +334,16 @@ export function createFixturePorts(options: FixtureOptions = {}): NutritionPorts
             if (!Number.isFinite(n) || n <= 0 || n > 1_000_000) return null;
             return n;
         },
+        /* The same reading, but zero is allowed: a label can state "fat 0 g". */
+        parseValue: (raw: string): number | null => {
+            const zeroOk = raw.trim();
+            if (!zeroOk) return null;
+            const n = Number(zeroOk.replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (ch) => {
+                const code = ch.charCodeAt(0);
+                return String(code - (code >= 0x06f0 ? 0x06f0 : 0x0660));
+            }).replace(/\u066b/g, '.').replace(/,/g, '.'));
+            return Number.isFinite(n) && n >= 0 && n <= 1_000_000 ? n : null;
+        },
         settings: {
             get: async () => (unavailable ? refuse<NutritionSettings>() : settings),
             setTarget: async (kcal) => { settings = { ...settings, targetKcal: kcal }; },
@@ -285,12 +365,18 @@ export function createFixturePorts(options: FixtureOptions = {}): NutritionPorts
                 if (!food) return null;
                 return revision === undefined || food.revision === revision ? food : null;
             },
+            /* The harness has no typed foods or recipes of its own; the samples
+               stand in for them so «أصنافي» has something to show. */
             recent: async (limit) => entries
                 .slice()
                 .reverse()
                 .map((e) => foodById(e.foodId))
                 .filter((f): f is FoodRevision => !!f)
                 .filter((f, i, list) => list.findIndex((x) => x.foodId === f.foodId) === i)
+                .slice(0, limit)
+                .map(rowOf),
+            mine: async (limit) => SAMPLE_FOODS
+                .filter((f) => f.valueStatus === 'manual' || f.valueStatus === 'label')
                 .slice(0, limit)
                 .map(rowOf),
         },
@@ -313,6 +399,11 @@ export function createFixturePorts(options: FixtureOptions = {}): NutritionPorts
                         : e.resolved;
                     return { ...e, quantity, resolved, meal: change.meal ?? e.meal, date: change.date ?? e.date };
                 });
+            },
+            addMany: async (list) => {
+                if (unavailable) await refuse<never>();
+                if (failWrite) { failWrite = false; throw new Error('sample write failure'); }
+                entries = [...entries, ...list.map(({ food, quantity, date, meal }) => entryOf(food, quantity, date, meal))];
             },
             remove: async (id) => { entries = entries.filter((e) => e.id !== id); },
             restore: async (entry) => { if (!entries.some((e) => e.id === entry.id)) entries = [...entries, entry]; },
@@ -360,6 +451,11 @@ export function createFixturePorts(options: FixtureOptions = {}): NutritionPorts
         portion: {
             calculate: async (food, quantity) => preview(snapshotOf(food), quantity, resolveQuantity(food, quantity)),
             scaleFromSnapshot: async (snapshot, resolved) => preview(snapshot, { amount: resolved.amount, unit: resolved.unit }, resolved),
+            total: (items) => totalOf(items),
+        },
+        recipe: {
+            preview: async (input) => recipePreview(input, false),
+            create: async (input) => recipePreview(input, true),
         },
         backup: {
         export: async () => {
@@ -381,26 +477,50 @@ export function createFixturePorts(options: FixtureOptions = {}): NutritionPorts
         },
     },
     manual: {
-            create: async (input: ManualFoodInput) => {
-                const per100: NutrientAmounts = {};
-                const factor = input.servingAmount && input.servingAmount > 0 ? 100 / input.servingAmount : 1;
-                for (const [id, value] of Object.entries(input.nutrients) as [NutrientId, number | null][]) {
-                    per100[id] = value === null ? null : value * factor;
-                }
-                const food: FoodRevision = {
-                    foodId: uid('manual'),
-                    revision: 1,
-                    names: { en: input.name, ar: input.name, aliases: [] },
-                    preparation: 'unspecified',
-                    source: { provider: 'manual', datasetVersion: 'harness', recordId: uid('m'), license: 'n/a' },
-                    valueStatus: input.kind === 'label' ? 'label' : 'manual',
-                    basis: input.basis,
-                    nutrients: per100,
-                    portions: [],
-                };
-                SAMPLE_FOODS.push(food);
-                return food;
+            /* The harness's stand-in for path B's builder: the label's own portion
+               is converted once onto the 100 basis, the same rule the store keeps. */
+            preview: async (input: ManualFoodInput, quantity: Quantity) => {
+                const food = manualRevisionOf(input);
+                return preview(snapshotOf(food), quantity, resolveQuantity(food, quantity));
             },
+            saveOnly: async (input: ManualFoodInput) => {
+                if (unavailable) await refuse<never>();
+                if (failWrite) { failWrite = false; throw new Error('sample write failure'); }
+                const food = manualRevisionOf(input);
+                SAMPLE_FOODS.push(food);
+                return { food, created: true };
+            },
+            saveAndLog: async (input: ManualFoodInput, target) => {
+                if (unavailable) await refuse<never>();
+                if (failWrite) { failWrite = false; throw new Error('sample write failure'); }
+                const food = manualRevisionOf(input);
+                SAMPLE_FOODS.push(food);
+                const entry = entryOf(food, target.quantity, target.date, target.meal);
+                entries.push(entry);
+                return { food, created: true, logged: 'added' as const };
+            },
+            isStored: async (input: ManualFoodInput) =>
+                SAMPLE_FOODS.some((f) => f.names.en === input.name && f.basis.kind === input.basis.kind),
         },
     };
+
+    function manualRevisionOf(input: ManualFoodInput): FoodRevision {
+        const per100: NutrientAmounts = {};
+        const factor = input.labelAmount && input.labelAmount > 0 ? 100 / input.labelAmount : 1;
+        for (const [id, value] of Object.entries(input.nutrients) as [NutrientId, number | null][]) {
+            per100[id] = value === null ? null : value * factor;
+        }
+        return {
+            foodId: uid('manual'),
+            revision: 1,
+            names: { en: input.name, ar: input.name, aliases: [] },
+            preparation: 'unspecified',
+            source: { provider: 'manual', datasetVersion: 'harness', recordId: uid('m'), license: 'n/a' },
+            valueStatus: input.kind === 'label' ? 'label' : 'manual',
+            basis: input.basis,
+            nutrients: per100,
+            portions: [],
+            brand: input.brand,
+        };
+    }
 }

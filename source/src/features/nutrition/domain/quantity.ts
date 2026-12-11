@@ -66,14 +66,19 @@ export function assertAmount(value: number): number {
     return value;
 }
 
-/** Parses what a person typed into a positive number.
+/** Reads the number a person typed, without deciding whether zero is allowed.
  *
  *  Accepted: "150", "15.5", "١٥٠", "15٫5" (U+066B), "1,5" (comma as the decimal
  *  separator when there is no dot and the group after it is not three digits),
  *  "1,234.5" and "1٬234" (thousands separators).
  *  Refused: empty input, signs, exponents, letters, NaN, Infinity. */
-export function parseAmountInput(input: string | number): number {
-    if (typeof input === 'number') return assertAmount(input);
+function readDecimal(input: string | number): number {
+    if (typeof input === 'number') {
+        if (typeof input !== 'number' || Number.isNaN(input) || !Number.isFinite(input)) {
+            throw new QuantityInputError('not_finite', `not a finite number: ${String(input)}`);
+        }
+        return input;
+    }
     if (typeof input !== 'string') {
         throw new QuantityInputError('not_a_number', `not a string: ${typeof input}`);
     }
@@ -96,7 +101,30 @@ export function parseAmountInput(input: string | number): number {
     if (!/^\d+(\.\d+)?$/.test(text)) {
         throw new QuantityInputError('not_a_number', `not a plain decimal number: ${JSON.stringify(input)}`);
     }
-    return assertAmount(Number(text));
+    const value = Number(text);
+    if (!Number.isFinite(value)) {
+        throw new QuantityInputError('not_finite', `not a finite number: ${JSON.stringify(input)}`);
+    }
+    return value;
+}
+
+/** Parses what a person typed into a positive number: a quantity of food. */
+export function parseAmountInput(input: string | number): number {
+    return assertAmount(readDecimal(input));
+}
+
+/** Parses a nutrient value as a label states it: zero is a value ("fat 0 g"), and
+ *  a negative or absurd one is still refused. A field left empty is not this
+ *  function's business: the caller leaves it unknown instead of calling here. */
+export function parseNutrientInput(input: string | number): number {
+    const value = readDecimal(input);
+    if (value < 0) {
+        throw new QuantityInputError('not_positive', `a nutrient amount cannot be negative, got ${value}`);
+    }
+    if (value > MAX_AMOUNT) {
+        throw new QuantityInputError('too_large', `amount ${value} is above the ${MAX_AMOUNT} limit`);
+    }
+    return value;
 }
 
 const MEASURE_UNITS: MeasureUnit[] = ['g', 'ml'];

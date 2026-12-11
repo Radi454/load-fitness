@@ -24,7 +24,7 @@ import type { BackupEnvelope, NutritionSettings, RestoreMode } from '../contract
 import { ENTRIES_STORE, FOODS_STORE, MEALS_STORE, META_STORE, requestResult, runTransaction } from './db';
 import { NUTRITION_SETTINGS_KEY } from './settings';
 import {
-    LIMITS, NutritionValidationError, assertUniqueIds, settingsOrDefaults, validateEntry, validateImportedTypedFood,
+    LIMITS, NutritionValidationError, assertUniqueIds, settingsOrDefaults, validateEntry, validateImportedUserFood,
     validateSavedMeal,
 } from './validate';
 import { foodRecord } from './manual';
@@ -345,7 +345,7 @@ export function parseNutritionBackup(
         const foods: FoodRevision[] = [];
         foodsIn.forEach((food, index) => {
             try {
-                foods.push(validateImportedTypedFood(food, `foods[${index}]`));
+                foods.push(validateImportedUserFood(food, `foods[${index}]`));
             } catch (error) {
                 refuse(`foods[${index}]`, 'typedFood', error);
             }

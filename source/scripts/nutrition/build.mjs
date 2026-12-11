@@ -166,7 +166,9 @@ async function main() {
             dataset: meta.dataset,
             datasets,
             nutrients: NUTRIENTS,
-            reviewedAt: curated.reviewedAt,
+            /* An entry added after the curated set was last reviewed carries its
+               own date, so the record says when that row was looked at. */
+            reviewedAt: entry.reviewedAt ?? curated.reviewedAt,
         });
         records.push(built.record);
         sourceDescriptions.set(built.record.foodId, built.sourceDescription);
@@ -204,6 +206,9 @@ async function main() {
         name: { en: record.names.en, ar: record.names.ar },
         preparation: record.preparation,
         valueStatus: record.valueStatus,
+        /* The approved synonyms travel with the row so the ranking can tell an
+           exact synonym from a word that only sits inside a longer name. */
+        aliases: record.names.aliases,
         searchText: buildSearchText(record.names),
     }));
 

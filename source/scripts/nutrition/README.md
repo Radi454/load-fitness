@@ -21,7 +21,7 @@ downloaded once at build time from fixed URLs and verified by SHA-256.
 ```
 data/nutrition/manifest.json                     current release, fetched first by the app
 data/nutrition/<release>/manifest.json           the same manifest, archived with the data
-data/nutrition/<release>/index.json              name index, ~55 KB for 150 foods
+data/nutrition/<release>/index.json              name index, ~86 KB for 177 foods (synonyms included)
 data/nutrition/<release>/foods/<shard>.json      food details, 16 shards, fetched per food
 data/nutrition/<release>/reports/coverage.json   100-query sample result
 data/nutrition/<release>/reports/coverage.md     the same, readable
@@ -101,13 +101,50 @@ from CC0 ingredients:
 A dish is added only when every ingredient has a licensed entry. That is why five
 stay missing (see below) instead of being approximated from something similar.
 
-They are named `كشري (وصفة محسوبة)` in the app, with plain `كشري` as a search
-alias, so the card itself says it is one computed recipe and not every koshari.
+They are named `كشري (وصفة تقديرية)` in the app, with plain `كشري` as a search
+alias, so the card itself says it is one estimated recipe and not every koshari.
+The marker is the plan's own word (§1) and it is the same one on every estimated
+record, dishes and breads alike.
+
+## Egyptian breads
+
+عيش فينو, عيش بلدي and عيش شامي are their own records (`eg-fino`, `eg-baladi`,
+`eg-shami`), computed from CC0 ingredients like the dishes, and named with the
+same `(وصفة تقديرية)` marker. They are not the USDA pita row and they are not an
+alias of it:
+
+- the pita rows keep their ids (`usda-174916`, `usda-172816`) so an entry logged
+  against them still renders, and they carry neither `فينو` nor `عيش بلدي` any
+  more: those words were the bug the plan starts from;
+- `عيش`, `خبز` and `pita` stay on the pita rows, so the general bread search still
+  returns several suitable results;
+- each bread record answers to the words a person types (`فينو`, `عيش فينو`,
+  `رغيف فينو`, `خبز فينو`, `fino bread`), and no bread record claims another's.
+
+A bread is weighed as dough, which is the one place its numbers are not the served
+item: baking drives water off, so a baked loaf is lighter than the same dough and
+its per-100 g figures run higher than the record's. The recipe note says so, the
+marker says the record is an estimate, and the record is grams only, because no
+source here documents a loaf weight for these breads. A packaged loaf with a label
+(the plan names Rich Bake's fino) gets its own record with the label's per-100 g
+numbers and its own piece weight; that label is not in hand yet.
+
+حلاوة طحينية سادة is the one Egyptian sweet this release can stand behind: it is
+SR Legacy's `Candies, halavah, plain` (FDC 167996, analysed, CC0), so its numbers
+are measured rather than computed, and its one documented portion (1 oz = 28.35 g)
+comes from the same row. حلاوة with nuts, البوادي's pack and جبنة رومي stay out
+until a label or a licensed reference exists, and each is a named miss in the
+coverage report instead of a guessed row.
+
+Search words never cross between these foods: `طحينة` reaches the sesame paste
+(FDC 170189) and the tahini salad, never the halawa; `حلاوة طحينية` reaches the
+halawa and not the plain paste; a brand-and-flavour query that no record carries
+returns nothing rather than the plain version of the same food.
 
 ## Volume foods and densities
 
 A liquid a household measures by the glass is stored per 100 ml, not per 100 g.
-21 of the 150 foods are per 100 ml: milk (whole, 2%, skim), buttermilk, olive oil
+21 of the 177 foods are per 100 ml: milk (whole, 2%, skim), buttermilk, olive oil
 (both rows), sunflower and corn oil, orange, apple and lemon juice, apricot, mango
 and guava nectar, cola, brewed tea, brewed coffee, sugarcane juice, honey,
 molasses and vinegar.
@@ -176,12 +213,21 @@ refuses a mapped nutrient whose number or FDC id means something else.
   not an importer one.
 - **`folate_dfe` is absent from the Foundation release** (no FDC id 1190). The
   manifest lists it per source; those rows store `null`.
-- **Five dishes are still missing**: جبنة رومي (aged Egyptian cheese, no documented
-  composition in a licensed source), لبن رايب (fermented milk, same), سحلب (the
-  sahlab powder itself has no entry), فسيخ (salted fermented mullet, no documented
-  process) and كنافة (kunafa threads are not phyllo dough, so substituting phyllo
-  would misstate the dish). Each stays a miss in the coverage report rather than a
-  guessed row.
+- **The Egyptian set is still incomplete**: جبنة رومي (aged Egyptian cheese, no
+  documented composition in a licensed source), لبن رايب (fermented milk, same),
+  سحلب (the sahlab powder itself has no entry), فسيخ (salted fermented mullet, no
+  documented process) and كنافة (kunafa threads are not phyllo dough, so
+  substituting phyllo would misstate the dish). Each stays a miss in the coverage
+  report rather than a guessed row.
+- **The packaged products the plan names have no label in hand yet**: حلاوة
+  البوادي سادة (the Spinneys listing confirms the 600 g pack and nothing about its
+  numbers), فينو معبأ محدد (Rich Bake's page confirms the fino exists and lists its
+  ingredients, with no nutrition table) and حلاوة طحينية بالمكسرات (no reference
+  row). Aggregator numbers for these exist (FatSecret, Open Food Facts mirrors);
+  the plan rules them out until a pack label or the company's own data is read, and
+  this release does not copy them.
+- **A loaf weight is not invented for the three breads.** They are grams only, as
+  dough, until a label or a measured batch supplies a finished weight.
 - **`sugar_g` is named differently** in SR Legacy ("Sugars, Total") and FNDDS
   ("Total Sugars") than in the contract ("Sugars, total including NLEA"). Same
   number 269, same meaning; the manifest records the rename rather than hiding it.

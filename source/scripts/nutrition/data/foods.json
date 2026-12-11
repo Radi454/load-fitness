@@ -1,7 +1,7 @@
 {
   "version": 1,
   "reviewedAt": "2026-12-10",
-  "note": "The curated USDA selection. `ar` is a faithful translation of the USDA description, not a claim that the row is a named Egyptian dish: 'فول مسلوق' is boiled broad beans, and كشري is a computed recipe (see egyptian-recipes.json). `aliases` are search words that point at the same food, including dialect words a person actually types. `preparation` is raw/cooked/unspecified and comes from the USDA description; it is what lets the index tell رز نيء from رز مطبوخ.",
+  "note": "The curated USDA selection. `ar` is a faithful translation of the USDA description, not a claim that the row is a named Egyptian dish: 'فول مسلوق' is boiled broad beans, and عيش فينو is an estimated recipe (see egyptian-recipes.json). `aliases` are search words that point at the same food, including dialect words a person actually types. An Egyptian bread word belongs on the Egyptian bread record, never on a USDA row: the pita rows carry neither فينو nor عيش بلدي, because they are not that bread. `preparation` is raw/cooked/unspecified and comes from the USDA description; it is what lets the index tell رز نيء from رز مطبوخ.",
   "foods": [
     {
       "fdcId": 173753,
@@ -177,7 +177,6 @@
       "en": "Falafel, home-prepared",
       "ar": "فلافل بالحمص",
       "aliases": [
-        "فلافل",
         "falafel",
         "chickpea falafel"
       ],
@@ -240,7 +239,11 @@
         "معكرونة",
         "باستا",
         "pasta",
-        "macaroni"
+        "macaroni",
+        "اسباجتي",
+        "سباجتي",
+        "معكرونة اسباجتي",
+        "مكرونة اسباجيتي"
       ],
       "preparation": "cooked"
     },
@@ -263,7 +266,8 @@
       "aliases": [
         "دقيق",
         "طحين",
-        "flour"
+        "flour",
+        "دقيق فاخر"
       ],
       "preparation": "raw"
     },
@@ -285,7 +289,8 @@
       "ar": "سميد",
       "aliases": [
         "سميد",
-        "semolina"
+        "semolina",
+        "سميد ناعم"
       ],
       "preparation": "raw"
     },
@@ -330,7 +335,9 @@
       "aliases": [
         "توست",
         "خبز أبيض",
-        "white bread"
+        "white bread",
+        "عيش سن",
+        "عيش سن أبيض"
       ],
       "preparation": "cooked"
     },
@@ -341,7 +348,10 @@
       "ar": "خبز قمح كامل (توست)",
       "aliases": [
         "توست أسمر",
-        "whole wheat bread"
+        "whole wheat bread",
+        "توست بني",
+        "خبز بني",
+        "توست اسمر"
       ],
       "preparation": "cooked"
     },
@@ -352,10 +362,8 @@
       "ar": "خبز بيتا قمح كامل",
       "aliases": [
         "عيش",
-        "عيش بلدي",
         "خبز",
-        "pita",
-        "baladi bread"
+        "pita"
       ],
       "preparation": "cooked"
     },
@@ -366,7 +374,6 @@
       "ar": "خبز بيتا أبيض",
       "aliases": [
         "عيش أبيض",
-        "عيش فينو",
         "white pita"
       ],
       "preparation": "cooked"
@@ -379,7 +386,9 @@
       "aliases": [
         "طماطم",
         "بندورة",
-        "tomato"
+        "tomato",
+        "طمطماية",
+        "طماطماية"
       ],
       "preparation": "raw"
     },
@@ -402,7 +411,8 @@
       "aliases": [
         "خيار",
         "قثاء",
-        "cucumber"
+        "cucumber",
+        "خيارة"
       ],
       "preparation": "raw"
     },
@@ -413,7 +423,8 @@
       "ar": "بصل",
       "aliases": [
         "بصل",
-        "onion"
+        "onion",
+        "بصلة"
       ],
       "preparation": "raw"
     },
@@ -470,8 +481,6 @@
       "en": "Potatoes, french fried, frozen, unprepared",
       "ar": "بطاطس مقلية مجمدة",
       "aliases": [
-        "شيبسي",
-        "بطاطس مقلية",
         "french fries"
       ],
       "preparation": "raw"
@@ -508,7 +517,9 @@
       "aliases": [
         "كوسة",
         "كوسا",
-        "zucchini"
+        "zucchini",
+        "كوساية",
+        "كوسايه"
       ],
       "preparation": "raw"
     },
@@ -574,7 +585,8 @@
       "ar": "جزر",
       "aliases": [
         "جزر",
-        "carrot"
+        "carrot",
+        "جزرة"
       ],
       "preparation": "raw"
     },
@@ -690,7 +702,8 @@
       "ar": "موز",
       "aliases": [
         "موز",
-        "banana"
+        "banana",
+        "موزة"
       ],
       "preparation": "raw"
     },
@@ -702,7 +715,8 @@
       "aliases": [
         "برتقال",
         "برتقان",
-        "orange"
+        "orange",
+        "برتقالة"
       ],
       "preparation": "raw"
     },
@@ -713,7 +727,8 @@
       "ar": "تفاح",
       "aliases": [
         "تفاح",
-        "apple"
+        "apple",
+        "تفاحة"
       ],
       "preparation": "raw"
     },
@@ -827,7 +842,9 @@
       "aliases": [
         "زبادي",
         "يوجرت",
-        "yogurt"
+        "yogurt",
+        "زبادي بلدي",
+        "زبادي طبيعي"
       ],
       "preparation": "unspecified"
     },
@@ -874,7 +891,10 @@
         "جبنة",
         "جبنة بيضاء",
         "feta",
-        "white cheese"
+        "white cheese",
+        "جبنة بيضة",
+        "جبنة بيضه",
+        "جبن أبيض"
       ],
       "preparation": "unspecified"
     },
@@ -885,7 +905,9 @@
       "ar": "جبنة موتزاريلا",
       "aliases": [
         "موتزاريلا",
-        "mozzarella"
+        "mozzarella",
+        "موتزريلا",
+        "جبنة موتزريلا"
       ],
       "preparation": "unspecified"
     },
@@ -918,7 +940,10 @@
       "ar": "بيض نيء",
       "aliases": [
         "بيض",
-        "egg"
+        "egg",
+        "بيضة",
+        "بيضتين",
+        "بيضة نيئة"
       ],
       "preparation": "raw"
     },
@@ -929,7 +954,9 @@
       "ar": "بيض مسلوق",
       "aliases": [
         "بيض مسلوق",
-        "boiled egg"
+        "boiled egg",
+        "بيضة مسلوقة",
+        "بيضة مسلوقه"
       ],
       "preparation": "cooked"
     },
@@ -940,7 +967,9 @@
       "ar": "بيض مقلي",
       "aliases": [
         "بيض مقلي",
-        "fried egg"
+        "fried egg",
+        "بيضة مقلية",
+        "بيضة مقليه"
       ],
       "preparation": "cooked"
     },
@@ -952,7 +981,13 @@
       "aliases": [
         "فراخ",
         "صدور فراخ",
-        "chicken breast"
+        "chicken breast",
+        "دجاج",
+        "دجاج مشوي",
+        "دجاج بالفرن",
+        "فراخ مشوية",
+        "صدور دجاج",
+        "دجاج مشوي بالفرن"
       ],
       "preparation": "cooked"
     },
@@ -985,7 +1020,9 @@
       "ar": "وراك فراخ مشوية",
       "aliases": [
         "وراك مشوية",
-        "roast chicken thigh"
+        "roast chicken thigh",
+        "وراك دجاج",
+        "دجاج وراك"
       ],
       "preparation": "cooked"
     },
@@ -996,7 +1033,12 @@
       "ar": "لحم مفروم نيء",
       "aliases": [
         "لحم مفروم",
-        "minced beef"
+        "minced beef",
+        "لحمة",
+        "لحمة مفرومة",
+        "لحمة بقري",
+        "مفروم",
+        "لحم"
       ],
       "preparation": "raw"
     },
@@ -1008,7 +1050,10 @@
       "aliases": [
         "كفتة",
         "kofta",
-        "beef patty"
+        "beef patty",
+        "برجر",
+        "برجر لحم",
+        "burger"
       ],
       "preparation": "cooked"
     },
@@ -1148,7 +1193,9 @@
       "aliases": [
         "طحينة",
         "طحينه",
-        "tahini"
+        "tahini",
+        "طحينة بلدي",
+        "طحينة سادة"
       ],
       "preparation": "unspecified"
     },
@@ -1193,7 +1240,9 @@
       "ar": "سكر",
       "aliases": [
         "سكر",
-        "sugar"
+        "sugar",
+        "سكر أبيض",
+        "سكر ابيض"
       ],
       "preparation": "unspecified"
     },
@@ -1305,7 +1354,8 @@
       "ar": "ملح",
       "aliases": [
         "ملح",
-        "salt"
+        "salt",
+        "ملح طعام"
       ],
       "preparation": "unspecified"
     },
@@ -1405,7 +1455,9 @@
       "ar": "عصير برتقال",
       "aliases": [
         "عصير برتقال",
-        "orange juice"
+        "orange juice",
+        "عصير برتقان",
+        "عصير برتقال طازج"
       ],
       "preparation": "unspecified",
       "basis": "per_100_ml",
@@ -1421,7 +1473,10 @@
       "ar": "آيس كريم فانيليا",
       "aliases": [
         "آيس كريم",
-        "ice cream"
+        "ice cream",
+        "بوظة",
+        "جيلاتي",
+        "gelato"
       ],
       "preparation": "unspecified"
     },
@@ -1455,7 +1510,9 @@
       "aliases": [
         "شوربة",
         "مرقة فراخ",
-        "chicken stock"
+        "chicken stock",
+        "شوربة دجاج",
+        "شوربة فراخ سادة"
       ],
       "preparation": "cooked"
     },
@@ -1467,7 +1524,9 @@
       "aliases": [
         "قصب",
         "عصير قصب",
-        "sugar cane juice"
+        "sugar cane juice",
+        "عصير قصب بلدي",
+        "قصب بلدي"
       ],
       "preparation": "unspecified",
       "basis": "per_100_ml",
@@ -1609,6 +1668,233 @@
         "dataset": "usda_fndds",
         "fdcId": 2709344
       }
+    },
+    {
+      "fdcId": 167996,
+      "dataset": "usda_sr_legacy",
+      "en": "Candies, halavah, plain",
+      "ar": "حلاوة طحينية سادة",
+      "aliases": [
+        "حلاوة طحينية",
+        "حلاوه طحينيه",
+        "حلاوة طحينية سادة",
+        "حلاوة",
+        "حلاوه",
+        "halawa",
+        "halva",
+        "halvah",
+        "halawah",
+        "tahini halva"
+      ],
+      "preparation": "unspecified",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "fdcId": 173647,
+      "dataset": "usda_sr_legacy",
+      "en": "Beverages, water, tap, drinking",
+      "ar": "ماء",
+      "aliases": [
+        "ماء",
+        "مياه",
+        "ميه",
+        "water"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 175043,
+      "dataset": "usda_sr_legacy",
+      "en": "Leavening agents, yeast, baker's, active dry",
+      "ar": "خميرة",
+      "aliases": [
+        "خميرة",
+        "خميره",
+        "yeast"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 169677,
+      "dataset": "usda_sr_legacy",
+      "en": "Snacks, potato chips, plain, salted",
+      "ar": "رقائق بطاطس (شيبسي)",
+      "aliases": [
+        "شيبسي",
+        "شيبس",
+        "رقائق بطاطس",
+        "بطاطس شيبس",
+        "chips",
+        "potato chips",
+        "crisps",
+        "شيبسي بالملح",
+        "شيبس بالملح"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 169264,
+      "dataset": "usda_sr_legacy",
+      "en": "Potatoes, french fried, all types, salt added in processing, frozen, home-prepared, oven heated",
+      "ar": "بطاطس مقلية",
+      "aliases": [
+        "بطاطس مقلية",
+        "بطاطس محمرة",
+        "فرايز",
+        "french fries",
+        "fried potatoes",
+        "fries"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 172796,
+      "dataset": "usda_sr_legacy",
+      "en": "Rolls, hamburger or hotdog, plain",
+      "ar": "خبز برجر (كيزر)",
+      "aliases": [
+        "عيش برجر",
+        "خبز برجر",
+        "كيزر",
+        "burger bun",
+        "hamburger bun",
+        "bun"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 174987,
+      "dataset": "usda_sr_legacy",
+      "en": "Croissants, butter",
+      "ar": "كرواسون بالزبدة",
+      "aliases": [
+        "كرواسون",
+        "كرواسون سادة",
+        "croissant",
+        "croissants"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 174928,
+      "dataset": "usda_sr_legacy",
+      "en": "Bread, crumbs, dry, grated, plain",
+      "ar": "بقسماط (فتات خبز جاف)",
+      "aliases": [
+        "بقسماط",
+        "بقسماط مطحون",
+        "فتات خبز",
+        "breadcrumbs",
+        "bread crumbs"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 172185,
+      "dataset": "usda_sr_legacy",
+      "en": "Egg, whole, cooked, omelet",
+      "ar": "أومليت",
+      "aliases": [
+        "أومليت",
+        "اومليت",
+        "omelette",
+        "omelet"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 169641,
+      "dataset": "usda_sr_legacy",
+      "en": "Jams and preserves",
+      "ar": "مربى (أي نكهة)",
+      "aliases": [
+        "مربى",
+        "مربى مشمش",
+        "مربى فراولة",
+        "jam",
+        "jams",
+        "preserves"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 171893,
+      "dataset": "usda_sr_legacy",
+      "en": "Beverages, coffee, instant, regular, powder",
+      "ar": "نسكافيه (قهوة سريعة، مسحوق)",
+      "aliases": [
+        "نسكافيه",
+        "قهوة سريعة",
+        "instant coffee",
+        "nescafe"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 167587,
+      "dataset": "usda_sr_legacy",
+      "en": "Candies, milk chocolate",
+      "ar": "شوكولاتة باللبن",
+      "aliases": [
+        "شوكولاتة",
+        "شوكولاته",
+        "chocolate",
+        "milk chocolate"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 167959,
+      "dataset": "usda_sr_legacy",
+      "en": "Snacks, popcorn, air-popped",
+      "ar": "فشار",
+      "aliases": [
+        "فشار",
+        "بوشار",
+        "popcorn"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 171867,
+      "dataset": "usda_sr_legacy",
+      "en": "Cookies, Marie biscuit",
+      "ar": "بسكويت مارى",
+      "aliases": [
+        "بسكويت",
+        "بسكويت شاي",
+        "بسكويت مارى",
+        "biscuits",
+        "marie biscuit",
+        "cookies"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 171079,
+      "dataset": "usda_sr_legacy",
+      "en": "Squab, (pigeon), meat only, raw",
+      "ar": "حمام (لحم) نيء",
+      "aliases": [
+        "حمام",
+        "لحم حمام",
+        "squab",
+        "pigeon"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 172791,
+      "dataset": "usda_sr_legacy",
+      "en": "Phyllo dough",
+      "ar": "عجين فيلو",
+      "aliases": [
+        "فيلو",
+        "عجين فيلو",
+        "phyllo",
+        "filo"
+      ],
+      "preparation": "raw"
     }
   ]
 }

@@ -34,6 +34,10 @@ const NAME_EN = 10;
 const NAME_AR = 12;
 const ALIAS = 8;
 
+/* A word this short is a whole word or nothing: «مش» (the aged cheese) must not
+   match inside «مشوي» (grilled), and «رز» must not match inside «أرز». */
+const MIN_PARTIAL_WORD = 3;
+
 function fieldScore(field: string, phrase: string, words: string[]): number {
     if (!field) return 0;
     const fieldWords = field.split(' ');
@@ -42,28 +46,38 @@ function fieldScore(field: string, phrase: string, words: string[]): number {
     if (fieldWords.includes(phrase)) return 2.2;
     let total = 0;
     for (const word of words) {
+        const partial = word.length >= MIN_PARTIAL_WORD;
         if (fieldWords.includes(word)) total += 1;
-        else if (fieldWords.some((candidate) => candidate.startsWith(word))) total += 0.7;
-        else if (field.includes(word)) total += 0.35;
+        else if (partial && fieldWords.some((candidate) => candidate.startsWith(word))) total += 0.7;
+        else if (partial && field.includes(word)) total += 0.35;
         else return 0; // one unmatched word disqualifies the field
     }
     return total / words.length;
 }
 
-/** Best score this row earns from one field, over the name and every alias. */
+/** Best score this row earns from one field, over the name and every alias.
+ *
+ *  Plan §1: «ترتيب النتائج للصنف المحدد يكون الاسم الكامل والمرادف المعتمد أولًا».
+ *  An approved synonym is a name for that food, so a query that equals one scores
+ *  in the top tier, exactly as a query that equals the name. Without that, a word
+ *  that only appears inside a longer name wins: «بلدي» inside «سلطة بلدي» beat the
+ *  baladi loaf, and «لبن» inside «لبن خض (مخيض)» beat whole milk. */
 function rowFieldScore(row: FoodSummary, phrase: string, words: string[]): number {
     let best = 0;
     const en = normalizeText(row.name.en);
     const ar = row.name.ar ? normalizeText(row.name.ar) : '';
     best = Math.max(best, fieldScore(en, phrase, words) * NAME_EN);
     best = Math.max(best, fieldScore(ar, phrase, words) * NAME_AR);
-    /* The folded text is the row's own name plus aliases; an alias hit is worth
-       less than a name hit, so an exact name always outranks an alias. */
+    /* The folded text is the row's own name plus every alias, so a query whose
+       words are spread across them still matches («عيش بيتا»: «عيش» is an alias,
+       «بيتا» is in the name). It is worth the alias weight, never the name's. */
     const folded = row.searchText;
-    if (folded) {
-        const foldedHit = fieldScore(folded, phrase, words);
-        const isName = foldedHit >= fieldScore(en, phrase, words) || foldedHit >= fieldScore(ar, phrase, words);
-        best = Math.max(best, foldedHit * (isName ? ALIAS : ALIAS));
+    if (folded) best = Math.max(best, fieldScore(folded, phrase, words) * ALIAS);
+    /* An exact synonym is a name for this food, so it scores in the top tier. */
+    for (const alias of row.aliases ?? []) {
+        const foldedAlias = normalizeText(alias);
+        if (!foldedAlias) continue;
+        if (fieldScore(foldedAlias, phrase, words) === 4) best = Math.max(best, 4 * NAME_AR);
     }
     return best;
 }
@@ -107,6 +121,10 @@ export function scoreRow(row: FoodSummary, query: string, options: SearchOptions
         if (row.preparation === wanted) score += 40;
         else if (row.preparation !== 'unspecified') return 0; // explicitly the other state: not a match
     }
+    /* Nobody types «مطبوخ» when they log the dish they ate: with no preparation
+       word in the query, the cooked record wins over the raw one at equal match
+       («رز أبيض» is the rice on the plate, not the bag). */
+    if (!wanted && row.preparation === 'cooked') score += 3;
     /* Shorter names are more specific answers to the same words. */
     score -= Math.min(6, row.searchText.length / 24);
     return score;

@@ -6,17 +6,23 @@
    features/nutrition/storage, and search from features/nutrition/catalog. */
 import { buildSearchText, createCatalog, scoreRow, type Catalog } from '../features/nutrition/catalog';
 import {
-    calculatePortion, macroEnergyKcal, macroEnergyShareOf, parseAmountInput, summarizeDay,
+    calculatePortion, macroEnergyKcal, macroEnergyShareOf, parseAmountInput, parseNutrientInput, summarizeDay,
+    summarizePortions,
 } from '../features/nutrition/domain';
 import { scaleNutrients } from '../features/nutrition/contracts/nutrients';
 import { basisUnit } from '../features/nutrition/contracts/foods';
+import { buildManualRevision, contentKeyOf } from '../features/nutrition/storage/manual';
+import type { ManualFoodInput as StoredManualFoodInput } from '../features/nutrition/storage/manual';
 import type {
     EntrySnapshot, FoodLogEntry, FoodRevision, MealSlot, Quantity, ResolvedQuantity,
 } from '../features/nutrition/contracts';
 import type { FoodSummary } from '../features/nutrition/contracts/foods';
 import type {
-    DayView, FoodRow, LoggedEntry, MealView, NutritionPorts, PortionPreview, SavedMealReview, SavedMealView,
+    DayView, FoodRow, LoggedEntry, ManualFoodInput, ManualSaveResult, ManualSaveTarget, MealView, NutritionPorts,
+    PortionPreview, PortionTotals, RecipeInput, RecipePreview, SavedMealReview, SavedMealView,
 } from '../features/nutrition/ui';
+import { buildRecipeRevision } from '../features/nutrition/storage/manual';
+import { RECIPE_SERVING_PORTION } from '../features/nutrition/contracts/foods';
 import { nutritionStore, todayKey } from './nutrition-bridge';
 import { BACKUP_VERSION } from './storage';
 import type { NutritionStore } from '../features/nutrition/storage';
@@ -110,6 +116,30 @@ function rowFromRevision(food: FoodRevision): FoodRow {
 
 export type NutritionPortDeps = { store?: NutritionStore; catalog?: Catalog };
 
+/* The UI's typed food, in the shape path B stores: the label's own portion goes
+   in as `labelAmount` and every value with it, so path B converts once onto the
+   100 basis and keeps the label's portion as a documented portion too. */
+function toStoredManual(input: ManualFoodInput): StoredManualFoodInput {
+    const nutrients: Record<string, number> = {};
+    if (input.kind === 'label') {
+        for (const [id, value] of Object.entries(input.nutrients)) {
+            if (typeof value === 'number' && Number.isFinite(value)) nutrients[id] = value;
+        }
+    }
+    return {
+        names: { en: input.name, ar: input.name },
+        brand: input.brand,
+        basis: input.basis,
+        labelAmount: input.labelAmount && input.labelAmount > 0
+            ? { amount: input.labelAmount, unit: basisUnit(input.basis) }
+            : undefined,
+        nutrients: input.kind === 'label' ? (nutrients as never) : {},
+        caloriesOnly: input.kind === 'energy_only'
+            ? { energy_kcal: Number(input.nutrients.energy_kcal ?? 0) }
+            : undefined,
+    };
+}
+
 /* The typed-in foods that match a query, scored with the catalog's scorer so they
    can be ranked in one list with the catalog's own hits. */
 async function typedRows(
@@ -136,6 +166,41 @@ async function typedRows(
     return out.slice(0, limit);
 }
 
+/* One serving of a recipe and the whole dish, both read off the revision the
+   builder produced: the serving through `calculatePortion`, the dish from the
+   recipe block's own ingredient totals. */
+async function recipePreviewOf(food: FoodRevision): Promise<RecipePreview> {
+    const block = food.recipe;
+    if (!block) throw new Error('a recipe revision carries its ingredient list');
+    const portion = food.portions.find((p) => p.id === RECIPE_SERVING_PORTION) ?? food.portions[0];
+    const perServing = await calculatePortion(food, { amount: 1, unit: 'portion', portionId: portion.id });
+    const scale = block.cookedWeightG / 100;
+    const dishNutrients = {
+        protein_g: food.nutrients.protein_g === null || food.nutrients.protein_g === undefined ? null : food.nutrients.protein_g * scale,
+        carb_g: food.nutrients.carb_g === null || food.nutrients.carb_g === undefined ? null : food.nutrients.carb_g * scale,
+        fat_g: food.nutrients.fat_g === null || food.nutrients.fat_g === undefined ? null : food.nutrients.fat_g * scale,
+    };
+    const dishKcal = food.nutrients.energy_kcal === null || food.nutrients.energy_kcal === undefined
+        ? null
+        : food.nutrients.energy_kcal * scale;
+    return {
+        food,
+        cookedWeightG: block.cookedWeightG,
+        gramsPerServing: block.gramsPerServing,
+        servings: block.servings,
+        cookedWeightFromIngredients: block.cookedWeightFromIngredients,
+        perServing,
+        total: {
+            count: block.ingredients.length,
+            kcal: dishKcal,
+            protein: dishNutrients.protein_g,
+            carb: dishNutrients.carb_g,
+            fat: dishNutrients.fat_g,
+            unknownEnergy: dishKcal === null ? 1 : 0,
+        },
+    };
+}
+
 export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPorts {
     /* Resolved per call, never captured: the store behind this changes when the
        account behind food storage changes, and a captured one would keep reading
@@ -151,6 +216,18 @@ export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPor
             try {
                 const n = parseAmountInput(raw);
                 return Number.isFinite(n) && n > 0 ? n : null;
+            } catch {
+                return null;
+            }
+        },
+
+        /* A label that states "fat 0 g" recorded 0, not "unknown": the two mean
+           different things and only one of them is a gap in the day. */
+        parseValue(raw: string): number | null {
+            if (typeof raw !== 'string' || !raw.trim()) return null;
+            try {
+                const n = parseNutrientInput(raw);
+                return Number.isFinite(n) ? n : null;
             } catch {
                 return null;
             }
@@ -193,6 +270,12 @@ export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPor
                 if (fromCatalog) return fromCatalog;
                 return store().getManualFood(foodId, revision).catch(() => null);
             },
+            /* «أصنافي»: every food this person made, typed ones and home recipes
+               alike, because both live in the foods store. */
+            async mine(limit) {
+                const typed = await store().listManualFoods().catch(() => []);
+                return typed.slice(0, limit).map(rowFromRevision);
+            },
             async recent(limit) {
                 /* Real calendar days only: the storage layer refuses a bound it
                    cannot read as a date, and that throw used to empty the saved
@@ -207,10 +290,15 @@ export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPor
                     const food = (await cat().get(e.foodId, e.foodRevision).catch(() => null))
                         ?? (await store().getManualFood(e.foodId, e.foodRevision).catch(() => null));
                     if (food) {
-                        out.push(rowOf({
-                            foodId: food.foodId, revision: food.revision, name: { en: food.names.en, ar: food.names.ar },
-                            preparation: food.preparation, valueStatus: food.valueStatus, searchText: '',
-                        }, food));
+                        out.push({
+                            ...rowOf({
+                                foodId: food.foodId, revision: food.revision, name: { en: food.names.en, ar: food.names.ar },
+                                preparation: food.preparation, valueStatus: food.valueStatus, searchText: '',
+                            }, food),
+                            /* «الأخيرة» carries the amount it was last logged at, so the
+                               quantity step opens on it and the person only confirms. */
+                            lastQuantity: e.quantity,
+                        });
                     }
                 }
                 return out;
@@ -270,6 +358,32 @@ export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPor
             /* Undo is the same entry id coming back, not a copy: a re-added copy
                would be a second record of one meal. Do not "fix" this into a new id. */
             restore: (entry) => store().addEntry(entry).then(() => undefined),
+            /* The add sheet's tray: every staged item in one transaction, so a
+               five-item meal lands whole or not at all. */
+            async addMany(inputs) {
+                const built: FoodLogEntry[] = [];
+                /* One millisecond apart, in the order they were staged: a meal
+                   written in one transaction shares one timestamp otherwise, and
+                   the log would then order it by id, which is random. */
+                const base = now().getTime();
+                for (let index = 0; index < inputs.length; index += 1) {
+                    const input = inputs[index];
+                    const amounts = await calculatePortion(input.food, input.quantity);
+                    built.push({
+                        id: newId(),
+                        date: input.date,
+                        createdAt: new Date(base + index).toISOString(),
+                        meal: input.meal,
+                        foodId: input.food.foodId,
+                        foodRevision: input.food.revision,
+                        quantity: input.quantity,
+                        resolved: amounts.resolved,
+                        snapshot: snapshotOf(input.food),
+                    });
+                }
+                if (!built.length) return;
+                await store().addEntries(built);
+            },
             async repeat(entries, target) {
                 for (const entry of entries) {
                     await store().addEntry({
@@ -326,11 +440,13 @@ export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPor
                 const known = items.map((i) => i.amounts.energy.kcal).filter((k): k is number => k !== null);
                 return { items, kcal: items.length === 0 ? 0 : known.length === items.length ? known.reduce((a, b) => a + b, 0) : null };
             },
-            async log({ mealId, date, meal, quantities }) {
+            async log({ mealId, date, meal, quantities, omit }) {
                 const saved = await store().getSavedMeal(mealId);
                 if (!saved) return;
                 const items = [];
+                const dropped = new Set(omit ?? []);
                 for (let i = 0; i < saved.items.length; i += 1) {
+                    if (dropped.has(i)) continue;
                     const item = saved.items[i];
                     const quantity = quantities[i] ?? item.quantity;
                     const food = await nutritionCatalog().get(item.foodId, item.foodRevision).catch(() => null);
@@ -350,6 +466,32 @@ export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPor
             async calculate(food, quantity) { return calculatePortion(food, quantity); },
             async scaleFromSnapshot(snapshot, resolved) {
                 return previewFromSnapshot(snapshot, resolved, { amount: resolved.amount, unit: resolved.unit });
+            },
+            total(items: PortionPreview[]): PortionTotals {
+                return summarizePortions(items);
+            },
+        },
+
+        /* A home recipe: the ingredients' totals over the cooked weight, done by
+           path B's builder, then read back through the same portion arithmetic a
+           logged food goes through, so the serving is not a second calculation. */
+        recipe: {
+            async preview(input: RecipeInput): Promise<RecipePreview> {
+                return recipePreviewOf(buildRecipeRevision({
+                    name: input.name,
+                    items: input.items,
+                    cookedWeightG: input.cookedWeightG,
+                    servings: input.servings,
+                }));
+            },
+            async create(input: RecipeInput): Promise<RecipePreview> {
+                const stored = await store().createRecipeFood({
+                    name: input.name,
+                    items: input.items,
+                    cookedWeightG: input.cookedWeightG,
+                    servings: input.servings,
+                });
+                return recipePreviewOf(stored.food);
             },
         },
 
@@ -377,32 +519,37 @@ export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPor
         },
 
         manual: {
-            /* The typed food is built and stored by path B; the UI only says what
-               the person typed. A food with only calories known keeps the rest
-               unknown, never zero. */
-            async create(input) {
-                const nutrients: Record<string, number> = {};
-                if (input.kind === 'label') {
-                    for (const [id, value] of Object.entries(input.nutrients)) {
-                        if (typeof value === 'number' && Number.isFinite(value)) nutrients[id] = value;
-                    }
-                }
-                /* The numbers as the label states them, for the portion the
-                   label states them for. The store converts every nutrient once,
-                   onto the 100 basis, before anything is kept. */
-                const labelAmount = input.servingAmount && input.servingAmount > 0
-                    ? { amount: input.servingAmount, unit: basisUnit(input.basis) }
-                    : undefined;
-                const result = await store().createManualFood({
-                    names: { en: input.name, ar: input.name },
-                    basis: input.basis,
-                    labelAmount,
-                    nutrients: input.kind === 'label' ? (nutrients as never) : {},
-                    caloriesOnly: input.kind === 'energy_only'
-                        ? { energy_kcal: Number(input.nutrients.energy_kcal ?? 0) }
-                        : undefined,
+            /* The label's numbers as the person typed them, run through path B's
+               own builder and portion arithmetic: the form shows the number that
+               will be logged, and this layer computes none of it. The revision
+               number here is a placeholder, because the store assigns the real one
+               inside the write. */
+            async preview(input, quantity) {
+                const candidate = buildManualRevision(toStoredManual(input));
+                return calculatePortion({ ...candidate, revision: 1 }, quantity);
+            },
+            async saveOnly(input) {
+                const result = await store().createManualFood(toStoredManual(input));
+                return { food: result.food, created: result.created };
+            },
+            async saveAndLog(input, target: ManualSaveTarget): Promise<ManualSaveResult> {
+                const result = await store().saveManualFoodAndLog({
+                    food: toStoredManual(input),
+                    quantity: target.quantity,
+                    date: target.date,
+                    meal: target.meal,
+                    opId: target.opId,
                 });
-                return result.food;
+                return { food: result.food, created: result.created, logged: result.logged };
+            },
+            /* Whether the food this input would store is already there: that is the
+               difference between "the food is saved, the log stopped" and "nothing
+               was saved" when a write fails. */
+            async isStored(input) {
+                const candidate = buildManualRevision(toStoredManual(input));
+                const existing = await store().getManualFood(candidate.foodId).catch(() => null);
+                if (!existing) return false;
+                return contentKeyOf(existing) === contentKeyOf({ ...candidate, revision: existing.revision });
             },
         },
     };

@@ -15,8 +15,9 @@
  * - `search` wraps path A's reader, `search(query, limit)` and `get(foodId, revision?)`.
  * - `log`, `saved`, `settings` and `manual` wrap path B's `NutritionStore`;
  *   `portion` wraps `calculatePortion`; `parseAmount` wraps `parseAmountInput`.
- * - `manual.create` has no counterpart in B yet: it needs a small use case that
- *   turns a typed label into a `manual` FoodRevision and stores it.
+ * - `manual.saveAndLog` is path B's one-transaction save-and-add, keyed by the
+ *   attempt id the form keeps across a retry; `manual.preview` runs path B's own
+ *   builder so the form shows the number that will be logged.
  *
  * Until then `dev/ports-fixture.ts` is a stand-in used only by the screenshot
  * harness; it is never imported by the app. */
@@ -39,6 +40,9 @@ export type FoodRow = {
     unit: MeasureUnit;
     /** Energy per 100 g/ml when the index carries it; the row hides the line when null. */
     kcalPer100: number | null;
+    /** The amount this food was last logged at, when the row came from «الأخيرة».
+     *  The quantity step starts there and the person reviews it before adding. */
+    lastQuantity?: Quantity | null;
 };
 
 /** One portion of a food, scaled. Path B's `PortionResult`, unchanged. */
@@ -70,6 +74,45 @@ export type EnergyBreakdown = { fromSource: number; fromMacros: number; unknown:
 /** Path B's `DaySummary`: `DayTotals` plus the energy breakdown. */
 export type DayTotalsView = DayTotals & { energyBreakdown: EnergyBreakdown };
 
+/** A running total over several portions: the meal as it stands plus what is
+ *  staged in the add sheet. Path B's `summarizePortions`, unchanged. */
+export type PortionTotals = {
+    count: number;
+    kcal: number | null;
+    protein: number | null;
+    carb: number | null;
+    fat: number | null;
+    /** Items with no energy value, so the sheet can say the total is incomplete. */
+    unknownEnergy: number;
+};
+
+/** One ingredient of a recipe being built, in grams. */
+export type RecipeItemInput = { food: FoodRevision; grams: number };
+
+/** What the recipe sheet collects. `cookedWeightG` null means "use the sum of the
+ *  ingredients", which the record then says out loud. */
+export type RecipeInput = {
+    name: string;
+    items: RecipeItemInput[];
+    cookedWeightG: number | null;
+    servings: number | null;
+};
+
+/** A recipe before it is saved, and after: the food it becomes, what one serving
+ *  of it is worth, and what the whole dish is worth. Every number is path B's. */
+export type RecipePreview = {
+    food: FoodRevision;
+    cookedWeightG: number;
+    gramsPerServing: number;
+    servings: number;
+    /** True when the weight is the ingredients' own sum, not a weighing. */
+    cookedWeightFromIngredients: boolean;
+    /** One serving, as a portion preview. */
+    perServing: PortionPreview;
+    /** The whole dish. */
+    total: PortionTotals;
+};
+
 /** Everything one day needs, computed once by path B. */
 export type DayView = {
     date: string;
@@ -89,11 +132,31 @@ export type ManualFoodInput = {
     /** 'label' keeps whatever the label states; 'energy_only' records energy and says the rest is missing. */
     kind: 'label' | 'energy_only';
     name: string;
+    /** The brand printed on the label, or null. Optional on the form, never invented. */
+    brand: string | null;
     basis: Basis;
-    /** The amount the typed numbers are for, in the basis unit. Null means they are per 100. */
-    servingAmount: number | null;
-    /** The values as typed, keyed by NutrientId. Missing fields are left out. */
+    /** The portion the label states its numbers for, in the basis unit: `40` for
+     *  "40 g = 200 kcal". Null means the numbers are a per-100 column. */
+    labelAmount: number | null;
+    /** The values as typed, keyed by NutrientId: for `labelAmount` when it is set,
+     *  otherwise per 100. Missing fields are left out. */
     nutrients: NutrientAmounts;
+};
+
+/** What one save-and-add attempt is, and what it did. */
+export type ManualSaveTarget = {
+    date: string;
+    meal: MealSlot;
+    /** How much was eaten, in the unit it was typed in. */
+    quantity: Quantity;
+    /** Stable for one attempt, so a double tap or a retry logs once. */
+    opId: string;
+};
+
+export type ManualSaveResult = {
+    food: FoodRevision;
+    created: boolean;
+    logged: 'added' | 'already';
 };
 
 export type NutritionPorts = {
@@ -103,6 +166,10 @@ export type NutritionPorts = {
     /** Path B's `parseAmountInput`, minus the throw: null means the text is not
      *  a usable amount (empty, zero, negative, not a number). */
     parseAmount(raw: string): number | null;
+
+    /** Path B's `parseNutrientInput`: the same reading, but a zero the label states
+     *  is a value ("fat 0 g"), and only an empty or unusable field is null. */
+    parseValue(raw: string): number | null;
 
     settings: {
         get(): Promise<NutritionSettings>;
@@ -116,6 +183,9 @@ export type NutritionPorts = {
         get(foodId: string, revision?: number): Promise<FoodRevision | null>;
         /** Foods this user logged most recently. */
         recent(limit: number): Promise<FoodRow[]>;
+        /** The foods this user made themselves: typed from a label, calories only,
+         *  or a home recipe. This is what «أصنافي» lists. */
+        mine(limit: number): Promise<FoodRow[]>;
     };
 
     log: {
@@ -128,6 +198,9 @@ export type NutritionPorts = {
         restore(entry: FoodLogEntry): Promise<void>;
         /** Repeat entries on another day and/or meal, in one transaction. */
         repeat(entries: FoodLogEntry[], target: { date: string; meal: MealSlot }): Promise<void>;
+        /** Write several new entries in one transaction: the add sheet's tray, so a
+         *  meal of any length lands whole or not at all. */
+        addMany(inputs: { food: FoodRevision; quantity: Quantity; date: string; meal: MealSlot }[]): Promise<void>;
     };
 
     saved: {
@@ -137,7 +210,9 @@ export type NutritionPorts = {
         review(mealId: string): Promise<SavedMealReview>;
         /** Re-log a saved meal; `quantities` is indexed like `review().items`, null keeps the saved amount.
          *  The adapter rebuilds the meal with the new quantities and calls `replayMeal`. */
-        log(input: { mealId: string; date: string; meal: MealSlot; quantities: (Quantity | null)[] }): Promise<void>;
+        /** `omit` drops items by their index in `review().items`, so a saved meal can
+         *  be logged without the item the person took out. */
+        log(input: { mealId: string; date: string; meal: MealSlot; quantities: (Quantity | null)[]; omit?: number[] }): Promise<void>;
         remove(mealId: string): Promise<void>;
     };
 
@@ -147,6 +222,15 @@ export type NutritionPorts = {
         /** Scale a frozen snapshot to another amount in its own basis unit, for
          *  editing an entry whose catalog revision is no longer available. */
         scaleFromSnapshot(snapshot: EntrySnapshot, resolved: ResolvedQuantity): Promise<PortionPreview>;
+        /** The running total of several portions, for the meal being built. */
+        total(items: PortionPreview[]): PortionTotals;
+    };
+
+    /** A home recipe: ingredients and a yield in, a food with per-portion values
+     *  out. `preview` writes nothing; `create` stores it. */
+    recipe: {
+        preview(input: RecipeInput): Promise<RecipePreview>;
+        create(input: RecipeInput): Promise<RecipePreview>;
     };
 
     /** Export and erase, for the settings row. Both are the store's job; the UI
@@ -160,8 +244,16 @@ export type NutritionPorts = {
         wipe(): Promise<void>;
     };
     manual: {
-        /** Store a user-typed food and return it ready to log. */
-        create(input: ManualFoodInput): Promise<FoodRevision>;
+        /** The label's numbers scaled to what was eaten, computed by path B's own
+         *  builder and portion arithmetic before anything is stored. */
+        preview(input: ManualFoodInput, quantity: Quantity): Promise<PortionPreview>;
+        /** "احفظ الصنف بس": store the typed food, log nothing. */
+        saveOnly(input: ManualFoodInput): Promise<{ food: FoodRevision; created: boolean }>;
+        /** "احفظ وأضف للوجبة": the food and the entry in one storage operation. */
+        saveAndLog(input: ManualFoodInput, target: ManualSaveTarget): Promise<ManualSaveResult>;
+        /** Whether this input's food is already stored, so a failure can say whether
+         *  the food was kept and only the log stopped. */
+        isStored(input: ManualFoodInput): Promise<boolean>;
     };
 };
 

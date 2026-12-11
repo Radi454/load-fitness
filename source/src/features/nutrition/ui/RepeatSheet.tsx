@@ -2,8 +2,13 @@
  *
  * The past day is read through the same `log.day` the log screen uses, and the
  * repeat is one call to `log.repeat` so path B can do it in a single
- * transaction. The target meal is visible and changeable before anything is
- * written. */
+ * transaction.
+ *
+ * The target meal is the person's choice, not the clock's: the sheet opens with
+ * nothing picked, says so, and keeps the repeat buttons disabled until a meal is
+ * chosen. A copy that quietly lands in the meal nearest the current time is a
+ * copy in the wrong place, and moving it afterwards is work the person did not
+ * ask for. */
 import React, { useEffect, useState } from 'react';
 import type { Lang } from '../../../lib/types';
 import type { MealSlot } from '../contracts';
@@ -12,24 +17,25 @@ import { MEALS, addDays, dateLong, mealLabel, quantityLabel } from './format';
 import { nt } from './i18n';
 import type { DayView, NutritionPorts } from './ports';
 
-export function RepeatSheet({ open, onClose, lang, ports, todayKey, targetDate, defaultMeal, onDone }: {
+export function RepeatSheet({ open, onClose, lang, ports, todayKey, targetDate, onDone }: {
     open: boolean; onClose: () => void; lang: Lang; ports: NutritionPorts;
-    todayKey: string; targetDate: string; defaultMeal: MealSlot; onDone: () => void;
+    todayKey: string; targetDate: string; onDone: () => void;
 }) {
     const [source, setSource] = useState(addDays(todayKey, -1));
     const [view, setView] = useState<DayView | null>(null);
     const [loading, setLoading] = useState(false);
     const [failed, setFailed] = useState(false);
-    const [meal, setMeal] = useState<MealSlot>(defaultMeal);
+    /* Nothing is picked until the person picks it: see the header of this file. */
+    const [meal, setMeal] = useState<MealSlot | null>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
         if (!open) return;
         setSource(addDays(todayKey, -1));
-        setMeal(defaultMeal);
+        setMeal(null);
         setError(null);
-    }, [open, todayKey, defaultMeal]);
+    }, [open, todayKey]);
 
     useEffect(() => {
         if (!open) return;
@@ -43,7 +49,7 @@ export function RepeatSheet({ open, onClose, lang, ports, todayKey, targetDate, 
     }, [open, source, ports]);
 
     const repeat = async (mealSlot: MealSlot, index: number | 'all') => {
-        if (!view) return;
+        if (!view || !meal) return;
         const group = view.meals.find((m) => m.meal === mealSlot);
         if (!group) return;
         const entries = index === 'all' ? group.entries.map((e) => e.entry) : [group.entries[index].entry];
@@ -72,11 +78,12 @@ export function RepeatSheet({ open, onClose, lang, ports, todayKey, targetDate, 
         </label>
 
         <div className="ld-nt-mealsel">
-            <span className="ld-nt-mealsel-k">{nt(lang, 'repeatInto')}</span>
-            <div className="ld-nt-mealsel-row" role="group" aria-label={nt(lang, 'moveToMeal')}>
+            <span className="ld-nt-mealsel-k">{meal ? nt(lang, 'repeatInto') : nt(lang, 'chooseTargetMeal')}</span>
+            <div className="ld-nt-mealsel-row" role="group" aria-label={nt(lang, 'chooseTargetMeal')}>
                 {MEALS.map((m) => <button key={m} type="button" aria-pressed={m === meal}
                     className={`ld-chip${m === meal ? ' is-on' : ''}`} onClick={() => setMeal(m)}>{mealLabel(lang, m)}</button>)}
             </div>
+            {meal ? null : <p className="ld-note-fine" role="status">{nt(lang, 'pickMealFirst')}</p>}
         </div>
 
         {loading ? <p className="ld-note-fine">{nt(lang, 'loading')}</p> : null}
@@ -86,7 +93,7 @@ export function RepeatSheet({ open, onClose, lang, ports, todayKey, targetDate, 
         {filled.map((group) => <section key={group.meal} className="ld-nt-block">
             <div className="ld-nt-block-hrow">
                 <div className="ld-nt-block-h">{mealLabel(lang, group.meal)}</div>
-                <button type="button" className="ld-btn ld-btn-ghost ld-btn-sm" disabled={busy}
+                <button type="button" className="ld-btn ld-btn-ghost ld-btn-sm" disabled={busy || !meal}
                     onClick={() => repeat(group.meal, 'all')}>{nt(lang, 'repeatMeal')}</button>
             </div>
             <ul className="ld-nt-nlist">
@@ -102,7 +109,7 @@ export function RepeatSheet({ open, onClose, lang, ports, todayKey, targetDate, 
                         <span className="ld-nt-nrow-v">
                             {row.amounts.energy.kcal !== null ? <Amount lang={lang} value={row.amounts.energy.kcal} unit="kcal" /> : null}
                         </span>
-                        <button type="button" className="ld-btn ld-btn-quiet ld-btn-sm" disabled={busy}
+                        <button type="button" className="ld-btn ld-btn-quiet ld-btn-sm" disabled={busy || !meal}
                             aria-label={`${nt(lang, 'repeatItem')} ${name}`}
                             onClick={() => repeat(group.meal, index)}>{nt(lang, 'addToMeal')}</button>
                     </li>;

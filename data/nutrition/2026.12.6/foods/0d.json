@@ -1,0 +1,884 @@
+{
+  "releaseId": "2026.12.6",
+  "foods": {
+    "eg-baladi": {
+      "foodId": "eg-baladi",
+      "revision": 1,
+      "names": {
+        "en": "Baladi bread, whole wheat (estimated recipe)",
+        "ar": "عيش بلدي (وصفة تقديرية)",
+        "aliases": [
+          "عيش بلدي",
+          "خبز بلدي",
+          "عيش بلدي سادة",
+          "بلدي",
+          "baladi",
+          "baladi bread",
+          "baladi bread whole wheat"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "recipe_estimate",
+        "datasetVersion": "eg-recipes/2",
+        "recordId": "eg-baladi",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "recipe_estimate",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 198.6400462962963,
+        "protein_g": 7.878703703703705,
+        "carb_g": 41.88784722222223,
+        "fat_g": 1.4907986111111111,
+        "fiber_g": 6.347800925925926,
+        "sugar_g": 0.23726851851851852,
+        "satfat_g": 0.25463541666666667,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 0.001736111111111111,
+        "vitamin_d": 0,
+        "vitamin_e": 0.4108796296296296,
+        "vitamin_k": 1.1018518518518519,
+        "thiamin_b1": 0.35410879629629627,
+        "riboflavin_b2": 0.11863425925925926,
+        "niacin_b3": 3.1012731481481484,
+        "vitamin_b6": 0.244212962962963,
+        "folate_dfe": 39.004629629629626,
+        "vitamin_b12": 0.0004050925925925927,
+        "calcium": 21.314814814814813,
+        "iron": 2.0993287037037036,
+        "magnesium": 80.01041666666667,
+        "potassium": 215.67939814814815,
+        "sodium": 406.80208333333337,
+        "zinc": 1.5556712962962964,
+        "phosphorus": 210.28356481481478,
+        "selenium": 35.81064814814815
+      },
+      "portions": [],
+      "reviewedAt": "2026-12-11"
+    },
+    "eg-feteer-meshaltet": {
+      "foodId": "eg-feteer-meshaltet",
+      "revision": 1,
+      "names": {
+        "en": "Feteer meshaltet (estimated recipe)",
+        "ar": "فطير مشلتت (وصفة تقديرية)",
+        "aliases": [
+          "فطير",
+          "فطير مشلتت",
+          "feteer",
+          "feteer meshaltet"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "recipe_estimate",
+        "datasetVersion": "eg-recipes/2",
+        "recordId": "eg-feteer-meshaltet",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "recipe_estimate",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 513.4751773049645,
+        "protein_g": 7.326241134751772,
+        "carb_g": 54.12056737588653,
+        "fat_g": 29.06382978723404,
+        "fiber_g": 1.9148936170212765,
+        "sugar_g": 0.19148936170212766,
+        "satfat_g": 17.131205673758863,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 0,
+        "vitamin_d": 0,
+        "vitamin_e": 0.0425531914893617,
+        "vitamin_k": 0.2127659574468085,
+        "thiamin_b1": 0.5567375886524822,
+        "riboflavin_b2": 0.350354609929078,
+        "niacin_b3": 4.187234042553191,
+        "vitamin_b6": 0.031205673758865248,
+        "folate_dfe": 206.38297872340425,
+        "vitamin_b12": 0,
+        "calcium": 10.808510638297873,
+        "iron": 3.2931205673758868,
+        "magnesium": 15.609929078014185,
+        "potassium": 75.94326241134752,
+        "sodium": 276.29787234042556,
+        "zinc": 0.4971631205673759,
+        "phosphorus": 76.59574468085107,
+        "selenium": 24.043262411347516
+      },
+      "portions": [],
+      "reviewedAt": "2026-12-11"
+    },
+    "eg-koshari": {
+      "foodId": "eg-koshari",
+      "revision": 1,
+      "names": {
+        "en": "Koshari (estimated recipe)",
+        "ar": "كشري (وصفة تقديرية)",
+        "aliases": [
+          "كشري",
+          "كوشري",
+          "koshari",
+          "koshary",
+          "كشري بالحمص"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "recipe_estimate",
+        "datasetVersion": "eg-recipes/2",
+        "recordId": "eg-koshari",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "recipe_estimate",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 158.64832535885168,
+        "protein_g": 5.0894976076555025,
+        "carb_g": 22.57657097288676,
+        "fat_g": 5.5143620414673045,
+        "fiber_g": 3.3799840510366823,
+        "sugar_g": 2.1604066985645933,
+        "satfat_g": 0.5936961722488038,
+        "vitamin_a_rae": 3.909090909090909,
+        "vitamin_c": 2.654784688995215,
+        "vitamin_d": 0,
+        "vitamin_e": 2.2676156299840504,
+        "vitamin_k": 1.6955342902711323,
+        "thiamin_b1": 0.15265869218500797,
+        "riboflavin_b2": 0.06452232854864434,
+        "niacin_b3": 1.141664274322169,
+        "vitamin_b6": 0.11970893141945774,
+        "folate_dfe": 106.48325358851673,
+        "vitamin_b12": 0,
+        "calcium": 21.767942583732054,
+        "iron": 1.895223285486444,
+        "magnesium": 23.675438596491226,
+        "potassium": 199.03668261562999,
+        "sodium": 190.98245614035088,
+        "zinc": 0.7269138755980862,
+        "phosphorus": 87.73285486443379,
+        "selenium": 8.503748006379586
+      },
+      "portions": [],
+      "reviewedAt": "2026-12-11"
+    },
+    "usda-167747": {
+      "foodId": "usda-167747",
+      "revision": 1,
+      "names": {
+        "en": "Lemon juice, raw",
+        "ar": "عصير ليمون",
+        "aliases": [
+          "عصير ليمون",
+          "ليمون معصور",
+          "lemon juice"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "167747",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_ml"
+      },
+      "nutrients": {
+        "energy_kcal": 22.689216000000002,
+        "protein_g": 0.3609648,
+        "carb_g": 7.116163200000001,
+        "fat_g": 0.24751872,
+        "fiber_g": 0.3093984,
+        "sugar_g": 2.59894656,
+        "satfat_g": 0.041253120000000004,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 39.9123936,
+        "vitamin_d": 0,
+        "vitamin_e": 0.1546992,
+        "vitamin_k": 0,
+        "thiamin_b1": 0.024751872,
+        "riboflavin_b2": 0.01546992,
+        "niacin_b3": 0.093850848,
+        "vitamin_b6": 0.047441088,
+        "folate_dfe": 20.62656,
+        "vitamin_b12": 0,
+        "calcium": 6.187968,
+        "iron": 0.08250624000000001,
+        "magnesium": 6.187968,
+        "potassium": 106.22678400000001,
+        "sodium": 1.031328,
+        "zinc": 0.051566400000000005,
+        "phosphorus": 8.250624,
+        "selenium": 0.10313280000000001
+      },
+      "density": {
+        "gramsPerMl": 1.031328,
+        "source": "USDA FoodData Central - SR Legacy 2018-04, FDC 167747 (Lemon juice, raw): 1 fl oz = 30.5 g"
+      },
+      "portions": [
+        {
+          "id": "usda-167747-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "كوب"
+          },
+          "amount": 236.6,
+          "unit": "ml",
+          "source": "usda"
+        },
+        {
+          "id": "usda-167747-p2",
+          "label": {
+            "en": "1 fl oz",
+            "ar": "أونصة سائلة"
+          },
+          "amount": 29.6,
+          "unit": "ml",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-169640": {
+      "foodId": "usda-169640",
+      "revision": 1,
+      "names": {
+        "en": "Honey",
+        "ar": "عسل نحل",
+        "aliases": [
+          "عسل",
+          "honey"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "169640",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_ml"
+      },
+      "nutrients": {
+        "energy_kcal": 435.592176,
+        "protein_g": 0.4298607,
+        "carb_g": 118.0684056,
+        "fat_g": 0,
+        "fiber_g": 0.2865738,
+        "sugar_g": 117.66720228,
+        "satfat_g": 0,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 0.7164345,
+        "vitamin_d": 0,
+        "vitamin_e": 0,
+        "vitamin_k": 0,
+        "thiamin_b1": 0,
+        "riboflavin_b2": 0.054449022,
+        "niacin_b3": 0.17337714899999998,
+        "vitamin_b6": 0.034388856,
+        "folate_dfe": 2.865738,
+        "vitamin_b12": 0,
+        "calcium": 8.597214,
+        "iron": 0.6018049799999999,
+        "magnesium": 2.865738,
+        "potassium": 74.509188,
+        "sodium": 5.731476,
+        "zinc": 0.31523118,
+        "phosphorus": 5.731476,
+        "selenium": 1.1462952
+      },
+      "density": {
+        "gramsPerMl": 1.432869,
+        "source": "USDA FoodData Central - SR Legacy 2018-04, FDC 169640 (Honey): 1 cup = 339 g"
+      },
+      "portions": [
+        {
+          "id": "usda-169640-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "كوب"
+          },
+          "amount": 236.6,
+          "unit": "ml",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169640-p2",
+          "label": {
+            "en": "1 tbsp",
+            "ar": "ملعقة كبيرة"
+          },
+          "amount": 14.8,
+          "unit": "ml",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-170457": {
+      "foodId": "usda-170457",
+      "revision": 1,
+      "names": {
+        "en": "Tomatoes, red, ripe, raw, year round average",
+        "ar": "طماطم",
+        "aliases": [
+          "طماطم",
+          "بندورة",
+          "tomato",
+          "Tomatoes, red, ripe, raw"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "170457",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 18,
+        "protein_g": 0.88,
+        "carb_g": 3.89,
+        "fat_g": 0.2,
+        "fiber_g": 1.2,
+        "sugar_g": 2.63,
+        "satfat_g": 0.028,
+        "vitamin_a_rae": 42,
+        "vitamin_c": 13.7,
+        "vitamin_d": 0,
+        "vitamin_e": 0.54,
+        "vitamin_k": 7.9,
+        "thiamin_b1": 0.037,
+        "riboflavin_b2": 0.019,
+        "niacin_b3": 0.594,
+        "vitamin_b6": 0.08,
+        "folate_dfe": 15,
+        "vitamin_b12": 0,
+        "calcium": 10,
+        "iron": 0.27,
+        "magnesium": 11,
+        "potassium": 237,
+        "sodium": 5,
+        "zinc": 0.17,
+        "phosphorus": 24,
+        "selenium": 0
+      },
+      "portions": [
+        {
+          "id": "usda-170457-p1",
+          "label": {
+            "en": "1 cup cherry tomatoes",
+            "ar": null
+          },
+          "amount": 149,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170457-p2",
+          "label": {
+            "en": "1 cup, chopped or sliced",
+            "ar": null
+          },
+          "amount": 180,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170457-p3",
+          "label": {
+            "en": "1 Italian tomato",
+            "ar": null
+          },
+          "amount": 62,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170457-p4",
+          "label": {
+            "en": "1 cherry",
+            "ar": null
+          },
+          "amount": 17,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170457-p5",
+          "label": {
+            "en": "1 large whole (3\" dia)",
+            "ar": null
+          },
+          "amount": 182,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170457-p6",
+          "label": {
+            "en": "1 medium whole (2-3/5\" dia)",
+            "ar": null
+          },
+          "amount": 123,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-170923": {
+      "foodId": "usda-170923",
+      "revision": 1,
+      "names": {
+        "en": "Spices, cumin seed",
+        "ar": "كمون",
+        "aliases": [
+          "كمون",
+          "cumin"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "170923",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 375,
+        "protein_g": 17.81,
+        "carb_g": 44.24,
+        "fat_g": 22.27,
+        "fiber_g": 10.5,
+        "sugar_g": 2.25,
+        "satfat_g": 1.535,
+        "vitamin_a_rae": 64,
+        "vitamin_c": 7.7,
+        "vitamin_d": 0,
+        "vitamin_e": 3.33,
+        "vitamin_k": 5.4,
+        "thiamin_b1": 0.628,
+        "riboflavin_b2": 0.327,
+        "niacin_b3": 4.579,
+        "vitamin_b6": 0.435,
+        "folate_dfe": 10,
+        "vitamin_b12": 0,
+        "calcium": 931,
+        "iron": 66.36,
+        "magnesium": 366,
+        "potassium": 1788,
+        "sodium": 168,
+        "zinc": 4.8,
+        "phosphorus": 499,
+        "selenium": 5.2
+      },
+      "portions": [
+        {
+          "id": "usda-170923-p1",
+          "label": {
+            "en": "1 tsp, whole",
+            "ar": null
+          },
+          "amount": 2.1,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170923-p2",
+          "label": {
+            "en": "1 tbsp, whole",
+            "ar": null
+          },
+          "amount": 6,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-171267": {
+      "foodId": "usda-171267",
+      "revision": 1,
+      "names": {
+        "en": "Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D",
+        "ar": "لبن قليل الدسم",
+        "aliases": [
+          "لبن ٢٪",
+          "لبن خفيف",
+          "low fat milk",
+          "Milk, reduced fat, 2% milkfat"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "171267",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_ml"
+      },
+      "nutrients": {
+        "energy_kcal": 51.5664,
+        "protein_g": 3.4033824,
+        "carb_g": 4.9503744,
+        "fat_g": 2.04202944,
+        "fiber_g": 0,
+        "sugar_g": 5.21851968,
+        "satfat_g": 1.296379296,
+        "vitamin_a_rae": 56.723040000000005,
+        "vitamin_c": 0.20626560000000002,
+        "vitamin_d": 1.2375936,
+        "vitamin_e": 0.03093984,
+        "vitamin_k": 0.20626560000000002,
+        "thiamin_b1": 0.040221792,
+        "riboflavin_b2": 0.19079568,
+        "niacin_b3": 0.094882176,
+        "vitamin_b6": 0.039190464,
+        "folate_dfe": 5.15664,
+        "vitamin_b12": 0.5466038400000001,
+        "calcium": 123.75936,
+        "iron": 0.020626560000000002,
+        "magnesium": 11.344608000000001,
+        "potassium": 144.38592,
+        "sodium": 48.472416,
+        "zinc": 0.49503744,
+        "phosphorus": 94.882176,
+        "selenium": 2.57832
+      },
+      "density": {
+        "gramsPerMl": 1.031328,
+        "source": "USDA FoodData Central - SR Legacy 2018-04, FDC 171267 (Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D): 1 fl oz = 30.5 g"
+      },
+      "portions": [
+        {
+          "id": "usda-171267-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "كوب"
+          },
+          "amount": 236.6,
+          "unit": "ml",
+          "source": "usda"
+        },
+        {
+          "id": "usda-171267-p2",
+          "label": {
+            "en": "1 fl oz",
+            "ar": "أونصة سائلة"
+          },
+          "amount": 29.6,
+          "unit": "ml",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-172385": {
+      "foodId": "usda-172385",
+      "revision": 1,
+      "names": {
+        "en": "Chicken, broilers or fryers, thigh, meat and skin, raw",
+        "ar": "وراك فراخ نيئة",
+        "aliases": [
+          "وراك",
+          "chicken thigh",
+          "Chicken, thigh, meat and skin, raw"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "172385",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 221,
+        "protein_g": 16.52,
+        "carb_g": 0.25,
+        "fat_g": 16.61,
+        "fiber_g": 0,
+        "sugar_g": 0,
+        "satfat_g": 4.524,
+        "vitamin_a_rae": 23,
+        "vitamin_c": 0,
+        "vitamin_d": 0.1,
+        "vitamin_e": 0.21,
+        "vitamin_k": 2.1,
+        "thiamin_b1": 0.073,
+        "riboflavin_b2": 0.145,
+        "niacin_b3": 4.625,
+        "vitamin_b6": 0.347,
+        "folate_dfe": 3,
+        "vitamin_b12": 0.62,
+        "calcium": 7,
+        "iron": 0.68,
+        "magnesium": 18,
+        "potassium": 204,
+        "sodium": 81,
+        "zinc": 1.29,
+        "phosphorus": 157,
+        "selenium": 18.9
+      },
+      "portions": [
+        {
+          "id": "usda-172385-p1",
+          "label": {
+            "en": "4 oz",
+            "ar": "4 أونصة"
+          },
+          "amount": 113,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-172385-p2",
+          "label": {
+            "en": "1 thigh with skin",
+            "ar": null
+          },
+          "amount": 193,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-172688": {
+      "foodId": "usda-172688",
+      "revision": 1,
+      "names": {
+        "en": "Bread, whole-wheat, commercially prepared",
+        "ar": "خبز قمح كامل (توست)",
+        "aliases": [
+          "توست أسمر",
+          "whole wheat bread"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "172688",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 252,
+        "protein_g": 12.45,
+        "carb_g": 42.71,
+        "fat_g": 3.5,
+        "fiber_g": 6,
+        "sugar_g": 4.34,
+        "satfat_g": 0.722,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 0,
+        "vitamin_d": 0,
+        "vitamin_e": 2.66,
+        "vitamin_k": 7.8,
+        "thiamin_b1": 0.394,
+        "riboflavin_b2": 0.167,
+        "niacin_b3": 4.438,
+        "vitamin_b6": 0.215,
+        "folate_dfe": 42,
+        "vitamin_b12": 0,
+        "calcium": 161,
+        "iron": 2.47,
+        "magnesium": 75,
+        "potassium": 254,
+        "sodium": 455,
+        "zinc": 1.77,
+        "phosphorus": 212,
+        "selenium": 25.7
+      },
+      "portions": [
+        {
+          "id": "usda-172688-p1",
+          "label": {
+            "en": "1 slice",
+            "ar": "1 شريحة"
+          },
+          "amount": 32,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-172688-p2",
+          "label": {
+            "en": "1 oz",
+            "ar": "1 أونصة"
+          },
+          "amount": 28.35,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-175177": {
+      "foodId": "usda-175177",
+      "revision": 1,
+      "names": {
+        "en": "Fish, tilapia, cooked, dry heat",
+        "ar": "سمك بلطي مشوي",
+        "aliases": [
+          "سمك",
+          "بلطي",
+          "tilapia"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "175177",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 128,
+        "protein_g": 26.15,
+        "carb_g": 0,
+        "fat_g": 2.65,
+        "fiber_g": 0,
+        "sugar_g": 0,
+        "satfat_g": 0.94,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 0,
+        "vitamin_d": 3.7,
+        "vitamin_e": 0.79,
+        "vitamin_k": 0.9,
+        "thiamin_b1": 0.093,
+        "riboflavin_b2": 0.073,
+        "niacin_b3": 4.745,
+        "vitamin_b6": 0.123,
+        "folate_dfe": 6,
+        "vitamin_b12": 1.86,
+        "calcium": 14,
+        "iron": 0.69,
+        "magnesium": 34,
+        "potassium": 380,
+        "sodium": 56,
+        "zinc": 0.41,
+        "phosphorus": 204,
+        "selenium": 54.4
+      },
+      "portions": [
+        {
+          "id": "usda-175177-p1",
+          "label": {
+            "en": "1 fillet",
+            "ar": "1 فيليه"
+          },
+          "amount": 87,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-2710606": {
+      "foodId": "usda-2710606",
+      "revision": 1,
+      "names": {
+        "en": "Sugar cane beverage",
+        "ar": "عصير قصب",
+        "aliases": [
+          "قصب",
+          "عصير قصب",
+          "sugar cane juice"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_fndds",
+        "datasetVersion": "2024-10-31",
+        "recordId": "2710606",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "recipe_estimate",
+      "basis": {
+        "kind": "per_100_ml"
+      },
+      "nutrients": {
+        "energy_kcal": 77.56939,
+        "protein_g": 0,
+        "carb_g": 21.142899950000004,
+        "fat_g": 0,
+        "fiber_g": 0,
+        "sugar_g": 21.142899950000004,
+        "satfat_g": 0,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 0,
+        "vitamin_d": 0,
+        "vitamin_e": 0,
+        "vitamin_k": 0,
+        "thiamin_b1": 0.0031447050000000002,
+        "riboflavin_b2": 0.00209647,
+        "niacin_b3": 0.005241175,
+        "vitamin_b6": 0.00209647,
+        "folate_dfe": 0,
+        "vitamin_b12": 0,
+        "calcium": 7.337645,
+        "iron": 0.10482350000000001,
+        "magnesium": 3.144705,
+        "potassium": 11.530585,
+        "sodium": 45.074105,
+        "zinc": 0.0209647,
+        "phosphorus": 3.144705,
+        "selenium": 0.8385880000000001
+      },
+      "density": {
+        "gramsPerMl": 1.048235,
+        "source": "USDA FoodData Central - FNDDS (survey foods) 2024-10-31, FDC 2710606 (Sugar cane beverage): 1 fl oz (no ice) = 31 g"
+      },
+      "portions": [
+        {
+          "id": "usda-2710606-p1",
+          "label": {
+            "en": "1 fl oz (no ice)",
+            "ar": "أونصة سائلة"
+          },
+          "amount": 29.6,
+          "unit": "ml",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    }
+  }
+}

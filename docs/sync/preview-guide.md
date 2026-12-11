@@ -51,23 +51,20 @@ What to do: this is being fixed by ordering stamped operations by their sequence
 number first. Until that lands, do not change a device's clock backwards while the app
 has unsent work.
 
-## Records made before anyone signs in are not uploaded
+## Work recorded before you sign in stays on this device
 
-Signing in gives the device an account, and the account names the local database. Work
-recorded before any sign-in is not carried into the first account that signs in.
+Workouts and meals you record before you sign in stay on this device. They are not
+uploaded to any account, no account can see them, and they come back on screen when you
+sign out. There is no one-tap way to move them into an account in this preview.
 
-What you will see: after signing in for the first time on a device that already had
-work on it, that earlier work is not on the account.
-What to do: nothing yet; this is a decision, not a defect. Keep a device signed in if
-you need its work on the account.
+## An account sees only its own history
 
-## Leaving the account is a durable intent, not one transaction
+An account sees only its own history, on the server and on the device. Anything
+recorded before you signed in, or under a different account, is not shown while you are
+signed in. Signing in to an account on a device starts that account's own copy, with the
+app's default units and language.
 
-Signing out records the intent to finish what is queued, and it is not a single atomic
-step with the queue itself.
+## An open workout belongs to the screen it was started on
 
-What you will see: if the app dies between those steps, the device may hold a queue
-that no longer has an account to send it under, and the queue waits until the next
-sign-in.
-What to do: let a sign-out finish before closing the app, and sign back in as the same
-account if you are not sure it did.
+A workout that is still open belongs to the screen it was started on: if you sign in
+while a workout is open, it leaves the screen and comes back when you sign out.

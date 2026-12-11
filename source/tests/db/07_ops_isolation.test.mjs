@@ -79,22 +79,37 @@ export default async function run({ q, as, asAnon, check, eq, ok, rejects }) {
         eq(answer, 'conflict_rev', "the answer to B");
     });
 
-    await check('A retrying its own insert still gets duplicate', async () => {
-        const before = await food();
-        const answer = one(await as(A, `select public.apply_food_op('aaaaaaaa-0000-4000-8000-000000000006', 'insert', $1::jsonb) as r`, [
-            JSON.stringify({ id: ENTRY, date: '2026-12-11', createdAt: '2026-12-11T08:00:00Z', meal: 'lunch', foodId: 'koshari', foodRevision: 1, quantity: {}, resolved: { kcal: 620 }, snapshot: {} }),
-        ])).r;
-        eq(answer, 'duplicate', 'the retry of an insert that already landed');
-        eq(await food(), before, 'the row after the retry');
+    /* The row is a tombstone at this point: A deleted it two checks ago. Logging that
+       meal again is the undo the log offers, and the function revives the same row
+       rather than refusing it or copying it. The retry of an insert that already
+       landed is then tested where it can happen, on a live row. */
+    await check('A re-logging a meal it deleted revives the row, and the retry is a duplicate', async () => {
+        const tombstone = await food();
+        eq(tombstone.deleted_at === null, false, 'the row this check starts from');
+        const body = JSON.stringify({ id: ENTRY, date: '2026-12-11', createdAt: '2026-12-11T08:00:00Z', meal: 'lunch', foodId: 'koshari', foodRevision: 1, quantity: {}, resolved: { kcal: 620 }, snapshot: {} });
+        eq(one(await as(A, `select public.apply_food_op('aaaaaaaa-0000-4000-8000-000000000006', 'insert', $1::jsonb) as r`, [body])).r,
+            'applied', 'logging the deleted meal again');
+        const live = await food();
+        eq(live.deleted_at, null, 'the row after the re-log');
+        eq(live.rev, tombstone.rev + 1, 'one revision for the revive');
+        eq(one(await as(A, `select public.apply_food_op('aaaaaaaa-0000-4000-8000-000000000008', 'insert', $1::jsonb) as r`, [body])).r,
+            'duplicate', 'the retry of an insert that already landed');
+        eq(await food(), live, 'the row after the retry');
     });
 
     await check('a delete of a row that is already gone answers duplicate, not applied', async () => {
-        const before = await food();
-        const answer = one(await as(A, `select public.apply_food_op('aaaaaaaa-0000-4000-8000-000000000007', 'delete', $1::jsonb) as r`, [
+        /* The row the check before this one revived, so there is something to delete:
+           the first delete is a real tombstone and the second is the one that changed
+           nothing, which is the answer this check is about. */
+        eq(one(await as(A, `select public.apply_food_op('aaaaaaaa-0000-4000-8000-000000000009', 'delete', $1::jsonb) as r`, [
             JSON.stringify({ id: ENTRY }),
-        ])).r;
-        eq(answer, 'duplicate', 'the second delete');
-        eq(await food(), before, 'the row after the second delete');
+        ])).r, 'applied', 'the first delete');
+        const gone = await food();
+        eq(gone.deleted_at === null, false, 'the row after the first delete');
+        eq(one(await as(A, `select public.apply_food_op('aaaaaaaa-0000-4000-8000-000000000007', 'delete', $1::jsonb) as r`, [
+            JSON.stringify({ id: ENTRY }),
+        ])).r, 'duplicate', 'the second delete');
+        eq(await food(), gone, 'the row after the second delete');
     });
 
     await check("B's delete of A's session changes nothing", async () => {
@@ -126,6 +141,9 @@ export default async function run({ q, as, asAnon, check, eq, ok, rejects }) {
     });
 
     await check('an unauthenticated caller cannot reach a write function', async () => {
+        /* The whole row, not the revision: a rev on its own cannot tell a live row from
+           a tombstone, and this is the check that follows a delete. */
+        const before = await food();
         await rejects(
             () => asAnon(`select public.apply_food_op('cccccccc-0000-4000-8000-000000000001', 'delete', $1::jsonb)`, [JSON.stringify({ id: ENTRY })]),
             'anon calling apply_food_op',
@@ -139,7 +157,7 @@ export default async function run({ q, as, asAnon, check, eq, ok, rejects }) {
             'anon calling apply_target_op',
         );
         await rejects(() => asAnon('select public.pull_watermark()'), 'anon reading the watermark');
-        eq(await food().then((r) => r.rev), 3, "A's entry after anon's attempts");
+        eq(await food(), before, "A's entry after anon's attempts");
     });
 
     await check('the op id is per account: B replaying A\'s op id is B\'s own operation', async () => {

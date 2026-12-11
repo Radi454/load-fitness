@@ -116,3 +116,21 @@ test('the unit type accepts rows and operations on their own', async () => {
     assert.equal((await readRows(db, 'workout_sets')).length, 1);
     assert.equal((await readOutbox(db)).length, 1);
 });
+
+/* The base's regression covers a legacy pair with no counter, where the kind is the
+   only thing left to decide. This is the other half of the rule: when both operations
+   carry a counter, the counter decides and the kind is not consulted, even where the
+   kind would order them the other way. Delete carries seq 1 and insert seq 2 on one
+   created_at, so a read that fell through to the kind would put the insert first. */
+test('a counter on both operations decides the read order before the kind is consulted', async () => {
+    const db = await openLocalDb(fresh(), 'prod', 'acct-counter');
+    const at = 1_700_000_000_000;
+    const insert = op('op-bbbbbbbb', { kind: 'insert', created_at: at, seq: 2 });
+    const remove = op('op-aaaaaaaa', { kind: 'delete', created_at: at, seq: 1 });
+    /* Written the other way round, so neither key order nor insertion order can answer. */
+    await commitUnit(db, { rows: [row('set-1')], ops: [insert] });
+    await commitUnit(db, { rows: [], ops: [remove] });
+
+    const back = await readOutbox(db, 'pending');
+    assert.deepEqual(back.map((o) => o.seq), [1, 2], 'the counter decided, not the kind');
+});

@@ -1,7 +1,7 @@
 # Sync: real Supabase Auth, and what keeps two accounts apart
 
-Written 11 December 2026 on `feat/sync-auth-isolation`, based on `f43586b` (the
-head of `feat/sync-two-connection-gate`).
+Written 11 December 2026 on `feat/sync-auth-isolation`, rebased onto `c7170ea`
+(`preview/outbox-order`, which is the restore work on the ordered drain).
 
 Two questions this document answers with evidence rather than intention:
 
@@ -183,19 +183,34 @@ Both were found by this run, in `apply_food_op`, and fixed by
 2. **A delete answered `applied` without checking the row count.** It now mirrors
    `apply_session_op`: nothing changed means `duplicate`.
 
+### The seam with the restore path
+
+The floor has a restore that writes the whole snapshot through the same save queue
+every other write uses, and a sync pull is a write to that snapshot too. The pull
+path is `queue.change` and the restore path is `queue.commit`, so the two tests
+`a pull that lands while a restore is writing composes on the restore and is not
+lost` and `a restore that lands after a pull keeps the pulled rows and does not
+write them back over` (`tests/save-queue.test.ts`) pin the order they run in: a
+pull that arrives mid-restore composes on the restored state rather than on what
+the device held before, and no write lands the pre-restore snapshot afterwards.
+
 ### Edges that remain
 
 1. **The session is in `localStorage`,** so any script running on the page can
    read it. That is the same trade the Supabase client makes by default; the
    alternative (an httpOnly cookie) needs a server that sets it, which a static
    Pages build does not have.
-2. **A pre-existing flaky test at `f43586b`.** `a deleted session goes up as a
-   delete, and the other device pulls the tombstone away`
-   (`tests/sync-app.test.ts`) failed once in four runs on the untouched base
-   commit, with the outbox ordered `['delete', 'insert']`. The drain sort key on
-   the sync head has since been widened (created_at, seq, kind, op id) with two
-   regression cases; this branch was cut before that, so it inherits the flake and
-   does not fix it.
+2. **The same-millisecond read order, fixed here.** On `f43586b` the test `a
+   deleted session goes up as a delete, and the other device pulls the tombstone
+   away` (`tests/sync-app.test.ts`) failed once in four runs, with the outbox
+   ordered `['delete', 'insert']`. The base fixes the drain's sort key but not the
+   read the test asserts on: `readOutbox` sorted by `created_at` alone, so two
+   operations written in the same millisecond came back in IndexedDB key order.
+   Measured on the bare base with none of this branch's commits: 1 failing run in
+   8. This branch gives `readOutbox` the same tiebreaks the drain uses
+   (created_at, seq, kind, op id) as one exported comparator that the drain now
+   shares, and adds a regression case that writes the pair the wrong way round.
+   After it, 15 consecutive runs of the unit suite came back 223/223.
 3. **The same shape is still in `apply_session_op`'s insert branch,** and it stays
    there on purpose. A session id is generated on the device from the app's own id,
    so another account producing the same one is not a path, it is a coincidence that

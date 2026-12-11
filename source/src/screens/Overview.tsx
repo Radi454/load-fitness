@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Btn, Card, Figure, Line, Seg } from '../ui';
+import { Btn, Card, Figure, Seg } from '../ui';
 import { useDB } from '../lib/store';
 import { EX_BY_ID } from '../data/exercises';
 import { estimateMinutes } from '../lib/plan';
@@ -50,6 +50,34 @@ function Ring({ pct }: { pct: number }) {
     </svg>;
 }
 
+/** Best set per session, with both axes labelled and the points drawn. Two
+    points are a comparison, not a trend, so the line only appears from three. */
+function WeightChart({ points, unit, lang }: { points: { at: number; top: number }[]; unit: string; lang: Lang }) {
+    const w = 300, h = 104, padL = 34, padR = 10, padT = 10, padB = 22;
+    const vals = points.map((p) => p.top);
+    const min = Math.min(...vals);
+    const max = Math.max(...vals);
+    const span = max - min || Math.max(1, max * 0.1);
+    const lo = Math.max(0, min - span * 0.25);
+    const hi = max + span * 0.25;
+    const x = (i: number) => padL + (points.length === 1 ? 0 : (i / (points.length - 1)) * (w - padL - padR));
+    const y = (v: number) => padT + (1 - (v - lo) / (hi - lo)) * (h - padT - padB);
+    const path = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p.top).toFixed(1)}`).join(' ');
+    const mid = (lo + hi) / 2;
+    const short = (t: number) => new Date(t).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short' });
+    return <svg className="gx-chart" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`${unit}`}>
+        {[lo, mid, hi].map((v, i) => <g key={i}>
+            <line x1={padL} y1={y(v)} x2={w - padR} y2={y(v)} className="gx-grid-line" />
+            <text x={padL - 6} y={y(v) + 3} textAnchor="end" className="gx-axis">{Math.round(v)}</text>
+        </g>)}
+        {points.length > 2 ? <path d={path} className="gx-chart-line" /> : null}
+        {points.map((p, i) => <circle key={i} cx={x(i)} cy={y(p.top)} r="3" className="gx-chart-dot" />)}
+        <text x={padL} y={h - 5} className="gx-axis">{short(points[0].at)}</text>
+        <text x={w - padR} y={h - 5} textAnchor="end" className="gx-axis">{short(points[points.length - 1].at)}</text>
+        <text x={w - padR} y={y(points[points.length - 1].top) - 7} textAnchor="end" className="gx-axis gx-axis-strong">{points[points.length - 1].top} {unit}</text>
+    </svg>;
+}
+
 export function Overview({ t, lang, workout, onBack, onStart }: {
     t: ShellProps['t']; lang: Lang; workout: ReviewWorkout; onBack: () => void; onStart: () => void;
 }) {
@@ -65,7 +93,9 @@ export function Overview({ t, lang, workout, onBack, onStart }: {
     const entries = workout.entries;
     const minutes = estimateMinutes(entries);
     const groups = useMemo(() => groupsOf(entries), [entries]);
-    const totalSets = entries.reduce((a, e) => a + Math.max(1, e.sets) + Math.max(0, e.warmup || 0), 0);
+    /* Counted from the rows, so the number on screen is the sum of what the rows
+       say. Warm-up sets are not rows, so they are not counted here either. */
+    const totalSets = entries.reduce((a, e) => a + Math.max(1, e.sets), 0);
     const ids = useMemo(() => entries.map((e) => e.exId), [entries]);
 
     /* Per exercise: every logged session that trained it, oldest first. */
@@ -81,7 +111,7 @@ export function Overview({ t, lang, workout, onBack, onStart }: {
     /* The chart is one exercise at a time, the way the reference shows it: the
        workout's own exercises, and the one being looked at. */
     const charted = rows.find((r) => r.e.exId === chartEx) || rows[0];
-    const series = charted ? charted.hist.slice(-8).map((p) => p.top) : [];
+    const points = charted ? charted.hist.slice(-8) : [];
     const chartPct = charted && charted.pct !== null ? charted.pct : null;
 
     /* History is the sessions that trained most of this workout, newest first. */
@@ -147,7 +177,9 @@ export function Overview({ t, lang, workout, onBack, onStart }: {
                         {rows.map((r) => r.ex ? <option key={r.e.exId} value={r.e.exId}>{r.ex.name[lang]}</option> : null)}
                     </select>
                 </div>
-                {series.length > 1 ? <Line points={series} height={58} accent /> : <div className="gx-empty-line" />}
+                {points.length > 1
+                    ? <WeightChart points={points} unit={db.settings.unit} lang={lang} />
+                    : <div className="gx-empty-line" />}
                 <div className="gx-progress-foot">
                     <div>
                         <div className="gx-k">{t('bestWeight')}</div>
@@ -192,6 +224,7 @@ export function Overview({ t, lang, workout, onBack, onStart }: {
                 {t('startWorkout')}
             </Btn>
         </div>
+        <div className="gx-tail" aria-hidden="true" />
 
         <ExerciseSheet ex={open ? EX_BY_ID[open] : null} lang={lang} t={t} onClose={() => setOpen(null)} />
     </div>;

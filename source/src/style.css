@@ -155,10 +155,14 @@ html,body,#root{margin:0;min-height:100%}:root{--ld-bg: #f3efe9;--ld-surface: #f
 /* The primary action, above the tab bar, out of the way of a thumb. It carries
    its own backdrop so the list scrolls behind it instead of through it. */
 .gx-cta {
-    position: sticky; bottom: 86px; z-index: 20; padding: 10px 0 6px;
-    background: linear-gradient(180deg, rgba(244, 248, 252, 0) 0%, var(--gx-ice) 42%);
+    position: fixed; z-index: 25; left: 0; right: 0; margin: 0 auto; max-width: 620px;
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    padding: 10px 16px 12px;
+    background: linear-gradient(180deg, rgba(244, 248, 252, 0) 0%, var(--gx-ice) 38%);
 }
-[data-ld-theme=dark] .gx-cta { background: linear-gradient(180deg, rgba(11, 18, 32, 0) 0%, var(--gx-ice) 42%); }
+[data-ld-theme=dark] .gx-cta { background: linear-gradient(180deg, rgba(11, 18, 32, 0) 0%, var(--gx-ice) 38%); }
+/* Room for the bar and the tab bar, so the last card can be scrolled clear. */
+.gx-tail { height: 86px; flex: 0 0 auto; }
 .gx-cta .ld-btn-primary {
     background: var(--gx-gloss); border: 0; color: #fff; border-radius: 16px;
     box-shadow: 0 10px 24px rgba(8, 123, 255, .32);
@@ -185,7 +189,8 @@ html,body,#root{margin:0;min-height:100%}:root{--ld-bg: #f3efe9;--ld-surface: #f
 
 /* ---- pre-session overview ---- */
 .gx-ov { display: flex; flex-direction: column; gap: 11px; }
-.gx-ov .gx-cta { bottom: 10px; }
+.gx-ov .gx-cta { bottom: 0; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+.gx-ov .gx-tail { height: 84px; }
 .gx-ov-head { display: flex; align-items: center; gap: 10px; }
 .gx-back {
     width: 38px; height: 38px; flex: 0 0 auto; border-radius: 12px; border: 1px solid var(--gx-line);
@@ -219,7 +224,7 @@ html,body,#root{margin:0;min-height:100%}:root{--ld-bg: #f3efe9;--ld-surface: #f
 }
 .gx-row.is-static { cursor: default; }
 .gx-thumb {
-    width: 54px; height: 42px; flex: 0 0 auto; border-radius: 11px; overflow: hidden;
+    width: 72px; height: 56px; flex: 0 0 auto; border-radius: 11px; overflow: hidden;
     background: linear-gradient(180deg, #EFF7FF 0%, #DCEEFF 100%);
     display: flex; align-items: center; justify-content: center; color: #1E3A5F;
 }
@@ -255,6 +260,12 @@ html,body,#root{margin:0;min-height:100%}:root{--ld-bg: #f3efe9;--ld-surface: #f
     font-size: 11.5px; color: var(--gx-ink2); border: 1px dashed var(--gx-line);
     border-radius: 12px; padding: 6px 10px; white-space: nowrap;
 }
+.gx-chart { width: 100%; display: block; overflow: visible; }
+.gx-grid-line { stroke: var(--gx-line); stroke-width: 1; stroke-dasharray: 3 4; }
+.gx-axis { font-size: 8px; fill: var(--gx-ink2); font-variant-numeric: tabular-nums; }
+.gx-axis-strong { font-weight: 700; fill: var(--gx-navy); }
+.gx-chart-line { fill: none; stroke: var(--gx-electric); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.gx-chart-dot { fill: #fff; stroke: var(--gx-electric); stroke-width: 2; }
 .gx-empty-line { height: 58px; border-radius: 12px; background: linear-gradient(180deg, #F3F8FE 0%, #E7F1FB 100%); }
 [data-ld-theme=dark] .gx-empty-line { background: #16263A; }
 

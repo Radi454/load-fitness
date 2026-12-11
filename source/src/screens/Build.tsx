@@ -60,10 +60,21 @@ export function Build({ t, lang, startSession, reviewWorkout }: ShellProps) {
     };
 
     const totalSets = draft.reduce((a, d) => a + d.sets + (d.warmup || 0), 0);
+    /* Review is available as soon as muscles are chosen: with an empty draft it
+       builds one with the same Auto-pick the button above runs, so the action is
+       never dead while the screen says two muscles are selected. */
     const review = () => {
-        if (!draft.length) return;
-        if (reviewWorkout) reviewWorkout(draft, workoutName);
-        else startSession(draft, workoutName);
+        const list = draft.length ? draft : (() => {
+            const picked: TemplateEntry[] = [];
+            const perGroup = Math.max(1, Math.round(count / Math.max(1, groups.length || 3)));
+            (groups.length ? groups : (['chest', 'back', 'quads'] as GroupId[])).forEach((g) => {
+                pool.filter((e) => e.group === g).slice(0, perGroup).forEach((e) => picked.push({ exId: e.id, sets: 3, warmup: 1, reps: e.reps, weight: 0, rest: e.rest, active: db.settings.activeSet }));
+            });
+            return picked.slice(0, count);
+        })();
+        if (!list.length) return;
+        if (reviewWorkout) reviewWorkout(list, workoutName);
+        else startSession(list, workoutName);
     };
 
     return <>
@@ -147,8 +158,9 @@ export function Build({ t, lang, startSession, reviewWorkout }: ShellProps) {
         {/* The primary action stays reachable with the thumb, above the tab bar,
             and it opens the overview rather than starting the session. */}
         <div className="gx-cta">
-            <Btn variant="primary" size="lg" full disabled={!draft.length} onClick={review}>{t('reviewWorkout')}</Btn>
+            <Btn variant="primary" size="lg" full disabled={!groups.length} onClick={review}>{t('reviewWorkout')}</Btn>
         </div>
+        <div className="gx-tail" aria-hidden="true" />
 
         <ExerciseSheet ex={open ? EX_BY_ID[open] : null} lang={lang} t={t} onClose={() => setOpen(null)}
             added={!!open && draft.some((d) => d.exId === open)}

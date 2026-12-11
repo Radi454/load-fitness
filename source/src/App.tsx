@@ -32,6 +32,9 @@ const TABS = [
     { id: 'plans', key: 'tabPlans', icon: 'plans' },
     { id: 'library', key: 'tabLibrary', icon: 'library' },
     { id: 'progress', key: 'tabProgress', icon: 'progress' },
+    /* Nutrition is a destination, not only a card: the plan says so, and a tab
+       is how someone reaches the log without going through Today first. */
+    ...(NUTRITION ? [{ id: 'nutrition', key: 'tabNutrition', icon: 'nutrition' }] : []),
 ];
 const VALID = ['today', 'plans', 'library', 'build', 'cardio', 'progress', 'settings', 'session', ...(NUTRITION ? ['nutrition'] : [])];
 
@@ -58,6 +61,7 @@ function TabIcon({ name }: { name: string }) {
         cardio: <><path d="M2.8 12h3.6l2.1-4.4 3.1 8.8 2.1-4.4h6" {...ST} /></>,
         progress: <><path d="M5.5 19.5v-7M12 19.5v-13M18.5 19.5v-9" {...ST} /></>,
         settings: <><path d="M4 8.5h9M17 8.5h3M4 15.5h3M11 15.5h9" {...ST} /><circle cx="15" cy="8.5" r="2" {...ST} /><circle cx="9" cy="15.5" r="2" {...ST} /></>,
+        nutrition: <><path d="M7 3.5v7a2 2 0 004 0v-7M9 10.5v10" {...ST} /><path d="M16.5 3.5c-1.6 2.2-2.2 3.9-2.2 5.6 0 1.6.9 2.6 2.2 2.6V20.5" {...ST} /></>,
     };
     return <span className="ld-tab-i"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">{paths[name]}</svg></span>;
 }
@@ -221,7 +225,8 @@ function Shell() {
                 <TabIcon name="settings" />
             </button>
         </header>
-        <nav className="ld-tabs ld-bottomnav" aria-label="sections">
+        <nav className="ld-tabs ld-bottomnav" aria-label="sections"
+            style={{ gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))` }}>
             {TABS.map((x) => {
                 const current = tab === x.id || (tab === 'session' && sessionFrom === x.id);
                 return <button key={x.id} type="button" onClick={() => go(x.id)} aria-current={current ? 'true' : 'false'}

@@ -348,8 +348,11 @@ export function validateWorkoutData(data: Record<string, unknown>): WorkoutRefus
         if (s.lang !== undefined && s.lang !== 'ar' && s.lang !== 'en') refusals.push({ path: 'settings.lang', reason: 'not a language this app reads' });
         if (s.unit !== undefined && s.unit !== 'kg' && s.unit !== 'lb') refusals.push({ path: 'settings.unit', reason: 'not a unit this app reads' });
         if (s.theme !== undefined && !['system', 'light', 'dark'].includes(String(s.theme))) refusals.push({ path: 'settings.theme', reason: 'not a theme this app reads' });
-        for (const key of ['defaultRest', 'activeSet', 'barStep', 'timeMin'] as const) {
+        for (const key of ['defaultRest', 'activeSet', 'barStep', 'timeMin', 'defaultWeight', 'defaultReps'] as const) {
             if (s[key] !== undefined && !num(s[key])) refusals.push({ path: `settings.${key}`, reason: 'expected a number' });
+        }
+        if (s.measureSetTime !== undefined && typeof s.measureSetTime !== 'boolean') {
+            refusals.push({ path: 'settings.measureSetTime', reason: 'expected true or false' });
         }
         if (s.onboarded !== undefined && typeof s.onboarded !== 'boolean') refusals.push({ path: 'settings.onboarded', reason: 'expected true or false' });
         if (s.equipment !== undefined && !Array.isArray(s.equipment)) refusals.push({ path: 'settings.equipment', reason: 'expected a list' });

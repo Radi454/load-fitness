@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocalState } from '@instinct/files';
 import { DEFAULT_SETTINGS } from './types';
-import type { Active, BodyEntry, CardioEntry, Checkin, Session, Settings, Snapshot, Template } from './types';
+import type { Active, BodyEntry, CardioEntry, Checkin, Session, SetDraft, SetLog, Settings, Snapshot, Template } from './types';
 import {
     commitRestore, emptySnapshot, finishRestore, idbJournalClear, idbJournalRead, idbJournalWrite,
     idbLoad, idbLoadFor, idbSave, isNutritionOnlyFile, makeBackup, mergeSnapshot, migrateLegacy, normalizeSnapshot, setDeviceScope,
@@ -23,6 +23,12 @@ import {
 } from './sync/auth';
 import type { AuthEndpoint, SyncSession, TokenSource } from './sync/auth';
 import { PROGRAM_BY_ID } from '../data/programs';
+import {
+    confirmSet as confirmSetState, extendRest as extendRestState, finishSet as finishSetState,
+    logSetFast as logSetFastState, settleExpiredRest, skipRest as skipRestState, startSet as startSetState,
+    undoLastSet as undoLastSetState,
+} from './session-state';
+import type { SetPatch, SetRefusal, SetWrite } from './session-state';
 import { createSaveQueue } from './save-queue';
 import type { SaveQueue } from './save-queue';
 import { tr } from '../i18n';
@@ -69,6 +75,16 @@ export type SignInState = { busy: boolean; error: string | null };
 /** Which save failed: a confirmed set that is not recorded, or a routine save. */
 export type WriteError = 'set' | 'save' | 'close';
 
+/** What a set write resolved to. `duplicate` means the newest state already
+ *  held this set with these numbers: a retry that changed nothing. */
+export type SetWriteResult = {
+    ok: boolean;
+    set: SetLog | null;
+    duplicate: boolean;
+    /** The numbers were refused (a fractional rep count), so nothing was written. */
+    refused: SetRefusal | null;
+};
+
 export type DB = {
     ready: boolean;
     backend: Backend;
@@ -98,8 +114,25 @@ export type DB = {
     commitActive: (fn: (cur: Active | null) => Active | null) => Promise<boolean>;
     updateActive: (fn: (cur: Active) => Active) => void;
     patchActive: (p: Partial<Active>) => void;
-    setActive: (a: Active | null) => void;
+    /* Resolves once the snapshot carrying `active` is on disk, so a screen that
+       navigates on the strength of a started session cannot arrive before it. */
+    setActive: (a: Active | null) => Promise<boolean>;
     endActive: (end: number) => Promise<boolean>;
+    /* Gym mode. Each transition is applied to the newest state inside
+       commitActive, and the set calls resolve only once the bytes are on disk:
+       «تم حفظ المجموعة» is a promise that was kept, and a refused write leaves
+       the set out of the state so the same button can retry it. */
+    startSet: () => Promise<boolean>;
+    finishSet: () => Promise<boolean>;
+    confirmSet: (patch?: SetPatch) => Promise<SetWriteResult>;
+    saveSetFast: (patch?: SetPatch) => Promise<SetWriteResult>;
+    skipRest: () => Promise<boolean>;
+    extendRest: (ms?: number) => void;
+    settleRest: () => void;
+    setDraft: (draft: SetDraft | null) => void;
+    /** Takes the last recorded set back out. False when there was nothing to undo,
+     *  so the screen does not announce a write that never happened. */
+    undoLastSet: () => Promise<boolean>;
     patchSettings: (p: Partial<Settings>) => void;
     deleteSession: (id: string) => void;
     addTemplate: (t: Template) => void;
@@ -755,7 +788,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const addBody = useCallback((b: BodyEntry) => update((cur) => ({ ...cur, body: [...cur.body.filter((x) => x.d !== b.d), b] })), [update]);
     const addCheckin = useCallback((c: Checkin) => update((cur) => ({ ...cur, checkins: [...cur.checkins.filter((x) => x.d !== c.d), c] })), [update]);
     const addCardio = useCallback((c: CardioEntry) => update((cur) => ({ ...cur, cardio: [c, ...cur.cardio] })), [update]);
-    const setActive = useCallback((a: Active | null) => update((cur) => ({ ...cur, active: a })), [update]);
+    /* Starting or discarding a session is a deliberate act, and it has to survive a
+       close a moment later: a session begun from a plan and abandoned within the
+       debounce was never written at all. So this one writes now instead of waiting
+       for the timer, and the navigation that follows does not race it. */
+    const setActive = useCallback((a: Active | null) => {
+        update((cur) => ({ ...cur, active: a }));
+        return queue.flush();
+    }, [update, queue]);
 
     /** Compose the running session on the newest state, never on a render copy. */
     const updateActive = useCallback((fn: (cur: Active) => Active) => {
@@ -1008,6 +1048,77 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         }
     }, [backend, queue, setMeta, setK0, setK1, setK2, setK3, setK4, setK5]);
 
+    /* A transition that writes a set: the state machine decides the next state,
+       commitActive puts it on disk, and the set it wrote (or the one already
+       there) comes back so the screen can say what happened. A duplicate is not
+       written again, but it still resolves ok: the set is on disk, which is what
+       a retry needs to hear. */
+    const writeSetStep = useCallback(async (step: (a: Active, now: number) => SetWrite): Promise<SetWriteResult> => {
+        let written: SetLog | null = null;
+        let duplicate = false;
+        let refused: SetRefusal | null = null;
+        const ok = await commitActive((cur) => {
+            const a = safeActive(cur);
+            if (!a) return cur;
+            const result = step(a, Date.now());
+            written = result.set;
+            duplicate = result.duplicate;
+            refused = result.refused;
+            return result.duplicate || result.refused ? cur : result.active;
+        });
+        return { ok: ok && refused === null, set: written, duplicate, refused };
+    }, [commitActive]);
+
+    const startSet = useCallback(() => commitActive((cur) => {
+        const a = safeActive(cur);
+        return a ? startSetState(a, Date.now()) : cur;
+    }), [commitActive]);
+
+    const finishSet = useCallback(() => commitActive((cur) => {
+        const a = safeActive(cur);
+        return a ? finishSetState(a, Date.now()) : cur;
+    }), [commitActive]);
+
+    const confirmSet = useCallback((patch: SetPatch = {}) => writeSetStep((a, now) => confirmSetState(a, now, patch)), [writeSetStep]);
+    const saveSetFast = useCallback((patch: SetPatch = {}) => writeSetStep((a, now) => logSetFastState(a, now, patch)), [writeSetStep]);
+
+    const skipRest = useCallback(() => commitActive((cur) => {
+        const a = safeActive(cur);
+        return a ? skipRestState(a, Date.now()) : cur;
+    }), [commitActive]);
+
+    /* The deadline is a number in the state; «+30» and the expiry only move it.
+       Neither is a save, so neither waits for a write. */
+    const extendRest = useCallback((ms = 30_000) => {
+        updateActive((a) => extendRestState(a, Date.now(), ms));
+    }, [updateActive]);
+
+    /* Settle a rest whose deadline has passed, once. Called from a tick, so it
+       must not arm a write on every tick: after the settle there is no deadline
+       left and this returns without touching the state. */
+    const settleRest = useCallback(() => {
+        const current = queue.current()?.active;
+        if (!current || current.endsAt === null || current.endsAt === undefined) return;
+        if (Date.now() < current.endsAt) return;
+        updateActive((a) => settleExpiredRest(a, Date.now()));
+    }, [queue, updateActive]);
+
+    const setDraft = useCallback((draft: SetDraft | null) => {
+        updateActive((a) => ({ ...a, draft }));
+    }, [updateActive]);
+
+    const undoLastSet = useCallback(async () => {
+        const current = queue.current()?.active;
+        if (!current) return false;
+        if (undoLastSetState(safeActive(current) as Active) === current) return false;
+        return commitActive((cur) => {
+            const a = safeActive(cur);
+            if (!a) return cur;
+            const undone = undoLastSetState(a);
+            return undone === a ? cur : undone;
+        });
+    }, [queue, commitActive]);
+
     /* Retry a routine save. It never clears the notice: only a write that lands does. */
     const retryWrite = useCallback(() => {
         lastSaved.current = '';
@@ -1033,6 +1144,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         active: activeSafe,
         activeBroken,
         commitActive, updateActive, patchActive, setActive, endActive,
+        startSet, finishSet, confirmSet, saveSetFast, skipRest, extendRest, settleRest, setDraft, undoLastSet,
         patchSettings, deleteSession, addTemplate, deleteTemplate, addBody, addCheckin, addCardio,
         replaceAll, clearTraining, exportBackup, importBackup,
         sync, syncEndpoint: endpoint, session, signInState, configureSync, signIn, signOut,

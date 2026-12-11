@@ -331,6 +331,78 @@ test('عيش سن, زبادي بلدي and فول بزيت reach their own recor
     assert.equal(await first('فول مدمس'), 'eg-ful-medames');
 });
 
+/* Batch three: the dishes that no licensed reference carries, computed from CC0
+ * ingredients (plan §1, «أكل البيت والمطاعم»). Every one is an estimated recipe,
+ * named with the marker, grams only: no plate weight is invented for a dish, so
+ * the portion stays recorded as missing rather than guessed. Each test also holds
+ * the neighbour it could have captured. */
+
+const RICE_VERMICELLI = 'eg-rice-vermicelli';
+const SAYADIYA = 'eg-sayadiya';
+const HAMAM = 'eg-hamam-mahshi';
+const OM_ALI = 'eg-om-ali';
+const QATAYEF = 'eg-qatayef';
+const LUQMET = 'eg-luqmet-el-qadi';
+const FETEER_MEAT = 'eg-feteer-meat';
+const MAHSHI_MIXED = 'eg-mahshi-mixed';
+
+test('رز بالشعرية is the rice with vermicelli, and رز أبيض is still plain rice', async () => {
+    assert.equal(await first('رز بالشعرية'), RICE_VERMICELLI);
+    assert.equal(await first('رز أبيض'), 'usda-168878');
+    assert.notEqual(await first('رز'), RICE_VERMICELLI);
+});
+
+test('صيادية is the rice with fish, and سمك بلطي is still the fish', async () => {
+    assert.equal(await first('صيادية'), SAYADIYA);
+    assert.equal(await first('سمك بلطي'), 'usda-175177');
+});
+
+test('حمام محشي is the stuffed pigeon, and حمام is still the meat', async () => {
+    assert.equal(await first('حمام محشي'), HAMAM);
+    assert.equal(await first('حمام'), 'usda-171079');
+});
+
+test('أم علي is the pudding, and رز بلبن is still the rice pudding', async () => {
+    assert.equal(await first('أم علي'), OM_ALI);
+    assert.equal(await first('رز بلبن'), 'eg-roz-bel-laban');
+});
+
+test('قطايف is the qatayef, and بسبوسة is still the basbousa', async () => {
+    assert.equal(await first('قطايف'), QATAYEF);
+    assert.equal(await first('بسبوسة'), 'eg-basbousa');
+});
+
+test('لقمة القاضي is the fried dough sweet, and قطايف is still the qatayef', async () => {
+    assert.equal(await first('لقمة القاضي'), LUQMET);
+    assert.equal(await first('قطايف'), QATAYEF);
+});
+
+test('فطيرة باللحمة is the meat feteer, and فطير مشلتت is still the plain feteer', async () => {
+    assert.equal(await first('فطيرة باللحمة'), FETEER_MEAT);
+    assert.equal(await first('فطير مشلتت'), 'eg-feteer-meshaltet');
+});
+
+test('محشي is the mixed plate, and محشي كوسة and ورق عنب keep their own records', async () => {
+    assert.equal(await first('محشي'), MAHSHI_MIXED);
+    assert.equal(await first('محشي كوسة'), 'eg-mahshi-kousa');
+    assert.equal(await first('ورق عنب'), 'eg-mahshi-waraq-enab');
+});
+
+test('the eight new dishes are estimates, carry the marker, and claim no portion', async () => {
+    const { records } = await catalog();
+    for (const id of [RICE_VERMICELLI, SAYADIYA, HAMAM, OM_ALI, QATAYEF, LUQMET, FETEER_MEAT, MAHSHI_MIXED]) {
+        const record = records.get(id);
+        assert.ok(record, `${id} is missing from the release`);
+        assert.equal(record.valueStatus, 'recipe_estimate', `${id} must be marked as an estimate`);
+        assert.equal(record.source.provider, 'recipe_estimate', `${id} must say where its numbers come from`);
+        assert.ok(record.names.ar.includes('وصفة تقديرية'), `${id}: the marker must be in the name`);
+        assert.deepEqual(record.portions, [], `${id}: no plate weight is invented, so no portion`);
+        assert.ok(record.reviewedAt, `${id}: a hand-added dish needs a review date`);
+        /* grams only: the numbers are per 100 g of this recipe, nothing else */
+        assert.equal(record.basis.kind, 'per_100_g');
+    }
+});
+
 test('a search after the first load makes no network call', async () => {
     const { manifest } = await catalog();
     const cache = new Map<string, string>();

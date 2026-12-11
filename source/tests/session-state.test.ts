@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 
 import {
     confirmSet, currentSet, draftFromLastSession, extendRest, finishSet, isLastSet, logSetFast, positionAfter,
-    restTakenMs, seedDraft, settleExpiredRest, skipRest, startSet, summaryOf, viewOf,
+    restTakenMs, seedDraft, settleExpiredRest, skipRest, startSet, summaryOf, undoLastSet, viewOf,
 } from '../src/lib/session-state';
 import type { Active, Session, SetLog } from '../src/lib/types';
 
@@ -261,4 +261,66 @@ test('the current set is the one the state points at, and it is never invented',
     const a = fixture();
     assert.equal(currentSet(a)?.entry.exId, 'bench');
     assert.equal(currentSet({ ...a, ex: 9 })?.set, undefined);
+});
+
+/* ---------------- undo ---------------- */
+
+test('undo takes the last recorded set back out, with the time it was measured for', () => {
+    const measured = confirmSet(finishSet(startSet(fixture(), T0), T0 + 40_000), T0 + 41_000, { weight: 60, reps: 8 });
+    const second = logSetFast(measured.active, T0 + 200_000, { weight: 62.5, reps: 6 });
+    assert.equal(second.active.session.entries[0].sets.filter((s) => s.done).length, 2);
+
+    const undone = undoLastSet(second.active);
+    const sets = undone.session.entries[0].sets;
+    assert.equal(sets[1].done, false, 'the last set is back to not recorded');
+    assert.equal(sets[1].reps, 6, 'the numbers it was logged with stay on the row');
+    assert.equal(sets[1].weight, 62.5);
+    assert.equal(sets[1].startedAt, undefined);
+    assert.equal(sets[1].finishedAt, undefined);
+    assert.equal(sets[1].restMs, undefined, 'the rest it started went with it');
+    assert.equal(sets[0].done, true, 'the set before it is untouched');
+    assert.equal(sets[0].startedAt, T0, 'and keeps its measurement');
+    assert.equal(undone.ex, 0);
+    assert.equal(undone.set, 1, 'the person is on the set they took back');
+    assert.equal(undone.phase, 'ready');
+    assert.equal(undone.endsAt, null, 'no rest is left running for a set that is not recorded');
+    assert.equal(undone.draft, null, 'the inputs seed again from the newest numbers');
+
+    /* Undo again takes the one before it. */
+    const again = undoLastSet(undone);
+    assert.equal(again.session.entries[0].sets.filter((s) => s.done).length, 0);
+    assert.equal(again.set, 0);
+});
+
+test('undo with nothing recorded changes nothing, so no write is made', () => {
+    const a = fixture();
+    assert.equal(undoLastSet(a), a, 'the same state comes back, which is how the store knows not to write');
+});
+
+/* ---------------- the old log ---------------- */
+
+test('a session from the old log has no timings, and the summary says so instead of zero', () => {
+    /* Every set recorded before gym mode: reps, weight, rir, at, done, kind. */
+    const legacy = fixture();
+    const old: Session = {
+        ...legacy.session,
+        end: T0 + 600_000,
+        entries: legacy.session.entries.map((e) => ({
+            ...e,
+            sets: e.sets.map((s) => ({ ...s, done: true, at: T0 + 1_000 })),
+        })),
+    };
+    const summary = summaryOf(old, T0 + 600_000);
+    assert.equal(summary.measuredSets, 0);
+    assert.equal(summary.unmeasuredSets, 3);
+    assert.equal(summary.measuredSetMs, 0, 'no duration is invented for a set that was never measured');
+    assert.equal(summary.restMs, 0);
+    assert.equal(summary.totalMs, 600_000);
+
+    /* A session that mixes the two counts each side for what it is. */
+    const mixed = confirmSet(finishSet(startSet(fixture(), T0), T0 + 30_000), T0 + 31_000, { weight: 60, reps: 8 });
+    const both = summaryOf({ ...mixed.active.session, end: T0 + 100_000 }, T0 + 100_000);
+    assert.equal(both.measuredSets, 1);
+    assert.equal(both.unmeasuredSets, 0);
+    assert.equal(both.measuredSetMs, 30_000);
 });

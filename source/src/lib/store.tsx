@@ -26,6 +26,7 @@ import { PROGRAM_BY_ID } from '../data/programs';
 import {
     confirmSet as confirmSetState, extendRest as extendRestState, finishSet as finishSetState,
     logSetFast as logSetFastState, settleExpiredRest, skipRest as skipRestState, startSet as startSetState,
+    undoLastSet as undoLastSetState,
 } from './session-state';
 import type { SetPatch, SetWrite } from './session-state';
 import { createSaveQueue } from './save-queue';
@@ -121,6 +122,9 @@ export type DB = {
     extendRest: (ms?: number) => void;
     settleRest: () => void;
     setDraft: (draft: SetDraft | null) => void;
+    /** Takes the last recorded set back out. False when there was nothing to undo,
+     *  so the screen does not announce a write that never happened. */
+    undoLastSet: () => Promise<boolean>;
     patchSettings: (p: Partial<Settings>) => void;
     deleteSession: (id: string) => void;
     addTemplate: (t: Template) => void;
@@ -1086,6 +1090,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         updateActive((a) => ({ ...a, draft }));
     }, [updateActive]);
 
+    const undoLastSet = useCallback(async () => {
+        const current = queue.current()?.active;
+        if (!current) return false;
+        if (undoLastSetState(safeActive(current) as Active) === current) return false;
+        return commitActive((cur) => {
+            const a = safeActive(cur);
+            if (!a) return cur;
+            const undone = undoLastSetState(a);
+            return undone === a ? cur : undone;
+        });
+    }, [queue, commitActive]);
+
     /* Retry a routine save. It never clears the notice: only a write that lands does. */
     const retryWrite = useCallback(() => {
         lastSaved.current = '';
@@ -1111,7 +1127,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         active: activeSafe,
         activeBroken,
         commitActive, updateActive, patchActive, setActive, endActive,
-        startSet, finishSet, confirmSet, saveSetFast, skipRest, extendRest, settleRest, setDraft,
+        startSet, finishSet, confirmSet, saveSetFast, skipRest, extendRest, settleRest, setDraft, undoLastSet,
         patchSettings, deleteSession, addTemplate, deleteTemplate, addBody, addCheckin, addCardio,
         replaceAll, clearTraining, exportBackup, importBackup,
         sync, syncEndpoint: endpoint, session, signInState, configureSync, signIn, signOut,

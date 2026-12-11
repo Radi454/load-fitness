@@ -291,6 +291,43 @@ export function extendRest(a: Active, now: number, ms = 30_000): Active {
     return { ...a, endsAt: Math.max(a.endsAt, now) + ms };
 }
 
+/** «تراجع عن التسجيل الأخير»: takes the last recorded set back out of the log and
+ *  puts the person on it again.
+ *
+ *  The set is rebuilt from the fields every set carries, so the duration and the
+ *  rest it was measured with go with it: an undone set is not a set that was
+ *  taken in zero seconds, and the rest it started belongs to a set that is no
+ *  longer recorded. The draft is cleared so the inputs seed again from the newest
+ *  numbers instead of the ones that were just taken away. */
+export function undoLastSet(a: Active): Active {
+    const entries = a.session.entries.map((e) => ({ ...e, sets: e.sets.map((s) => ({ ...s })) }));
+    for (let i = entries.length - 1; i >= 0; i -= 1) {
+        for (let k = entries[i].sets.length - 1; k >= 0; k -= 1) {
+            const set = entries[i].sets[k];
+            if (!set.done) continue;
+            entries[i].sets[k] = { reps: set.reps, weight: set.weight, rir: set.rir, at: 0, done: false, kind: set.kind };
+            return {
+                ...a,
+                session: { ...a.session, entries },
+                ex: i,
+                set: k,
+                phase: 'ready',
+                endsAt: null,
+                restStartedAt: null,
+                restingEx: null,
+                restingSet: null,
+                pausedLeft: null,
+                setStartedAt: null,
+                setFinishedAt: null,
+                draft: null,
+            };
+        }
+    }
+    /* Nothing is recorded: the state is handed back untouched, so the caller can
+       tell that there was nothing to undo and skip the write. */
+    return a;
+}
+
 /** Pausing a measured set: the duration keeps its start, the rest keeps its
  *  deadline. Kept for the paused timer the screen already had. */
 export function pauseTimer(a: Active, now: number): Active {

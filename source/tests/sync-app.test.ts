@@ -4,6 +4,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { deleteUnit, mergePulled, sessionUnit, SyncClient } from '../src/lib/sync/app';
 import { openLocalDb, readOutbox } from '../src/lib/sync/local';
 import { emptySnapshot } from '../src/lib/storage';
+import { summaryOf } from '../src/lib/session-state';
 import type { Session, Snapshot } from '../src/lib/types';
 
 const USER = '11111111-1111-1111-1111-111111111111';
@@ -309,4 +310,32 @@ test('deleting a session the account never received queues nothing', async () =>
     const queued = await client.deleteSession(finished().id);
     assert.match(queued, /^[0-9a-f-]{36}$/);
     assert.deepEqual((await readOutbox(db, 'pending')).map((o) => o.kind), ['insert', 'delete']);
+});
+
+/* ---------------- what gym mode adds to a session, and what it does not ---------------- */
+
+test('the timing a set carries never reaches the wire, and a pulled session reads as not measured', () => {
+    const measured = finished();
+    measured.entries[0].sets = measured.entries[0].sets.map((s, i) => ({
+        ...s,
+        startedAt: 1_765_400_050_000 + i,
+        finishedAt: 1_765_400_090_000 + i,
+        restMs: 120_000,
+    }));
+
+    const plain = sessionUnit(finished());
+    const timed = sessionUnit(measured);
+    assert.ok(plain && timed);
+    assert.deepEqual(timed.op.payload, plain.op.payload, 'the payload is identical: the wire format did not change');
+    assert.deepEqual(timed.rows, plain.rows, 'and so are the rows this device keeps');
+
+    /* A session that arrives from another device carries no timing at all, so its
+       sets read as «غير مقاس» rather than as measured in zero seconds. */
+    const { next } = mergePulled(snapshotOf([]), rowsFor(finished()));
+    const pulled = next.sessions[0];
+    const summary = summaryOf(pulled, pulled.end ?? 0);
+    assert.equal(summary.measuredSets, 0);
+    assert.equal(summary.unmeasuredSets, pulled.entries[0].sets.length, 'every set it brought reads as not measured');
+    assert.ok(summary.unmeasuredSets > 0);
+    assert.equal(summary.measuredSetMs, 0);
 });

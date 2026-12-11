@@ -88,6 +88,14 @@ export function NutritionPage({ lang, ports, initialDate, openAddOnMount, onBack
 
     const refresh = useCallback(() => { setTick((n) => n + 1); }, []);
 
+    /* A sync pass that brought food from another device re-reads the day, so the
+       screen never shows a log the account has already changed. */
+    useEffect(() => {
+        const onSynced = () => setTick((n) => n + 1);
+        window.addEventListener('load:food-synced', onSynced);
+        return () => window.removeEventListener('load:food-synced', onSynced);
+    }, []);
+
     const run = async (action: () => Promise<void>, after?: () => void) => {
         setWriteFailure(null);
         try {

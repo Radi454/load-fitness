@@ -68,8 +68,19 @@ export default async function run({ q, as, check, eq, ok, rejects }) {
         eq((await goalOn(A, '2026-12-01')).kcal, 2600, 'the owner goal survived');
     });
 
-    await check('a goal has no delete: undo is an edit to the goal that was in effect before', async () => {
-        await rejects(() => apply(A, op('08'), 'delete', { date: '2026-12-01' }), 'deleting a goal');
-        ok((await goalOn(A, '2026-12-01')).kcal === 2600, 'the goal is still there');
+    /* Changed 11 December 2026 with the meal-sync lane: the settings screen has a
+       clear button, so "no goal from this day on" has to be sayable. It travels as
+       a delete for that day, which keeps the row and empties its numbers: the day
+       and every later day then have no goal, and the days before it keep theirs. */
+    await check('clearing a goal is a delete for that day: it and later days have none, earlier days keep theirs', async () => {
+        eq(await apply(A, op('08'), 'delete', { date: '2026-12-03' }), 'applied', 'clearing from that day');
+        eq((await goalOn(A, '2026-12-01')).kcal, 2600, 'the earliest goal is untouched');
+        eq((await goalOn(A, '2026-12-02')).kcal, 2600, 'the day before keeps the goal it had');
+        eq((await goalOn(A, '2026-12-03')).kcal, null, 'the day it was cleared has no goal');
+        eq((await goalOn(A, '2027-01-01')).kcal, null, 'and neither do later days');
+
+        /* A repeat of the same clear is still one operation. */
+        eq(await apply(A, op('08'), 'delete', { date: '2026-12-03' }), 'duplicate', 'the same op again');
+        ok((await goalOn(A, '2026-12-03')).rev === 2, 'one revision, not two');
     });
 }

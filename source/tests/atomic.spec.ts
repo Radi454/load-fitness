@@ -35,8 +35,12 @@ async function readNutrition(page: Page) {
         const want = wantName;
         const names = (await indexedDB.databases()).map((d) => d.name || '');
         const dbName = names.includes(want) ? want : (names.find((n) => n.startsWith('load-nutrition')) || want);
+        /* Opened at whatever version the app left behind, not a pinned one: the
+           nutrition database gained the outbox stores in version 3, and asking for
+           an older version than the file on disk is a VersionError. The upgrade
+           handler only runs for a database that does not exist yet. */
         const db: IDBDatabase = await new Promise<IDBDatabase>((res, rej) => {
-            const r = indexedDB.open(dbName, 2);
+            const r = indexedDB.open(dbName);
             r.onupgradeneeded = () => { const d = r.result; for (const s of ['entries', 'foods', 'meta', 'savedMeals']) if (!d.objectStoreNames.contains(s)) d.createObjectStore(s); };
             r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
         });

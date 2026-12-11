@@ -1,0 +1,150 @@
+/* The nutrition half of sync: what a logged meal does on its way to the server,
+ * and what the server's copy does to this device (sync contract §5, §6).
+ *
+ * Three decisions live here:
+ *
+ * - Which rows travel, and through which function: `nutrition_entries` through
+ *   `apply_food_op`, `nutrition_targets` through `apply_target_op`. Both take one
+ *   operation with an op id, recorded on the server in the same transaction as
+ *   the change, so a retry after a lost answer is a `duplicate` and never a second
+ *   meal. `postgrest.ts` owns that mapping; this file owns what goes in it.
+ * - Which operations may be sent as this account: only the ones stamped with the
+ *   account this device is signed in as, plus the ones made before anyone signed
+ *   in (adopted on the first drain). A meal logged on one account is never
+ *   uploaded under another's token.
+ * - What a pull is worth to the screen: rows are added or replaced, tombstones
+ *   remove, and the goal on screen follows the newest effective day. A row this
+ *   device still has an operation for is left alone until that operation lands.
+ *
+ * The drain itself is the app's one policy (`drainQueue` in engine.ts), so the
+ * food queue and the workout queue order and stop the same way.
+ */
+import { localDateKey } from '../../features/nutrition/contracts/log';
+import { defaultIdbEnv, openNutritionDb } from '../../features/nutrition/storage/db';
+import type { IdbEnv } from '../../features/nutrition/storage/db';
+import { adoptUnownedOps, failOp, keepPendingOp, readOps, settleOp } from '../../features/nutrition/storage/outbox';
+import type { FoodOp } from '../../features/nutrition/storage/outbox';
+import { applyFoodPull, readFoodCursor } from '../../features/nutrition/storage/pull';
+import type { PullApplied } from '../../features/nutrition/storage/pull';
+import type { SyncConfig } from './app';
+import { drainQueue } from './engine';
+import type { OutboxQueue, Transport } from './engine';
+import { HttpError, postgrestTransport } from './postgrest';
+
+/** The tables the food pull reads. The order does not matter; the id of each row does. */
+export const FOOD_TABLES = ['nutrition_entries', 'nutrition_targets'];
+
+export type FoodDrain = {
+    /** Operations the server took. */
+    pushed: number;
+    /** Operations still waiting, including any that could not be sent. */
+    pending: number;
+    /** The device could not reach the server: nothing was pulled. */
+    unreachable: boolean;
+    /** The reason the queue stopped, when the server refused an operation. */
+    error: string | null;
+};
+
+export type FoodOutcome = FoodDrain & PullApplied & {
+    /** Set when the pass did not run: no network, or no server. */
+    skipped: 'offline' | 'unreachable' | null;
+};
+
+export class FoodSync {
+    private db: IDBDatabase | null = null;
+    private readonly transport: Transport;
+
+    constructor(
+        readonly config: SyncConfig,
+        private readonly env?: IdbEnv,
+        fetchImpl?: typeof fetch,
+    ) {
+        this.transport = postgrestTransport({
+            url: config.url,
+            anonKey: config.anonKey,
+            accessToken: config.token,
+            fetchImpl,
+        });
+    }
+
+    async open(): Promise<void> {
+        if (!this.db) this.db = await openNutritionDb(this.env ?? defaultIdbEnv());
+    }
+
+    private need(): IDBDatabase {
+        if (!this.db) throw new Error('food sync is not open');
+        return this.db;
+    }
+
+    /** The food outbox, seen as the account this device is signed in as. */
+    private queue(): OutboxQueue<FoodOp> {
+        const db = this.need();
+        const owner = this.config.userId;
+        const mine = (op: FoodOp) => op.owner === owner || op.owner === null;
+        return {
+            pending: async () => (await readOps(db, 'pending')).filter(mine),
+            settle: (op, result) => settleOp(db, op, result),
+            keepPending: (op, error) => keepPendingOp(db, op, error),
+            fail: (op, error) => failOp(db, op, error),
+            count: async () => (await readOps(db, 'pending')).filter(mine).length,
+        };
+    }
+
+    /** Sends what is waiting, in the order it was made. */
+    async drain(): Promise<FoodDrain> {
+        await this.open();
+        const db = this.need();
+        await adoptUnownedOps(db, this.config.userId);
+        let unreachable = false;
+        const report = await drainQueue(this.queue(), this.transport, {
+            retryable: (err) => {
+                const retry = !(err instanceof HttpError);
+                if (retry) unreachable = true;
+                return retry;
+            },
+        });
+        const error = report.stopped
+            ? report.stopped.result === 'error'
+                ? report.stopped.error
+                : String(report.stopped.result)
+            : null;
+        return { pushed: report.sent, pending: report.remaining, unreachable, error };
+    }
+
+    /** One page down, written with the cursor it belongs to. */
+    async pull(): Promise<PullApplied> {
+        await this.open();
+        const db = this.need();
+        const from = (await readFoodCursor(db)) || '0';
+        const page = await this.transport.pull(from, FOOD_TABLES);
+        if (BigInt(page.cursor) < BigInt(from)) {
+            throw new Error(`food pull cursor went backwards: ${from} then ${page.cursor}`);
+        }
+        /* Every row this device still has an operation for keeps its local copy:
+           the operation is the newer word, and the pull after it lands settles
+           both. That includes a failed operation, whose conflict is the person's
+           to settle - a pull must not quietly overwrite it. */
+        const waiting = new Set((await readOps(db)).map((op) => op.row_id));
+        return applyFoodPull(db, page.rows, page.cursor, { today: localDateKey(new Date()), waiting });
+    }
+
+    /**
+     * Send, then pull. Offline it does neither and says so: the operations stay
+     * pending and the next pass sends them in order.
+     */
+    async syncNow(): Promise<FoodOutcome> {
+        const empty: PullApplied = { entries: 0, removed: 0, targets: 0, refused: [], targetChanged: false };
+        await this.open();
+        const db = this.need();
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+            const pending = (await readOps(db, 'pending')).filter(
+                (op) => op.owner === this.config.userId || op.owner === null,
+            ).length;
+            return { pushed: 0, pending, unreachable: false, error: null, ...empty, skipped: 'offline' };
+        }
+        const drained = await this.drain();
+        if (drained.unreachable) return { ...drained, ...empty, skipped: 'unreachable' };
+        const applied = await this.pull();
+        return { ...drained, ...applied, skipped: null };
+    }
+}

@@ -6,8 +6,10 @@
  *
  * The plan's transaction rule lives here: replaying a meal writes every entry in
  * ONE transaction, so a failure halfway through writes nothing at all. */
-import { ENTRIES_STORE, MEALS_STORE, requestResult, runTransaction } from './db';
+import { ENTRIES_STORE, MEALS_STORE, META_STORE, OUTBOX_STORE, REVISIONS_STORE, requestResult, runTransaction } from './db';
 import { StorageError } from './db';
+import { applyOutboxChange, planEntryChange } from './outbox';
+import type { OpStamp } from './outbox';
 import { validateEntry, validateSavedMeal } from './validate';
 import { newId } from './ids';
 import { isValidDateKey } from '../contracts/log';
@@ -81,17 +83,27 @@ export function entriesFromMeal(meal: SavedMeal, target: ReplayTarget, options: 
     );
 }
 
-/** Logs a saved meal again: new ids, one transaction, all or nothing. */
+/** Logs a saved meal again: new ids, one transaction, all or nothing. With a
+ *  `sync` stamp the operations that upload the new entries are written in that
+ *  same transaction, so a replayed meal can no more half-exist on the server than
+ *  on the device. */
 export async function logSavedMeal(
     db: IDBDatabase,
     meal: SavedMeal,
     target: ReplayTarget,
     options: ReplayOptions = {},
+    sync?: OpStamp | null,
 ): Promise<FoodLogEntry[]> {
     const entries = entriesFromMeal(meal, target, options);
-    await runTransaction(db, [ENTRIES_STORE], 'readwrite', (tx) => {
+    const stores = sync ? [ENTRIES_STORE, OUTBOX_STORE, REVISIONS_STORE, META_STORE] : [ENTRIES_STORE];
+    await runTransaction(db, stores, 'readwrite', async (tx) => {
         const store = tx.objectStore(ENTRIES_STORE);
         for (const entry of entries) store.add(entry);
+        if (sync) {
+            for (const entry of entries) {
+                await applyOutboxChange(tx, await planEntryChange(tx, entry, 'insert', sync));
+            }
+        }
     });
     return entries;
 }

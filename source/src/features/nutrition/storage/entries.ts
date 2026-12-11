@@ -10,12 +10,17 @@
  *   rejects and leaves the previous record in place.
  * - `listByDate` is the day query the UI uses, and it is an index lookup, not a
  *   scan of the whole log. */
-import { ENTRIES_STORE, ENTRY_DATE_INDEX, requestResult, runTransaction } from './db';
+import { ENTRIES_STORE, ENTRY_DATE_INDEX, META_STORE, OUTBOX_STORE, REVISIONS_STORE, requestResult, runTransaction } from './db';
 import type { IdbKeyRangeCtor } from './db';
 import { StorageError } from './db';
+import { applyOutboxChange, planEntryChange } from './outbox';
+import type { OpStamp } from './outbox';
 import { validateEntry } from './validate';
 import { isValidDateKey } from '../contracts/log';
 import type { FoodLogEntry } from '../contracts/log';
+
+/** The stores a write touches when it also queues its operation. */
+const SYNC_STORES = [ENTRIES_STORE, OUTBOX_STORE, REVISIONS_STORE, META_STORE];
 
 /** Oldest first, with the id as the tie-break so two orders never disagree. */
 export function sortEntries(entries: FoodLogEntry[]): FoodLogEntry[] {
@@ -31,32 +36,39 @@ function assertDate(date: string): string {
     return date;
 }
 
-export async function addEntry(db: IDBDatabase, entry: FoodLogEntry): Promise<FoodLogEntry> {
+/* The three writes below take an optional `sync` stamp. With one, the record and
+   the operation that uploads it are written in ONE transaction: either the meal
+   and its outbox entry both land, or neither does. Without one the write is local
+   only, which is what a device that has not been signed in to sync does. */
+export async function addEntry(db: IDBDatabase, entry: FoodLogEntry, sync?: OpStamp | null): Promise<FoodLogEntry> {
     const clean = validateEntry(entry);
-    await runTransaction(db, [ENTRIES_STORE], 'readwrite', (tx) => {
+    await runTransaction(db, sync ? SYNC_STORES : [ENTRIES_STORE], 'readwrite', async (tx) => {
         tx.objectStore(ENTRIES_STORE).add(clean);
+        if (sync) await applyOutboxChange(tx, await planEntryChange(tx, clean, 'insert', sync));
     });
     return clean;
 }
 
 /** Replaces an existing entry. A missing id is an error, not a silent insert. */
-export async function updateEntry(db: IDBDatabase, entry: FoodLogEntry): Promise<FoodLogEntry> {
+export async function updateEntry(db: IDBDatabase, entry: FoodLogEntry, sync?: OpStamp | null): Promise<FoodLogEntry> {
     const clean = validateEntry(entry);
-    await runTransaction(db, [ENTRIES_STORE], 'readwrite', async (tx) => {
+    await runTransaction(db, sync ? SYNC_STORES : [ENTRIES_STORE], 'readwrite', async (tx) => {
         const store = tx.objectStore(ENTRIES_STORE);
         const existing = await requestResult(store.get(clean.id));
         if (!existing) throw new StorageError('not_found', `no entry ${clean.id} to update`);
         store.put(clean);
+        if (sync) await applyOutboxChange(tx, await planEntryChange(tx, clean, 'update', sync));
     });
     return clean;
 }
 
-export async function deleteEntry(db: IDBDatabase, id: string): Promise<boolean> {
-    return runTransaction(db, [ENTRIES_STORE], 'readwrite', async (tx) => {
+export async function deleteEntry(db: IDBDatabase, id: string, sync?: OpStamp | null): Promise<boolean> {
+    return runTransaction(db, sync ? SYNC_STORES : [ENTRIES_STORE], 'readwrite', async (tx) => {
         const store = tx.objectStore(ENTRIES_STORE);
-        const existing = await requestResult(store.get(id));
+        const existing = (await requestResult(store.get(id))) as FoodLogEntry | undefined;
         if (!existing) return false;
         store.delete(id);
+        if (sync) await applyOutboxChange(tx, await planEntryChange(tx, existing, 'delete', sync));
         return true;
     });
 }

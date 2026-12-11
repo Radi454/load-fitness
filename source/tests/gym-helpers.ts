@@ -44,9 +44,12 @@ const L = {
   finishSession: { en: /^(finish session|finish workout)$/i, ar: /^إنهاء الحصة$/ },
   resume: { en: /^continue your workout$/i, ar: /^كمّل تمرينك$/ },
   quickStart: { en: /^quick start$/i, ar: /^بداية سريعة$/ },
-  /* Today's plan card: the control the UI lane renamed to Session summary, kept with
-     the older name as an accepted alternative so the test survives either wording. */
-  startPlan: { en: /^(session summary|start next session)$/i, ar: /^(ملخص الحصة|ابدأ الحصة التالية)$/ },
+  /* Today's plan card starts the session directly: no overview in between on this
+     branch. The pre-session overview is a separate redesign deliverable. */
+  startPlan: { en: /^start next session$/i, ar: /^ابدأ الحصة التالية$/ },
+  /* Inside the running session: the control that opens the summary sheet. It is not
+     the plan card's control, and it is not the last set's Finish session. */
+  openSummary: { en: /^session summary$/i, ar: /^ملخص الحصة$/ },
   lastTime: { en: /^last time/i, ar: /^آخر مرة/ },
   customWeight: { en: /^custom weight$/i, ar: /^وزن مخصص$/ },
   customReps: { en: /^custom reps$/i, ar: /^عدد مخصص$/ },

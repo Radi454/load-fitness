@@ -1,0 +1,139 @@
+import { test, expect } from '@playwright/test';
+import { emptySnapshot, readSnapshot, seed, finishedSession } from './load-helpers';
+import { installWriteProbe, holdNextWrite, readProbe, refuseNextWrite, releaseHeldWrite, writesSettled } from './write-probe';
+import {
+  action,
+  doneCount,
+  firstDone,
+  gymSnapshot,
+  openGym,
+  readout,
+  shown,
+  tap,
+} from './gym-helpers';
+
+/* Saving: one set per tap, a retry that does not duplicate, a confirmation that
+ * only shows after the write reached the device, a summary that matches what
+ * happened, the same flow offline, and the two ways a session starts.
+ *
+ * The refused and held writes come from tests/write-probe.ts, the same probe the
+ * other save tests use, so a failure here is the app's and not the test's timing.
+ */
+
+test('two taps in a row log one set, not two', async ({ page }) => {
+  await openGym(page, { rest: 0 });
+
+  const log = action(page, 'en', 'logSet');
+  await log.click();
+  await log.click({ force: true }).catch(() => undefined);
+
+  await expect.poll(async () => (await doneCount(page)) > 0).toBe(true);
+  await page.waitForTimeout(1_000);
+  expect(await doneCount(page), 'one tap, one set').toBe(1);
+});
+
+test('a refused write is reported, and the retry logs the set once', async ({ page }) => {
+  await installWriteProbe(page);
+  await openGym(page, { rest: 0 });
+
+  await refuseNextWrite(page, 1);
+  await tap(page, 'en', 'logSet');
+  await writesSettled(page);
+  expect(await doneCount(page), 'a refused write leaves no set behind').toBe(0);
+
+  await tap(page, 'en', 'logSet');
+  await expect.poll(async () => (await firstDone(page))?.done ?? false).toBe(true);
+  expect(await doneCount(page), 'the retry writes it once, not twice').toBe(1);
+});
+
+test('the confirmation shows only after the set reached the device', async ({ page }) => {
+  await installWriteProbe(page);
+  await openGym(page, { rest: 0 });
+
+  await holdNextWrite(page);
+  await action(page, 'en', 'logSet').click();
+  expect((await readProbe(page)).held, 'the write is caught in flight').toBe(1);
+  expect(await doneCount(page), 'nothing claims the set while its write is open').toBe(0);
+
+  await releaseHeldWrite(page);
+  await expect(page.getByText(/set saved/i), 'the confirmation follows the write').toBeVisible();
+  expect(await doneCount(page), 'and the set is on the device when it shows').toBe(1);
+});
+
+test('the summary counts what actually happened', async ({ page }) => {
+  await openGym(page, { measureSetTime: true, sets: 2, rest: 0 });
+
+  for (let i = 0; i < 2; i += 1) {
+    await tap(page, 'en', 'startSet');
+    await page.waitForTimeout(1_000);
+    await tap(page, 'en', 'finishSet');
+    await tap(page, 'en', 'confirmSet');
+    await expect.poll(async () => (await doneCount(page))).toBe(i + 1);
+  }
+
+  const summary = page.locator('[data-gym="summary-session"]');
+  await expect(summary, 'finishing the last set opens the summary').toBeVisible();
+  expect(await shown(page, 'summary-session'), 'the session time is real').toBeGreaterThan(0);
+  expect(await shown(page, 'summary-set-time'), 'two measured sets have measured time between them').toBeGreaterThan(1);
+  expect(await doneCount(page), 'and the summary was opened on a session with both sets').toBe(2);
+});
+
+test('offline after the app loaded, then the network returns: nothing is lost or doubled', async ({ page, context }) => {
+  await openGym(page, { rest: 0 });
+
+  await context.setOffline(true);
+  for (let i = 0; i < 2; i += 1) {
+    await tap(page, 'en', 'logSet');
+    await expect.poll(async () => (await doneCount(page))).toBe(i + 1);
+  }
+  expect(await doneCount(page), 'both sets are on the device while offline').toBe(2);
+
+  await context.setOffline(false);
+  await writesSettled(page);
+  expect(await doneCount(page), 'coming back online does not duplicate them').toBe(2);
+
+  await page.reload();
+  await expect.poll(async () => (await doneCount(page))).toBe(2);
+});
+
+test('a session started from the plan lands on the same screen and logs the same way', async ({ page }) => {
+  await seed(page, {
+    ...emptySnapshot(),
+    settings: { ...emptySnapshot().settings, onboarded: true, planId: 'full-body-3', planDay: 0, defaultWeight: 20, defaultReps: 10 } as any,
+  } as any);
+
+  await action(page, 'en', 'startPlan').click();
+  await expect(page.locator('.ld-session-main'), 'the plan session opens on the session screen').toBeVisible();
+  expect((await readSnapshot(page))?.active, 'the session is on the device').not.toBeNull();
+
+  await tap(page, 'en', 'logSet');
+  await expect.poll(async () => (await firstDone(page))?.done ?? false).toBe(true);
+  expect(await doneCount(page), 'and a set logs in it').toBe(1);
+});
+
+test('a free session from Quick start works the same way', async ({ page }) => {
+  await seed(page, { ...emptySnapshot(), settings: { ...emptySnapshot().settings, onboarded: true } });
+
+  await action(page, 'en', 'quickStart').click();
+  await expect(page.locator('.ld-session-main')).toBeVisible();
+
+  await tap(page, 'en', 'logSet');
+  await expect.poll(async () => (await firstDone(page))?.done ?? false).toBe(true);
+  expect(await doneCount(page)).toBe(1);
+});
+
+test('a session logged before this change still feeds the numbers on the new screen', async ({ page }) => {
+  const old = finishedSession('old-log');
+  await seed(page, {
+    ...emptySnapshot(),
+    settings: { ...emptySnapshot().settings, onboarded: true, defaultWeight: 20, defaultReps: 10 } as any,
+    sessions: [old],
+  } as any);
+
+  await action(page, 'en', 'quickStart').click();
+  await expect(page.locator('.ld-session-main')).toBeVisible();
+
+  const last = readout(page, 'last-time');
+  await expect(last, 'the old log is what last time reads from').toContainText('60');
+  await expect(last).toContainText('8');
+});

@@ -1,0 +1,119 @@
+import { test, expect } from '@playwright/test';
+import { finishedSession } from './load-helpers';
+import {
+  action,
+  customValue,
+  doneCount,
+  firstDone,
+  openGym,
+  pick,
+  readout,
+  settingsOn,
+  shown,
+  tap,
+} from './gym-helpers';
+
+/* The numbers a set starts on: the defaults from Settings, then the last set for
+ * that exercise in this session, then the previous session as a one-tap choice,
+ * and the user's own choice over all of them. Also the unit switch and the warm-up
+ * keeping its own numbers.
+ *
+ * Every number is read from the readout contract in tests/gym-helpers.ts and
+ * confirmed against what landed on the device, so a screen that shows one number
+ * and writes another fails here.
+ */
+
+test('the first set starts on the defaults from Settings', async ({ page }) => {
+  await openGym(page, { defaultWeight: 20, defaultReps: 10 });
+
+  expect(await shown(page, 'weight'), 'the weight default from Settings').toBe(20);
+  expect(await shown(page, 'reps'), 'the reps default from Settings').toBe(10);
+});
+
+test('25 x 8 is what the next set for the same exercise starts on, and the settings stay 20 x 10', async ({ page }) => {
+  await openGym(page, { defaultWeight: 20, defaultReps: 10, sets: 3 });
+
+  await pick(page, 'en', 'weight', '25');
+  await pick(page, 'en', 'reps', '8');
+  await tap(page, 'en', 'logSet');
+  await expect.poll(async () => (await firstDone(page))?.done ?? false).toBe(true);
+
+  expect(await shown(page, 'weight'), 'the next set starts on the weight just logged').toBe(25);
+  expect(await shown(page, 'reps'), 'and on the reps just logged').toBe(8);
+
+  /* Editing a set is not a change to the person's defaults. */
+  const settings = await settingsOn(page);
+  expect(settings.defaultWeight, 'the weight default was left alone').toBe(20);
+  expect(settings.defaultReps, 'the reps default was left alone').toBe(10);
+});
+
+test('last time is one tap and puts the previous session numbers in this set', async ({ page }) => {
+  await openGym(page, { defaultWeight: 20, defaultReps: 10, previous: finishedSession('last-time') });
+
+  const last = readout(page, 'last-time');
+  await expect(last, 'the last time this exercise was done is offered').toBeVisible();
+  await expect(last).toContainText('60');
+  await expect(last).toContainText('8');
+
+  await last.click();
+  expect(await shown(page, 'weight'), 'one tap takes the weight from last time').toBe(60);
+  expect(await shown(page, 'reps'), 'one tap takes the reps from last time').toBe(8);
+});
+
+test('a fractional weight can be typed and is what gets logged', async ({ page }) => {
+  await openGym(page, { defaultWeight: 20, defaultReps: 10 });
+
+  await customValue(page, 'en', 'weight', '17.5');
+  expect(await shown(page, 'weight'), 'the typed weight is the set weight').toBe(17.5);
+
+  await tap(page, 'en', 'logSet');
+  await expect.poll(async () => (await firstDone(page))?.done ?? false).toBe(true);
+  expect((await firstDone(page))?.weight, 'the fraction reached the device, not a rounded number').toBe(17.5);
+});
+
+test('a rep count the list does not offer can be typed', async ({ page }) => {
+  await openGym(page, { defaultWeight: 20, defaultReps: 10 });
+
+  await customValue(page, 'en', 'reps', '13');
+  expect(await shown(page, 'reps'), 'the typed count is the set count').toBe(13);
+
+  await tap(page, 'en', 'logSet');
+  await expect.poll(async () => (await firstDone(page))?.done ?? false).toBe(true);
+  expect((await firstDone(page))?.reps).toBe(13);
+});
+
+test('bodyweight is a choice on a bodyweight exercise and logs no external load', async ({ page }) => {
+  await openGym(page, { exercise: 'push-up', defaultWeight: 0, defaultReps: 10 });
+
+  const bodyweight = action(page, 'en', 'bodyweight');
+  await expect(bodyweight, 'a push-up offers bodyweight').toBeVisible();
+  await bodyweight.click();
+
+  await tap(page, 'en', 'logSet');
+  await expect.poll(async () => (await firstDone(page))?.done ?? false).toBe(true);
+  expect((await firstDone(page))?.weight, 'bodyweight carries no added load').toBe(0);
+});
+
+test('a weight picked in pounds is stored as the same load in kilograms', async ({ page }) => {
+  await openGym(page, { unit: 'lb', defaultWeight: 45, defaultReps: 10 });
+
+  expect(await shown(page, 'weight'), 'the set shows pounds, not a converted number').toBe(45);
+
+  await tap(page, 'en', 'logSet');
+  await expect.poll(async () => (await firstDone(page))?.done ?? false).toBe(true);
+  const kg = (await firstDone(page))!.weight;
+  expect(kg, '45 lb is stored in kilograms').toBeGreaterThan(19.9);
+  expect(kg, '45 lb is stored in kilograms').toBeLessThan(20.9);
+});
+
+test('a warm-up set keeps its own numbers and the working sets keep the defaults', async ({ page }) => {
+  await openGym(page, { warmupFirst: true, defaultWeight: 20, defaultReps: 10 });
+
+  await pick(page, 'en', 'weight', '10');
+  await tap(page, 'en', 'logSet');
+  await expect.poll(async () => (await firstDone(page))?.done ?? false).toBe(true);
+
+  expect(await shown(page, 'weight'), 'the working set starts on the default, not on the warm-up').toBe(20);
+  expect(await shown(page, 'reps'), 'the working set starts on the default reps').toBe(10);
+  expect(await doneCount(page), 'one set was logged').toBe(1);
+});

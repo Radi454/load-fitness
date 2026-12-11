@@ -36,7 +36,7 @@ export function Build({ t, lang, startSession }: ShellProps) {
 
     const saveTemplate = () => {
         const tp: Template = { id: uid('tpl'), name: name.trim() || `${t('yourWorkout')} ${db.templates.length + 1}`, at: Date.now(), entries: draft };
-        db.setTemplates([tp, ...db.templates]);
+        db.addTemplate(tp);
         setName('');
     };
 

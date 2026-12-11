@@ -15,7 +15,7 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
     const [paste, setPaste] = useState('');
     const [showBackup, setShowBackup] = useState(false);
     const [confirmClear, setConfirmClear] = useState(false);
-    const set = (p: Partial<Settings>) => db.setSettings({ ...s, ...p });
+    const set = (p: Partial<Settings>) => db.patchSettings(p);
 
     const download = () => {
         const text = db.exportBackup();
@@ -104,10 +104,6 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
                 <div><span>{t('storage')}</span><b>{db.backend === 'device' ? t('storageDevice') : db.backend === 'preview' ? t('storagePreview') : t('storageChecking')}</b></div>
                 <div><span>{t('kvSessions')}</span><b dir="ltr">{countPhrase(lang, db.sessions.length, 'session')}</b></div>
             </div>
-            {db.writeError ? <div className="ld-warn">
-                <div className="ld-warn-h">{t('writeFailed')}</div>
-                <Btn size="sm" onClick={db.retryWrite}>{t('retry')}</Btn>
-            </div> : null}
         </Card>
 
         <Card>

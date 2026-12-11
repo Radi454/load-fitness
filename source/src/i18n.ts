@@ -526,26 +526,6 @@ export const T: Dict = {
     wasWord: ['was', 'كان'],
     yourProgress: ['Your progress', 'تقدّمك'],
 
-    defaultsTitle: ['Gym defaults', 'إعدادات التمرين'],
-    defaultsHint: ['What a new set starts on until you change it in the set.', 'اللي بتبدأ بيه المجموعة الجديدة لحد ما تغيّره جوّه المجموعة.'],
-    defaultWeight: ['Default weight', 'الوزن الافتراضي'],
-    defaultReps: ['Default reps', 'العدّات الافتراضية'],
-    weightUnit: ['Weight unit', 'وحدة الوزن'],
-    pickWeight: ['Weight', 'الوزن'],
-    pickReps: ['Reps', 'العدّات'],
-    useLast: ['Last time', 'آخر مرة'],
-    finishSet: ['Finish set', 'خلصت المجموعة'],
-    confirmSet: ['Confirm', 'تأكيد'],
-    confirmHint: ['The set is saved when you confirm.', 'المجموعة بتتحفظ لما تأكد.'],
-    finishSession: ['Finish session', 'إنهاء الحصة'],
-    sessionPlan: ['Session plan', 'خطة الحصة'],
-    sessionTime: ['Session time', 'زمن الحصة'],
-    summaryShort: ['Summary', 'الملخص'],
-    timerOn: ['Set timer', 'مؤقت المجموعة'],
-    timerHint: ['Optional. Off by default, and the fast path stays one tap.', 'اختياري. مقفول افتراضيًا، والمسار السريع بيفضل ضغطة واحدة.'],
-    restOver: ['Rest over', 'الراحة خلصت'],
-    secWord: ['sec', 'ث'],
-    howTo: ['How to', 'طريقة الأداء'],
 };
 
 export function tr(lang: Lang, key: string): string {

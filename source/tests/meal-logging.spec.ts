@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { appReady, emptySnapshot, seed } from './load-helpers';
 import { nutritionCounts } from './nutrition-helpers';
@@ -78,8 +78,32 @@ async function mealEntries(page: Page, meal: string): Promise<number> {
     return page.locator('.ld-nt-meal').filter({ hasText: meal }).locator('.ld-nt-entry').count();
 }
 
+/** Waits for the build's own service worker to be active before anything relies on it. */
+async function serviceWorkerReady(page: Page): Promise<void> {
+    await page.evaluate(async () => {
+        const registration = await navigator.serviceWorker.ready;
+        if (!registration.active) throw new Error('the build has no active service worker');
+    });
+}
+
+/**
+ * The cold reopen: every tab closed, the network cut entirely, and a NEW page opened.
+ * Nothing but the worker's cache can answer the navigation, so a page that comes up at
+ * all came up from the device. This is what the person does when they close the app and
+ * open it again with no signal.
+ */
+async function coldReopenOffline(context: BrowserContext, page: Page, url: string): Promise<Page> {
+    await serviceWorkerReady(page);
+    await page.close();
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.goto(url, { waitUntil: 'domcontentloaded' });
+    await appReady(fresh);
+    return fresh;
+}
+
 test.describe('meal logging: five items, offline, repeated, and a recipe', () => {
-    test('a five-item meal counts all five, and the log comes back with every other request cut off', async ({ page }) => {
+    test('a five-item meal counts all five, and comes back on a cold reopen with the network cut', async ({ page, context }) => {
         await seed(page, emptySnapshot());
         await page.goto('#nutrition');
         await appReady(page);
@@ -102,25 +126,28 @@ test.describe('meal logging: five items, offline, repeated, and a recipe', () =>
         await expect.poll(async () => dayKcal(page), { timeout: 15_000 }).toBe(TOTAL);
         await expect.poll(async () => (await nutritionCounts(page))?.entries ?? -1, { timeout: 15_000 }).toBe(5);
 
-        /* The offline reopen. This tree has no service worker: the shell it would
-           serve is the page and its two files, so those are the only requests left
-           standing and everything else (the catalog included) is cut. The log has
-           to come back from the device, not from a food record it can no longer
-           reach. */
-        await page.route('**/*', (route) => {
-            const { pathname } = new URL(route.request().url());
-            const shell = pathname === '/' || pathname === '/index.html' || /^\/assets\/app\.[0-9a-f]+\.(js|css)$/.test(pathname);
-            return shell ? route.continue() : route.abort();
-        });
-        await page.reload();
-        await appReady(page);
-        await expect(page.locator('.ld-nt-entry')).toHaveCount(5, { timeout: 20_000 });
-        expect(await dayKcal(page)).toBe(TOTAL);
-        expect(await mealEntries(page, 'Breakfast')).toBe(5);
-        await page.unroute('**/*');
+        /* Closed, network cut entirely, a new page: the worker is the only thing that
+           can answer, and the meal has to come back from the device. */
+        const url = page.url();
+        const fresh = await coldReopenOffline(context, page, url);
+        expect(await fresh.evaluate(() => !!navigator.serviceWorker.controller), 'the new page was served by the service worker').toBe(true);
+        await expect(fresh.locator('.ld-nt-entry')).toHaveCount(5, { timeout: 20_000 });
+        expect(await dayKcal(fresh)).toBe(TOTAL);
+        expect(await mealEntries(fresh, 'Breakfast')).toBe(5);
+        await expect.poll(async () => (await nutritionCounts(fresh))?.entries ?? -1, { timeout: 15_000 }).toBe(5);
+
+        /* The network comes back: nothing is lost and nothing is doubled. */
+        await context.setOffline(false);
+        await fresh.waitForTimeout(1_500);
+        await expect.poll(async () => (await nutritionCounts(fresh))?.entries ?? -1, { timeout: 20_000 }).toBe(5);
+        await fresh.reload();
+        await appReady(fresh);
+        await expect(fresh.locator('.ld-nt-entry')).toHaveCount(5, { timeout: 20_000 });
+        expect(await dayKcal(fresh)).toBe(TOTAL);
+        await fresh.close();
     });
 
-    test('acceptance, first half: five items store, come back with every request cut, and repeat to another day', async ({ page }) => {
+    test('acceptance, first half: five items survive a cold reopen offline, copy to another day offline, and sync once', async ({ page, context }) => {
         await seed(page, emptySnapshot());
         await page.goto('#nutrition');
         await appReady(page);
@@ -133,47 +160,55 @@ test.describe('meal logging: five items, offline, repeated, and a recipe', () =>
         await expect(page.locator('.ld-nt-entry')).toHaveCount(5, { timeout: 15_000 });
         await expect.poll(async () => dayKcal(page), { timeout: 15_000 }).toBe(TOTAL);
 
-        /* Closed and reopened with every request cut except the shell: the meal is
-           on the device, not in a food record the app can no longer reach. */
-        await page.route('**/*', (route) => {
-            const { pathname } = new URL(route.request().url());
-            const shell = pathname === '/' || pathname === '/index.html' || /^\/assets\/app\.[0-9a-f]+\.(js|css)$/.test(pathname);
-            return shell ? route.continue() : route.abort();
-        });
-        await page.reload();
-        await appReady(page);
-        await expect(page.locator('.ld-nt-entry')).toHaveCount(5, { timeout: 20_000 });
-        expect(await mealEntries(page, 'Breakfast')).toBe(5);
-        expect(await dayKcal(page)).toBe(TOTAL);
+        /* Cold reopen with the network cut, then the copy to another day while still
+           offline: the repeat reads the frozen snapshots, so the catalog is not needed
+           either. */
+        const url = page.url();
+        const fresh = await coldReopenOffline(context, page, url);
+        expect(await fresh.evaluate(() => !!navigator.serviceWorker.controller), 'the new page was served by the service worker').toBe(true);
+        await expect(fresh.locator('.ld-nt-entry')).toHaveCount(5, { timeout: 20_000 });
+        expect(await mealEntries(fresh, 'Breakfast')).toBe(5);
+        expect(await dayKcal(fresh)).toBe(TOTAL);
 
-        /* And it repeats to another day, still with the network cut: the repeat
-           reads the frozen snapshots, so the catalog is not needed either. */
-        const today = await page.evaluate(() => {
+        const today = await fresh.evaluate(() => {
             const d = new Date();
             return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         });
-        await page.getByRole('button', { name: 'Next day' }).click();
-        await expect.poll(async () => mealEntries(page, 'Breakfast'), { timeout: 15_000 }).toBe(0);
-        await page.getByRole('button', { name: 'Repeat from a past day' }).click();
-        await page.locator('.ld-sheet input[type="date"]').first().fill(today);
+        await fresh.getByRole('button', { name: 'Next day' }).click();
+        await expect.poll(async () => mealEntries(fresh, 'Breakfast'), { timeout: 15_000 }).toBe(0);
+        await fresh.getByRole('button', { name: 'Repeat from a past day' }).click();
+        await fresh.locator('.ld-sheet input[type="date"]').first().fill(today);
         /* The copy's meal is the person's choice: nothing is picked when the sheet
            opens, the sheet says so, and the repeat stays disabled until a meal is
            chosen. */
-        const repeatAll = page.locator('.ld-sheet').getByRole('button', { name: 'Repeat the whole meal' }).first();
+        const repeatAll = fresh.locator('.ld-sheet').getByRole('button', { name: 'Repeat the whole meal' }).first();
         await expect(repeatAll).toBeDisabled();
-        await expect(page.locator('.ld-sheet')).toContainText('Pick the meal first.');
-        await page.locator('.ld-sheet').getByRole('button', { name: 'Breakfast', exact: true }).click();
+        await expect(fresh.locator('.ld-sheet')).toContainText('Pick the meal first.');
+        await fresh.locator('.ld-sheet').getByRole('button', { name: 'Breakfast', exact: true }).click();
         await expect(repeatAll).toBeEnabled();
         await repeatAll.click();
-        await expect.poll(async () => mealEntries(page, 'Breakfast'), { timeout: 20_000 }).toBe(5);
-        expect(await dayKcal(page)).toBe(TOTAL);
+        await expect.poll(async () => mealEntries(fresh, 'Breakfast'), { timeout: 20_000 }).toBe(5);
+        expect(await dayKcal(fresh)).toBe(TOTAL);
 
         /* The day it was copied from is untouched. */
-        await page.getByRole('button', { name: 'Previous day' }).click();
-        await expect.poll(async () => mealEntries(page, 'Breakfast'), { timeout: 15_000 }).toBe(5);
-        expect(await dayKcal(page)).toBe(TOTAL);
-        expect((await nutritionCounts(page))?.entries).toBe(10);
-        await page.unroute('**/*');
+        await fresh.getByRole('button', { name: 'Previous day' }).click();
+        await expect.poll(async () => mealEntries(fresh, 'Breakfast'), { timeout: 15_000 }).toBe(5);
+        expect(await dayKcal(fresh)).toBe(TOTAL);
+        await expect.poll(async () => (await nutritionCounts(fresh))?.entries ?? -1, { timeout: 15_000 }).toBe(10);
+
+        /* The network returns: ten entries, still ten, on both days, with nothing lost
+           and nothing doubled. */
+        await context.setOffline(false);
+        await fresh.waitForTimeout(1_500);
+        await expect.poll(async () => (await nutritionCounts(fresh))?.entries ?? -1, { timeout: 20_000 }).toBe(10);
+        await fresh.getByRole('button', { name: 'Next day' }).click();
+        await expect.poll(async () => mealEntries(fresh, 'Breakfast'), { timeout: 15_000 }).toBe(5);
+        expect(await dayKcal(fresh)).toBe(TOTAL);
+        await fresh.getByRole('button', { name: 'Previous day' }).click();
+        await expect.poll(async () => mealEntries(fresh, 'Breakfast'), { timeout: 15_000 }).toBe(5);
+        expect(await dayKcal(fresh)).toBe(TOTAL);
+        await expect.poll(async () => (await nutritionCounts(fresh))?.entries ?? -1, { timeout: 15_000 }).toBe(10);
+        await fresh.close();
     });
 
     test('repeating the meal to another day, then changing the fourth and dropping the fifth, leaves the original at five', async ({ page }) => {
@@ -259,7 +294,9 @@ test.describe('meal logging: five items, offline, repeated, and a recipe', () =>
 
         await page.getByRole('button', { name: 'Done' }).click();
         await expect(page.locator('.ld-nt-pin')).toBeHidden();
-        expect(await dayKcal(page)).toBe(700);
+        /* The day total is written after the save lands, so it is waited for rather
+           than read at the instant of the tap. */
+        await expect.poll(async () => dayKcal(page), { timeout: 15_000 }).toBe(700);
 
         /* The recipe is a food now: it is in «أصنافي» and logs in one tap. */
         await openAddSheet(page);

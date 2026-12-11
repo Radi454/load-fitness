@@ -186,7 +186,10 @@ const KIND_RANK: Record<OpKind, number> = { insert: 0, update: 1, delete: 2 };
  * a queue written before the counter existed ahead of anything stamped since: that is
  * their real order, because the counter did not exist when they were written.
  */
-export function orderOps(a: OutboxOp, b: OutboxOp): number {
+/** The shape every queue's operations share, so one comparator can order them all. */
+export type Ordered = { op_id: string; created_at: number; seq?: number; kind: OpKind };
+
+export function orderOps<T extends Ordered>(a: T, b: T): number {
     return (
         a.created_at - b.created_at ||
         (a.seq ?? 0) - (b.seq ?? 0) ||

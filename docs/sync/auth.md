@@ -11,7 +11,7 @@ Two questions this document answers with evidence rather than intention:
    measured against the real servers.
 
 The proof runs: `npm run test:stack` (see [Running the stack](#running-the-stack)).
-It made 120 HTTP round trips and 56 checks against PostgreSQL 17.12, the Supabase
+It made 124 HTTP round trips and 58 checks against PostgreSQL 17.12, the Supabase
 Auth server 2.199.0 and PostgREST 16.8, all on this machine, with two synthetic
 accounts created by that Auth server.
 
@@ -144,9 +144,13 @@ Against the real servers, as account A and account B, through the real gateway:
   `workout_entries`, `workout_sets`, `nutrition_entries`, `nutrition_targets`
   returns 0 rows. A's own pull returns A's row.
 - **Through the write functions:** B's update of A's food entry answers
-  `conflict_rev` and changes nothing; B's delete of A's session answers
-  `duplicate` and A's session stays un-tombstoned; B replaying A's op id lands as
-  B's own operation (op ids are per account) and leaves A's row alone.
+  `conflict_rev` and changes nothing; B's insert reusing A's row id answers
+  `conflict_rev` and writes nothing; B's delete of A's session answers `duplicate`
+  and A's session stays un-tombstoned; B replaying A's op id lands as B's own
+  operation (op ids are per account) and leaves A's row alone.
+- **The legitimate paths are unchanged:** A retrying its own insert still gets
+  `duplicate`, and a delete of an entry that is already gone answers `duplicate`
+  rather than claiming to have done something.
 - **The same account on its own rows:** A edits its food entry (`rev 1 → 2`) and
   deletes it (`rev 3`, tombstone); A deletes its own session and B still sees
   nothing; A edits its goal and `target_for_day` returns 2300 kcal at `rev 2`,
@@ -164,29 +168,45 @@ Against the real servers, as account A and account B, through the real gateway:
 the SQL layer, so both CI database gates (`npm run db:test` on PGlite and
 `npm run db:test:pg` on a real Postgres) keep checking it.
 
-### Known edges, measured
+### Two answers that were fixed on this branch
 
-1. **An id is an existence oracle.** `apply_food_op` with `p_kind: 'insert'` and a
-   row id that belongs to another account answers `duplicate` (its
-   `on conflict (id) do nothing` fires on the unique index, which RLS does not
-   hide). B learns that a uuid it already guessed exists; it learns nothing about
-   the row's contents and writes nothing. Not fixed here because it changes the
-   answer the outbox depends on; a fix is to look the id up under the caller's own
-   rows first and answer `conflict_rev` when it belongs to somebody else.
-2. **A delete answers `applied` even when it changed nothing.** The delete branch
-   of `apply_food_op` returns `applied` without checking the row count. No
-   cross-account effect (the update is filtered by `user_id`), but the answer is
-   not a fact. `apply_session_op` does check and answers `duplicate`.
-3. **The session is in `localStorage`,** so any script running on the page can
+Both were found by this run, in `apply_food_op`, and fixed by
+`supabase/migrations/20261211025000_food_op_answers.sql`:
+
+1. **An id was an existence oracle.** An insert colliding with another account's
+   row id answered `duplicate`, because `on conflict (id) do nothing` fires on the
+   unique index whatever the policy says about the row underneath. The collision is
+   now looked up under the caller's own rows, which the policy already scopes: the
+   caller's own row still answers `duplicate`, so a retry stays idempotent and the
+   outbox settles it exactly as before, and a collision with a row the caller
+   cannot see answers `conflict_rev` and writes nothing.
+2. **A delete answered `applied` without checking the row count.** It now mirrors
+   `apply_session_op`: nothing changed means `duplicate`.
+
+### Edges that remain
+
+1. **The session is in `localStorage`,** so any script running on the page can
    read it. That is the same trade the Supabase client makes by default; the
    alternative (an httpOnly cookie) needs a server that sets it, which a static
    Pages build does not have.
-4. **A pre-existing flaky test at `f43586b`.** `a deleted session goes up as a
+2. **A pre-existing flaky test at `f43586b`.** `a deleted session goes up as a
    delete, and the other device pulls the tombstone away`
    (`tests/sync-app.test.ts`) failed once in four runs on the untouched base
-   commit, with the outbox ordered `['delete', 'insert']`. Two operations made in
-   the same millisecond fall through `created_at` and `seq` to the random op id.
-   Not touched by this branch.
+   commit, with the outbox ordered `['delete', 'insert']`. The drain sort key on
+   the sync head has since been widened (created_at, seq, kind, op id) with two
+   regression cases; this branch was cut before that, so it inherits the flake and
+   does not fix it.
+3. **The same shape is still in `apply_session_op`'s insert branch,** and it stays
+   there on purpose. A session id is generated on the device from the app's own id,
+   so another account producing the same one is not a path, it is a coincidence that
+   would have to be manufactured. Answering `conflict_rev` there would put a new
+   stop state on a path the drain treats as final, which trades a real queue stall
+   for a leak that cannot be reached. The asymmetry with the food operation is the
+   decision, not an oversight: a nutrition entry id can be chosen by hand, a session
+   id cannot.
+4. **Not covered by any run here:** TLS and CORS against a real project, a hosted
+   project's version of these three servers, and Studio, Realtime and the Supabase
+   CLI's own config.
 
 ---
 
@@ -222,6 +242,13 @@ provides and this repository does not) and then every file in
 in front of both that maps `/auth/v1` and `/rest/v1` the way Kong does. That proxy
 is the only piece that is not the vendor's own.
 
+### Which events run it
+
+The new CI job (`auth-isolation` in `.github/workflows/ci.yml`) runs on the
+workflow's own triggers: pushes to `main`, pull requests, and manual dispatch. A
+push to any other branch starts no workflow, so a preview branch cut is not gated
+by it.
+
 ### What this does not prove
 
 - **Not `supabase start`.** The same three components run, orchestrated by a
@@ -230,9 +257,10 @@ is the only piece that is not the vendor's own.
 - **Not a hosted project.** No project exists yet for LOAD. Version drift between
   these pinned releases (Auth 2.199.0, PostgREST 16.8, PostgreSQL 17.12) and a
   hosted project is not covered by this run.
-- **Not a browser.** The sign-in card typechecks and is in the built bundle; it
-  was not clicked through in a browser here. The client code under it is exercised
-  against the real servers in Node.
+- **A browser, but only against the local stack.** The card was driven in headless
+  Chrome through the whole path: signed out, server set, signed in, reloaded with
+  the session restored, session ended by the server, signed in again. What that
+  does not cover is a browser against a hosted project over TLS.
 - **Not the network.** Every server is on `127.0.0.1`, so TLS, proxies and CORS
   between a browser and a project are untested. The app's fetch calls send
   `apikey` and `Authorization` headers and nothing else, which is what a project

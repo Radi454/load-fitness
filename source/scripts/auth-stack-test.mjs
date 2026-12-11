@@ -564,19 +564,25 @@ async function main() {
         eq(mine.body[0].deleted_at, null, 'deleted_at');
         return 'refused, A untouched';
     });
-    await check("B's insert reusing A's row id writes nothing, and the answer says the id is taken", async () => {
+    await check("B's insert reusing A's row id writes nothing and says nothing about the id", async () => {
         const res = await call("B inserts A's entry id", {
             method: 'POST', path: '/rest/v1/rpc/apply_food_op', token: tokenB, expect: 200,
             body: { p_op: 'ffffffff-0000-4000-8000-0000000000f1', p_kind: 'insert', p_entry: { id: entryA, date: '2026-12-11', createdAt: '2026-12-11T09:00:00Z', meal: 'snack', foodId: 'x', foodRevision: 1, quantity: {}, resolved: {}, snapshot: {} } },
         });
-        eq(res.body, 'duplicate', 'the answer to B');
+        /* `duplicate` would confirm the id exists; the answer is the one an edit to
+           somebody else's row gets. */
+        eq(res.body, 'conflict_rev', 'the answer to B');
         const rows = await call('B reads back what it made', { path: `/rest/v1/nutrition_entries?select=id,user_id&id=eq.${entryA}`, token: tokenB, expect: 200 });
         eq(rows.body.length, 0, "B's own row");
-        /* Recorded rather than asserted away: 'duplicate' on a row id that belongs to
-           another account tells B that the id exists. It says nothing about the row's
-           contents and writes nothing, and it is the one cross-account signal this
-           matrix found. docs/sync/auth.md carries it as a known edge. */
-        return 'nothing written; the answer is an existence oracle for a uuid B guessed';
+        return 'nothing written, and the answer says nothing about the id';
+    });
+    await check("A retrying its own insert still gets duplicate, so the outbox still settles it", async () => {
+        const res = await call('A retries its own insert', {
+            method: 'POST', path: '/rest/v1/rpc/apply_food_op', token: tokenA, expect: 200,
+            body: { p_op: 'ffffffff-0000-4000-8000-0000000000f2', p_kind: 'insert', p_entry: { id: entryA, date: '2026-12-11', createdAt: '2026-12-11T08:00:00Z', meal: 'lunch', foodId: 'koshari', foodRevision: 1, quantity: {}, resolved: { kcal: 620 }, snapshot: {} } },
+        });
+        eq(res.body, 'duplicate', 'the retry');
+        return 'duplicate, unchanged row';
     });
     await check("B replaying A's op id lands as B's own operation and leaves A's alone", async () => {
         const res = await call("B replays A's op id", {
@@ -610,6 +616,18 @@ async function main() {
         if (!gone.body[0].deleted_at) throw new Error('the delete did not leave a tombstone');
         eq(gone.body[0].rev, 3, 'the revision after the delete');
         return 'rev 1 -> 2 (edit) -> 3 (tombstone)';
+    });
+    await check('a delete of a food entry that is already gone answers duplicate, not applied', async () => {
+        /* The check above deleted this entry, so this is the second delete. */
+        const before = await call('A reads its tombstone', { path: `/rest/v1/nutrition_entries?select=rev,deleted_at&id=eq.${entryA}`, token: tokenA, expect: 200 });
+        const res = await call('A deletes its entry again', {
+            method: 'POST', path: '/rest/v1/rpc/apply_food_op', token: tokenA, expect: 200,
+            body: { p_op: 'ffffffff-0000-4000-8000-0000000000f3', p_kind: 'delete', p_entry: { id: entryA } },
+        });
+        eq(res.body, 'duplicate', 'the second delete');
+        const after = await call('A reads its tombstone again', { path: `/rest/v1/nutrition_entries?select=rev,deleted_at&id=eq.${entryA}`, token: tokenA, expect: 200 });
+        eq(after.body[0].rev, before.body[0].rev, 'the revision after the second delete');
+        return 'duplicate, and the tombstone did not move';
     });
     await check('A deletes its own session, and B still sees nothing', async () => {
         const del = await call('A deletes its session', {

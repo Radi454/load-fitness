@@ -67,13 +67,34 @@ export default async function run({ q, as, asAnon, check, eq, ok, rejects }) {
         eq(await food(), before, "A's row");
     });
 
-    await check("B's insert reusing A's entry id writes nothing", async () => {
+    await check("B's insert reusing A's entry id writes nothing and says nothing about it", async () => {
         const before = await food();
-        await as(B, `select public.apply_food_op('bbbbbbbb-0000-4000-8000-000000000003', 'insert', $1::jsonb)`, [
+        const answer = one(await as(B, `select public.apply_food_op('bbbbbbbb-0000-4000-8000-000000000003', 'insert', $1::jsonb) as r`, [
             JSON.stringify({ id: ENTRY, date: '2026-12-11', createdAt: '2026-12-11T09:00:00Z', meal: 'snack', foodId: 'x', foodRevision: 1, quantity: {}, resolved: {}, snapshot: {} }),
-        ]);
+        ])).r;
         eq(await food(), before, "A's row");
         eq(count(await as(B, 'select count(*)::int c from public.nutrition_entries where id = $1', [ENTRY])), 0, "B's own view");
+        /* The id is taken by a row B cannot see. `duplicate` would confirm that the id
+           exists, so the answer is the one an edit to somebody else's row gets. */
+        eq(answer, 'conflict_rev', "the answer to B");
+    });
+
+    await check('A retrying its own insert still gets duplicate', async () => {
+        const before = await food();
+        const answer = one(await as(A, `select public.apply_food_op('aaaaaaaa-0000-4000-8000-000000000006', 'insert', $1::jsonb) as r`, [
+            JSON.stringify({ id: ENTRY, date: '2026-12-11', createdAt: '2026-12-11T08:00:00Z', meal: 'lunch', foodId: 'koshari', foodRevision: 1, quantity: {}, resolved: { kcal: 620 }, snapshot: {} }),
+        ])).r;
+        eq(answer, 'duplicate', 'the retry of an insert that already landed');
+        eq(await food(), before, 'the row after the retry');
+    });
+
+    await check('a delete of a row that is already gone answers duplicate, not applied', async () => {
+        const before = await food();
+        const answer = one(await as(A, `select public.apply_food_op('aaaaaaaa-0000-4000-8000-000000000007', 'delete', $1::jsonb) as r`, [
+            JSON.stringify({ id: ENTRY }),
+        ])).r;
+        eq(answer, 'duplicate', 'the second delete');
+        eq(await food(), before, 'the row after the second delete');
     });
 
     await check("B's delete of A's session changes nothing", async () => {

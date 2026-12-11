@@ -1,0 +1,89 @@
+/* Gym mode: the in-progress workout screen.
+ *
+ * Added by Path C. One @import in style.css brings it in (see README.md).
+ * Everything is prefixed ld-gm- so it cannot collide with the old screen's
+ * classes while both exist. */
+
+/* ---- where the numbers came from, and last time ---- */
+.ld-gm-last {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-size: 12.5px; color: var(--ld-ink-3);
+}
+.ld-gm-last-t b { color: var(--ld-ink-2); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ---- the two numbers ---- */
+.ld-gm-picks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ld-gm-pick {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    min-height: 78px; padding: 10px 8px; cursor: pointer; font-family: inherit; color: var(--ld-ink);
+    background: var(--ld-surface-2); border: 1px solid var(--ld-line); border-radius: 16px;
+}
+.ld-gm-pick:active { transform: scale(.99); }
+.ld-gm-pick:disabled { opacity: .55; cursor: default; }
+.ld-gm-pick.is-bw { border-color: var(--ld-accent); background: var(--ld-accent-soft); }
+.ld-gm-pick-k { font-size: 11px; color: var(--ld-ink-3); letter-spacing: .04em; }
+[dir=rtl] .ld-gm-pick-k { letter-spacing: 0; font-size: 11.5px; }
+.ld-gm-pick-v {
+    font-family: var(--ds-font-display); font-size: 27px; font-weight: 700; line-height: 1.05;
+    letter-spacing: -.02em; font-variant-numeric: tabular-nums; display: inline-flex; align-items: baseline; gap: 3px;
+}
+.ld-gm-pick-u { font-size: 12px; font-weight: 600; color: var(--ld-ink-3); margin-inline-start: 3px; }
+.ld-gm-src { font-size: 11.5px; color: var(--ld-ink-3); text-align: center; }
+
+/* ---- the running clock ---- */
+.ld-gm-clock { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 6px; }
+.ld-gm-clock .ld-timer { font-size: 54px; }
+.ld-gm-clock .ld-note-fine { text-align: center; }
+.ld-gm-next {
+    font-size: 12.5px; color: var(--ld-ink-2); text-align: center;
+    background: var(--ld-surface-2); border-radius: 11px; padding: 8px 10px;
+}
+.ld-gm-secondary { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.ld-gm-secondary .ld-btn { padding: 4px 9px; font-size: 12px; }
+
+/* ---- the one action, inside thumb reach ---- */
+/* The one action sits at the end of the card, in the thumb's reach on a phone
+   and never on top of anything: the session card fits one screen. */
+.ld-gm-bar { padding-top: 2px; }
+.ld-gm-primary {
+    width: 100%; display: block; min-height: 58px; border: 0; border-radius: 16px; cursor: pointer;
+    background: var(--ld-accent); color: var(--ld-on-accent);
+    font-family: inherit; font-size: 17px; font-weight: 700; letter-spacing: -.01em;
+    box-shadow: 0 6px 18px rgba(194, 73, 43, .28);
+}
+.ld-gm-primary:active { transform: scale(.99); }
+.ld-gm-primary:disabled { opacity: .5; cursor: default; box-shadow: none; }
+
+/* ---- the pickers ---- */
+.ld-gm-gridlabel { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--ld-ink-3); }
+[dir=rtl] .ld-gm-gridlabel { letter-spacing: 0; font-size: 11px; text-transform: none; }
+.ld-gm-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.ld-gm-num {
+    min-height: 48px; border: 1px solid var(--ld-line); background: var(--ld-surface-2);
+    color: var(--ld-ink); border-radius: 12px; font-family: inherit; font-size: 15px; font-weight: 600;
+    font-variant-numeric: tabular-nums; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+}
+.ld-gm-num.is-on { background: var(--ld-ink); border-color: var(--ld-ink); color: var(--ld-bg); }
+.ld-gm-num-u { font-size: 10px; font-weight: 500; opacity: .7; }
+.ld-gm-custom { display: flex; flex-direction: column; gap: 6px; }
+.ld-gm-custom-l { font-size: 11.5px; color: var(--ld-ink-2); }
+.ld-gm-custom-row { display: flex; gap: 8px; align-items: center; }
+.ld-gm-custom-in { flex: 1; min-width: 0; text-align: center; font-variant-numeric: tabular-nums; }
+.ld-gm-bad { margin: 0; font-size: 12px; color: var(--ld-accent); }
+.ld-gm-bw {
+    display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: start;
+    border: 1px solid var(--ld-line); background: var(--ld-surface-2); color: var(--ld-ink);
+    border-radius: 13px; padding: 11px 13px; min-height: 52px; cursor: pointer; font-family: inherit;
+}
+.ld-gm-bw.is-on { border-color: var(--ld-accent); background: var(--ld-accent-soft); }
+.ld-gm-bw-t { font-size: 14px; font-weight: 600; }
+.ld-gm-bw-s { font-size: 11.5px; color: var(--ld-ink-3); }
+
+/* ---- settings card ---- */
+.ld-gm-defaults { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* ---- errors ---- */
+.ld-gm-error {
+    margin: 0; padding: 10px 12px; border-radius: 11px; font-size: 12.5px; line-height: 1.35;
+    background: var(--ld-accent-soft); color: var(--ld-accent); border: 1px solid var(--ld-accent);
+}

@@ -74,7 +74,7 @@ function WeightChart({ points, unit, lang }: { points: { at: number; top: number
         {points.map((p, i) => <circle key={i} cx={x(i)} cy={y(p.top)} r="3" className="gx-chart-dot" />)}
         <text x={padL} y={h - 5} className="gx-axis">{short(points[0].at)}</text>
         <text x={w - padR} y={h - 5} textAnchor="end" className="gx-axis">{short(points[points.length - 1].at)}</text>
-        <text x={w - padR} y={y(points[points.length - 1].top) - 7} textAnchor="end" className="gx-axis gx-axis-strong">{points[points.length - 1].top} {unit}</text>
+        <text x={w - padR} y={y(points[points.length - 1].top) - 7} textAnchor="end" className="gx-axis gx-axis-strong" direction="ltr">{points[points.length - 1].top} {unit}</text>
     </svg>;
 }
 
@@ -201,8 +201,9 @@ export function Overview({ t, lang, workout, onBack, onStart }: {
                     <span className="gx-row-n">{ex.name[lang]}</span>
                     <span className="gx-row-m">{now ? `${t('bestWeight')} ${now.top} ${db.settings.unit}` : t('noHistory')}{was ? ` · ${t('wasWord')} ${was.top} ${db.settings.unit}` : ''}</span>
                 </span>
-                {pct !== null ? <span className={`gx-pct${pct < 0 ? ' is-down' : ''}`}>{pct > 0 ? '+' : ''}{pct}%</span> : null}
+                {pct !== null ? <span className={`gx-pct${pct < 0 ? ' is-down' : ''}`} dir="ltr">{pct > 0 ? '+' : ''}{pct}%</span> : null}
             </div> : null)}
+            <p className="gx-foot">{countPhrase(lang, rows.filter((r) => r.now).length, 'exercise')} {t('ofWord')} {countPhrase(lang, rows.length, 'exercise')} · {t('bestWeight')} {db.settings.unit}</p>
         </div> : <Card className="gx-card">
             <div className="ld-card-h">{t('noHistory')}</div>
             <p className="ld-p">{t('firstTimeHint')}</p>

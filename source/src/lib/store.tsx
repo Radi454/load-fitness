@@ -25,6 +25,7 @@ import type { AuthEndpoint, SyncSession, TokenSource } from './sync/auth';
 import { PROGRAM_BY_ID } from '../data/programs';
 import { createSaveQueue } from './save-queue';
 import type { SaveQueue } from './save-queue';
+import { tr } from '../i18n';
 
 const CHUNK = 20;
 
@@ -357,6 +358,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }, [queue]);
 
     const ready = !!snap;
+    /* The account this tab opened, and the account the shared session belongs to
+       now. When they differ this tab cannot act: its queues belong to the account
+       that is gone, and the session in storage belongs to the one that replaced it. */
+    const [accountLock, setAccountLock] = useState<{ expected: string; found: string | null } | null>(null);
 
     /* Set up sync once, when the device has been told where its server is and has a
        session to sync under. Without that setting the app stays exactly what it
@@ -426,8 +431,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             inFlight.abort();
             syncStarted.current = false;
             syncClient.current = null;
-            setSession(null);
-            setSync((cur) => ({ ...cur, state: 'idle', auth: 'signed-out', email: null, pending: 0, error: null }));
+            /* The screen locks rather than pretending to be signed out: what is on it
+               is the other account's work only if it is reloaded, and a reload is what
+               switches the device database and the scope honestly. */
+            setAccountLock({ expected: current.userId, found: live?.userId ?? null });
         };
         window.addEventListener('storage', onStorage);
         const timer = window.setInterval(() => {
@@ -483,6 +490,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }, [queue]);
 
     const signIn = useCallback(async (email: string, password: string): Promise<boolean> => {
+        /* A locked tab has no business writing a session: the shared key belongs to
+           the account that replaced it, and a sign-in here would overwrite it. */
+        if (accountLock) return false;
         if (!endpoint) {
             setSignInState({ busy: false, error: 'no sync server is set up on this device' });
             return false;
@@ -506,10 +516,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             setSignInState({ busy: false, error: message });
             return false;
         }
-    }, [endpoint, reloadFor]);
+    }, [endpoint, reloadFor, accountLock]);
 
     /* The switch itself, once the pending change is safe. */
     const leaveAccount = useCallback(async () => {
+        /* Never from a locked tab: that would sign the account that is signed in now
+           out, with this tab's stale idea of who that is. */
+        if (accountLock) return;
         const current = tokensRef.current?.peek() ?? session;
         if (endpoint) await authSignOut(endpoint, current);
         clearSession(window.localStorage);
@@ -929,6 +942,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         sync, syncEndpoint: endpoint, session, signInState, configureSync, signIn, signOut,
         signOutBlocked, signOutAnyway, signingOut, retryFailed,
     };
+    /* Locked: the account changed under this tab. Nothing here acts until it
+       reloads, and the only thing on screen is the way to reload. */
+    if (accountLock) {
+        const lockLang = snap?.settings.lang ?? 'en';
+        return (
+            <div className="ld-lock" role="alertdialog" aria-live="assertive" data-load-account-lock="1">
+                <h1>{tr(lockLang, 'accountLockTitle')}</h1>
+                <p>{tr(lockLang, 'accountLockBody')}</p>
+                <button type="button" onClick={() => window.location.reload()}>{tr(lockLang, 'accountLockReload')}</button>
+            </div>
+        );
+    }
+
     return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

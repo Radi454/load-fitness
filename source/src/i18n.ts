@@ -453,6 +453,12 @@ const T: Dict = {
         'آخر تغيير لسه مااتحفظش على الحساب ده. جرّب تاني فيتحفظ، أو سجّل الخروج على أي حال فيضيع.',
     ],
     syncSignOutAnyway: ['Sign out anyway', 'سجّل الخروج على أي حال'],
+    accountLockTitle: ['This tab is on another account now', 'التبويب ده بقى على حساب تاني'],
+    accountLockBody: [
+        'Another tab signed out and signed in as someone else, so this screen belongs to an account that is no longer signed in here. Reload to open the account that is.',
+        'تبويب تاني سجّل خروج ودخل بحساب تاني، فالشاشة دي بقت لحساب مش مسجّل هنا خلاص. اعمل تحديث عشان تفتح الحساب اللي موجود.',
+    ],
+    accountLockReload: ['Reload', 'حدّث الصفحة'],
     syncSignedInAs: ['Signed in as', 'مسجّل الدخول باسم'],
     syncExpiredNote: ['Your session ended. Sign in again to keep syncing; everything is still saved on this device.', 'انتهت الجلسة. سجّل الدخول من جديد لمتابعة المزامنة؛ كل شيء ما زال محفوظًا على هذا الجهاز.'],
     syncPending: ['waiting to sync', 'بانتظار المزامنة'],

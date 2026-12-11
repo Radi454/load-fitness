@@ -127,7 +127,7 @@ export async function openList(page: Page, lang: Lang, which: 'weight' | 'reps')
  * reports every clock under a minute as zero, which is a bug in the reader and not in
  * the screen.
  */
-export async function shownClock(page: Page, what: 'timer' | 'rest'): Promise<number> {
+export async function shownClock(page: Page, what: Readout): Promise<number> {
   const loc = readout(page, what);
   if (!(await loc.count())) {
     throw new Error(`the screen has no [data-gym="${what}"] readout: the contract in tests/gym-helpers.ts names it`);
@@ -154,10 +154,21 @@ export async function pick(page: Page, lang: Lang, which: 'weight' | 'reps', val
   await option.click();
 }
 
-/** Closes whatever sheet is open, without choosing anything. */
+/**
+ * Closes whatever sheet is open, without choosing anything. The header × is the control
+ * that closes it: the scrim sits under the sheet, so a forced click on the scrim lands on
+ * the sheet and leaves it open, which is a stall and not a close.
+ */
 export async function closeSheet(page: Page): Promise<void> {
-  const scrim = page.locator('.ld-sheet-scrim').first();
-  if (await scrim.isVisible().catch(() => false)) await scrim.click({ force: true });
+  const sheet = page.locator('.ld-sheet').last();
+  if (!(await sheet.isVisible().catch(() => false))) return;
+  const header = sheet.getByRole('button', { name: /^close$/i }).first();
+  if (await header.isVisible().catch(() => false)) {
+    await header.click();
+  } else {
+    await page.keyboard.press('Escape');
+  }
+  await expect(sheet, 'the sheet is closed').toHaveCount(0);
 }
 
 /** The custom entry inside the open list, which is a button the lane added for it. */
@@ -194,7 +205,12 @@ export async function customValue(page: Page, lang: Lang, which: 'weight' | 'rep
  * field, presses confirm only if confirm is enabled, and reports what happened. Used
  * where the point of the test is that the value is refused.
  */
-export async function customValueAttempt(page: Page, lang: Lang, which: 'weight' | 'reps', value: string): Promise<{ accepted: boolean; fieldValue: string }> {
+export async function customValueAttempt(
+  page: Page,
+  lang: Lang,
+  which: 'weight' | 'reps',
+  value: string,
+): Promise<{ accepted: boolean; fieldValue: string; invalid: boolean; confirmDisabled: boolean }> {
   await openList(page, lang, which);
   const entry = customEntry(page, lang, which);
   await expect(entry, 'the list offers a custom entry').toBeVisible();
@@ -203,11 +219,12 @@ export async function customValueAttempt(page: Page, lang: Lang, which: 'weight'
   await expect(field, 'the custom field is open').toBeVisible();
   await field.fill(value);
   const fieldValue = await field.inputValue();
+  const invalid = (await field.getAttribute('aria-invalid')) === 'true';
   const ok = action(page, lang, 'customOk');
-  const accepted = await ok.isEnabled().catch(() => false);
-  if (accepted) await ok.click();
+  const confirmDisabled = !(await ok.isEnabled().catch(() => false));
+  if (!confirmDisabled) await ok.click();
   else await closeSheet(page);
-  return { accepted, fieldValue };
+  return { accepted: !confirmDisabled, fieldValue, invalid, confirmDisabled };
 }
 
 /** Bodyweight, when the exercise takes it: on the screen, or inside the weight list. */

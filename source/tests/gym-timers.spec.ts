@@ -69,6 +69,9 @@ test('a rest of 30 counts down, and +30 adds half a minute to it', async ({ page
   await openGym(page, { rest: 30 });
 
   await tap(page, 'en', 'logSet');
+  /* The phase turns to rest when the set's write lands, so wait for the countdown to be
+     on screen before reading it rather than reading at the instant of the tap. */
+  await expect(readout(page, 'rest'), 'the rest is counting down').toBeVisible();
   const first = await shownClock(page, 'rest');
   expect(first, 'the rest starts at its full length').toBeGreaterThan(25);
   expect(first).toBeLessThanOrEqual(30);
@@ -95,16 +98,12 @@ test('the last set offers finishing the session, and finishing writes it to the 
   await tap(page, 'en', 'logSet');
   await expect.poll(async () => (await firstDone(page))?.done ?? false).toBe(true);
 
-  /* Recording the last set opens the summary by itself. Closing it puts the screen's
-     Finish session back in front, and that press opens the summary again: two presses
-     to close a session, by the owner's decision. */
-  await expect(readout(page, 'summary-session'), 'the summary opens on the last set').toBeVisible();
-  /* Two controls carry a close name in this sheet: the header × and the sheet's own
-     Close. The header one comes first and is the one that only closes. */
-  await page.locator('.ld-sheet').getByRole('button', { name: /^close$/i }).first().click();
-  await expect(readout(page, 'summary-session'), 'the summary is closed').toHaveCount(0);
+  /* Two presses, by the owner's decision, and nothing opens by itself: the primary on a
+     completed session reads Finish session and opens the summary, and the summary's own
+     Finish session is what closes the session. */
+  await expect(readout(page, 'summary-session'), 'nothing opens by itself').toHaveCount(0);
   await tap(page, 'en', 'finishSession');
-  await expect(readout(page, 'summary-session'), 'Finish session opens it again').toBeVisible();
+  await expect(readout(page, 'summary-session'), 'the primary opens the summary').toBeVisible();
   await tapSheet(page, 'en', 'finishSession');
   await expect.poll(async () => (await readSnapshot(page))?.active ?? null).toBeNull();
   const log = (await readSnapshot(page))?.sessions ?? [];

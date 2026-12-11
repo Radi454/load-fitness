@@ -9,6 +9,7 @@ import {
   openGym,
   readout,
   shown,
+  shownClock,
   tap,
 } from './gym-helpers';
 
@@ -73,12 +74,14 @@ test('the summary counts what actually happened', async ({ page }) => {
     await expect.poll(async () => (await doneCount(page))).toBe(i + 1);
   }
 
-  /* Recording the last set opens the summary by itself, so it is already on screen
-     here; the press that opens it from the screen is covered by the last-set test. */
+  /* Nothing opens by itself: the primary on a completed session opens the summary. */
+  await tap(page, 'en', 'finishSession');
   const summary = page.locator('[data-gym="summary-session"]');
-  await expect(summary, 'the summary opens on the last set').toBeVisible();
-  expect(await shown(page, 'summary-session'), 'the session time is real').toBeGreaterThan(0);
-  expect(await shown(page, 'summary-set-time'), 'two measured sets have measured time between them').toBeGreaterThan(1);
+  await expect(summary, 'Finish session opens the summary').toBeVisible();
+  /* Durations render as m:ss, so they are read as clocks: the plain number reader takes
+     the leading zero of "0:02" and reports every duration under a minute as zero. */
+  expect(await shownClock(page, 'summary-session'), 'the session time is real').toBeGreaterThan(0);
+  expect(await shownClock(page, 'summary-set-time'), 'two measured sets have measured time between them').toBeGreaterThan(1);
   expect(await doneCount(page), 'and the summary was opened on a session with both sets').toBe(2);
 });
 

@@ -95,33 +95,29 @@ test('bodyweight is a choice on a bodyweight exercise and logs no external load'
   expect((await firstDone(page))?.weight, 'bodyweight carries no added load').toBe(0);
 });
 
-test('a rep count is a whole number, and a fraction is refused rather than rounded', async ({ page }) => {
+test('a rep count is a whole number: a fraction is held as invalid while the sheet is open', async ({ page }) => {
+  /* The owner's ruling: reps are integers, and a fraction must not become a whole number by
+     rounding. The field accepts the character and marks the value invalid, so the entry
+     stays exactly as typed and the confirm cannot be pressed. */
   await openGym(page, { defaultWeight: 20, defaultReps: 10 });
 
   const attempt = await customValueAttempt(page, 'en', 'reps', '13.5');
-  /* Either the field refuses the fraction or the confirm refuses it; what must not
-     happen is a half rep reaching the set, silently rounded. */
-  const shownReps = await shown(page, 'reps');
-  expect(Number.isInteger(shownReps), `the set carries whole reps, got ${shownReps} (entry accepted: ${attempt.accepted}, field "${attempt.fieldValue}")`).toBe(true);
-
-  await tap(page, 'en', 'logSet');
-  await expect.poll(async () => (await firstDone(page))?.done ?? false).toBe(true);
-  const logged = (await firstDone(page))!.reps;
-  expect(Number.isInteger(logged), `a fraction reached the log as ${logged}`).toBe(true);
+  expect(attempt.fieldValue, 'the field keeps what was typed').toBe('13.5');
+  expect(attempt.invalid, 'the entry is marked invalid').toBe(true);
+  expect(attempt.confirmDisabled, 'confirm cannot be pressed on a fraction').toBe(true);
+  expect(attempt.accepted, 'nothing was accepted').toBe(false);
 });
 
 test('a fractional rep count is refused, and the set is not written with a different number', async ({ page }) => {
-  /* The owner's ruling: reps are integers, and a fraction must not become a whole number
-     by rounding. Typing 13.5 must leave the set's count alone; it must not arrive as 13,
-     14 or 135. The field filters digits and validReps refuses, so either the confirm is
-     refused or the entry cannot be completed, and in both cases the draft is untouched. */
+  /* The outcome, after the sheet is closed: the draft is untouched and the logged set
+     carries the number it had, not 13, not 14 and not 135. */
   await openGym(page, { defaultWeight: 20, defaultReps: 10 });
 
   const attempt = await customValueAttempt(page, 'en', 'reps', '13.5');
   const shownReps = await shown(page, 'reps');
   expect(
     shownReps,
-    `a fraction changed the set count (entry accepted: ${attempt.accepted}, field held "${attempt.fieldValue}")`,
+    `a fraction changed the set count (entry accepted: ${attempt.accepted}, field held "${attempt.fieldValue}", invalid: ${attempt.invalid})`,
   ).toBe(10);
 
   await tap(page, 'en', 'logSet');

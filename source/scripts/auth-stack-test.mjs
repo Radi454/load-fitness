@@ -352,10 +352,16 @@ async function main() {
         PGRST_LOG_LEVEL: 'error',
     }, restPort, 'postgrest');
     /* The gateway is its own process, so a run left up (--keep) keeps answering. */
-    await start('gateway', process.execPath, [join(here, 'stack-gateway.mjs'), '--port', String(gatewayPort), '--auth', String(authPort), '--rest', String(restPort)], {}, gatewayPort, 'gateway');
+    await start('gateway', process.execPath, [join(here, 'stack-gateway.mjs'), '--port', String(gatewayPort), '--auth', String(authPort), '--rest', String(restPort), '--anon', anonKey], {}, gatewayPort, 'gateway');
     /* The ports of a run that is left up, so a browser or a second shell can be
        pointed at the same servers. */
-    await writeFile(join(stackDir, 'servers.json'), JSON.stringify({ gateway: gatewayPort, auth: authPort, rest: restPort, postgres: pgPort, url }, null, 2));
+    /* `anonKey` and `email` are this run's fixtures, written out so a browser
+       driven by hand (or by a screenshot script) can set a device up the way a
+       person would. Neither is a secret: the key is generated for this run from the
+       test secret, and the account is created by this run. */
+    await writeFile(join(stackDir, 'servers.json'), JSON.stringify({
+        gateway: gatewayPort, auth: authPort, rest: restPort, postgres: pgPort, url, anonKey, email: EMAIL_A,
+    }, null, 2));
 
     /* 5. two synthetic accounts, created by the real Auth server. */
     console.log('\n# two synthetic accounts, created through the Auth server');
@@ -712,6 +718,7 @@ async function main() {
             contents: `
                 export * from './src/lib/sync/auth.ts';
                 export { SyncClient, sessionUnit, mergePulled } from './src/lib/sync/app.ts';
+                export { commitUnit, openLocalDb, readOutbox } from './src/lib/sync/local.ts';
             `,
             resolveDir: sourceDir,
             loader: 'ts',
@@ -770,6 +777,91 @@ async function main() {
         const merged = client.mergePulled({ ...emptySnapshotShape(), sessions: [] }, out.rows);
         eq(merged.added, 0, "sessions B's screen gained");
         return '0 rows';
+    });
+
+    await check('a wrong publishable key does not lose the change: the pass reports the session and the queue keeps it', async () => {
+        /* The first-setup typo. Every request carries the wrong key, so the 401 the
+           write gets is answered by a renewal that the Auth server also refuses, and
+           the pass reports the session as ended rather than a broken device. What
+           matters for the person is that the change is still there: nothing is
+           dropped, and signing in again with the right key sends it. */
+        const storage = memoryStorage();
+        const signed = await client.signIn(endpoint, { email: EMAIL_A, password: PASSWORD_A });
+        client.writeSession(storage, signed);
+        const factory = new IDBFactory();
+        const wrongKey = 'wrong-publishable-key';
+        const broken = new client.SyncClient(
+            { url, anonKey: wrongKey, token: signed.accessToken, userId: signed.userId, env: 'local' },
+            factory,
+            undefined,
+            client.createTokenSource({ endpoint: { url, anonKey: wrongKey, env: 'local' }, storage }),
+        );
+        await broken.open();
+        await broken.enqueueSession(finishedSession('dddddddd-0000-4000-8000-000000000003'));
+        const out = await broken.syncNow();
+        eq(out.pending, 1, 'the change is still queued');
+        eq(out.failed, 0, 'nothing was thrown away');
+        eq(out.auth, 'expired', 'the pass says the session could not be used');
+
+        /* The key corrected, the person signs in again, and the change goes up. */
+        const again = await client.signIn(endpoint, { email: EMAIL_A, password: PASSWORD_A });
+        client.writeSession(storage, again);
+        const fixed = new client.SyncClient(
+            { url, anonKey, token: again.accessToken, userId: again.userId, env: 'local' },
+            factory,
+            undefined,
+            client.createTokenSource({ endpoint, storage }),
+        );
+        await fixed.open();
+        const after = await fixed.syncNow();
+        eq(after.pushed, 1, 'the queued change the server took once the key was right');
+        eq(after.pending, 0, 'what is left in the queue');
+        return 'kept under the wrong key, sent after signing in again';
+    });
+
+    await check('an operation the function refuses is kept as failed, counted, and put back by one retry', async () => {
+        /* The other refusal: the server is reachable and the session is fine, and the
+           write function itself says no (here a 400 from a payload it cannot parse).
+           The drain marks the operation failed and stops, and nothing sends it again,
+           which is why the card has to count it and offer the retry. */
+        const signed = await client.signIn(endpoint, { email: EMAIL_A, password: PASSWORD_A });
+        const storage = memoryStorage();
+        client.writeSession(storage, signed);
+        const factory = new IDBFactory();
+        const device = new client.SyncClient(
+            { url, anonKey, token: signed.accessToken, userId: signed.userId, env: 'local' },
+            factory,
+            undefined,
+            client.createTokenSource({ endpoint, storage }),
+        );
+        await device.open();
+        const db = await client.openLocalDb(factory, 'local', signed.userId);
+        await client.commitUnit(db, {
+            rows: [],
+            ops: [{
+                op_id: 'ffffffff-0000-4000-8000-0000000000e1',
+                kind: 'insert',
+                table: 'nutrition_entries',
+                row_id: 'not-a-uuid',
+                payload: { id: 'not-a-uuid', date: '2026-12-11', meal: 'lunch', foodId: 'x', foodRevision: 1, quantity: {}, resolved: {}, snapshot: {} },
+                base_rev: null,
+                created_at: Date.now(),
+                attempts: 0,
+                state: 'pending',
+                last_error: null,
+            }],
+        });
+        const out = await device.syncNow();
+        eq(out.failed, 1, 'operations the server refused');
+        eq(out.pending, 0, 'operations still queued');
+        if (!out.error || !/400/.test(out.error)) throw new Error(`the refusal was not reported: ${out.error}`);
+        eq((await client.readOutbox(db, 'failed')).length, 1, 'the refused operation is kept');
+
+        eq(await device.retryFailed(), 1, 'operations requeued');
+        const back = await client.readOutbox(db, 'pending');
+        eq(back.length, 1, 'operations back in the queue');
+        eq(back[0].op_id, 'ffffffff-0000-4000-8000-0000000000e1', 'the same op id, so a retry cannot apply twice');
+        return 'refused with 400, kept, and requeued by one retry';
     });
 
     await check('a session the server ended is reported as expired, and the queue is kept', async () => {

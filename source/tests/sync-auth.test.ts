@@ -19,6 +19,7 @@ import {
 } from '../src/lib/sync/auth';
 import type { AuthEndpoint, SyncSession } from '../src/lib/sync/auth';
 import { SyncClient } from '../src/lib/sync/app';
+import { openLocalDb, readOutbox } from '../src/lib/sync/local';
 import { postgrestTransport } from '../src/lib/sync/postgrest';
 import { emptySnapshot } from '../src/lib/storage';
 import type { Session } from '../src/lib/types';
@@ -306,6 +307,45 @@ test('a session the server ends mid-drain leaves the operation queued and is rep
     assert.equal(out.auth, 'expired');
     assert.equal(out.pending, 1, 'the finished session is still on the device, waiting for a session');
     assert.equal(out.error, null, 'an expired session is not reported as a broken sync');
+});
+
+test('a refused operation leaves the queue, is counted, and one retry puts it back', async () => {
+    /* The first-setup failure: the publishable key is wrong, or the project Auth
+       server and PostgREST do not share a JWT secret. The push answers 401, the
+       transport renews and retries once, the second 401 is the server verdict, and
+       the drain marks the operation failed and stops. Nothing retries it after that,
+       so a person has to be told and given the ask again. */
+    const factory = new IDBFactory();
+    const session = sessionFromTokenResponse(grant()) as SyncSession;
+    const tokens = { peek: () => session, accessToken: async () => 'token-1', refresh: async () => 'token-2' };
+    const { impl } = fakeFetch([
+        json({ message: 'JWSError JWSInvalidSignature' }, 401),
+        json({ message: 'JWSError JWSInvalidSignature' }, 401),
+        json(0), json([]), json([]), json([]),
+    ]);
+    const client = new SyncClient(
+        { url: 'http://127.0.0.1:54321', anonKey: 'wrong-key', token: session.accessToken, userId: USER, env: 'local' },
+        factory,
+        impl,
+        tokens,
+    );
+    await client.open();
+    await client.enqueueSession(finished());
+    const db = await openLocalDb(factory, 'local', USER);
+    const [queued] = await readOutbox(db, 'pending');
+
+    const out = await client.syncNow();
+    assert.equal(out.failed, 1, 'the refused operation is counted as failed');
+    assert.equal(out.pending, 0, 'and it is out of the pending queue, which is why nothing retries it');
+    assert.ok(out.error && out.error.includes('401'), 'the card is given the reason');
+
+    const refused = await readOutbox(db, 'failed');
+    assert.deepEqual(refused.map((o) => o.op_id), [queued.op_id], 'the operation is kept, not dropped');
+
+    assert.equal(await client.retryFailed(), 1, 'the retry requeues it');
+    const back = await readOutbox(db, 'pending');
+    assert.deepEqual(back.map((o) => o.op_id), [queued.op_id], 'under the same op id, so a retry cannot apply twice');
+    assert.equal((await readOutbox(db, 'failed')).length, 0);
 });
 
 test('no source file reaches for a service key', async () => {

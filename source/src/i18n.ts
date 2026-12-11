@@ -447,6 +447,12 @@ const T: Dict = {
     syncSignedInAs: ['Signed in as', 'مسجّل الدخول باسم'],
     syncExpiredNote: ['Your session ended. Sign in again to keep syncing; everything is still saved on this device.', 'انتهت الجلسة. سجّل الدخول من جديد لمتابعة المزامنة؛ كل شيء ما زال محفوظًا على هذا الجهاز.'],
     syncPending: ['waiting to sync', 'بانتظار المزامنة'],
+    syncRefused: ['refused by the server', 'رفضها الخادم'],
+    syncRefusedNote: [
+        'The server refused some of your changes, so they are not in the queue any more. Check the project URL and the publishable key above, then send them again. Nothing is lost: they are still on this device.',
+        'رفض الخادم بعض تغييراتك، فخرجت من قائمة الانتظار. تحقّق من رابط المشروع والمفتاح العام أعلاه ثم أرسلها مرة أخرى. لم يضع شيء: ما زالت محفوظة على هذا الجهاز.',
+    ],
+    syncRetry: ['Send the refused changes again', 'أعد إرسال التغييرات المرفوضة'],
 };
 
 export function tr(lang: Lang, key: string): string {

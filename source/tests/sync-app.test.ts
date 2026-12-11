@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { IDBFactory } from 'fake-indexeddb';
-import { deleteUnit, mergePulled, readSyncConfig, sessionUnit, SyncClient } from '../src/lib/sync/app';
+import { deleteUnit, mergePulled, sessionUnit, SyncClient } from '../src/lib/sync/app';
 import { openLocalDb, readOutbox } from '../src/lib/sync/local';
 import { emptySnapshot } from '../src/lib/storage';
 import type { Session, Snapshot } from '../src/lib/types';
@@ -31,31 +31,6 @@ const finished = (over: Partial<Session> = {}): Session => ({
 const snapshotOf = (sessions: Session[]): Snapshot => ({ ...emptySnapshot(), sessions });
 
 /* ---------------- the setting that turns sync on ---------------- */
-
-test('a device with no sync settings stays local, and junk settings are ignored', () => {
-    assert.equal(readSyncConfig(null), null);
-    assert.equal(readSyncConfig({ getItem: () => null }), null);
-    assert.equal(readSyncConfig({ getItem: () => '{' }), null);
-    assert.equal(readSyncConfig({ getItem: () => JSON.stringify({ url: 'http://x', token: 't' }) }), null, 'no account');
-    assert.equal(
-        readSyncConfig({ getItem: () => JSON.stringify({ url: 'http://x', token: 't', userId: 'not-a-uuid' }) }),
-        null,
-        'a userId that is not an id',
-    );
-});
-
-test('a full setting is read back, with the environment defaulted', () => {
-    const stored = JSON.stringify({ url: 'http://127.0.0.1:54321', anonKey: 'k', token: 't', userId: USER });
-    assert.deepEqual(readSyncConfig({ getItem: () => stored }), {
-        url: 'http://127.0.0.1:54321',
-        anonKey: 'k',
-        token: 't',
-        userId: USER,
-        env: 'local',
-    });
-});
-
-/* ---------------- one finished session, one operation ---------------- */
 
 test('a session still open is not uploaded, and neither is one with nothing logged', () => {
     assert.equal(sessionUnit(finished({ end: undefined })), null, 'an open session');

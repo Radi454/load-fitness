@@ -34,14 +34,10 @@ import type { OutboxOp, Row } from './local';
 import { migrateSnapshot, sessionRowId } from './migrate';
 import { HttpError, postgrestTransport } from './postgrest';
 
-/** Where the app finds its server. Written by whoever signs the device in; absent means local only. */
-export const SYNC_CONFIG_KEY = 'load.sync.config';
-
 /** The tables the app pulls. The order does not matter; the id of each row does. */
 export const PULL_TABLES = ['workout_sessions', 'workout_entries', 'workout_sets'];
 
 const BOOTSTRAP_KEY = 'bootstrap_at';
-const DEFAULT_ENV = 'local';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type SyncConfig = {
@@ -70,29 +66,6 @@ export function syncConfigFromSession(endpoint: AuthEndpoint, session: SyncSessi
         userId: session.userId,
         env: endpoint.env,
     };
-}
-
-/** Reads the server settings, or null when this device has not been set up to sync. */
-export function readSyncConfig(storage: { getItem(key: string): string | null } | null | undefined): SyncConfig | null {
-    if (!storage) return null;
-    const raw = storage.getItem(SYNC_CONFIG_KEY);
-    if (!raw) return null;
-    try {
-        const parsed = JSON.parse(raw) as Partial<SyncConfig>;
-        if (!parsed || typeof parsed !== 'object') return null;
-        if (typeof parsed.url !== 'string' || !parsed.url) return null;
-        if (typeof parsed.token !== 'string' || !parsed.token) return null;
-        if (typeof parsed.userId !== 'string' || !UUID.test(parsed.userId)) return null;
-        return {
-            url: parsed.url,
-            anonKey: typeof parsed.anonKey === 'string' ? parsed.anonKey : '',
-            token: parsed.token,
-            userId: parsed.userId,
-            env: typeof parsed.env === 'string' && parsed.env ? parsed.env : DEFAULT_ENV,
-        };
-    } catch {
-        return null;
-    }
 }
 
 function newOpId(): string {

@@ -8,9 +8,17 @@
  *
  * One pass at a time: a kick that arrives while a pass is running is dropped, not
  * queued, because the running pass reads the outbox again at its end anyway.
+ *
+ * Where the account comes from: the store builds the config once, from the
+ * session, and publishes it (sync/config.ts). This module never reads storage for
+ * it. That is the fix for a defect worth naming: it used to read a legacy key that
+ * only the tests wrote, so in a real signed-in session it built no client and the
+ * food outbox had no drain. A device with no session has no config here, so food
+ * sync does not run - and a meal logged on such a device is written alone, under
+ * no owner, exactly as it was before any of this existed.
  */
-import { readSyncConfig } from './sync/app';
 import type { SyncConfig } from './sync/app';
+import { currentSyncConfig, onSyncConfig } from './sync/config';
 import { FoodSync } from './sync/food';
 import type { FoodOutcome } from './sync/food';
 
@@ -25,18 +33,13 @@ let client: FoodSync | null = null;
 let running = false;
 let started = false;
 let last: FoodOutcome | null = null;
-
-function config(): SyncConfig | null {
-    try {
-        return readSyncConfig(typeof window === 'undefined' ? null : window.localStorage);
-    } catch {
-        return null;
-    }
-}
+/* The config the store handed over. Null until it does, and null again if it
+   takes it away: no config is a real state, not something to fall back from. */
+let config: SyncConfig | null = null;
 
 /** The account this device is signed in as, or null when it is not set up to sync. */
 export function foodSyncOwner(): string | null {
-    return config()?.userId ?? null;
+    return config?.userId ?? null;
 }
 
 /** What the last pass did, for the screens that want to say something about it. */
@@ -44,15 +47,14 @@ export function lastFoodSync(): FoodOutcome | null {
     return last;
 }
 
+function sameAccount(a: SyncConfig, b: SyncConfig): boolean {
+    return a.url === b.url && a.token === b.token && a.userId === b.userId;
+}
+
 function clientFor(): FoodSync | null {
-    const cfg = config();
+    const cfg = config;
     if (!cfg) return null;
-    if (
-        !client ||
-        client.config.userId !== cfg.userId ||
-        client.config.url !== cfg.url ||
-        client.config.token !== cfg.token
-    ) {
+    if (!client || !sameAccount(client.config, cfg)) {
         client = new FoodSync(cfg, { indexedDB: window.indexedDB, keyRange: window.IDBKeyRange });
     }
     return client;
@@ -85,11 +87,27 @@ export function kickFoodSync(): void {
         .finally(() => { running = false; });
 }
 
-/** Starts the loop once, when the nutrition feature is on screen. */
+/** Take the config the store built. Another account or another server is another
+ *  queue, so the client is dropped and built again on the next pass rather than
+ *  carrying one account's outbox into another's. */
+function adopt(next: SyncConfig | null): void {
+    if (config && next && sameAccount(config, next)) {
+        config = next;
+        return;
+    }
+    config = next;
+    client = null;
+    last = null;
+    if (next) kickFoodSync();
+}
+
+/** Starts the loop once, when the nutrition feature is on screen. It waits for
+ *  the store's config if that has not arrived yet, and starts the moment it does. */
 export function startFoodSync(): void {
-    if (started || typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || started) return;
     started = true;
-    kickFoodSync();
+    onSyncConfig(adopt);
+    adopt(currentSyncConfig());
     window.addEventListener('online', () => kickFoodSync());
     window.setInterval(() => {
         if (document.visibilityState === 'visible') kickFoodSync();

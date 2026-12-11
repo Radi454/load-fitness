@@ -14,6 +14,7 @@ import { BACKUP_VERSION } from './storage';
 import { DB_SUFFIX, NUTRITION } from './features';
 import { nutritionStore } from './nutrition-bridge';
 import { mergePulled, SyncClient, syncConfigFromSession } from './sync/app';
+import { setSyncConfig } from './sync/config';
 import type { SyncAuth, SyncErrorKind } from './sync/app';
 import {
     AuthError, clearSession, createTokenSource, readEndpoint, readSession,
@@ -336,6 +337,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
        was: local only. With the setting but no session, it says so and keeps the
        local data; the sign-in below is what starts it. */
     useEffect(() => {
+        /* The one place the app publishes its sync settings, so food sync reads the
+           same config instead of looking for its own answer to "which account is this
+           device". It is published above the guards below on purpose: a sign-out has
+           to clear the holder and a device that signs in later has to publish, and
+           neither of those rebuilds the client, so a publish placed after the
+           syncStarted guard would run once and never again. */
+        setSyncConfig(endpoint && session ? syncConfigFromSession(endpoint, session) : null);
         if (!ready || syncStarted.current) return;
         if (!endpoint) {
             setSync((cur) => ({ ...cur, state: 'off', auth: 'ok', email: null }));

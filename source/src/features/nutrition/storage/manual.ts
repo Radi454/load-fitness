@@ -33,7 +33,9 @@ import type { NutrientAmounts, NutrientId } from '../contracts/nutrients';
 import type { Basis, Density, FoodRevision, MeasureUnit, Portion, Preparation } from '../contracts/foods';
 import { isValidDateKey, resolveQuantity } from '../contracts/log';
 import type { FoodLogEntry, MealSlot, Quantity } from '../contracts/log';
-import { ENTRIES_STORE, FOODS_STORE, FOOD_ID_INDEX, requestResult, runTransaction } from './db';
+import { ENTRIES_STORE, FOODS_STORE, FOOD_ID_INDEX, META_STORE, OUTBOX_STORE, REVISIONS_STORE, requestResult, runTransaction } from './db';
+import { applyOutboxChange, planEntryChange } from './outbox';
+import type { OpStamp } from './outbox';
 import {
     LIMITS, NutritionValidationError, validateBasis, validateDensity, validateEntry, validateLabelAmount,
     validateNutrients, validatePortion,
@@ -363,6 +365,7 @@ export async function saveManualFoodAndLog(
     db: IDBDatabase,
     input: SaveManualAndLogInput,
     options: { now?: Date } = {},
+    sync?: OpStamp | null,
 ): Promise<SaveManualAndLogResult> {
     const candidate = buildManualRevision(input.food);
     const entryId = manualEntryId(input.opId);
@@ -374,7 +377,13 @@ export async function saveManualFoodAndLog(
     }
     const createdAt = (options.now ?? new Date()).toISOString();
 
-    return runTransaction(db, [FOODS_STORE, ENTRIES_STORE], 'readwrite', async (tx) => {
+    /* With a stamp this is a sync write like any other: the entry and its outbox
+       operation are written in one transaction, so a meal typed from the label form
+       reaches the account the same way a tap on a catalog food does. */
+    const stores = sync
+        ? [FOODS_STORE, ENTRIES_STORE, OUTBOX_STORE, REVISIONS_STORE, META_STORE]
+        : [FOODS_STORE, ENTRIES_STORE];
+    return runTransaction(db, stores, 'readwrite', async (tx) => {
         const { food, created } = await createManualFoodInTx(tx, candidate);
         const entries = tx.objectStore(ENTRIES_STORE);
         const existing = await requestResult(entries.get(entryId));
@@ -393,6 +402,7 @@ export async function saveManualFoodAndLog(
             snapshot: snapshotForRevision(food),
         });
         entries.add(entry);
+        if (sync) await applyOutboxChange(tx, await planEntryChange(tx, entry, 'insert', sync));
         return { food, created, entry, logged: 'added' as const };
     });
 }

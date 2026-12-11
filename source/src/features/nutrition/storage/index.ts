@@ -285,7 +285,9 @@ export function createNutritionStore(options: NutritionStoreOptions = {}): Nutri
             return createManualFood(await ready(), input);
         },
         async saveManualFoodAndLog(input, logOptions = {}) {
-            return saveManualFoodAndLog(await ready(), input, { now: logOptions.now ?? now() });
+            const result = await saveManualFoodAndLog(await ready(), input, { now: logOptions.now ?? now() }, stamp());
+            if (result.logged === 'added') queued();
+            return result;
         },
         async getManualFood(foodId, revision) {
             return getManualFood(await ready(), foodId, revision);

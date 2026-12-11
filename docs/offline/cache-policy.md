@@ -158,3 +158,13 @@ CATALOG_DIR=/path/to/data/nutrition npm run test:offline
 ```
 
 Screenshots of each stage land in `$SHOT_DIR` (default `/tmp/load-shots`).
+
+One limit worth stating, because it is the difference between what the run proves
+and what it does not: `source/scripts/serve.mjs` answers with
+`cache-control: no-store` on every response, while Pages sends long-lived caching
+for the hashed assets and a short one for the document. The run therefore takes
+the browser's own HTTP cache out of the picture. It proves that when the worker
+answers a navigation from its cache the page runs the cached build and says so on
+screen; it does not prove that the page always opens on the current build, which
+is a property of the worker's fetch rules and of how Pages caches, not of this
+suite.

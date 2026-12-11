@@ -21,6 +21,7 @@ import { FirstRun } from './screens/FirstRun';
 import { Build } from './screens/Build';
 import { Cardio } from './screens/Cardio';
 import { NutritionScreen } from './screens/Nutrition';
+import { Overview, type ReviewWorkout } from './screens/Overview';
 import { NUTRITION } from './lib/features';
 
 export type T = (key: string) => string;
@@ -44,7 +45,7 @@ function initialTab(): string {
     return 'today';
 }
 
-export type ShellProps = { t: T; lang: Lang; go: Go; startSession: (entries: TemplateEntry[], name: string, plan?: { id: string; day: number }) => void; previewNext?: () => void };
+export type ShellProps = { t: T; lang: Lang; go: Go; startSession: (entries: TemplateEntry[], name: string, plan?: { id: string; day: number }) => void; previewNext?: () => void; reviewWorkout?: (entries: TemplateEntry[], name: string, plan?: { id: string; day: number }) => void };
 
 const ST = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
 
@@ -134,6 +135,9 @@ function Shell() {
     // a deliberate fresh start goes through this sheet first.
     const [pendingStart, setPendingStart] = useState<null | { entries: TemplateEntry[]; name: string; plan?: { id: string; day: number } }>(null);
     const [showNext, setShowNext] = useState(false);
+    /* The workout being reviewed before it starts. It is not a session yet: the
+       overview reads it, and its Start button is what calls startSession. */
+    const [review, setReview] = useState<ReviewWorkout | null>(null);
     const startSession = (entries: TemplateEntry[], name: string, plan?: { id: string; day: number }) => {
         if (db.active) {
             setPendingStart({ entries, name, plan });
@@ -194,7 +198,7 @@ function Shell() {
         return { title: plan.days[dayIndex].name[lang], sub, prep };
     }, [db.settings.planId, db.settings.planDay, db.settings.equipment, db.settings.level, db.settings.timeMin, db.active, lang, t]);
 
-    const props: ShellProps = { t, lang, go, startSession, previewNext: nextPreview ? () => setShowNext(true) : undefined };
+    const props: ShellProps = { t, lang, go, startSession, reviewWorkout: (entries, name, plan) => { setReview({ entries, name, plan }); go('overview'); }, previewNext: nextPreview ? () => setShowNext(true) : undefined };
     const storageLabel = db.backend === 'device' ? t('storageDevice') : db.backend === 'preview' ? t('tempStorage') : t('storageChecking');
     const storeOk = db.backend === 'device';
 
@@ -259,6 +263,12 @@ function Shell() {
             {tab === 'progress' ? <Progress {...props} /> : null}
             {tab === 'settings' ? <SettingsScreen {...props} onBack={() => go('today')} /> : null}
             {tab === 'session' ? <SessionScreen {...props} /> : null}
+            {/* A reviewed workout is not a session: the overview reads it, and a
+                reload with #overview falls back to Today rather than an empty screen. */}
+            {tab === 'overview' ? (review
+                ? <Overview t={t} lang={lang} workout={review} onBack={() => go('build')}
+                    onStart={() => { const r = review; setReview(null); startSession(r.entries, r.name, r.plan); }} />
+                : <Today {...props} />) : null}
             {NUTRITION && tab === 'nutrition' ? <NutritionScreen lang={lang} go={go} /> : null}
         </main>
         <div className="ld-navspace" aria-hidden="true" />

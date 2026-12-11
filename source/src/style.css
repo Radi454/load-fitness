@@ -73,3 +73,195 @@ html,body,#root{margin:0;min-height:100%}:root{--ld-bg: #f3efe9;--ld-surface: #f
 /* A new build waiting behind the running one: one line, one tap, no interruption. */
 .ld-update { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .ld-update > div { min-width: 0; }
+
+/* ============================================================================
+   Glacier Blue — the two workout surfaces that carry it so far:
+   the muscle picker (Build) and the pre-session overview.
+   The palette is the approved set. Nothing here redefines a shared primitive:
+   every rule is scoped to a gx- class or to a gx- container.
+   ========================================================================= */
+:root {
+    --gx-ice: #F4F8FC;
+    --gx-glacier: #DCEEFF;
+    --gx-sky: #60B5FF;
+    --gx-electric: #087BFF;
+    --gx-aqua: #29D9EC;
+    --gx-navy: #101D35;
+    --gx-line: #E3EDF8;
+    --gx-ink2: #5A6B85;
+    --gx-r: 22px;
+    --gx-shadow: 0 10px 26px rgba(16, 29, 53, .07);
+    --gx-gloss: linear-gradient(180deg, #60B5FF 0%, #087BFF 100%);
+}
+[data-ld-theme=dark] {
+    --gx-ice: #0B1220;
+    --gx-line: #22374F;
+    --gx-ink2: #9EB2CB;
+    --gx-navy: #EAF2FB;
+    --gx-glacier: #14253C;
+    --gx-shadow: 0 10px 26px rgba(0, 0, 0, .45);
+}
+
+/* Type: the spec's stack (Helvetica, with the app's Arabic face as the
+   fallback), applied to these two screens only. The token layer will own this
+   once it lands, and this block can go with it. */
+.gx-head, .gx-grid, .gx-refine, .gx-card, .gx-ov, .gx-cta {
+    font-family: Helvetica, Arial, "LdArabic", system-ui, sans-serif;
+    --ds-font-text: Helvetica, Arial, "LdArabic", system-ui, sans-serif;
+    --ds-font-display: Helvetica, Arial, "LdArabic", system-ui, sans-serif;
+}
+
+/* ---- muscle picker ---- */
+.gx-head { gap: 4px; }
+.gx-sub { margin: 0; color: var(--gx-ink2); font-size: 12.5px; line-height: 1.45; }
+.gx-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gx-mc {
+    display: flex; flex-direction: column; gap: 6px; align-items: stretch;
+    background: var(--ld-surface); border: 1px solid var(--gx-line); border-radius: var(--gx-r);
+    padding: 8px 8px 10px; cursor: pointer; text-align: center; color: var(--gx-navy);
+    box-shadow: var(--gx-shadow); transition: transform .12s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.gx-mc:active { transform: scale(.985); }
+.gx-mc.is-on, .gx-mc.is-part {
+    background: linear-gradient(180deg, #EAF4FF 0%, #DCEEFF 100%);
+    border-color: #8FCBFF;
+    box-shadow: 0 12px 30px rgba(8, 123, 255, .16);
+}
+[data-ld-theme=dark] .gx-mc.is-on, [data-ld-theme=dark] .gx-mc.is-part {
+    background: linear-gradient(180deg, #1B3252 0%, #14253C 100%); border-color: #2E5C93;
+}
+.gx-plate {
+    position: relative; display: block; border-radius: 15px; overflow: hidden;
+    background: linear-gradient(180deg, #FBFDFF 0%, #EDF5FF 100%); aspect-ratio: 150 / 168;
+}
+.gx-mc.is-on .gx-plate, .gx-mc.is-part .gx-plate { background: linear-gradient(180deg, #EAF4FF 0%, #D5E8FF 100%); }
+.gx-plate svg { width: 100%; height: 100%; display: block; mix-blend-mode: multiply; }
+.gx-check {
+    position: absolute; top: 8px; inset-inline-end: 8px; width: 20px; height: 20px; border-radius: 50%;
+    background: var(--gx-gloss); color: #fff; font-size: 12px; line-height: 20px; text-align: center;
+    box-shadow: 0 4px 10px rgba(8, 123, 255, .35);
+}
+.gx-check.is-part { background: #fff; color: var(--gx-electric); border: 1px solid #8FCBFF; box-shadow: none; line-height: 18px; }
+.gx-mc-l { font-size: 12.5px; font-weight: 600; letter-spacing: -.01em; color: var(--gx-navy); }
+.ld-app[dir=rtl] .gx-mc-l { font-size: 13px; letter-spacing: 0; }
+
+.gx-refine { display: flex; flex-direction: column; gap: 6px; }
+.gx-refine-k { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--ld-ink-3); }
+.ld-app[dir=rtl] .gx-refine-k { letter-spacing: 0; font-size: 11px; text-transform: none; }
+
+.gx-card { border-radius: var(--gx-r); }
+.gx-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
+/* The primary action, above the tab bar, out of the way of a thumb. It carries
+   its own backdrop so the list scrolls behind it instead of through it. */
+.gx-cta {
+    position: sticky; bottom: 86px; z-index: 20; padding: 10px 0 6px;
+    background: linear-gradient(180deg, rgba(244, 248, 252, 0) 0%, var(--gx-ice) 42%);
+}
+[data-ld-theme=dark] .gx-cta { background: linear-gradient(180deg, rgba(11, 18, 32, 0) 0%, var(--gx-ice) 42%); }
+.gx-cta .ld-btn-primary {
+    background: var(--gx-gloss); border: 0; color: #fff; border-radius: 16px;
+    box-shadow: 0 10px 24px rgba(8, 123, 255, .32);
+}
+.gx-cta .ld-btn-primary:active { filter: brightness(.97); transform: scale(.99); }
+.gx-cta .ld-btn-primary:disabled {
+    opacity: 1; background: #DEEAF7; color: #93A9C2; box-shadow: none;
+}
+[data-ld-theme=dark] .gx-cta .ld-btn-primary:disabled { background: #1E3350; color: #6E86A3; }
+
+/* The chart is drawn by the shared Line primitive, whose accent is the old
+   brand orange. Inside these screens it takes the Glacier blue. */
+.gx-ov .ld-line-stroke.is-accent { stroke: var(--gx-electric); }
+.gx-ov .ld-line-fill.is-accent { fill: var(--gx-electric); opacity: .12; }
+
+/* The two screens carry the Ice canvas themselves until the shared token layer
+   lands; the shell around them is still the old look. */
+.ld-app:has(.gx-grid), .ld-app:has(.gx-ov) { background: var(--gx-ice); }
+
+/* The overview is a focused step, not a destination: the tab bar would let a
+   thumb wander off it and lose the workout being reviewed, and its "Progress"
+   tab would sit under the same word as the segment inside the screen. */
+.ld-app:has(.gx-ov) .ld-bottomnav, .ld-app:has(.gx-ov) .ld-navspace { display: none; }
+
+/* ---- pre-session overview ---- */
+.gx-ov { display: flex; flex-direction: column; gap: 11px; }
+.gx-ov .gx-cta { bottom: 10px; }
+.gx-ov-head { display: flex; align-items: center; gap: 10px; }
+.gx-back {
+    width: 38px; height: 38px; flex: 0 0 auto; border-radius: 12px; border: 1px solid var(--gx-line);
+    background: var(--ld-surface); color: var(--gx-navy); display: inline-flex; align-items: center;
+    justify-content: center; cursor: pointer;
+}
+.ld-app[dir=rtl] .gx-back svg { transform: scaleX(-1); }
+.gx-ov-titles { flex: 1 1 auto; min-width: 0; }
+.gx-ov-title {
+    font-family: var(--ds-font-display); font-size: 21px; font-weight: 700; letter-spacing: -.02em;
+    color: var(--gx-navy); line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.gx-ov-sub { font-size: 12px; color: var(--gx-ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gx-time {
+    display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; font-size: 11.5px;
+    color: var(--gx-navy); background: var(--gx-glacier); border-radius: 999px; padding: 5px 10px;
+    font-variant-numeric: tabular-nums;
+}
+.gx-ov .ld-seg { background: #E8F1FB; border-radius: 14px; padding: 4px; }
+[data-ld-theme=dark] .gx-ov .ld-seg { background: #16263A; }
+.gx-ov .ld-seg-b { min-height: 34px; font-size: 12.5px; }
+.gx-ov .ld-seg-b.is-on { background: #fff; color: var(--gx-navy); box-shadow: 0 2px 8px rgba(16, 29, 53, .09); }
+[data-ld-theme=dark] .gx-ov .ld-seg-b.is-on { background: #1E3350; color: #EAF2FB; }
+
+.gx-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 11.5px; color: var(--gx-ink2); }
+.gx-rows { display: flex; flex-direction: column; gap: 7px; }
+.gx-row {
+    display: flex; align-items: center; gap: 10px; width: 100%; text-align: start;
+    background: var(--ld-surface); border: 1px solid var(--gx-line); border-radius: 16px;
+    padding: 7px 10px; color: var(--gx-navy); cursor: pointer; box-shadow: 0 6px 16px rgba(16, 29, 53, .05);
+}
+.gx-row.is-static { cursor: default; }
+.gx-thumb {
+    width: 54px; height: 42px; flex: 0 0 auto; border-radius: 11px; overflow: hidden;
+    background: linear-gradient(180deg, #EFF7FF 0%, #DCEEFF 100%);
+    display: flex; align-items: center; justify-content: center; color: #1E3A5F;
+}
+.gx-thumb .ld-fig { width: 100%; }
+.gx-row-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.gx-row-n {
+    font-family: var(--ds-font-display); font-weight: 700; font-size: 14px; letter-spacing: -.01em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.gx-row-m { font-size: 11.5px; color: var(--gx-ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gx-chev { display: inline-flex; color: #9FB4CC; flex: 0 0 auto; }
+.ld-app[dir=rtl] .gx-chev svg { transform: scaleX(-1); }
+.gx-pct { font-size: 12.5px; font-weight: 700; color: #0B8A6B; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gx-pct.is-down { color: #C0392B; }
+.gx-delta {
+    font-size: 11.5px; font-weight: 700; color: #0B8A6B; background: rgba(11, 138, 107, .1);
+    border-radius: 999px; padding: 3px 8px;
+}
+.gx-delta.is-down { color: #C0392B; background: rgba(192, 57, 43, .1); }
+.gx-select {
+    max-width: 56%; border: 1px solid var(--gx-line); background: var(--ld-surface); color: var(--gx-navy);
+    border-radius: 999px; padding: 5px 9px; font: inherit; font-size: 11.5px; font-weight: 600;
+}
+.gx-progress { padding: 14px; }
+.gx-progress-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.gx-k { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ld-ink-3); }
+.ld-app[dir=rtl] .gx-k { letter-spacing: 0; font-size: 11px; text-transform: none; }
+.gx-v { font-family: var(--ds-font-display); font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.gx-ring { width: 64px; height: 64px; flex: 0 0 auto; }
+.gx-ring-t { font-size: 13px; font-weight: 700; fill: var(--gx-navy); font-variant-numeric: tabular-nums; }
+.gx-ring-s { font-size: 7px; fill: var(--gx-ink2); letter-spacing: .08em; }
+.gx-first {
+    font-size: 11.5px; color: var(--gx-ink2); border: 1px dashed var(--gx-line);
+    border-radius: 12px; padding: 6px 10px; white-space: nowrap;
+}
+.gx-empty-line { height: 58px; border-radius: 12px; background: linear-gradient(180deg, #F3F8FE 0%, #E7F1FB 100%); }
+[data-ld-theme=dark] .gx-empty-line { background: #16263A; }
+
+/* 320 pt: two columns still fit, the plates just get shorter. */
+@media (max-width: 340px) {
+    .gx-grid { gap: 8px; }
+    .gx-mc { padding: 6px 6px 8px; }
+    .gx-mc-l { font-size: 12px; }
+    .gx-thumb { width: 50px; height: 42px; }
+}

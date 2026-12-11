@@ -1,7 +1,8 @@
 # Sync: real Supabase Auth, and what keeps two accounts apart
 
-Written 11 December 2026 on `feat/sync-auth-isolation`, rebased onto `c7170ea`
-(`preview/outbox-order`, which is the restore work on the ordered drain).
+Written 11 December 2026 on `feat/sync-auth-isolation`, rebased onto `f8605f2`
+(`lane-l/outbox-read-order`, one commit on `c7170ea`: the restore work on the
+ordered drain, plus one order for the queue that the read and the drain share).
 
 Two questions this document answers with evidence rather than intention:
 
@@ -200,17 +201,17 @@ the device held before, and no write lands the pre-restore snapshot afterwards.
    read it. That is the same trade the Supabase client makes by default; the
    alternative (an httpOnly cookie) needs a server that sets it, which a static
    Pages build does not have.
-2. **The same-millisecond read order, fixed here.** On `f43586b` the test `a
-   deleted session goes up as a delete, and the other device pulls the tombstone
-   away` (`tests/sync-app.test.ts`) failed once in four runs, with the outbox
-   ordered `['delete', 'insert']`. The base fixes the drain's sort key but not the
+2. **The same-millisecond read order.** On `f43586b` the test `a deleted session
+   goes up as a delete, and the other device pulls the tombstone away`
+   (`tests/sync-app.test.ts`) failed once in four runs, with the outbox ordered
+   `['delete', 'insert']`. The kind rank on `80b36af` fixed the drain but not the
    read the test asserts on: `readOutbox` sorted by `created_at` alone, so two
    operations written in the same millisecond came back in IndexedDB key order.
-   Measured on the bare base with none of this branch's commits: 1 failing run in
-   8. This branch gives `readOutbox` the same tiebreaks the drain uses
-   (created_at, seq, kind, op id) as one exported comparator that the drain now
-   shares, and adds a regression case that writes the pair the wrong way round.
-   After it, 15 consecutive runs of the unit suite came back 223/223.
+   Measured on the bare `c7170ea`, with none of this branch's commits: 1 failing
+   run in 8. The base now defines the order once, as `orderOps` in
+   `src/lib/sync/local.ts`, and both the read and the drain use it. This branch
+   adds one case the base's own regression does not cover: two operations that
+   both carry a counter, where the counter decides before the kind is consulted.
 3. **The same shape is still in `apply_session_op`'s insert branch,** and it stays
    there on purpose. A session id is generated on the device from the app's own id,
    so another account producing the same one is not a path, it is a coincidence that

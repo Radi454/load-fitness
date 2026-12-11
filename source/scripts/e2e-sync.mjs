@@ -45,6 +45,7 @@ const specs = [
     'tests/sync-account-switch-sessions-pull.spec.ts',
     'tests/sync-account-switch-signout-flush.spec.ts',
     'tests/sync-two-tabs-one-profile.spec.ts',
+    'tests/sync-hydration-account-switch.spec.ts',
 ];
 
 /* Playwright drops a path that matches no test without a word as long as some other

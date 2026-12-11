@@ -2,7 +2,8 @@ import { expect } from '@playwright/test';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { Client } from 'pg';
-import { emptySnapshot, readSnapshot, seed } from './load-helpers';
+import { emptySnapshot, readSnapshot, resolveDbName, seed } from './load-helpers';
+import type { Snapshot } from './load-helpers';
 
 /* The harness the two-device specs share: two browser contexts that share nothing
  * but the server, and the reads that prove what the server actually holds.
@@ -157,6 +158,59 @@ export async function outbox(d: Device): Promise<{ pending: number; failed: numb
         db.close();
         return { pending: ops.filter((o) => o.state === 'pending').length, failed: ops.filter((o) => o.state === 'failed').length };
     }, name);
+}
+
+/** The database the app is reading from right now: the device's own before anyone
+ *  signs in, the account's after. Read once per state, so a check can name the screen
+ *  it means instead of guessing which database the app has open. */
+export async function deviceDbName(page: Page): Promise<string> {
+    return resolveDbName(page);
+}
+
+/** The snapshot in one named database, for reading a screen's data while the app is
+ *  showing another screen's. readSnapshot() resolves the name at call time, which is
+ *  the wrong database as soon as a sign-in has moved the app to another one. */
+export async function snapshotIn(page: Page, dbName: string): Promise<Snapshot | null> {
+    return page.evaluate(
+        async ({ name, store, key }) => {
+            if (!(await indexedDB.databases()).some((d) => d.name === name)) return null;
+            const db: IDBDatabase = await new Promise((resolve, reject) => {
+                const req = indexedDB.open(name, 1);
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+            const value = await new Promise<unknown>((resolve, reject) => {
+                const tx = db.transaction(store, 'readonly');
+                const req = tx.objectStore(store).get(key);
+                req.onsuccess = () => resolve(req.result ?? null);
+                req.onerror = () => reject(req.error);
+            });
+            db.close();
+            return value as Snapshot | null;
+        },
+        { name: dbName, store: 'state', key: 'snapshot' },
+    );
+}
+
+/** Starts a workout and logs one set without finishing it: the open workout the
+ *  guide's screen-ownership line is about. */
+export async function startWorkoutAndLogSet(page: Page): Promise<void> {
+    await page.getByRole('button', { name: 'Quick start' }).click();
+    await expect(page.locator('.ld-session-main')).toBeVisible();
+    await page.getByRole('button', { name: 'Log set' }).click();
+    await expect(page.getByText('Set saved.')).toBeVisible();
+}
+
+/** Settings, then the same Sync card signIn uses, then Sign out - the control the app
+ *  offers at SyncAccount.tsx:93, which clears the session and returns the device to
+ *  its own data (store.tsx:444). No storage is touched from here. */
+export async function signOut(page: Page): Promise<void> {
+    await page.locator('button.ld-mast-settings').click();
+    const card = page.locator('.ld-card', { has: page.locator('.ld-card-h', { hasText: 'Sync' }) });
+    await expect(card).toBeVisible();
+    await card.getByRole('button', { name: 'Sign out' }).click();
+    await page.locator('.ld-tab').first().click();
+    await expect(page.getByRole('button', { name: 'Quick start' })).toBeVisible({ timeout: 20_000 });
 }
 
 export async function logOneWorkout(page: Page): Promise<void> {

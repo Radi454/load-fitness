@@ -64,15 +64,19 @@ test('the summary counts what actually happened', async ({ page }) => {
   await openGym(page, { measureSetTime: true, sets: 2, rest: 0 });
 
   for (let i = 0; i < 2; i += 1) {
-    await tap(page, 'en', 'startSet');
+    /* The first set is started; every set after it reads Start the next set. */
+    await tap(page, 'en', i === 0 ? 'startSet' : 'nextSet');
     await page.waitForTimeout(1_000);
     await tap(page, 'en', 'finishSet');
     await tap(page, 'en', 'confirmSet');
     await expect.poll(async () => (await doneCount(page))).toBe(i + 1);
   }
 
+  /* The summary is a press away, not automatic: the last set offers Finish session,
+     which opens it. */
+  await tap(page, 'en', 'finishSession');
   const summary = page.locator('[data-gym="summary-session"]');
-  await expect(summary, 'finishing the last set opens the summary').toBeVisible();
+  await expect(summary, 'Finish session opens the summary').toBeVisible();
   expect(await shown(page, 'summary-session'), 'the session time is real').toBeGreaterThan(0);
   expect(await shown(page, 'summary-set-time'), 'two measured sets have measured time between them').toBeGreaterThan(1);
   expect(await doneCount(page), 'and the summary was opened on a session with both sets').toBe(2);

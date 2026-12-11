@@ -30,15 +30,23 @@ export type Lang = 'ar' | 'en';
 
 const L = {
   startSet: { en: /^start set$/i, ar: /^ابدأ المجموعة$/ },
+  /* Measured mode: the first set reads Start set, and every ready set after it reads
+     Start the next set, because there the press starts a clock rather than recording
+     a set. The fast path keeps Log set for every set. */
+  nextSet: { en: /^start the next set$/i, ar: /^ابدأ المجموعة التالية$/ },
   finishSet: { en: /^(finish set|end set|stop set)$/i, ar: /^(خلصت المجموعة|أنهيت المجموعة)$/ },
   logSet: { en: /^log set$/i, ar: /^(سجّل المجموعة|سجل المجموعة)$/ },
   confirmSet: { en: /^(confirm|confirm set|save set|keep set)$/i, ar: /^(تأكيد|أكّد|احفظ المجموعة)$/ },
   add30: { en: /^\+?\s*30\s*(s|sec|secs|seconds)?$/i, ar: /^\+\s*30/ },
   skipRest: { en: /^skip( rest)?$/i, ar: /^(تخطَّ|تخطي|تخطى)/ },
+  /* Two presses, by the owner's decision: the screen's Finish session opens the
+     summary, and the summary sheet's own Finish session closes the session. */
   finishSession: { en: /^(finish session|finish workout)$/i, ar: /^إنهاء الحصة$/ },
   resume: { en: /^continue your workout$/i, ar: /^كمّل تمرينك$/ },
   quickStart: { en: /^quick start$/i, ar: /^بداية سريعة$/ },
-  startPlan: { en: /^start next session$/i, ar: /^ابدأ الحصة التالية$/ },
+  /* Today's plan card: the control the UI lane renamed to Session summary, kept with
+     the older name as an accepted alternative so the test survives either wording. */
+  startPlan: { en: /^(session summary|start next session)$/i, ar: /^(ملخص الحصة|ابدأ الحصة التالية)$/ },
   lastTime: { en: /^last time/i, ar: /^آخر مرة/ },
   customWeight: { en: /^custom weight$/i, ar: /^وزن مخصص$/ },
   customReps: { en: /^custom reps$/i, ar: /^عدد مخصص$/ },
@@ -58,6 +66,17 @@ export type LabelKey = keyof typeof L;
 
 export function action(page: Page, lang: Lang, key: LabelKey) {
   return page.getByRole('button', { name: L[key][lang] }).first();
+}
+
+/** A control inside the open sheet, for the names that exist on both the screen and the sheet. */
+export function sheetAction(page: Page, lang: Lang, key: LabelKey) {
+  return page.locator('.ld-sheet').getByRole('button', { name: L[key][lang] }).first();
+}
+
+export async function tapSheet(page: Page, lang: Lang, key: LabelKey): Promise<void> {
+  const control = sheetAction(page, lang, key);
+  await expect(control, `${key} is in the open sheet`).toBeVisible();
+  await control.click();
 }
 
 export async function tap(page: Page, lang: Lang, key: LabelKey): Promise<void> {

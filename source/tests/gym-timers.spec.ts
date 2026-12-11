@@ -9,6 +9,7 @@ import {
   readout,
   shown,
   tap,
+  tapSheet,
 } from './gym-helpers';
 
 /* The two ways a set is logged and the clocks around them.
@@ -38,6 +39,11 @@ test('measured mode: start, finish, confirm, and the set is saved with its own t
   expect(set.at, 'the set carries the time it finished at').toBeGreaterThan(0);
 
   await expect(readout(page, 'rest'), 'the rest starts without another tap').toBeVisible();
+
+  /* Measured mode: the ready set after this one offers to start the next set, not to
+     log one, because the press starts a clock. */
+  await tap(page, 'en', 'skipRest');
+  await expect(action(page, 'en', 'nextSet'), 'the next set is started, not logged').toBeVisible();
 });
 
 test('fast mode logs the set in one tap and starts the rest', async ({ page }) => {
@@ -88,7 +94,11 @@ test('the last set offers finishing the session, and finishing writes it to the 
   await tap(page, 'en', 'logSet');
   await expect.poll(async () => (await firstDone(page))?.done ?? false).toBe(true);
 
+  /* Two presses by decision: the screen's Finish session opens the summary, and the
+     summary's own Finish session closes the session. */
   await tap(page, 'en', 'finishSession');
+  await expect(readout(page, 'summary-session'), 'the summary is open').toBeVisible();
+  await tapSheet(page, 'en', 'finishSession');
   await expect.poll(async () => (await readSnapshot(page))?.active ?? null).toBeNull();
   const log = (await readSnapshot(page))?.sessions ?? [];
   expect(log.some((s) => s.id === 'gym-fixture'), 'the finished session is in the log').toBe(true);

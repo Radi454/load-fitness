@@ -96,6 +96,10 @@ The action labels are «سجّل المجموعة» / Log set, «ابدأ الم
 - Nothing here touches the outbox. A set is written by the state lane's methods,
   which go through the existing queue, so the session still uploads as one
   operation at close.
+- A rep count is a whole number: the custom reps field accepts the characters you
+  type, holds a fractional value as invalid with the confirm disabled and the
+  reason shown, and never rounds it and never drops the dot into a bigger number.
+  The weight field takes a fraction, because 17.5 kg is a weight.
 - Bodyweight is offered on a movement whose own equipment is bodyweight. A
   loaded movement done on a bar (weighted pull-up) has no bodyweight option yet.
 

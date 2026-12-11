@@ -170,6 +170,86 @@ test('the coverage sample names records that exist, and the named items all hit'
     assert.equal(found, answerable, `${found}/${answerable} answerable sample queries hit`);
 });
 
+/* The ten wrong results the coverage review found (plan §1, 11 Dec 2026).
+ * Each one returned a different food from the one a person meant, which is the
+ * worst failure a food log can have: the entry looks right and holds the wrong
+ * numbers. The fix is in the ranking (an approved synonym is a name, a cooked
+ * dish beats the raw ingredient, a two-letter word is a whole word) plus the
+ * rows that were genuinely missing (crisps, fried potatoes). */
+
+const first = async (query: string) => {
+    const { index } = await catalog();
+    return hits(index.foods, query, 1)[0] ?? null;
+};
+
+const ranked = async (query: string, limit = 5) => {
+    const { index } = await catalog();
+    return hits(index.foods, query, limit);
+};
+
+test('رغيف بلدي is the baladi loaf, not the baladi salad', async () => {
+    /* «رغيف» is dropped as a quantity word, so the query is «بلدي»: the loaf
+       carries it as an approved synonym and that has to beat a word inside
+       «سلطة بلدي». */
+    assert.equal(await first('رغيف بلدي'), BALADI);
+    assert.equal(await first('بلدي'), BALADI);
+});
+
+test('فلافل leads with taameya, the fava falafel an Egyptian means', async () => {
+    assert.equal(await first('فلافل'), 'eg-taameya');
+    /* The chickpea falafel is still reachable, it just does not own the word. */
+    assert.ok((await ranked('فلافل')).includes('usda-172455'), 'chickpea falafel should still be reachable');
+    assert.equal(await first('فلافل بالحمص'), 'usda-172455');
+});
+
+test('ورق عنب leads with the stuffed dish, not the raw leaves', async () => {
+    assert.equal(await first('ورق عنب'), 'eg-mahshi-waraq-enab');
+    assert.ok((await ranked('ورق عنب')).includes('usda-168575'), 'raw leaves should still be reachable');
+});
+
+test('ملوخية leads with the dish, not the raw jute leaves', async () => {
+    assert.equal(await first('ملوخية'), 'eg-molokhia');
+    assert.ok((await ranked('ملوخية')).includes('usda-168419'), 'raw jute leaves should still be reachable');
+    assert.equal(await first('ملوخية ورق نيء'), 'usda-168419');
+});
+
+test('رز أبيض is the cooked rice on the plate, not the bag', async () => {
+    assert.equal(await first('رز أبيض'), 'usda-168878');
+    assert.ok((await ranked('رز أبيض')).includes('usda-2512381'), 'raw rice should still be reachable');
+    assert.equal(await first('رز نيء'), 'usda-2512381');
+});
+
+test('فاصوليا بيضاء leads with the stew, not the dry beans', async () => {
+    assert.equal(await first('فاصوليا بيضاء'), 'eg-fasolia-beda');
+    assert.ok((await ranked('فاصوليا بيضاء')).includes('usda-175202'), 'dry beans should still be reachable');
+});
+
+test('بطاطس مقلية is fried potatoes, not a bag of frozen fries', async () => {
+    assert.equal(await first('بطاطس مقلية'), 'usda-169264');
+    assert.notEqual(await first('بطاطس مقلية'), 'usda-168442');
+});
+
+test('لبن is whole milk, not buttermilk', async () => {
+    assert.equal(await first('لبن'), 'usda-746782');
+    assert.notEqual(await first('لبن'), 'usda-170874');
+});
+
+test('شيبسي is crisps, not frozen fries', async () => {
+    assert.equal(await first('شيبسي'), 'usda-169677');
+    assert.notEqual(await first('شيبسي'), 'usda-168442');
+});
+
+test('مش matches nothing, and never inside مشوي', async () => {
+    /* «مش» is the aged cheese and there is no licensed row for it yet, so the
+       honest answer is the no-match case. What must never happen is the fish:
+       the old ranking found «مش» inside «مشوي» and logged grilled tilapia. */
+    assert.deepEqual(await ranked('مش', 10), []);
+    assert.ok(!(await ranked('مش', 20)).includes('usda-175177'), 'مش must never return grilled fish');
+    /* A longer query that carries the word as a whole word must not reach the
+       fish either: there is no mesh row to find yet. */
+    assert.ok(!(await ranked('مش بلدي', 20)).includes('usda-175177'));
+});
+
 test('a search after the first load makes no network call', async () => {
     const { manifest } = await catalog();
     const cache = new Map<string, string>();

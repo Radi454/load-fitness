@@ -465,7 +465,7 @@
           "present": true
         }
       ],
-      "foodCount": 122,
+      "foodCount": 124,
       "reviewedAt": "2026-12-10",
       "reconciliation": {
         "absent": [],
@@ -833,28 +833,28 @@
     }
   ],
   "counts": {
-    "foods": 156,
+    "foods": 158,
     "byProvider": {
       "recipe_estimate": 23,
-      "usda_sr_legacy": 121,
+      "usda_sr_legacy": 123,
       "usda_foundation": 9,
       "usda_fndds": 3
     },
     "byPreparation": {
-      "cooked": 60,
+      "cooked": 61,
       "raw": 53,
-      "unspecified": 43
+      "unspecified": 44
     },
     "byValueStatus": {
       "recipe_estimate": 26,
-      "analyzed": 130
+      "analyzed": 132
     },
     "byBasis": {
-      "per_100_g": 135,
+      "per_100_g": 137,
       "per_100_ml": 21
     },
     "withDensity": 21,
-    "withPortionWeight": 132,
+    "withPortionWeight": 134,
     "gramsOnly": 24
   },
   "reconciliation": {
@@ -945,8 +945,8 @@
     },
     {
       "path": "foods/08.json",
-      "sha256": "93c29a223ab2dc2bb725d7b53f1db0a8b04f7c0d1d50c26977e40937dfaac664",
-      "bytes": 16565
+      "sha256": "2e0c1e1d105044eeebe66782ae6c9e6a72294fdf2caea742b224dbcb198c76b2",
+      "bytes": 16506
     },
     {
       "path": "foods/09.json",
@@ -975,18 +975,18 @@
     },
     {
       "path": "foods/0e.json",
-      "sha256": "34e81d4def95e4f40085e79565be1e2fe88c9e0c91f1cfaaf97406e02cdef202",
-      "bytes": 27706
+      "sha256": "4a84fc9e25745fe88debf883194424d6134fd43bef4938b68d8df84bde4fc37d",
+      "bytes": 27730
     },
     {
       "path": "foods/0f.json",
-      "sha256": "a0f3b49123a82f5e597743fa73ee85b62e6928d3d63a775de4e3f21282baf9ca",
-      "bytes": 13879
+      "sha256": "b355bfe8bdc13de54db6929b447eab27120af9e1be63c325543731562411b01c",
+      "bytes": 18175
     },
     {
       "path": "index.json",
-      "sha256": "6c64f0ee1a318ed81c5f5c0ac260d63eb3d6face87382a8cd7198367ec3c8b4b",
-      "bytes": 58603
+      "sha256": "168faff6b207504f1f268cff4af5655ea74a57a78165fa5215bc69181bf6ab4f",
+      "bytes": 76335
     },
     {
       "path": "reports/coverage.json",

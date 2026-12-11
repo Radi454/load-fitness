@@ -1,0 +1,627 @@
+{
+  "releaseId": "2026.12.5",
+  "foods": {
+    "eg-basbousa": {
+      "foodId": "eg-basbousa",
+      "revision": 1,
+      "names": {
+        "en": "Basbousa (estimated recipe)",
+        "ar": "بسبوسة (وصفة تقديرية)",
+        "aliases": [
+          "بسبوسة",
+          "basbousa"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "recipe_estimate",
+        "datasetVersion": "eg-recipes/2",
+        "recordId": "eg-basbousa",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "recipe_estimate",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 383.3974358974359,
+        "protein_g": 6.3121794871794865,
+        "carb_g": 55.025641025641036,
+        "fat_g": 18.38397435897436,
+        "fiber_g": 1.9153846153846152,
+        "sugar_g": 26.19871794871795,
+        "satfat_g": 10.350256410256412,
+        "vitamin_a_rae": 135,
+        "vitamin_c": 0.0641025641025641,
+        "vitamin_d": 0.01282051282051282,
+        "vitamin_e": 0.4538461538461538,
+        "vitamin_k": 1.3717948717948716,
+        "thiamin_b1": 0.11852564102564105,
+        "riboflavin_b2": 0.060384615384615384,
+        "niacin_b3": 1.4357692307692307,
+        "vitamin_b6": 0.04817948717948718,
+        "folate_dfe": 29.166666666666668,
+        "vitamin_b12": 0.08012820512820512,
+        "calcium": 36.69230769230769,
+        "iron": 0.64,
+        "magnesium": 29.923076923076923,
+        "potassium": 124.73076923076923,
+        "sodium": 130.1923076923077,
+        "zinc": 0.6093589743589743,
+        "phosphorus": 88.44871794871794,
+        "selenium": 0.6282051282051283
+      },
+      "portions": [],
+      "reviewedAt": "2026-12-11"
+    },
+    "eg-mahshi-waraq-enab": {
+      "foodId": "eg-mahshi-waraq-enab",
+      "revision": 1,
+      "names": {
+        "en": "Stuffed vine leaves (estimated recipe)",
+        "ar": "محشي ورق عنب (وصفة تقديرية)",
+        "aliases": [
+          "محشي",
+          "ورق عنب",
+          "محشي ورق عنب",
+          "stuffed vine leaves"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "recipe_estimate",
+        "datasetVersion": "eg-recipes/2",
+        "recordId": "eg-mahshi-waraq-enab",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "recipe_estimate",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 141.26182965299685,
+        "protein_g": 3.0944794952681383,
+        "carb_g": 17.675867507886437,
+        "fat_g": 7.154258675078864,
+        "fiber_g": 4.009463722397475,
+        "sugar_g": 2.527602523659306,
+        "satfat_g": 1.017334384858044,
+        "vitamin_a_rae": 454.0063091482649,
+        "vitamin_c": 11.529968454258674,
+        "vitamin_d": 0,
+        "vitamin_e": 1.665615141955836,
+        "vitamin_k": 91.03785488958992,
+        "thiamin_b1": 0.08670347003154573,
+        "riboflavin_b2": 0.12351735015772869,
+        "niacin_b3": 1.4653943217665615,
+        "vitamin_b6": 0.1808359621451104,
+        "folate_dfe": 71.94006309148264,
+        "vitamin_b12": 0,
+        "calcium": 125.41955835962146,
+        "iron": 1.5973501577287064,
+        "magnesium": 38.27129337539432,
+        "potassium": 158.93059936908517,
+        "sodium": 250.50788643533122,
+        "zinc": 0.46766561514195587,
+        "phosphorus": 51.78233438485804,
+        "selenium": 3.2577287066246052
+      },
+      "portions": [],
+      "reviewedAt": "2026-12-11"
+    },
+    "eg-roz-bel-laban": {
+      "foodId": "eg-roz-bel-laban",
+      "revision": 1,
+      "names": {
+        "en": "Rice pudding (estimated recipe)",
+        "ar": "رز بلبن (وصفة تقديرية)",
+        "aliases": [
+          "رز بلبن",
+          "رز باللبن",
+          "rice pudding"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "recipe_estimate",
+        "datasetVersion": "eg-recipes/2",
+        "recordId": "eg-roz-bel-laban",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "recipe_estimate",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 107.39488966318235,
+        "protein_g": 2.840871080139373,
+        "carb_g": 19.564912891986065,
+        "fat_g": 1.9573054587688734,
+        "fiber_g": 0.20104529616724737,
+        "sugar_g": 6.974645760743322,
+        "satfat_g": 1.1073693379790943,
+        "vitamin_a_rae": 18.600464576074334,
+        "vitamin_c": 0.004413472706155633,
+        "vitamin_d": 0.5574912891986062,
+        "vitamin_e": 0.0456678281068525,
+        "vitamin_k": 0.036236933797909404,
+        "thiamin_b1": 0.08934030197444831,
+        "riboflavin_b2": 0.08604065040650406,
+        "niacin_b3": 0.576808362369338,
+        "vitamin_b6": 0.06801161440185831,
+        "folate_dfe": 33.80487804878049,
+        "vitamin_b12": 0.313588850174216,
+        "calcium": 76.14634146341463,
+        "iron": 0.43126596980255516,
+        "magnesium": 11.161440185830429,
+        "potassium": 99.9430894308943,
+        "sodium": 22.497096399535423,
+        "zinc": 0.4174564459930314,
+        "phosphorus": 73.70963995354239,
+        "selenium": 3.7620209059233445
+      },
+      "portions": [],
+      "reviewedAt": "2026-12-11"
+    },
+    "usda-168419": {
+      "foodId": "usda-168419",
+      "revision": 1,
+      "names": {
+        "en": "Jute, potherb, raw",
+        "ar": "ملوخية ورق نيء",
+        "aliases": [
+          "ملوخية",
+          "jute leaves",
+          "molokhia leaves"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "168419",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 34,
+        "protein_g": 4.65,
+        "carb_g": 5.8,
+        "fat_g": 0.25,
+        "fiber_g": null,
+        "sugar_g": null,
+        "satfat_g": 0.038,
+        "vitamin_a_rae": 278,
+        "vitamin_c": 37,
+        "vitamin_d": 0,
+        "vitamin_e": null,
+        "vitamin_k": null,
+        "thiamin_b1": 0.133,
+        "riboflavin_b2": 0.546,
+        "niacin_b3": 1.26,
+        "vitamin_b6": 0.6,
+        "folate_dfe": 123,
+        "vitamin_b12": 0,
+        "calcium": 208,
+        "iron": 4.76,
+        "magnesium": 64,
+        "potassium": 559,
+        "sodium": 8,
+        "zinc": 0.79,
+        "phosphorus": 83,
+        "selenium": 0.9
+      },
+      "portions": [
+        {
+          "id": "usda-168419-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "1 كوب"
+          },
+          "amount": 28,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-168420": {
+      "foodId": "usda-168420",
+      "revision": 1,
+      "names": {
+        "en": "Jute, potherb, cooked, boiled, drained, without salt",
+        "ar": "ملوخية ورق مسلوق",
+        "aliases": [
+          "ملوخية مسلوقة",
+          "cooked jute leaves",
+          "Jute, potherb, cooked, boiled"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "168420",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 37,
+        "protein_g": 3.68,
+        "carb_g": 7.29,
+        "fat_g": 0.2,
+        "fiber_g": 2,
+        "sugar_g": 1,
+        "satfat_g": 0.03,
+        "vitamin_a_rae": 259,
+        "vitamin_c": 33,
+        "vitamin_d": 0,
+        "vitamin_e": 0.7,
+        "vitamin_k": 108,
+        "thiamin_b1": 0.091,
+        "riboflavin_b2": 0.192,
+        "niacin_b3": 0.89,
+        "vitamin_b6": 0.57,
+        "folate_dfe": 104,
+        "vitamin_b12": 0,
+        "calcium": 211,
+        "iron": 3.14,
+        "magnesium": 62,
+        "potassium": 550,
+        "sodium": 11,
+        "zinc": 0.79,
+        "phosphorus": 72,
+        "selenium": 0.9
+      },
+      "portions": [
+        {
+          "id": "usda-168420-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "1 كوب"
+          },
+          "amount": 87,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-168442": {
+      "foodId": "usda-168442",
+      "revision": 1,
+      "names": {
+        "en": "Potatoes, french fried, all types, salt added in processing, frozen, unprepared",
+        "ar": "بطاطس مقلية مجمدة",
+        "aliases": [
+          "french fries",
+          "Potatoes, french fried, frozen, unprepared"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "168442",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 147,
+        "protein_g": 2.24,
+        "carb_g": 24.81,
+        "fat_g": 4.66,
+        "fiber_g": 1.9,
+        "sugar_g": 0.2,
+        "satfat_g": 1.005,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 17.3,
+        "vitamin_d": 0,
+        "vitamin_e": 0.1,
+        "vitamin_k": 2.2,
+        "thiamin_b1": 0.098,
+        "riboflavin_b2": 0.048,
+        "niacin_b3": 2.038,
+        "vitamin_b6": 0.178,
+        "folate_dfe": 35,
+        "vitamin_b12": 0,
+        "calcium": 9,
+        "iron": 0.62,
+        "magnesium": 21,
+        "potassium": 408,
+        "sodium": 332,
+        "zinc": 0.35,
+        "phosphorus": 83,
+        "selenium": null
+      },
+      "portions": [
+        {
+          "id": "usda-168442-p1",
+          "label": {
+            "en": "10 strip",
+            "ar": null
+          },
+          "amount": 89,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-168442-p2",
+          "label": {
+            "en": "1 package (9 oz)",
+            "ar": null
+          },
+          "amount": 255,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-169997": {
+      "foodId": "usda-169997",
+      "revision": 1,
+      "names": {
+        "en": "Coriander (cilantro) leaves, raw",
+        "ar": "كزبرة خضراء",
+        "aliases": [
+          "كزبرة",
+          "كزبرة خضراء",
+          "cilantro",
+          "coriander leaves"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "169997",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 23,
+        "protein_g": 2.13,
+        "carb_g": 3.67,
+        "fat_g": 0.52,
+        "fiber_g": 2.8,
+        "sugar_g": 0.87,
+        "satfat_g": 0.014,
+        "vitamin_a_rae": 337,
+        "vitamin_c": 27,
+        "vitamin_d": 0,
+        "vitamin_e": 2.5,
+        "vitamin_k": 310,
+        "thiamin_b1": 0.067,
+        "riboflavin_b2": 0.162,
+        "niacin_b3": 1.114,
+        "vitamin_b6": 0.149,
+        "folate_dfe": 62,
+        "vitamin_b12": 0,
+        "calcium": 67,
+        "iron": 1.77,
+        "magnesium": 26,
+        "potassium": 521,
+        "sodium": 46,
+        "zinc": 0.5,
+        "phosphorus": 48,
+        "selenium": 0.9
+      },
+      "portions": [
+        {
+          "id": "usda-169997-p1",
+          "label": {
+            "en": "0.25 cup",
+            "ar": "0.25 كوب"
+          },
+          "amount": 4,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169997-p2",
+          "label": {
+            "en": "9 sprigs",
+            "ar": null
+          },
+          "amount": 20,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-172816": {
+      "foodId": "usda-172816",
+      "revision": 1,
+      "names": {
+        "en": "Bread, pita, white, unenriched",
+        "ar": "خبز بيتا أبيض",
+        "aliases": [
+          "عيش أبيض",
+          "white pita",
+          "Bread, pita, white"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "172816",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 275,
+        "protein_g": 9.1,
+        "carb_g": 55.7,
+        "fat_g": 1.2,
+        "fiber_g": 2.2,
+        "sugar_g": null,
+        "satfat_g": 0.166,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 0,
+        "vitamin_d": null,
+        "vitamin_e": null,
+        "vitamin_k": null,
+        "thiamin_b1": 0.267,
+        "riboflavin_b2": 0.097,
+        "niacin_b3": 2.142,
+        "vitamin_b6": 0.034,
+        "folate_dfe": 24,
+        "vitamin_b12": 0,
+        "calcium": 86,
+        "iron": 1.4,
+        "magnesium": 26,
+        "potassium": 120,
+        "sodium": 536,
+        "zinc": 0.84,
+        "phosphorus": 97,
+        "selenium": null
+      },
+      "portions": [
+        {
+          "id": "usda-172816-p1",
+          "label": {
+            "en": "1 oz",
+            "ar": "1 أونصة"
+          },
+          "amount": 28.35,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-172816-p2",
+          "label": {
+            "en": "1 pita, large (6-1/2\" dia)",
+            "ar": null
+          },
+          "amount": 60,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-173709": {
+      "foodId": "usda-173709",
+      "revision": 1,
+      "names": {
+        "en": "Fish, tuna, light, canned in water, drained solids (Includes foods for USDA's Food Distribution Program)",
+        "ar": "تونة معلبة",
+        "aliases": [
+          "تونة",
+          "tuna",
+          "Fish, tuna, light, canned in water, drained"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "173709",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 86,
+        "protein_g": 19.44,
+        "carb_g": 0,
+        "fat_g": 0.96,
+        "fiber_g": 0,
+        "sugar_g": 0,
+        "satfat_g": 0.211,
+        "vitamin_a_rae": 17,
+        "vitamin_c": 0,
+        "vitamin_d": 1.2,
+        "vitamin_e": 0.33,
+        "vitamin_k": 0.2,
+        "thiamin_b1": 0.03,
+        "riboflavin_b2": 0.084,
+        "niacin_b3": 10.136,
+        "vitamin_b6": 0.319,
+        "folate_dfe": 4,
+        "vitamin_b12": 2.55,
+        "calcium": 17,
+        "iron": 1.63,
+        "magnesium": 23,
+        "potassium": 179,
+        "sodium": 247,
+        "zinc": 0.69,
+        "phosphorus": 139,
+        "selenium": 70.6
+      },
+      "portions": [
+        {
+          "id": "usda-173709-p1",
+          "label": {
+            "en": "1 oz",
+            "ar": "1 أونصة"
+          },
+          "amount": 28.35,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-173709-p2",
+          "label": {
+            "en": "3 oz",
+            "ar": "3 أونصة"
+          },
+          "amount": 85,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-173709-p3",
+          "label": {
+            "en": "1 can",
+            "ar": "1 علبة"
+          },
+          "amount": 165,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-173709-p4",
+          "label": {
+            "en": "1 cup, solid or chunks",
+            "ar": null
+          },
+          "amount": 154,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-173709-p5",
+          "label": {
+            "en": "1 can (12.5 oz), drained",
+            "ar": null
+          },
+          "amount": 315,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    }
+  }
+}

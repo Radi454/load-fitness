@@ -68,6 +68,13 @@ export async function runChecks({ outRoot, bridge }) {
         check(record.revision === row.revision, `${row.foodId}: index revision differs from the record`);
         check(record.preparation === row.preparation, `${row.foodId}: index preparation differs`);
         check(record.valueStatus === row.valueStatus, `${row.foodId}: index value status differs`);
+        /* The ranking scores an approved synonym as a name, so the index row has
+           to carry the record's synonyms. A build that drops them silently makes
+           «بلدي» land on the salad again. */
+        check(
+            JSON.stringify(row.aliases ?? []) === JSON.stringify(record.names.aliases ?? []),
+            `${row.foodId}: the index does not carry the record's synonyms`,
+        );
     }
     check(records.size === index.foods.length, `${records.size} records for ${index.foods.length} index rows`);
 

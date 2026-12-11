@@ -87,6 +87,183 @@
       ],
       "reviewedAt": "2026-12-10"
     },
+    "usda-169264": {
+      "foodId": "usda-169264",
+      "revision": 1,
+      "names": {
+        "en": "Potatoes, french fried, all types, salt added in processing, frozen, home-prepared, oven heated",
+        "ar": "بطاطس مقلية",
+        "aliases": [
+          "بطاطس مقلية",
+          "بطاطس محمرة",
+          "فرايز",
+          "french fries",
+          "fried potatoes",
+          "fries"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "169264",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 158,
+        "protein_g": 2.75,
+        "carb_g": 25.55,
+        "fat_g": 5.48,
+        "fiber_g": 2,
+        "sugar_g": 0.37,
+        "satfat_g": 0.848,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 8.6,
+        "vitamin_d": 0,
+        "vitamin_e": 0.39,
+        "vitamin_k": 7.4,
+        "thiamin_b1": 0.13,
+        "riboflavin_b2": 0.032,
+        "niacin_b3": 2.077,
+        "vitamin_b6": 0.261,
+        "folate_dfe": 23,
+        "vitamin_b12": 0,
+        "calcium": 12,
+        "iron": 0.57,
+        "magnesium": 24,
+        "potassium": 478,
+        "sodium": 324,
+        "zinc": 0.35,
+        "phosphorus": 87,
+        "selenium": 0.4
+      },
+      "portions": [
+        {
+          "id": "usda-169264-p1",
+          "label": {
+            "en": "10 fries",
+            "ar": null
+          },
+          "amount": 76,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169264-p2",
+          "label": {
+            "en": "1 package (9 oz), yields",
+            "ar": null
+          },
+          "amount": 198,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-169677": {
+      "foodId": "usda-169677",
+      "revision": 1,
+      "names": {
+        "en": "Snacks, potato chips, plain, salted",
+        "ar": "رقائق بطاطس (شيبسي)",
+        "aliases": [
+          "شيبسي",
+          "شيبس",
+          "رقائق بطاطس",
+          "بطاطس شيبس",
+          "chips",
+          "potato chips",
+          "crisps"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "169677",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 532,
+        "protein_g": 6.39,
+        "carb_g": 53.83,
+        "fat_g": 33.98,
+        "fiber_g": 3.1,
+        "sugar_g": 0.33,
+        "satfat_g": 3.4,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 21.6,
+        "vitamin_d": 0,
+        "vitamin_e": 10.45,
+        "vitamin_k": 22.1,
+        "thiamin_b1": 0.213,
+        "riboflavin_b2": 0.088,
+        "niacin_b3": 4.762,
+        "vitamin_b6": 0.531,
+        "folate_dfe": 29,
+        "vitamin_b12": 0,
+        "calcium": 21,
+        "iron": 1.28,
+        "magnesium": 63,
+        "potassium": 1196,
+        "sodium": 527,
+        "zinc": 1.09,
+        "phosphorus": 153,
+        "selenium": 2.5
+      },
+      "portions": [
+        {
+          "id": "usda-169677-p1",
+          "label": {
+            "en": "1 oz",
+            "ar": "1 أونصة"
+          },
+          "amount": 28,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169677-p2",
+          "label": {
+            "en": "22 chips",
+            "ar": null
+          },
+          "amount": 28,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169677-p3",
+          "label": {
+            "en": "1 oz",
+            "ar": "1 أونصة"
+          },
+          "amount": 28.35,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169677-p4",
+          "label": {
+            "en": "1 bag (8 oz)",
+            "ar": null
+          },
+          "amount": 227,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
     "usda-170187": {
       "foodId": "usda-170187",
       "revision": 1,

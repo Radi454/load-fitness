@@ -13,7 +13,13 @@ import type { BackupNutritionSlice, MergeSummary } from './storage';
 import { BACKUP_VERSION } from './storage';
 import { DB_SUFFIX, NUTRITION } from './features';
 import { nutritionStore } from './nutrition-bridge';
-import { mergePulled, readSyncConfig, SyncClient } from './sync/app';
+import { mergePulled, SyncClient, syncConfigFromSession } from './sync/app';
+import type { SyncAuth } from './sync/app';
+import {
+    AuthError, clearSession, createTokenSource, readEndpoint, readSession,
+    signIn as authSignIn, signOut as authSignOut, writeEndpoint, writeSession,
+} from './sync/auth';
+import type { AuthEndpoint, SyncSession, TokenSource } from './sync/auth';
 import { PROGRAM_BY_ID } from '../data/programs';
 import { createSaveQueue } from './save-queue';
 import type { SaveQueue } from './save-queue';
@@ -37,7 +43,14 @@ export type SyncStatus = {
     state: 'off' | 'idle' | 'syncing' | 'offline' | 'error';
     pending: number;
     error: string | null;
+    /** Whether this device has a session to sync under. */
+    auth: SyncAuth;
+    /** The account the session belongs to, when there is one. */
+    email: string | null;
 };
+
+/** What a sign-in attempt is doing, for the screen that asks for the password. */
+export type SignInState = { busy: boolean; error: string | null };
 
 /** Which save failed: a confirmed set that is not recorded, or a routine save. */
 export type WriteError = 'set' | 'save' | 'close';
@@ -77,6 +90,15 @@ export type DB = {
     exportBackup: () => Promise<string>;
     importBackup: (text: string, mode?: ImportMode) => Promise<{ ok: boolean; error?: string; detail?: string; added?: MergeSummary; restored?: boolean }>;
     sync: SyncStatus;
+    /** Where this device syncs, when it has been set up. Null means local only. */
+    syncEndpoint: AuthEndpoint | null;
+    /** The account this device is signed in as, or null. */
+    session: SyncSession | null;
+    signInState: SignInState;
+    /** Sets the project this device syncs with. Not a secret: url and publishable key. */
+    configureSync: (endpoint: { url: string; anonKey: string; env?: string }) => void;
+    signIn: (email: string, password: string) => Promise<boolean>;
+    signOut: () => Promise<void>;
 };
 
 const Ctx = createContext<DB | null>(null);
@@ -111,9 +133,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const hydrated = useRef(false);
     /* The hosted viewer's change stamp. The device never uses it. */
     const lastSaved = useRef<string>('');
-    const [sync, setSync] = useState<SyncStatus>({ state: 'off', pending: 0, error: null });
+    const [sync, setSync] = useState<SyncStatus>({ state: 'off', pending: 0, error: null, auth: 'ok', email: null });
     const syncClient = useRef<SyncClient | null>(null);
     const syncStarted = useRef(false);
+    /* Where this device syncs and who it is signed in as. Read once at boot, then
+       kept in step by sign-in and sign-out. */
+    const [endpoint, setEndpoint] = useState<AuthEndpoint | null>(() =>
+        readEndpoint(typeof window === 'undefined' ? null : window.localStorage));
+    const [session, setSession] = useState<SyncSession | null>(() =>
+        readSession(typeof window === 'undefined' ? null : window.localStorage));
+    const [signInState, setSignInState] = useState<SignInState>({ busy: false, error: null });
+    const tokensRef = useRef<TokenSource | null>(null);
 
     /* Every device write goes through this one queue (see save-queue.ts): the
        newest state lives in it, writes run one at a time, and a write always
@@ -251,29 +281,69 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                     return merged.added || merged.removed || merged.changed ? merged.next : (cur || emptySnapshot());
                 }));
             }
-            setSync({ state: offline ? 'offline' : 'idle', pending: out.pending, error: out.error });
+            setSync({
+                state: offline ? 'offline' : 'idle',
+                pending: out.pending,
+                error: out.error,
+                auth: out.auth,
+                email: client.session()?.email ?? null,
+            });
+            /* The screen follows the session that exists, not the one this component
+               last saw: a session the server ended is gone from storage by the time a
+               pass reports it, so the card goes back to asking for a password and the
+               client stops until someone signs in. */
+            if (out.auth !== 'ok') {
+                const live = readSession(window.localStorage);
+                setSession(live);
+                if (!live) {
+                    syncStarted.current = false;
+                    syncClient.current = null;
+                }
+            }
         } catch (err) {
-            setSync({ state: offline ? 'offline' : 'error', pending: 0, error: err instanceof Error ? err.message : String(err) });
+            setSync((cur) => ({
+                ...cur,
+                state: offline ? 'offline' : 'error',
+                pending: 0,
+                error: err instanceof Error ? err.message : String(err),
+            }));
         }
     }, [queue]);
 
     const ready = !!snap;
 
-    /* Set up sync once, when the device has been told where its server is. Without
-       that setting the app stays exactly what it was: local only. */
+    /* Set up sync once, when the device has been told where its server is and has a
+       session to sync under. Without that setting the app stays exactly what it
+       was: local only. With the setting but no session, it says so and keeps the
+       local data; the sign-in below is what starts it. */
     useEffect(() => {
         if (!ready || syncStarted.current) return;
-        const cfg = readSyncConfig(typeof window === 'undefined' ? null : window.localStorage);
-        if (!cfg) return;
+        if (!endpoint) {
+            setSync((cur) => ({ ...cur, state: 'off', auth: 'ok', email: null }));
+            return;
+        }
+        const tokens = createTokenSource({ endpoint, storage: window.localStorage });
+        tokensRef.current = tokens;
+        const current = tokens.peek();
+        if (!current) {
+            /* No session to sync under. If the last pass said the session ended, say that
+               and keep saying it until someone signs in: "signed out" would tell a person
+               they chose this, and they did not. */
+            setSync((cur) => ({ ...cur, state: 'idle', auth: cur.auth === 'expired' ? 'expired' : 'signed-out', email: null }));
+            return;
+        }
+        /* The session is what syncs. A legacy static config is only a fallback for a
+           device that was set up before this branch; nothing writes one any more. */
+        const cfg = syncConfigFromSession(endpoint, current);
         syncStarted.current = true;
-        const client = new SyncClient(cfg, window.indexedDB);
+        const client = new SyncClient(cfg, window.indexedDB, undefined, tokens);
         syncClient.current = client;
         (async () => {
             await client.open();
             await client.bootstrap(snapRef.current || emptySnapshot());
             await syncOnce(client);
         })().catch((err) => {
-            setSync({ state: 'error', pending: 0, error: err instanceof Error ? err.message : String(err) });
+            setSync((cur) => ({ ...cur, state: 'error', pending: 0, error: err instanceof Error ? err.message : String(err) }));
         });
         const kick = () => { void syncOnce(client); };
         window.addEventListener('online', kick);
@@ -284,7 +354,56 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             window.removeEventListener('online', kick);
             window.clearInterval(timer);
         };
-    }, [ready, syncOnce]);
+    }, [ready, syncOnce, endpoint, session]);
+
+    /* Signing in writes the session and starts the client on the next render, the
+       same way a reload does: one code path, so a sign-in and a reload cannot
+       disagree about what a signed-in device is. */
+    const configureSync = useCallback((next: { url: string; anonKey: string; env?: string }) => {
+        const clean: AuthEndpoint = {
+            url: next.url.trim().replace(/\/+$/, ''),
+            anonKey: next.anonKey.trim(),
+            env: next.env && next.env.trim() ? next.env.trim() : 'local',
+        };
+        if (!clean.url) return;
+        writeEndpoint(window.localStorage, clean);
+        setEndpoint(clean);
+    }, []);
+
+    const signIn = useCallback(async (email: string, password: string): Promise<boolean> => {
+        if (!endpoint) {
+            setSignInState({ busy: false, error: 'no sync server is set up on this device' });
+            return false;
+        }
+        setSignInState({ busy: true, error: null });
+        try {
+            const next = await authSignIn(endpoint, { email, password });
+            writeSession(window.localStorage, next);
+            setSession(next);
+            setSignInState({ busy: false, error: null });
+            setSync((cur) => ({ ...cur, auth: 'ok', email: next.email }));
+            return true;
+        } catch (err) {
+            const message = err instanceof AuthError
+                ? (err.offline ? 'the server could not be reached' : err.message)
+                : err instanceof Error ? err.message : String(err);
+            setSignInState({ busy: false, error: message });
+            return false;
+        }
+    }, [endpoint]);
+
+    const signOut = useCallback(async () => {
+        const current = tokensRef.current?.peek() ?? session;
+        if (endpoint) await authSignOut(endpoint, current);
+        clearSession(window.localStorage);
+        setSession(null);
+        /* The client stops with the session: a signed-out device does not push, and
+           what is still queued stays queued under that account's own database. */
+        syncStarted.current = false;
+        syncClient.current = null;
+        tokensRef.current = null;
+        setSync((cur) => ({ ...cur, state: 'idle', auth: 'signed-out', email: null }));
+    }, [endpoint, session]);
 
     const kitReady = [metaSaved, k0s, k1s, k2s, k3s, k4s, k5s].every((s) => !s || s.ready !== false);
 
@@ -343,7 +462,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         if (client) {
             client.deleteSession(id)
                 .then(() => syncOnce(client))
-                .catch((err) => setSync({ state: 'error', pending: 0, error: err instanceof Error ? err.message : String(err) }));
+                .catch((err) => setSync((cur) => ({ ...cur, state: 'error', pending: 0, error: err instanceof Error ? err.message : String(err) })));
         }
         update((cur) => ({ ...cur, sessions: cur.sessions.filter((x) => x.id !== id) }));
     }, [update, syncOnce]);
@@ -415,7 +534,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             if (closed && client) {
                 client.enqueueSession(closed)
                     .then((queued) => { if (queued) return syncOnce(client); })
-                    .catch((err) => setSync({ state: 'error', pending: 0, error: err instanceof Error ? err.message : String(err) }));
+                    .catch((err) => setSync((cur) => ({ ...cur, state: 'error', pending: 0, error: err instanceof Error ? err.message : String(err) })));
             }
             return true;
         } finally {
@@ -624,7 +743,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         commitActive, updateActive, patchActive, setActive, endActive,
         patchSettings, deleteSession, addTemplate, deleteTemplate, addBody, addCheckin, addCardio,
         replaceAll, clearTraining, exportBackup, importBackup,
-        sync,
+        sync, syncEndpoint: endpoint, session, signInState, configureSync, signIn, signOut,
     };
     return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

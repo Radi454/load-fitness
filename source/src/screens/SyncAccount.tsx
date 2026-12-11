@@ -14,9 +14,16 @@
  * The expired case is the same card with one line changed: the session is gone,
  * the workouts are still on the device, and signing in again puts the queue back
  * to work. Nothing is deleted when a session expires.
+ *
+ * One more state, and it is the one a first setup walks into: the server refused
+ * an operation outright. A wrong publishable key, a project whose Auth server and
+ * database do not share a JWT secret, or a policy that says no all end the same
+ * way, with the operation out of the queue and nothing retrying it. The card names
+ * it as a refused change rather than a network error, says how many are waiting,
+ * and gives the person the only useful action: fix the setting, then ask again.
  */
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Btn, Card } from '../ui';
 import { useDB } from '../lib/store';
 
@@ -38,6 +45,15 @@ export function SyncAccountCard({ t, lang }: { t: (key: string) => string; lang:
 
     const state = db.sync.state;
     const word = STATE_WORD[state] ?? STATE_WORD.idle;
+    /* A refused change comes first and replaces "up to date", because a device with
+       an operation the server would not take is not up to date with the account, and
+       saying both on one line reads as a contradiction. The rest of the line stays:
+       other operations may be waiting, and sync may still be offline or running. */
+    const line = [
+        db.sync.failed ? `${db.sync.failed} ${t('syncRefused')}` : null,
+        db.sync.pending ? `${db.sync.pending} ${t('syncPending')}` : null,
+        db.sync.failed && state === 'idle' ? null : (ar ? word[1] : word[0]),
+    ].filter(Boolean).join(' · ');
 
     return (
         <Card>
@@ -61,9 +77,19 @@ export function SyncAccountCard({ t, lang }: { t: (key: string) => string; lang:
                 <>
                     <div className="ld-kv">
                         <div><span>{t('syncSignedInAs')}</span><b dir="ltr">{db.session.email ?? db.session.userId}</b></div>
-                        <div><span>{t('syncTitle')}</span><b>{ar ? word[1] : word[0]}{db.sync.pending ? ` · ${db.sync.pending} ${t('syncPending')}` : ''}</b></div>
+                        <div><span>{t('syncTitle')}</span><b>{line}</b></div>
                     </div>
-                    {db.sync.error ? <p className="ld-msg" role="status">{db.sync.error}</p> : null}
+                    {db.sync.failed ? (
+                        <p className="ld-msg" role="status">{t(`syncWhy_${db.sync.errorKind ?? 'other'}`)}</p>
+                    ) : db.sync.error ? (
+                        <p className="ld-msg" role="status">{db.sync.error}</p>
+                    ) : null}
+                    {db.sync.failed ? (
+                        <>
+                            <p className="ld-msg" role="alert">{t('syncRefusedNote')}</p>
+                            <Btn full onClick={() => { void db.retryFailed(); }}>{t('syncRetry')}</Btn>
+                        </>
+                    ) : null}
                     <Btn full onClick={() => { void db.signOut(); }}>{t('syncSignOut')}</Btn>
                 </>
             ) : (

@@ -12,7 +12,7 @@ Two questions this document answers with evidence rather than intention:
    measured against the real servers.
 
 The proof runs: `npm run test:stack` (see [Running the stack](#running-the-stack)).
-It made 124 HTTP round trips and 58 checks against PostgreSQL 17.12, the Supabase
+It made 124 HTTP round trips and 60 checks against PostgreSQL 17.12, the Supabase
 Auth server 2.199.0 and PostgREST 16.8, all on this machine, with two synthetic
 accounts created by that Auth server.
 
@@ -101,6 +101,22 @@ place a device becomes able to sync.
 
 ---
 
+### When the server refuses a change
+
+A 401 that survives the one renewal, a 403 from a policy, or a 400 from the write
+function is the server's verdict, not a network problem. The drain marks that
+operation failed and stops, and `readOutbox('pending')` stops returning it, so no
+later pass will send it: the device would otherwise show an empty queue and look
+finished while a change sat nowhere. The card says what happened instead. It names
+the refused changes as refused, gives the count next to the pending one, and offers
+`Send the refused changes again`, which puts every failed operation back in the
+queue under its own op id and runs a pass. Nothing is lost when this happens: the
+rows stay on the device and only the operations move.
+
+This is the path a first setup walks into. A publishable key that does not belong
+to the project, or a project whose Auth server and PostgREST do not share a JWT
+secret, both answer 401 to every write.
+
 ## 2. Isolation
 
 ### What enforces it, table by table
@@ -174,13 +190,26 @@ the SQL layer, so both CI database gates (`npm run db:test` on PGlite and
 Both were found by this run, in `apply_food_op`, and fixed by
 `supabase/migrations/20261211025000_food_op_answers.sql`:
 
-1. **An id was an existence oracle.** An insert colliding with another account's
-   row id answered `duplicate`, because `on conflict (id) do nothing` fires on the
-   unique index whatever the policy says about the row underneath. The collision is
-   now looked up under the caller's own rows, which the policy already scopes: the
-   caller's own row still answers `duplicate`, so a retry stays idempotent and the
-   outbox settles it exactly as before, and a collision with a row the caller
-   cannot see answers `conflict_rev` and writes nothing.
+1. **An insert confirmed whether an id existed.** An insert colliding with another
+   account's row id answered `duplicate`, because `on conflict (id) do nothing`
+   fires on the unique index whatever the policy says about the row underneath. The
+   collision is now looked up under the caller's own rows, which the policy already
+   scopes: the caller's own row still answers `duplicate`, so a retry stays
+   idempotent and the outbox settles it exactly as before, and a collision with a
+   row the caller cannot see answers `conflict_rev` and writes nothing.
+
+   That is narrower, and it is not closed. A caller who holds no row with that id
+   still learns one bit from the pair `applied` / `conflict_rev`: whether any
+   account holds that id. On an insert the code is unambiguous, because there is no
+   `baseRev` for `conflict_rev` to be about. What makes it acceptable is the size of
+   the space, not the answer. A session's server id is
+   `derivedId('session', appId)` (`src/lib/sync/migrate.ts`), the app names the
+   session `s-<milliseconds in base36>-<4 base36 characters>` (`src/lib/logic.ts`),
+   and the derivation is in this public tree, so an attacker computes the uuid for
+   any candidate themselves and only has to guess the id: the millisecond, about 26
+   bits over a day, and 36^4, about 21 bits, together roughly 47 bits. An oracle
+   that answers one bit per request is not a way to cover 47 bits online. The same
+   reasoning is why the session insert keeps its old answer (edge 3 below).
 2. **A delete answered `applied` without checking the row count.** It now mirrors
    `apply_session_op`: nothing changed means `duplicate`.
 
@@ -255,8 +284,10 @@ The script starts a throwaway Postgres, lets the real Auth server create the
 (the platform's `auth.uid()`, `auth.jwt()`, `auth.role()`, which a hosted project
 provides and this repository does not) and then every file in
 `supabase/migrations` in filename order, starts PostgREST, and puts a small proxy
-in front of both that maps `/auth/v1` and `/rest/v1` the way Kong does. That proxy
-is the only piece that is not the vendor's own.
+in front of both that maps `/auth/v1` and `/rest/v1` the way Kong does, including
+the publishable key check Kong does on every request: PostgREST itself never looks
+at `apikey`, so a proxy that skipped it would answer a request a real project
+refuses. That proxy is the only piece that is not the vendor's own.
 
 ### Which events run it
 

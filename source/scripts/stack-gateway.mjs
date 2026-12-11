@@ -22,6 +22,14 @@ const port = arg('port', 54321);
 const authPort = arg('auth', 9999);
 const restPort = arg('rest', 3000);
 
+/* The project's publishable key, which Kong checks on every request. PostgREST
+   never sees it and never checks it: a request with a valid bearer token and a
+   wrong `apikey` is answered normally by PostgREST, which is why the check has to
+   live here to be the check a hosted project does. Passed on the command line so
+   the harness can leave the stack up for a browser. */
+const anonAt = process.argv.indexOf('--anon');
+const anonKey = anonAt === -1 ? null : process.argv[anonAt + 1];
+
 /* Kong answers CORS for a Supabase project: any origin, the headers the client
  * sends, and a preflight that never reaches the upstream. Without this a browser
  * refuses every call, which is what a project's own gateway provides. */
@@ -57,6 +65,13 @@ const server = createServer((req, res) => {
         if (target === null) {
             res.writeHead(404, { 'Content-Type': 'application/json' });
             res.end(JSON.stringify({ message: 'not found' }));
+            return;
+        }
+        if (anonKey && req.headers.apikey !== anonKey) {
+            /* Kong's answer, and the one a person sees when the key typed into
+               Settings does not belong to the project. */
+            res.writeHead(401, { ...CORS(origin), 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ message: 'Invalid API key' }));
             return;
         }
         const headers = { ...req.headers };

@@ -27,7 +27,7 @@ import { emptySnapshot } from '../storage';
 import type { Session, Snapshot } from '../types';
 import { SessionExpiredError } from './auth';
 import type { AuthEndpoint, SyncSession, TokenSource } from './auth';
-import { drainOutbox, pullOnce } from './engine';
+import { drainOutbox, pullOnce, requeueFailed } from './engine';
 import type { Transport } from './engine';
 import { commitUnit, openLocalDb, readMeta, readOutbox, readRows, writeMeta } from './local';
 import type { OutboxOp, Row } from './local';
@@ -309,11 +309,35 @@ export function mergePulled(
 /** What a sync pass could say about the session it ran on. */
 export type SyncAuth = 'ok' | 'signed-out' | 'expired';
 
+export type SyncErrorKind = 'auth' | 'policy' | 'data' | 'other';
+
+/** A status the card can explain, from the status the server answered with. */
+export function refusalKind(err: unknown): SyncErrorKind {
+    const status = err instanceof HttpError ? err.status : 0;
+    if (status === 401) return 'auth';
+    if (status === 403) return 'policy';
+    if (status === 400 || status === 409 || status === 422) return 'data';
+    return 'other';
+}
+
 export type SyncOutcome = {
     /** Operations the server took. */
     pushed: number;
     /** Operations still waiting, including any that could not be sent. */
     pending: number;
+    /**
+     * Operations the server refused outright and that no pass will send again.
+     * They are not in `pending`: a person has to change something and ask for them
+     * to be retried. Reported so the screen can say so instead of showing a queue
+     * that looks finished.
+     */
+    failed: number;
+    /**
+     * Why the server refused, in as much detail as the card is allowed to use. The
+     * wire text itself goes to the console: a person reading the card needs a
+     * sentence, and whoever is debugging needs the body.
+     */
+    errorKind?: SyncErrorKind;
     /** Every row this account has locally, ready for `mergePulled`. */
     rows: Row[];
     /** The reason the last operation stopped, when it was the server that refused it. */
@@ -362,6 +386,17 @@ export class SyncClient {
 
     async open(): Promise<void> {
         if (!this.db) this.db = await openLocalDb(this.factory, this.config.env, this.config.userId);
+    }
+
+    /**
+     * Puts every operation the server refused back in the queue, so the next pass
+     * sends it again under the same op id. Nothing else moves: what the server
+     * already took stays settled, and an operation that is still pending is left
+     * where it is.
+     */
+    async retryFailed(): Promise<number> {
+        await this.open();
+        return requeueFailed(this.need());
     }
 
     private need(): IDBDatabase {
@@ -415,17 +450,21 @@ export class SyncClient {
         await this.open();
         const db = this.need();
         const pendingNow = async () => (await readOutbox(db, 'pending')).length;
+        const failedNow = async () => (await readOutbox(db, 'failed')).length;
         if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-            return { pushed: 0, pending: await pendingNow(), rows: [], error: null, auth: 'ok' };
+            return { pushed: 0, pending: await pendingNow(), failed: await failedNow(), rows: [], error: null, auth: 'ok' };
         }
         if (this.tokens && !this.tokens.peek()) {
             /* Nothing to send under: the queue keeps its place until someone signs in. */
-            return { pushed: 0, pending: await pendingNow(), rows: [], error: null, auth: 'signed-out' };
+            return { pushed: 0, pending: await pendingNow(), failed: await failedNow(), rows: [], error: null, auth: 'signed-out' };
         }
 
         /* An operation the server never answered means the network is not there:
            the queue keeps it, and asking for a page would only fail the same way. */
         let unreachable = false;
+        /* The refusal itself, kept so the card can say what kind it was rather than
+           print the response body at a person. */
+        let refusal: unknown = null;
         /* A session the server ended mid-drain: the operation stays queued, and the
            pass reports the session rather than a broken device. */
         let sessionGone: SyncAuth | null = null;
@@ -437,13 +476,24 @@ export class SyncClient {
                 }
                 const retry = !(err instanceof HttpError);
                 if (retry) unreachable = true;
+                else refusal = err;
                 return retry;
             },
         });
         const error = drained.stopped && drained.stopped.result === 'error' ? drained.stopped.error : null;
         const pending = await pendingNow();
-        if (sessionGone) return { pushed: drained.sent, pending, rows: [], error: null, auth: sessionGone };
-        if (unreachable) return { pushed: drained.sent, pending, rows: [], error: null, auth: 'ok' };
+        if (sessionGone) return { pushed: drained.sent, pending, failed: await failedNow(), rows: [], error: null, auth: sessionGone };
+        if (unreachable) return { pushed: drained.sent, pending, failed: await failedNow(), rows: [], error: null, auth: 'ok' };
+        /* The server refused an operation outright. Asking it for a page would be
+           answered the same way, and the pass has something to report: the reason,
+           and how many operations are now waiting on a person rather than on the
+           network. Returning here is what keeps a wrong key from looking like a
+           crash and losing the count. */
+        if (error) {
+            /* The body stays available, out of the way of the card. */
+            if (typeof console !== 'undefined') console.warn('[sync] the server refused an operation:', error);
+            return { pushed: drained.sent, pending, failed: await failedNow(), rows: [], error, errorKind: refusalKind(refusal), auth: 'ok' };
+        }
 
         try {
             await pullOnce(db, this.transport, PULL_TABLES);
@@ -451,7 +501,7 @@ export class SyncClient {
             /* A session the server ended is not a broken device: say so, keep the
                queue, and let the next pass run after the person signs in again. */
             if (err instanceof SessionExpiredError) {
-                return { pushed: drained.sent, pending, rows: [], error: null, auth: err.reason };
+                return { pushed: drained.sent, pending, failed: await failedNow(), rows: [], error: null, auth: err.reason };
             }
             throw err;
         }
@@ -460,6 +510,6 @@ export class SyncClient {
             ...(await readRows(db, 'workout_entries')),
             ...(await readRows(db, 'workout_sets')),
         ];
-        return { pushed: drained.sent, pending, rows, error, auth: 'ok' };
+        return { pushed: drained.sent, pending, failed: await failedNow(), rows, error, auth: 'ok' };
     }
 }

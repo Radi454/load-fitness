@@ -38,6 +38,21 @@ export type DrainReport<Op = OutboxOp> = {
  */
 export type DrainOptions = { retryable?: (err: unknown) => boolean };
 
+/**
+ * Puts the operations a server refused back in line, keeping their op ids and their
+ * attempt count. A 4xx is not a transient failure: the drain marks the operation
+ * failed and stops, and `readOutbox('pending')` no longer returns it, so nothing
+ * retries it by itself. That is the right default for a refusal that needs a person
+ * (a wrong publishable key, a JWT secret that does not match between Auth and
+ * PostgREST, a policy that refuses the row), and the wrong place to leave a device:
+ * the fix is to change the setting and ask again. This is that ask.
+ */
+export async function requeueFailed(db: IDBDatabase): Promise<number> {
+    const failed = await readOutbox(db, 'failed');
+    for (const op of failed) await keepPending(db, op, op.last_error ?? 'retried by hand');
+    return failed.length;
+}
+
 /** A queue of operations waiting for the server, wherever it lives: the workout
  *  outbox in the account's database, or the food outbox in the nutrition one. */
 export type OutboxQueue<Op> = {

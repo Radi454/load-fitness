@@ -125,8 +125,10 @@ test('the unit type accepts rows and operations on their own', async () => {
 test('a counter on both operations decides the read order before the kind is consulted', async () => {
     const db = await openLocalDb(fresh(), 'prod', 'acct-counter');
     const at = 1_700_000_000_000;
-    const insert = op('op-bbbbbbbb', { kind: 'insert', created_at: at, seq: 2 });
-    const remove = op('op-aaaaaaaa', { kind: 'delete', created_at: at, seq: 1 });
+    /* The ids sort the other way round from the counter, so the store's key order
+       answers [2, 1] and only a sort produces [1, 2]. */
+    const remove = op('op-bbbbbbbb', { kind: 'delete', created_at: at, seq: 1 });
+    const insert = op('op-aaaaaaaa', { kind: 'insert', created_at: at, seq: 2 });
     /* Written the other way round, so neither key order nor insertion order can answer. */
     await commitUnit(db, { rows: [row('set-1')], ops: [insert] });
     await commitUnit(db, { rows: [], ops: [remove] });

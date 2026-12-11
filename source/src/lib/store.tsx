@@ -14,7 +14,7 @@ import { BACKUP_VERSION } from './storage';
 import { DB_SUFFIX, NUTRITION } from './features';
 import { nutritionStore } from './nutrition-bridge';
 import { mergePulled, SyncClient, syncConfigFromSession } from './sync/app';
-import type { SyncAuth } from './sync/app';
+import type { SyncAuth, SyncErrorKind } from './sync/app';
 import {
     AuthError, clearSession, createTokenSource, readEndpoint, readSession,
     signIn as authSignIn, signOut as authSignOut, writeEndpoint, writeSession,
@@ -42,6 +42,17 @@ export type Backend = 'device' | 'preview' | 'checking';
 export type SyncStatus = {
     state: 'off' | 'idle' | 'syncing' | 'offline' | 'error';
     pending: number;
+    /**
+     * Operations the server refused and that no pass will send again. A person has
+     * to change something and ask for them back, so the card says how many are
+     * waiting on them instead of showing a queue that looks finished.
+     */
+    failed: number;
+    /**
+     * Which kind of refusal the server gave, when it refused. The card turns this
+     * into a sentence; the response body itself is only in the console.
+     */
+    errorKind: SyncErrorKind | null;
     error: string | null;
     /** Whether this device has a session to sync under. */
     auth: SyncAuth;
@@ -99,6 +110,12 @@ export type DB = {
     configureSync: (endpoint: { url: string; anonKey: string; env?: string }) => void;
     signIn: (email: string, password: string) => Promise<boolean>;
     signOut: () => Promise<void>;
+    /**
+     * Puts the operations the server refused back in the queue and runs a pass.
+     * The answer to a wrong project URL or a key that does not belong to it is a
+     * person fixing the setting and asking again; this is the asking again.
+     */
+    retryFailed: () => Promise<void>;
 };
 
 const Ctx = createContext<DB | null>(null);
@@ -133,7 +150,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const hydrated = useRef(false);
     /* The hosted viewer's change stamp. The device never uses it. */
     const lastSaved = useRef<string>('');
-    const [sync, setSync] = useState<SyncStatus>({ state: 'off', pending: 0, error: null, auth: 'ok', email: null });
+    const [sync, setSync] = useState<SyncStatus>({ state: 'off', pending: 0, failed: 0, errorKind: null, error: null, auth: 'ok', email: null });
     const syncClient = useRef<SyncClient | null>(null);
     const syncStarted = useRef(false);
     /* Where this device syncs and who it is signed in as. Read once at boot, then
@@ -284,6 +301,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             setSync({
                 state: offline ? 'offline' : 'idle',
                 pending: out.pending,
+                failed: out.failed,
+                errorKind: out.errorKind ?? null,
                 error: out.error,
                 auth: out.auth,
                 email: client.session()?.email ?? null,
@@ -404,6 +423,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         tokensRef.current = null;
         setSync((cur) => ({ ...cur, state: 'idle', auth: 'signed-out', email: null }));
     }, [endpoint, session]);
+
+    const retryFailed = useCallback(async () => {
+        const client = syncClient.current;
+        if (!client) return;
+        await client.retryFailed();
+        await syncOnce(client);
+    }, [syncOnce]);
 
     const kitReady = [metaSaved, k0s, k1s, k2s, k3s, k4s, k5s].every((s) => !s || s.ready !== false);
 
@@ -743,7 +769,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         commitActive, updateActive, patchActive, setActive, endActive,
         patchSettings, deleteSession, addTemplate, deleteTemplate, addBody, addCheckin, addCardio,
         replaceAll, clearTraining, exportBackup, importBackup,
-        sync, syncEndpoint: endpoint, session, signInState, configureSync, signIn, signOut,
+        sync, syncEndpoint: endpoint, session, signInState, configureSync, signIn, signOut, retryFailed,
     };
     return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

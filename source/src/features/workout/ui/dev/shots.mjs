@@ -408,6 +408,7 @@ const SHOTS = [
         async check(page) {
             const sets = await gymText(page, 'summary-set-time');
             if (!sets.includes('غير مقاس')) fail(`fast set time reads ${sets}`);
+            if (/\d/.test(sets)) fail(`an unmeasured session shows a duration: ${sets}`);
         },
     },
     {
@@ -665,6 +666,48 @@ const SHOTS = [
             const stored = await waitForStored(page, (s) => s.active.session.entries[0].sets.some((x) => x.done), 'the logged set');
             const written = stored.active.session.entries[0].sets.find((x) => x.done);
             if (written.reps !== before.reps) fail(`the set was written with ${written.reps} reps, expected ${before.reps}`);
+        },
+    },
+    {
+        /* The same rest, in a session that already has a set logged, which is the
+           shape a real session is in when the second set is recorded. */
+        name: '38-rest-30-later-set', lang: 'en',
+        snapshot: () => {
+            const s = snapshot({ lang: 'en', setIndex: 1, sessions: history });
+            s.active.session.entries[0].rest = 30;
+            return s;
+        },
+        async act(page) {
+            await page.getByRole('button', { name: 'Log set' }).click();
+            await waitForStored(page, (s) => s.active.phase === 'rest', 'the rest');
+            const read = await gymText(page, 'rest');
+            if (!/^0:(2[0-9]|30)$/.test(String(read))) fail(`the rest reads ${read}`);
+            if (await page.getByRole('button', { name: '+30' }).count() !== 1) fail('no +30 control');
+            if (await page.getByRole('button', { name: 'Skip rest' }).count() !== 1) fail('no Skip rest control');
+        },
+    },
+    {
+        /* The last set recorded by pressing through the measured path, not seeded:
+           the one action must then read Finish session. */
+        name: '39-last-set-after-confirm', lang: 'en',
+        snapshot: () => {
+            const s = snapshot({ lang: 'en', measured: true, fresh: true, setIndex: 0, sessions: history });
+            /* One exercise with a single set, so finishing it finishes the session. */
+            s.active.session.entries = [s.active.session.entries[0]];
+            s.active.session.entries[0].sets = [s.active.session.entries[0].sets[0]];
+            return s;
+        },
+        async act(page) {
+            await page.getByRole('button', { name: 'Start set' }).click();
+            await page.waitForTimeout(700);
+            await page.getByRole('button', { name: 'Finish set' }).click();
+            await page.waitForTimeout(200);
+            await page.getByRole('button', { name: 'Confirm' }).click();
+            const stored = await waitForStored(page, (s) => s.active && s.active.session.entries[0].sets[0].done === true, 'the confirmed set');
+            if (stored.active.phase !== 'ready') fail(`after the last set the phase is ${stored.active.phase}`);
+            await page.waitForTimeout(300);
+            const primary = await primaryText(page);
+            if (primary !== 'Finish session') fail(`the one action reads ${primary}`);
         },
     },
 ];

@@ -17,12 +17,16 @@ export function SummarySheet({ open, view, onClose, onFinish, onDiscard }: {
 }) {
     const s: GymSummary = view.summary;
     const lang = view.lang;
+    /* Two different facts, two different readings: no set was measured at all
+       reads «غير مقاس», and a measured set never rounds down to 0:00, because a
+       zero there would claim a measurement of nothing. */
     const measured = s.measuredSets > 0;
+    const measuredText = fmtClock(Math.max(1, Math.round(s.measuredMs / 1000)));
     return <Sheet open={open} onClose={onClose} title={gt(lang, 'summary')}>
         <div className="ld-kv">
             <div><span>{gt(lang, 'totalTime')}</span><b dir="ltr" data-gym="summary-session">{fmtDuration(s.sessionMs)}</b></div>
             <div><span>{gt(lang, 'measuredSets')}</span>
-                <b dir="ltr" data-gym="summary-set-time">{measured ? fmtClock(Math.round(s.measuredMs / 1000)) : gt(lang, 'notMeasured')}</b></div>
+                <b dir="ltr" data-gym="summary-set-time">{measured ? measuredText : gt(lang, 'notMeasured')}</b></div>
             <div><span>{gt(lang, 'restTime')}</span><b dir="ltr" data-gym="summary-rest">{fmtClock(Math.round(s.restMs / 1000))}</b></div>
             <div><span>{gt(lang, 'workSets')}</span><b dir="ltr">{s.workSets}</b></div>
             <div><span>{gt(lang, 'warmupSets')}</span><b dir="ltr">{s.warmupSets}</b></div>

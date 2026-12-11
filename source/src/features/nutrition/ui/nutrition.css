@@ -102,7 +102,13 @@
     background: transparent; color: var(--ld-ink-2); font-size: 22px; line-height: 1; cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center;
 }
-.ld-nt-sheet-foot { display: flex; gap: 8px; }
+.ld-nt-sheet-foot {
+    display: flex; gap: 8px;
+    /* The add sheet's footer holds the running total and «خلصت», so it pins to
+       the bottom of the scrolling sheet instead of scrolling away. */
+    position: sticky; bottom: -18px; z-index: 4;
+    background: var(--ld-surface); padding: 8px 0 6px; margin-bottom: -8px;
+}
 .ld-nt-block { display: flex; flex-direction: column; gap: 8px; }
 .ld-nt-block-h { font-size: 12px; font-weight: 700; color: var(--ld-ink-2); }
 .ld-nt-block-hrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -262,3 +268,33 @@
 @media (min-width: 768px) {
     .ld-nt-form-grid { grid-template-columns: repeat(3, 1fr); }
 }
+
+/* ------------------------- the meal being built (§3) --------------------- */
+
+/* The day and the meal stay at the top of the sheet for the whole search, so a
+   person adding the fifth item never has to remember where it is going. */
+.ld-nt-pin {
+    position: sticky; top: -14px; z-index: 3; display: flex; flex-direction: column; gap: 6px;
+    padding: 8px 0 8px; margin: -8px 0 0; background: var(--ld-surface);
+    border-bottom: 1px solid var(--ld-line);
+}
+.ld-nt-pin-top { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.ld-nt-pin-k { font-size: 11px; color: var(--ld-ink-3); flex: 0 0 auto; }
+.ld-nt-pin-day { font-size: 12.5px; font-weight: 600; color: var(--ld-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The three lists the plan puts next to the field: my foods, recent, my meals. */
+.ld-nt-nearsearch { gap: 5px; }
+.ld-nt-nearsearch .ld-chip { padding: 6px 11px; min-height: 34px; font-size: 12px; }
+
+/* The staged rows: they scroll with the sheet, and the footer under them holds
+   the running total and «خلصت», so the button is always where a thumb is. */
+.ld-nt-tray { border-top: 1px dashed var(--ld-line); padding-top: 10px; }
+.ld-nt-tray .ld-nt-nrow { flex-wrap: wrap; }
+.ld-nt-nrow-btns { display: flex; gap: 2px; flex: 0 0 auto; }
+.ld-nt-trayfoot { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.ld-nt-trayfoot-nums { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.ld-nt-trayfoot-k { font-size: 11px; color: var(--ld-ink-3); }
+.ld-nt-trayfoot-kcal .ld-nt-num { font-size: 17px; font-weight: 700; }
+.ld-nt-trayfoot .ld-nt-macros { gap: 8px; }
+.ld-nt-actions-wrap { flex-wrap: wrap; }
+.ld-nt-actions-wrap > .ld-btn { flex: 1 1 40%; }

@@ -1,22 +1,18 @@
-/* Add item (plan §2.1, §2.3 and §2.4): search in Arabic, English and local
- * spellings, recent and saved, the raw/cooked state and the brand, a quantity by
- * grams, a documented portion or a supported volume, the calories and macros
- * before saving, then back to the same log day.
+/* Add item (plan §2.3 and §3): search in Arabic, English and local spellings,
+ * my own foods, recent and saved, the raw/cooked state and the brand, a quantity
+ * by grams, a documented portion or a supported volume, the calories and macros
+ * before saving.
  *
- * §2.1 is the way out of a search that found nothing: the no-match state offers
- * «مش لاقي الصنف؟ أضف صنف جديد», and the same door stays open after results, so a
- * close-but-wrong food is not a dead end. Both open the label form with the
- * searched name filled in and editable, and the day and meal the person started
- * from are kept.
- *
- * §2.3 is the label's own portion against what was eaten: 40 g on the label and
- * 20 g eaten is half the values. The basis and the eaten amount are two fields,
- * and the preview between them is path B's number, never one this file works out.
- *
- * §2.4 is «احفظ وأضف للوجبة»: the food goes into «أصنافي» and the amount into the
- * day and meal in one storage operation. The attempt id is fixed when the form
- * opens, so a second tap or a retry after a failure logs the portion once, and a
- * failure that kept the food says so instead of claiming nothing happened.
+ * §3's speed rules, which is what this file is shaped by:
+ * - The day and the meal are pinned at the top for the whole search, so the
+ *   person never has to remember which meal they are in.
+ * - «أضف» writes the item and goes back to the log; «أضف وكمّل» writes it and
+ *   comes back to the search for the next one in the same meal; «خلصت» saves the
+ *   meal.
+ * - The meal's running calories and known macros show while it is being built.
+ * - The meal accepts as many items as it needs, any of them can be changed or
+ *   taken out before it is saved, and the list scrolls under a footer that keeps
+ *   the buttons where a thumb is.
  *
  * The search itself is path A's, and every number shown is path B's: this file
  * only collects what the person chose. */
@@ -25,13 +21,17 @@ import type { Lang } from '../../../lib/types';
 import type { FoodRevision, MeasureUnit, MealSlot, NutrientAmounts, Quantity } from '../contracts';
 import { basisUnit } from '../contracts';
 import { Amount, Failure, Field, Sheet } from './parts';
-import { PreviewBlock, QuantityPicker } from './QuantityPicker';
-import { dateShort, mealLabel, MEALS, prepLabel, statusLabel, latin, unitLabel } from './format';
-import { nt, ntFill } from './i18n';
-import type { FoodRow, ManualFoodInput, NutritionPorts, PortionPreview, SavedMealView } from './ports';
+import { MacroCells, PreviewBlock, QuantityPicker } from './QuantityPicker';
+import { dateShort, dayLabel, foodName, mealLabel, MEALS, prepLabel, statusLabel, latin, unitLabel, quantityLabel } from './format';
+import { countWord, nt, ntFill } from './i18n';
+import type { DayView, FoodRow, ManualFoodInput, NutritionPorts, PortionPreview, PortionTotals, SavedMealView } from './ports';
 import { usablePortions } from './ports';
+import { addDraft, draftName, removeDraft, replaceDraft, type DraftItem } from './draft';
+import { RecipeSheet } from './RecipeSheet';
 
 type Step = 'search' | 'quantity' | 'label' | 'energy';
+/** Which list the empty search field shows. The three chips by the field. */
+type Browse = 'recent' | 'mine' | 'meals';
 
 type Props = {
     open: boolean;
@@ -40,18 +40,27 @@ type Props = {
     ports: NutritionPorts;
     date: string;
     defaultMeal: MealSlot;
+    /** The day as the log already read it: the chosen meal's own rows are added to
+     *  the staged items, so the number on screen is the meal, not just this tray. */
+    day?: DayView | null;
+    todayKey: string;
     /** Called after something was written, so the log can reload the same day and
      *  say which of the two things happened. */
     onDone: (result: { logged: boolean; meal: MealSlot }) => void;
     /** Opens the saved-meals review (owned by the log screen). */
-    /** Carries the meal the sheet was opened for, so the saved meal lands where the
-     *  person started, not where the clock says they are. */
     onOpenSaved: (meal: SavedMealView, slot: MealSlot) => void;
 };
 
-function MealSelect({ lang, meal, onChange }: { lang: Lang; meal: MealSlot; onChange: (m: MealSlot) => void }) {
-    return <div className="ld-nt-mealsel">
-        <span className="ld-nt-mealsel-k">{nt(lang, 'repeatInto')}</span>
+/* ------------------------------ the pinned day and meal ------------------- */
+
+function DayMealStrip({ lang, date, todayKey, meal, onChange }: {
+    lang: Lang; date: string; todayKey: string; meal: MealSlot; onChange: (m: MealSlot) => void;
+}) {
+    return <div className="ld-nt-pin">
+        <div className="ld-nt-pin-top">
+            <span className="ld-nt-pin-k">{nt(lang, 'loggingInto')}</span>
+            <span className="ld-nt-pin-day">{dayLabel(lang, date, todayKey)}</span>
+        </div>
         <div className="ld-nt-mealsel-row" role="group" aria-label={nt(lang, 'moveToMeal')}>
             {MEALS.map((m) => (
                 <button key={m} type="button" aria-pressed={m === meal}
@@ -162,7 +171,7 @@ function readForm(
     };
 }
 
-function ManualForm({ lang, kind, busy, error, retry, parse, parseValue, ports, initialName, onCancel, onSaveAndLog, onSaveOnly }: {
+function ManualForm({ lang, kind, busy, error, retry, parse, parseValue, ports, initialName, onCancel, onSaveAndLog, onSaveOnly, onStage }: {
     lang: Lang;
     kind: 'label' | 'energy_only';
     busy: boolean;
@@ -175,6 +184,8 @@ function ManualForm({ lang, kind, busy, error, retry, parse, parseValue, ports, 
     onCancel: () => void;
     onSaveAndLog: (submit: FormSubmit) => void;
     onSaveOnly: (submit: FormSubmit) => void;
+    /** §3: save the food and keep it in the meal being built, without closing. */
+    onStage: (submit: FormSubmit) => void;
 }) {
     const [f, setF] = useState<ManualFields>(() => emptyFields(initialName));
     const [touched, setTouched] = useState(false);
@@ -342,6 +353,9 @@ function ManualForm({ lang, kind, busy, error, retry, parse, parseValue, ports, 
             <button type="button" className="ld-btn ld-btn-quiet" disabled={busy} onClick={() => go(onSaveOnly)}>
                 {nt(lang, 'saveFoodOnly')}
             </button>
+            <button type="button" className="ld-btn ld-btn-ghost" disabled={busy} onClick={() => go(onStage)}>
+                {nt(lang, 'addAndContinue')}
+            </button>
             <button type="button" className="ld-btn ld-btn-primary" disabled={busy} onClick={() => go(onSaveAndLog)}>
                 {busy ? nt(lang, 'loading') : nt(lang, retry ? 'retry' : 'saveAndAddMeal')}
             </button>
@@ -351,18 +365,15 @@ function ManualForm({ lang, kind, busy, error, retry, parse, parseValue, ports, 
 
 /* ---------------------------------- sheet -------------------------------- */
 
-function newOpId(): string {
-    const c = globalThis.crypto as Crypto | undefined;
-    if (c && typeof c.randomUUID === 'function') return c.randomUUID();
-    return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-}
+/* ---------------------------------- sheet -------------------------------- */
 
-export function AddFoodSheet({ open, onClose, lang, ports, date, defaultMeal, onDone, onOpenSaved }: Props) {
+export function AddFoodSheet({
+    open, onClose, lang, ports, date, defaultMeal, day, todayKey, onDone, onOpenSaved,
+}: Props) {
     const [step, setStep] = useState<Step>('search');
     const [meal, setMeal] = useState<MealSlot>(defaultMeal);
+    const [browse, setBrowse] = useState<Browse>('mine');
     const [query, setQuery] = useState('');
-    /* The name the label form opens with: the search the person just made. */
-    const [manualName, setManualName] = useState('');
     const [rows, setRows] = useState<FoodRow[]>([]);
     const [recent, setRecent] = useState<FoodRow[]>([]);
     const [mine, setMine] = useState<FoodRow[]>([]);
@@ -376,44 +387,64 @@ export function AddFoodSheet({ open, onClose, lang, ports, date, defaultMeal, on
     const [quantity, setQuantity] = useState<Quantity>({ amount: 100, unit: 'g' });
     const [preview, setPreview] = useState<PortionPreview | null>(null);
     const [previewError, setPreviewError] = useState<string | null>(null);
+    /** The staged row being changed, if the quantity step was opened from the tray. */
+    const [editingKey, setEditingKey] = useState<string | null>(null);
+    const [draft, setDraft] = useState<DraftItem[]>([]);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    /* A write that failed says «حاول تاني» on the button instead of pretending the
+       attempt was a first one: the food may already be stored. */
     const [retryable, setRetryable] = useState(false);
+    const [recipeOpen, setRecipeOpen] = useState(false);
+    /* The name the label form opens with: the search text, so a missing food is
+       typed once. */
+    const [manualName, setManualName] = useState('');
+    const [notice, setNotice] = useState<string | null>(null);
+    /* One write at a time. A double tap lands in the same tick, before React has
+       re-rendered with `busy`, so the guard has to be a ref: the meal is written
+       once however fast the button is pressed. */
+    const writing = useRef(false);
     const [tick, setTick] = useState(0);
-
-    /* The attempt this sheet is: a second tap, or a retry after a failure, is the
-       same attempt and lands on the same entry. A new open is a new attempt. */
-    const opId = useRef<string>(newOpId());
-    const inFlight = useRef(false);
 
     /* Reset each time the sheet opens: the meal is the nearest one again. */
     useEffect(() => {
         if (!open) return;
         setStep('search');
         setMeal(defaultMeal);
+        setBrowse('mine');
         setQuery('');
-        setManualName('');
         setFood(null);
         setPreview(null);
         setPreviewError(null);
         setError(null);
-        setRetryable(false);
         setBusy(false);
-        opId.current = newOpId();
-        inFlight.current = false;
+        setDraft([]);
+        setEditingKey(null);
+        setRecipeOpen(false);
+        setManualName('');
+        setNotice(null);
     }, [open, defaultMeal]);
 
-    /* Recent foods, the person's own foods and saved meals, for the browse state. */
+    /* The label form opens on the text that found nothing, and the day and meal
+       stay where they were. */
+    const openLabel = (target: 'label' | 'energy') => {
+        setManualName(query.trim());
+        setError(null);
+        setNotice(null);
+        setStep(target);
+    };
+
+    /* Recent foods, my own foods and saved meals, for the browse state. */
     useEffect(() => {
         if (!open) return;
         let alive = true;
-        Promise.allSettled([ports.search.recent(6), ports.search.mine(20), ports.saved.list()])
+        Promise.allSettled([ports.search.recent(6), ports.search.mine(40), ports.saved.list()])
             .then(([r, m, s]) => {
                 if (!alive) return;
                 setRecent(r.status === 'fulfilled' ? r.value : []);
                 setMine(m.status === 'fulfilled' ? m.value : []);
                 setSaved(s.status === 'fulfilled' ? s.value : []);
-                setListFailed(r.status === 'rejected' || s.status === 'rejected');
+                setListFailed(r.status === 'rejected' || m.status === 'rejected' || s.status === 'rejected');
             });
         return () => { alive = false; };
     }, [open, ports, tick]);
@@ -424,8 +455,7 @@ export function AddFoodSheet({ open, onClose, lang, ports, date, defaultMeal, on
         const q = query.trim();
         let alive = true;
         setSearchFailed(false);
-        /* An empty field is the browse state: recent foods and saved meals, not
-           a full catalog list. */
+        /* An empty field is the browse state: recent, my foods, saved meals. */
         if (!q) { setRows([]); setSearching(false); return; }
         setSearching(true);
         const timer = setTimeout(() => {
@@ -449,130 +479,206 @@ export function AddFoodSheet({ open, onClose, lang, ports, date, defaultMeal, on
 
     const portions = useMemo(() => (food ? usablePortions(food.portions) : []), [food]);
 
+    /* The meal's running total: what the day already holds for this meal plus the
+       rows staged here. Summed by path B, so an item with no protein makes the
+       protein total unknown rather than quietly smaller. */
+    const staged = draft.map((item) => item.amounts);
+    const mealPreviews = (day?.meals.find((group) => group.meal === meal)?.entries ?? []).map((row) => row.amounts);
+    const running: PortionTotals = useMemo(
+        () => ports.portion.total([...mealPreviews, ...staged]),
+        [ports, mealPreviews, staged],
+    );
+
     const pick = async (row: FoodRow) => {
         setError(null);
         try {
             const full = await ports.search.get(row.foodId, row.revision);
             if (!full) { setError(nt(lang, 'searchFailed')); return; }
             setFood(full);
-            setQuantity({ amount: 100, unit: basisUnit(full.basis) });
+            /* A row from «الأخيرة» opens on the amount it was last logged at, which
+               the person reviews on the quantity step before adding it again. */
+            setQuantity(row.lastQuantity ?? { amount: 100, unit: basisUnit(full.basis) });
+            setEditingKey(null);
             setStep('quantity');
         } catch (e) {
             setError(String((e as Error)?.message || e));
         }
     };
 
-    const saveEntry = async () => {
-        if (!food) return;
+    /* «خلصت» and «أضف» both land here: the whole tray in one transaction, so the
+       meal is written whole or not at all. */
+    const commit = async (items: DraftItem[]) => {
+        if (!items.length || busy) return;
         setBusy(true);
+        await writeTray(items);
+    };
+
+    /* The write itself, with the caller owning `busy`: the label form is already
+       inside its own busy block when it finishes a one-item meal. */
+    const writeTray = async (items: DraftItem[]) => {
+        if (writing.current) return;
+        writing.current = true;
         setError(null);
         try {
-            await ports.log.add({ food, quantity, date, meal });
+            await ports.log.addMany(items.map((item) => ({
+                food: item.food, quantity: item.quantity, date, meal,
+            })));
             onDone({ logged: true, meal });
             onClose();
         } catch (e) {
             setError(String((e as Error)?.message || e));
         } finally {
+            writing.current = false;
             setBusy(false);
         }
     };
 
-    /* «احفظ وأضف للوجبة»: one storage operation, one attempt id. */
-    const saveAndLog = async (submit: FormSubmit) => {
-        if (inFlight.current) return;
-        inFlight.current = true;
+    /* «أضف»: the item joins the tray and the meal is saved with it. */
+    const addAndFinish = () => {
+        if (!food || !preview) return;
+        void commit(addDraft(draft, { food, quantity, amounts: preview }));
+    };
+
+    /* «أضف وكمّل»: the item joins the tray and the search comes back for the next
+       one in the same meal. */
+    const addAndContinue = () => {
+        if (!food || !preview) return;
+        setDraft((items) => addDraft(items, { food, quantity, amounts: preview }));
+        setFood(null);
+        setPreview(null);
+        setQuery('');
+        setBrowse('recent');
+        setStep('search');
+    };
+
+    const startEdit = (item: DraftItem) => {
+        setFood(item.food);
+        setQuantity(item.quantity);
+        setPreview(item.amounts);
+        setEditingKey(item.key);
+        setStep('quantity');
+    };
+
+    const saveEdit = () => {
+        if (!editingKey || !preview) return;
+        setDraft((items) => replaceDraft(items, editingKey, { quantity, amounts: preview }));
+        setEditingKey(null);
+        setFood(null);
+        setPreview(null);
+        setStep('search');
+    };
+
+    /* A food typed from a label becomes a staged row like any other, so a label
+       entry can be one of the five in a meal instead of a meal on its own.
+       `ports.manual.saveOnly` stores the food and writes no entry, which is what
+       the tray needs: nothing is logged until «خلصت» or «أضف». */
+    const stageManual = async (submit: { input: ManualFoodInput; quantity: Quantity }, finish: boolean) => {
         setBusy(true);
         setError(null);
         setRetryable(false);
         try {
-            await ports.manual.saveAndLog(submit.input, { date, meal, quantity: submit.quantity, opId: opId.current });
-            onDone({ logged: true, meal });
-            onClose();
-        } catch {
-            /* Say what actually happened: the food may already be in «أصنافي»
-               from an earlier save of the same label, and then only the log
-               stopped. The attempt id is kept, so the retry cannot double it. */
-            const stored = await ports.manual.isStored(submit.input).catch(() => false);
-            setError(stored ? nt(lang, 'foodSavedNotLogged') : nt(lang, 'nothingSaved'));
+            const stored = await ports.manual.saveOnly(submit.input);
+            const amounts = await ports.portion.calculate(stored.food, submit.quantity);
+            const row = { food: stored.food, quantity: submit.quantity, amounts };
+            setTick((n) => n + 1);
+            setQuery('');
+            setBrowse('mine');
+            setStep('search');
+            if (finish) {
+                await writeTray(addDraft(draft, row));
+            } else {
+                setDraft((items) => addDraft(items, row));
+                setNotice(nt(lang, 'stagedSaved'));
+            }
+        } catch (e) {
+            setError(String((e as Error)?.message || e));
             setRetryable(true);
         } finally {
-            inFlight.current = false;
             setBusy(false);
         }
     };
 
-    /* «احفظ الصنف بس»: the food, no entry. */
-    const saveOnly = async (submit: FormSubmit) => {
-        if (inFlight.current) return;
-        inFlight.current = true;
+    /* «احفظ الصنف بس»: the food is stored and nothing joins the meal. */
+    const saveFoodOnly = async (submit: { input: ManualFoodInput; quantity: Quantity }) => {
         setBusy(true);
         setError(null);
         setRetryable(false);
         try {
             await ports.manual.saveOnly(submit.input);
-            onDone({ logged: false, meal });
-            onClose();
-        } catch {
-            setError(nt(lang, 'nothingSaved'));
+            setTick((n) => n + 1);
+            setBrowse('mine');
+            setStep('search');
+            setNotice(nt(lang, 'foodSaved'));
+        } catch (e) {
+            setError(String((e as Error)?.message || e));
             setRetryable(true);
         } finally {
-            inFlight.current = false;
             setBusy(false);
         }
     };
 
-    /* Both doors into the label form carry the searched name. */
-    const openLabel = (target: 'label' | 'energy') => {
-        setManualName(query.trim());
-        setError(null);
-        setRetryable(false);
-        setStep(target);
-    };
-
     const title = step === 'label' ? nt(lang, 'labelTitle')
         : step === 'energy' ? nt(lang, 'energyOnlyTitle')
-            : nt(lang, 'addTitle');
+            : editingKey ? nt(lang, 'editQuantity')
+                : nt(lang, 'addTitle');
 
-    return <Sheet open={open} onClose={onClose} closeLabel={nt(lang, 'close')} title={title}
-        subtitle={step === 'search' ? mealLabel(lang, meal) : `${dateShort(lang, date)} · ${mealLabel(lang, meal)}`}>
+
+    return <>
+    <Sheet open={open && !recipeOpen} onClose={onClose} closeLabel={nt(lang, 'close')} title={title}
+        footer={step === 'quantity' ? null : <TrayFoot lang={lang} totals={running} count={draft.length}
+            busy={busy} onDone={() => { void commit(draft); }} />}>
+
+        <DayMealStrip lang={lang} date={date} todayKey={todayKey} meal={meal} onChange={setMeal} />
+
         {step === 'search' ? <>
-            <MealSelect lang={lang} meal={meal} onChange={setMeal} />
             <div className="ld-nt-search">
                 <input className="ld-input" type="search" value={query} onChange={(e) => setQuery(e.target.value)}
                     placeholder={nt(lang, 'searchPlaceholder')} aria-label={nt(lang, 'searchLabel')} autoComplete="off" />
+            </div>
+            <div className="ld-chips ld-nt-nearsearch" role="group" aria-label={nt(lang, 'addTitle')}>
+                {(['mine', 'recent', 'meals'] as Browse[]).map((id) => <button key={id} type="button"
+                    aria-pressed={!query.trim() && browse === id}
+                    className={`ld-chip${!query.trim() && browse === id ? ' is-on' : ''}`}
+                    onClick={() => { setQuery(''); setBrowse(id); }}>
+                    {id === 'mine' ? nt(lang, 'myFoods') : id === 'recent' ? nt(lang, 'recent') : nt(lang, 'savedMeals')}
+                </button>)}
             </div>
 
             {searchFailed ? <Failure title={nt(lang, 'searchFailed')} hint={nt(lang, 'loadFailedHint')}
                 retryLabel={nt(lang, 'retry')} onRetry={() => setTick((n) => n + 1)} /> : null}
 
-            {!query.trim() && !searchFailed ? <>
-                {mine.length ? <section className="ld-nt-block">
-                    <div className="ld-nt-block-h">{nt(lang, 'myFoods')}</div>
-                    <div className="ld-nt-results">{mine.map((r) => <FoodResult key={`mine-${r.foodId}-${r.revision}`} lang={lang} row={r} onPick={() => pick(r)} />)}</div>
-                </section> : null}
-                <section className="ld-nt-block">
-                    <div className="ld-nt-block-h">{nt(lang, 'recent')}</div>
-                    {recent.length
-                        ? <div className="ld-nt-results">{recent.map((r) => <FoodResult key={`${r.foodId}-${r.revision}`} lang={lang} row={r} onPick={() => pick(r)} />)}</div>
-                        : <p className="ld-note-fine">{nt(lang, 'searchHint')}</p>}
-                </section>
-                <section className="ld-nt-block">
-                    <div className="ld-nt-block-h">{nt(lang, 'savedMeals')}</div>
-                    {saved.length
-                        ? <div className="ld-nt-saved">{saved.map((s) => (
-                            <button key={s.meal.id} type="button" className="ld-nt-savedrow" onClick={() => onOpenSaved(s, meal)}>
-                                <span className="ld-nt-savedrow-main">
-                                    <span className="ld-nt-savedrow-name">{s.meal.name}</span>
-                                    <span className="ld-nt-savedrow-meta">
-                                        <bdi className="ld-nt-num">{latin(s.itemCount)}</bdi> {nt(lang, 'itemsCount')}
-                                    </span>
+            {!query.trim() && !searchFailed && browse === 'mine' && mine.length ? <section className="ld-nt-block">
+                <div className="ld-nt-block-h">{nt(lang, 'myFoods')}</div>
+                <div className="ld-nt-results">{mine.map((r) => (
+                    <FoodResult key={`mine-${r.foodId}-${r.revision}`} lang={lang} row={r} onPick={() => { void pick(r); }} />
+                ))}</div>
+            </section> : null}
+
+            {!query.trim() && !searchFailed && browse === 'meals' ? <section className="ld-nt-block">
+                <div className="ld-nt-block-h">{nt(lang, 'savedMeals')}</div>
+                {saved.length
+                    ? <div className="ld-nt-saved">{saved.map((s) => (
+                        <button key={s.meal.id} type="button" className="ld-nt-savedrow" onClick={() => onOpenSaved(s, meal)}>
+                            <span className="ld-nt-savedrow-main">
+                                <span className="ld-nt-savedrow-name">{s.meal.name}</span>
+                                <span className="ld-nt-savedrow-meta">
+                                    <bdi className="ld-nt-num">{latin(s.itemCount)}</bdi> {nt(lang, 'itemsCount')}
                                 </span>
-                                {s.kcal !== null ? <Amount lang={lang} value={s.kcal} unit="kcal" /> : null}
-                            </button>
-                        ))}</div>
-                        : <p className="ld-note-fine">{nt(lang, listFailed ? 'loadFailed' : 'savedMealsEmpty')}</p>}
-                </section>
-            </> : null}
+                            </span>
+                            {s.kcal !== null ? <Amount lang={lang} value={s.kcal} unit="kcal" /> : null}
+                        </button>
+                    ))}</div>
+                    : <p className="ld-note-fine">{nt(lang, listFailed ? 'loadFailed' : 'savedMealsEmpty')}</p>}
+            </section> : null}
+
+            {!query.trim() && !searchFailed && (browse === 'recent' || (browse === 'mine' && !mine.length)) ? <section className="ld-nt-block">
+                <div className="ld-nt-block-h">{nt(lang, 'recent')}</div>
+                {recent.length
+                    ? <div className="ld-nt-results">{recent.map((r) => (
+                        <FoodResult key={`${r.foodId}-${r.revision}`} lang={lang} row={r} onPick={() => { void pick(r); }} />
+                    ))}</div>
+                    : <p className="ld-note-fine">{listFailed ? nt(lang, 'loadFailed') : nt(lang, 'searchHint')}</p>}
+            </section> : null}
 
             {query.trim() && !searchFailed ? <section className="ld-nt-block">
                 <div className="ld-nt-block-hrow">
@@ -581,9 +687,11 @@ export function AddFoodSheet({ open, onClose, lang, ports, date, defaultMeal, on
                 </div>
                 {rows.length
                     ? <>
-                        <div className="ld-nt-results">{rows.map((r) => <FoodResult key={`${r.foodId}-${r.revision}`} lang={lang} row={r} onPick={() => pick(r)} />)}</div>
-                        {/* §2.1: results that are close but not the food the person has
-                            are not a dead end. */}
+                        <div className="ld-nt-results">{rows.map((r) => (
+                            <FoodResult key={`${r.foodId}-${r.revision}`} lang={lang} row={r} onPick={() => { void pick(r); }} />
+                        ))}</div>
+                        {/* §2.1: results that are close but not the food the person
+                            has are not a dead end. */}
                         <div className="ld-nt-actions">
                             <button type="button" className="ld-btn ld-btn-quiet" onClick={() => openLabel('label')}>
                                 {nt(lang, 'addNewFood')}
@@ -602,9 +710,38 @@ export function AddFoodSheet({ open, onClose, lang, ports, date, defaultMeal, on
                     </div>}
             </section> : null}
 
+            {draft.length ? <section className="ld-nt-block ld-nt-tray">
+                <div className="ld-nt-block-hrow">
+                    <div className="ld-nt-block-h">
+                        {nt(lang, 'mealInProgress')} · <bdi className="ld-nt-num">{latin(draft.length)}</bdi> {countWord(lang, draft.length, 'item')}
+                    </div>
+                    <button type="button" className="ld-btn ld-btn-quiet ld-btn-sm" disabled={busy}
+                        onClick={() => setRecipeOpen(true)}>{nt(lang, 'saveAsRecipe')}</button>
+                </div>
+                <ul className="ld-nt-nlist">
+                    {draft.map((item) => <li key={item.key} className="ld-nt-nrow">
+                        <span className="ld-nt-nrow-l">
+                            {draftName(lang, item.food)}
+                            <span className="ld-nt-nrow-sub">{quantityLabel(lang, item.quantity, item.food.portions)}</span>
+                        </span>
+                        <span className="ld-nt-nrow-v">
+                            {item.amounts.energy.kcal !== null ? <Amount lang={lang} value={item.amounts.energy.kcal} unit="kcal" /> : null}
+                        </span>
+                        <span className="ld-nt-nrow-btns">
+                            <button type="button" className="ld-nt-act" aria-label={`${nt(lang, 'editStaged')} ${draftName(lang, item.food)}`}
+                                onClick={() => startEdit(item)}>{nt(lang, 'editStaged')}</button>
+                            <button type="button" className="ld-nt-act is-danger" aria-label={`${nt(lang, 'removeStaged')} ${draftName(lang, item.food)}`}
+                                onClick={() => setDraft((items) => removeDraft(items, item.key))}>{nt(lang, 'removeStaged')}</button>
+                        </span>
+                    </li>)}
+                </ul>
+                <p className="ld-note-fine">{nt(lang, 'noFixedLimit')}</p>
+            </section> : null}
+
+            {notice ? <p className="ld-msg" role="status">{notice}</p> : null}
             {error ? <p className="ld-nt-err" role="alert">{error}</p> : null}
 
-            <div className="ld-nt-actions">
+            <div className="ld-nt-actions ld-nt-actions-wrap">
                 <button type="button" className="ld-btn ld-btn-ghost" onClick={() => openLabel('label')}>{nt(lang, 'addFromLabel')}</button>
                 <button type="button" className="ld-btn ld-btn-quiet" onClick={() => openLabel('energy')}>{nt(lang, 'caloriesOnly')}</button>
             </div>
@@ -612,9 +749,7 @@ export function AddFoodSheet({ open, onClose, lang, ports, date, defaultMeal, on
 
         {step === 'quantity' && food ? <>
             <div className="ld-nt-foodhead">
-                <div className="ld-nt-foodhead-name">
-                    {lang === 'ar' ? food.names.ar || food.names.en : food.names.en}
-                </div>
+                <div className="ld-nt-foodhead-name">{foodName(lang, food.names)}</div>
                 <div className="ld-nt-result-tags">
                     <span className={`ld-nt-tag is-prep-${food.preparation}`}>{prepLabel(lang, food.preparation)}</span>
                     <span className="ld-nt-tag is-quiet">{statusLabel(lang, food.valueStatus)}</span>
@@ -622,36 +757,85 @@ export function AddFoodSheet({ open, onClose, lang, ports, date, defaultMeal, on
             </div>
             <QuantityPicker lang={lang} basis={food.basis} portions={portions}
                 allowVolume={!!food.density} quantity={quantity} onChange={setQuantity}
-                preview={preview} previewError={previewError} parse={ports.parseAmount}>
-                <MealSelect lang={lang} meal={meal} onChange={setMeal} />
-            </QuantityPicker>
+                preview={preview} previewError={previewError} parse={ports.parseAmount} />
             {error ? <p className="ld-nt-err" role="alert">{error}</p> : null}
-            <div className="ld-nt-actions">
-                <button type="button" className="ld-btn ld-btn-ghost" onClick={() => setStep('search')}>{nt(lang, 'back')}</button>
-                <button type="button" className="ld-btn ld-btn-primary" disabled={busy} onClick={saveEntry}>
-                    {busy ? nt(lang, 'loading') : nt(lang, 'saveToLog')}
+            <div className="ld-nt-actions ld-nt-actions-wrap">
+                <button type="button" className="ld-btn ld-btn-ghost"
+                    onClick={() => { setEditingKey(null); setFood(null); setPreview(null); setStep('search'); }}>
+                    {nt(lang, 'back')}
                 </button>
+                {editingKey ? <>
+                    <button type="button" className="ld-btn ld-btn-primary" disabled={busy || !preview} onClick={saveEdit}>
+                        {nt(lang, 'save')}
+                    </button>
+                </> : <>
+                    <button type="button" className="ld-btn ld-btn-quiet" disabled={busy || !preview} onClick={addAndContinue}>
+                        {nt(lang, 'addAndContinue')}
+                    </button>
+                    <button type="button" className="ld-btn ld-btn-primary" disabled={busy || !preview} onClick={addAndFinish}>
+                        {busy ? nt(lang, 'loading') : nt(lang, 'addToMeal')}
+                    </button>
+                </>}
             </div>
         </> : null}
 
         {step === 'label' ? <>
             <p className="ld-note-fine">{nt(lang, 'labelHint')}</p>
-            <MealSelect lang={lang} meal={meal} onChange={setMeal} />
             <ManualForm key={`label-${manualName}`} lang={lang} kind="label" busy={busy} error={error} retry={retryable}
                 parse={ports.parseAmount} parseValue={ports.parseValue} ports={ports} initialName={manualName}
                 onCancel={() => setStep('search')}
-                onSaveAndLog={(submit) => { void saveAndLog(submit); }}
-                onSaveOnly={(submit) => { void saveOnly(submit); }} />
+                onSaveAndLog={(submit) => { void stageManual(submit, true); }}
+                onSaveOnly={(submit) => { void saveFoodOnly(submit); }}
+                onStage={(submit) => { void stageManual(submit, false); }} />
         </> : null}
 
         {step === 'energy' ? <>
             <p className="ld-note-fine">{nt(lang, 'energyOnlyHint')}</p>
-            <MealSelect lang={lang} meal={meal} onChange={setMeal} />
             <ManualForm key={`energy-${manualName}`} lang={lang} kind="energy_only" busy={busy} error={error} retry={retryable}
                 parse={ports.parseAmount} parseValue={ports.parseValue} ports={ports} initialName={manualName}
                 onCancel={() => setStep('search')}
-                onSaveAndLog={(submit) => { void saveAndLog(submit); }}
-                onSaveOnly={(submit) => { void saveOnly(submit); }} />
+                onSaveAndLog={(submit) => { void stageManual(submit, true); }}
+                onSaveOnly={(submit) => { void saveFoodOnly(submit); }}
+                onStage={(submit) => { void stageManual(submit, false); }} />
         </> : null}
-    </Sheet>;
+
+    </Sheet>
+    {/* The recipe replaces the add sheet on screen instead of opening over it: two
+        stacked sheets read as one, and the tray behind is still there when the
+        recipe closes. */}
+    <RecipeSheet open={recipeOpen} onClose={() => setRecipeOpen(false)} lang={lang} ports={ports}
+            items={draft} onSaved={(preview) => {
+                /* The dish replaces its ingredients in the tray: one serving of the
+                   recipe carries exactly the numbers the six ingredients came to,
+                   and the ingredient list is kept inside the recipe. */
+                setRecipeOpen(false);
+                setDraft([{
+                    key: `${preview.food.foodId}#1`,
+                    food: preview.food,
+                    quantity: { amount: 1, unit: 'portion', portionId: preview.food.portions[0].id },
+                    amounts: preview.perServing,
+                }]);
+                setTick((n) => n + 1);
+            }} />
+    </>;
+}
+
+/* ------------------------------- the footer ------------------------------ */
+
+/** The running meal total and «خلصت», pinned under the scrolling list so the
+ *  button never scrolls away from a thumb. */
+function TrayFoot({ lang, totals, count, busy, onDone }: {
+    lang: Lang; totals: PortionTotals; count: number; busy: boolean; onDone: () => void;
+}) {
+    return <div className="ld-nt-trayfoot">
+        <div className="ld-nt-trayfoot-nums">
+            <span className="ld-nt-trayfoot-k">{nt(lang, 'mealSoFar')}</span>
+            <span className="ld-nt-trayfoot-kcal"><Amount lang={lang} value={totals.kcal} unit="kcal" /></span>
+        </div>
+        <MacroCells lang={lang} amounts={{ protein_g: totals.protein, carb_g: totals.carb, fat_g: totals.fat }} />
+        {totals.unknownEnergy > 0 ? <p className="ld-note-fine">{nt(lang, 'totalIncomplete')}</p> : null}
+        <button type="button" className="ld-btn ld-btn-primary ld-btn-full" disabled={busy || count === 0} onClick={onDone}>
+            {busy ? nt(lang, 'loading') : nt(lang, 'finishAdding')}
+        </button>
+    </div>;
 }

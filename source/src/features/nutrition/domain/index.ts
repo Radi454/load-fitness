@@ -11,8 +11,8 @@ export {
 } from './calculate';
 export type { MacroEnergy, PortionEnergy, PortionResult } from './calculate';
 
-export { DaySummaryError, summarizeDay } from './summarize';
-export type { DaySummary, EnergyBreakdown, SummarizeOptions } from './summarize';
+export { DaySummaryError, summarizeDay, summarizePortions } from './summarize';
+export type { DaySummary, EnergyBreakdown, PortionLike, PortionTotals, SummarizeOptions } from './summarize';
 
 export {
     MAX_AMOUNT,

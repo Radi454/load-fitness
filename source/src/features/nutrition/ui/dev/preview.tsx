@@ -107,7 +107,7 @@ function SheetHost({ name }: { name: string }) {
             return <MoveSheet open onClose={noop} lang={lang} ports={ports} row={rows[0] ?? null} onDone={noop} />;
         case 'sheet-repeat':
             return <RepeatSheet open onClose={noop} lang={lang} ports={ports} todayKey={todayKey}
-                targetDate={todayKey} defaultMeal="lunch" onDone={noop} />;
+                targetDate={todayKey} onDone={noop} />;
         case 'sheet-savemeal':
             return <SaveMealSheet open onClose={noop} lang={lang} ports={ports}
                 entries={(breakfast?.entries ?? []).map((e) => e.entry)} meal="breakfast" onSaved={noop} />;

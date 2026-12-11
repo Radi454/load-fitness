@@ -39,6 +39,25 @@ export async function addEntry(db: IDBDatabase, entry: FoodLogEntry): Promise<Fo
     return clean;
 }
 
+/** Several entries, one transaction, all or nothing (plan §3: a meal of any
+ *  length is saved in one go). Every record is validated before the transaction
+ *  opens, so a malformed entry cannot write the ones before it. */
+export async function addEntries(db: IDBDatabase, entries: FoodLogEntry[]): Promise<FoodLogEntry[]> {
+    if (!Array.isArray(entries)) throw new StorageError('constraint', 'addEntries takes a list');
+    if (entries.length === 0) throw new StorageError('constraint', 'addEntries needs at least one entry');
+    const clean = entries.map((entry, index) => validateEntry(entry, `entries[${index}]`));
+    const seen = new Set<string>();
+    for (const entry of clean) {
+        if (seen.has(entry.id)) throw new StorageError('constraint', `entry ${entry.id} appears twice in one write`);
+        seen.add(entry.id);
+    }
+    await runTransaction(db, [ENTRIES_STORE], 'readwrite', (tx) => {
+        const store = tx.objectStore(ENTRIES_STORE);
+        for (const entry of clean) store.add(entry);
+    });
+    return clean;
+}
+
 /** Replaces an existing entry. A missing id is an error, not a silent insert. */
 export async function updateEntry(db: IDBDatabase, entry: FoodLogEntry): Promise<FoodLogEntry> {
     const clean = validateEntry(entry);

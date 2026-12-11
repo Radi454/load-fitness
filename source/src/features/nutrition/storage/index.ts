@@ -10,7 +10,7 @@
 import { ENTRIES_STORE, FOODS_STORE, MEALS_STORE, META_STORE, defaultIdbEnv, forgetNutritionDb, openNutritionDb, runTransaction } from './db';
 import type { IdbEnv } from './db';
 import {
-    addEntry, allEntries, countEntries, deleteEntry, getEntry, listBetween, listByDate, updateEntry,
+    addEntries, addEntry, allEntries, countEntries, deleteEntry, getEntry, listBetween, listByDate, updateEntry,
 } from './entries';
 import {
     deleteSavedMeal, entriesFromMeal, getSavedMeal, listSavedMeals, logSavedMeal, saveMeal,
@@ -29,10 +29,12 @@ import type { NutritionSettings, RestoreMode } from '../contracts/backup';
 import type { FoodLogEntry, MealSlot, SavedMeal } from '../contracts/log';
 import { newId } from './ids';
 import {
-    allManualFoodRevisions, createManualFood, getManualFood, listManualFoods, saveManualFoodAndLog,
-    snapshotForRevision,
+    allManualFoodRevisions, createManualFood, createRecipeFood, getManualFood, listManualFoods, manualEntryId,
+    saveManualFoodAndLog, snapshotForRevision,
 } from './manual';
-import type { ManualFoodInput, ManualFoodResult, SaveManualAndLogInput, SaveManualAndLogResult } from './manual';
+import type {
+    ManualFoodInput, ManualFoodResult, RecipeInput, RecipeItemInput, SaveManualAndLogInput, SaveManualAndLogResult,
+} from './manual';
 import type { SnapshotWithBrand } from './validate';
 import type { FoodRevision } from '../contracts/foods';
 
@@ -54,6 +56,9 @@ export type NutritionStore = {
     /** Opens the database and creates the stores if needed. Called by every method. */
     ready(): Promise<void>;
     addEntry(entry: FoodLogEntry): Promise<FoodLogEntry>;
+    /** Several entries in one transaction: the add sheet's «خلصت» writes the
+     *  whole tray at once, so a failure leaves the meal as it was. */
+    addEntries(entries: FoodLogEntry[]): Promise<FoodLogEntry[]>;
     updateEntry(entry: FoodLogEntry): Promise<FoodLogEntry>;
     deleteEntry(id: string): Promise<boolean>;
     getEntry(id: string): Promise<FoodLogEntry | null>;
@@ -82,6 +87,8 @@ export type NutritionStore = {
     /** "احفظ وأضف للوجبة": the typed food and its log entry in one transaction.
      *  The same `opId` never logs the same attempt twice. */
     saveManualFoodAndLog(input: SaveManualAndLogInput, options?: { now?: Date }): Promise<SaveManualAndLogResult>;
+    /** Stores a home recipe as a food, or returns the revision that matches it. */
+    createRecipeFood(input: RecipeInput): Promise<ManualFoodResult>;
     getManualFood(foodId: string, revision?: number): Promise<FoodRevision | null>;
     listManualFoods(): Promise<FoodRevision[]>;
     /** The frozen snapshot to log a manual food with, brand included. */
@@ -154,6 +161,9 @@ export function createNutritionStore(options: NutritionStoreOptions = {}): Nutri
 
         async addEntry(entry) {
             return addEntry(await ready(), entry);
+        },
+        async addEntries(entries) {
+            return addEntries(await ready(), entries);
         },
         async updateEntry(entry) {
             return updateEntry(await ready(), entry);
@@ -234,6 +244,9 @@ export function createNutritionStore(options: NutritionStoreOptions = {}): Nutri
         async saveManualFoodAndLog(input, logOptions = {}) {
             return saveManualFoodAndLog(await ready(), input, { now: logOptions.now ?? now() });
         },
+        async createRecipeFood(input) {
+            return createRecipeFood(await ready(), input);
+        },
         async getManualFood(foodId, revision) {
             return getManualFood(await ready(), foodId, revision);
         },
@@ -274,7 +287,10 @@ export function createNutritionStore(options: NutritionStoreOptions = {}): Nutri
 export { MAX_SUPPORTED_BACKUP_VERSION, NUTRITION_SLICE_VERSION };
 export type { DeviceState, ImportPreview, ImportResult, NutritionBackup, NutritionBackupSlice, ImportRefusal } from './backup';
 export type { ReplayTarget } from './meals';
-export type { ManualFoodInput, ManualFoodResult, SaveManualAndLogInput, SaveManualAndLogResult } from './manual';
+export type {
+    ManualFoodInput, ManualFoodResult, RecipeInput, RecipeItemInput, SaveManualAndLogInput, SaveManualAndLogResult,
+} from './manual';
+export { manualEntryId } from './manual';
 export type { SnapshotWithBrand } from './validate';
 export type { FoodRevision } from '../contracts/foods';
 export type { MealSlot };

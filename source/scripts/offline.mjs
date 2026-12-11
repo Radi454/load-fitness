@@ -606,10 +606,27 @@ async function runOnce(basePath, tag) {
 
         const shellCaches = (evaluate) => evaluate("return (await caches.keys()).filter((n) => n.startsWith('load-shell-'));");
 
+        /* The catalog is a second thing a release leaves behind, and it is pruned by
+           the same deferred cleanup, so it is counted here too: one release kept, and
+           the same one on both sides of the update. */
+        const catalogReleases = (evaluate) => evaluate(`
+            const name = (await caches.keys()).find((n) => n.startsWith('load-catalog-'));
+            if (!name) return [];
+            const cache = await caches.open(name);
+            const seen = new Set();
+            for (const key of await cache.keys()) {
+                const found = new URL(key.url).pathname.match(/\\/data\\/nutrition\\/([^/]+)\\//);
+                if (found) seen.add(found[1]);
+            }
+            return [...seen].sort();
+        `);
+
         await check('the older build stays on the device while a window is still running it', async () => {
             const shells = await shellCaches(tab.evaluate);
             if (shells.length !== 2) throw new Error(`shell caches: ${shells.join(', ') || 'none'}`);
-            return `two shells kept, the older one still on disk for the window that is running it`;
+            const releases = await catalogReleases(tab.evaluate);
+            if (releases.length !== 1) throw new Error(`catalog releases: ${releases.join(', ') || 'none'}`);
+            return `two shells kept for the two windows, one catalog release (${releases[0]})`;
         });
 
         await check('and it goes once that window is on the new build too', async () => {
@@ -624,7 +641,9 @@ async function runOnce(basePath, tag) {
                 const names = await shellCaches(tab.evaluate).catch(() => null);
                 return names && names.length === 1 ? names : null;
             }, 30000, 'exactly one shell cache once every window is on the new build');
-            return `one shell left: ${shells[0].split('-').slice(-2).join('-')}`;
+            const releases = await catalogReleases(tab.evaluate);
+            if (releases.length !== 1) throw new Error(`catalog releases: ${releases.join(', ') || 'none'}`);
+            return `one shell left (${shells[0].split('-').slice(-2).join('-')}), one catalog release (${releases[0]})`;
         });
         await second.shot(`${tag}-offline-4b-second-window`);
 

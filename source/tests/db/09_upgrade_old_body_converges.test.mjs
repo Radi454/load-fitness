@@ -16,14 +16,15 @@
  * All three are installed in that order, which is the order a database that ran
  * those files applies them, so the body in force for a fully migrated database is
  * the chained one: the last of the three, which is what the upgrade starts from.
- * Two functions diverge there, and this leg covers both:
+ * One function diverges there: apply_food_op, on the food path, where the 050895e
+ * body revives a tombstone unconditionally, so a stale insert brings the meal back
+ * and reports applied. That is measured below, before the migration and after it.
  *
- *   * the food path (apply_food_op), where the divergence is real and measured
- *     below: the 050895e body revives a tombstone unconditionally, so a stale
- *     insert brings the meal back and reports applied;
- *   * the goals path (apply_target_op), which this migration restates unchanged and
- *     which has no tombstone to revive. The leg asserts a replayed goal op answers
- *     duplicate before and after, so a reader can see it does not move.
+ * apply_target_op does not diverge: it is byte-identical between
+ * 20261211003000_food_sync_ops.sql and 20261211040000_op_revive_guard.sql, a
+ * restatement with nothing to converge, and a goal has no tombstone to revive. The
+ * leg asserts a replayed goal op answers duplicate before the migration and after
+ * it, so the restatement is shown to change nothing.
  *
  * The replayed-row-id case on the food path is not a divergence: the chained body
  * answers duplicate there already, and the leg asserts that too rather than
@@ -103,7 +104,17 @@ export default async function run({ pg, as, check, eq }) {
         eq(answer, 'applied');
         eq(row.deleted_at, null);
         eq(row.rev, 3);
-        return 'pre-upgrade body: tombstone at rev 2, insert at base 1 revived it to rev 3';
+
+        /* The goals path on the same pre-upgrade bodies: the same op id twice, and
+           the second answer is duplicate, which is what the restatement must keep. */
+        const queued = op();
+        const target = { date: '2027-05-06', kcal: 2100, protein: 140, carb: 210, fat: 65 };
+        const put = (opId) =>
+            as(A, 'select public.apply_target_op($1::uuid, $2, $3::jsonb) as r', [opId, 'insert', JSON.stringify(target)])
+                .then((r) => r.rows[0].r);
+        eq(await put(queued), 'applied');
+        eq(await put(queued), 'duplicate');
+        return 'pre-upgrade body: tombstone at rev 2, insert at base 1 revived it to rev 3; a replayed goal op answered duplicate';
     });
 
     await check('the forward migration applies on top and the same stale insert is refused', async () => {

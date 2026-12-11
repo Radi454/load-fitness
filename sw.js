@@ -127,11 +127,11 @@
     });
   }
   async function anyOtherClientOnOldBuild(exceptId) {
+    const mine = shellIdentity();
+    if (!mine) return true;
     const list = await sw.clients.matchAll({ type: "window", includeUncontrolled: true });
     const others = list.filter((client) => client.id !== exceptId);
     if (!others.length) return false;
-    const mine = shellIdentity();
-    if (!mine) return true;
     const ids = await Promise.all(others.map(buildOfClient));
     return ids.some((id) => id === null || id !== mine);
   }

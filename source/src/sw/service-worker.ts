@@ -113,7 +113,13 @@ async function currentBuildId(): Promise<string> {
 
 /** The shell this worker keeps, in the same id space a page answers in. Null after
  *  a restart, before any install or refresh has run in this worker's life: then the
- *  worker cannot compare, and says so instead of guessing. */
+ *  worker cannot compare, and says so instead of guessing.
+ *
+ *  The identity of a complete shell is `shellCache`, not `buildId`. precacheShell
+ *  sets `buildId` from the page it fetched before it fetches that page's assets, so
+ *  a refresh that times out leaves `buildId` naming a shell this worker never
+ *  finished keeping. Everything that deletes is keyed on `shellCache` for that
+ *  reason, and this guard is the only reader of `buildId`. */
 function shellIdentity(): string | null {
     return buildId;
 }
@@ -153,14 +159,16 @@ function buildOfClient(client: WindowClientLike): Promise<string | null> {
  *  first release carrying this change keeps its old shell cache until that tab
  *  reloads. Nothing breaks in the meantime; the disk carries one extra shell. */
 async function anyOtherClientOnOldBuild(exceptId?: string): Promise<boolean> {
+    /* A worker that has just been restarted by the browser remembers no shell, so it
+       has nothing to compare a window's answer against. Keep the caches rather than
+       delete files on a guess; the next release's install sets the identity again.
+       This is asked before the window count, because "no other windows" is not the
+       same answer as "nobody is on an older build" for a worker that cannot tell. */
+    const mine = shellIdentity();
+    if (!mine) return true;
     const list = await sw.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const others = list.filter((client) => client.id !== exceptId);
     if (!others.length) return false;
-    const mine = shellIdentity();
-    /* A worker that has just been restarted by the browser remembers no shell, so it
-       has nothing to compare a window's answer against. Keep the caches rather than
-       delete files on a guess; the next release's install sets the identity again. */
-    if (!mine) return true;
     const ids = await Promise.all(others.map(buildOfClient));
     return ids.some((id) => id === null || id !== mine);
 }

@@ -38,18 +38,13 @@ What you will see: nothing in the app. This matters for what the test results me
 What to do: read the sync suites as evidence of the queue and the row rules, and treat
 a real sign-in as unproven until the harness signs in against a real project.
 
-## The queue order does not yet survive a clock that goes backwards
+## The queue is ordered by a counter, not by the clock
 
-The queue sorts operations by the time the device stamped them. A device whose clock
-moves backwards can stamp a delete earlier than the insert it followed, and the queue
-then sends the delete first.
-
-What you will see: a meal or a set that was logged and then removed could arrive in the
-wrong order, and the server can answer with a conflict that looks unrelated to the
-clock.
-What to do: this is being fixed by ordering stamped operations by their sequence
-number first. Until that lands, do not change a device's clock backwards while the app
-has unsent work.
+The queue is ordered by a counter stamped when each change is written, not by the device
+clock, so a clock that jumps backwards can no longer send a delete before the insert it
+depends on. Changes that were already waiting on a device when it upgrades go out before
+the new ones. The one case not covered: if an older version of the app is installed over
+a newer one, the order of what it has waiting is no longer guaranteed.
 
 ## Work recorded before you sign in stays on this device
 

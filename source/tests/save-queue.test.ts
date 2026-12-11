@@ -420,3 +420,50 @@ test('a successful write from the previous state does not clear the new state\'s
     await refused;
     assert.deepEqual(r.settled, [false]);
 });
+
+test('flush says whether the pending edit reached the disk, and a refused flush keeps it', async () => {
+    /* Signing out writes what is pending into the account's own database first, and
+       the sign-out must not happen if that write was refused: the person would be
+       leaving a change they believe is saved. So flush reports, and a refused flush
+       leaves the edit in the queue to be retried. */
+    const r = rig({ set: 0 });
+    r.queue.change((c) => ({ ...c!, theme: 'dark' }));
+    const landed = r.queue.flush();
+    await r.tick();
+    await r.finish();
+    assert.equal(await landed, true, 'a landed flush says it landed');
+    assert.deepEqual(r.disk.value, { set: 0, theme: 'dark' });
+
+    r.queue.change((c) => ({ ...c!, unit: 'kg' }));
+    const refused = r.queue.flush();
+    await r.tick();
+    await r.finish(false);
+    assert.equal(await refused, false, 'a refused flush says it did not land');
+    assert.deepEqual(r.queue.current(), { set: 0, theme: 'dark', unit: 'kg' }, 'and the edit is still there to retry');
+});
+
+test('a sealed queue takes no new edits, still writes what is pending, and takes edits again when unsealed', async () => {
+    /* Signing out seals the queue before it flushes: an edit composed during the
+       flush would be applied to the state the switch is about to replace, and the
+       replace would drop it. What is already pending still has to reach the disk,
+       which is the whole point of the flush that follows. */
+    const r = rig({ set: 0 });
+    r.queue.change((c) => ({ ...c!, theme: 'dark' }));
+    r.queue.seal();
+
+    r.queue.change((c) => ({ ...c!, unit: 'kg' }));
+    assert.deepEqual(r.queue.current(), { set: 0, theme: 'dark' }, 'an edit made while sealed is not applied');
+
+    const landed = r.queue.flush();
+    await r.tick();
+    await r.finish();
+    assert.equal(await landed, true);
+    assert.deepEqual(r.disk.value, { set: 0, theme: 'dark' }, 'what was pending still reached the disk');
+
+    const refused = await r.queue.commit((c) => ({ ...c!, set: 9 }));
+    assert.equal(refused.ok, false, 'a critical write while sealed is refused, not silently dropped');
+
+    r.queue.unseal();
+    r.queue.change((c) => ({ ...c!, unit: 'kg' }));
+    assert.deepEqual(r.queue.current(), { set: 0, theme: 'dark', unit: 'kg' }, 'edits work again after a sign-out that did not happen');
+});

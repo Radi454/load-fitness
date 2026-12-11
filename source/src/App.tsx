@@ -245,6 +245,9 @@ function Shell() {
                 : db.writeError === 'close' ? t('closeFailed') : t('writeFailed')}</div>
             {/* A refused set is recorded with Log set, not retried from here. */}
             {db.writeError === 'save' ? <Btn size="sm" onClick={db.retryWrite}>{t('retry')}</Btn> : null}
+            {/* The sign-out was refused because something is not saved yet. Retry
+                saves it; this loses it on purpose, after being told. */}
+            {db.signOutBlocked ? <Btn size="sm" onClick={() => { void db.signOutAnyway(); }}>{t('syncSignOutAnyway')}</Btn> : null}
         </div> : null}
         <main className="ld-main">
             {tab === 'today' && askSetup ? <FirstRun open onClose={() => setAskSetup(false)} t={t} lang={lang} /> : null}

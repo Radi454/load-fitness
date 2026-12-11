@@ -23,6 +23,12 @@ import {
  * the screen is on when it lands. A person signs A in, records a session, signs out
  * and signs B in with the answer still in the air, and it arrives afterwards.
  *
+ * This scenario is closed by either of the two controls on its own, so removing one
+ * leaves it green: the abort stops the request that is still in the air, and the
+ * identity check stops an answer that had already arrived. It goes red only when both
+ * are gone. The identity check's own case, an answer that resolved before the switch
+ * while its local work was still running, is not driven by a network hold.
+ *
  * What it asserts: B's device database holds none of A's sessions, B's screen shows
  * none of them, the server still holds A's exactly, and A signing back in gets the
  * session back on their own screen. That last one is what stops the check passing on

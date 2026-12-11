@@ -73,6 +73,14 @@ export type DB = {
     backend: Backend;
     writeError: WriteError | null;
     retryWrite: () => void;
+    /** The last sign-out was refused because a pending change did not reach the
+     *  disk. The person is still signed in, and leaving anyway is their choice. */
+    signOutBlocked: boolean;
+    /** A sign-out is in progress: the button is disabled and the queue takes no edits. */
+    signingOut: boolean;
+    /** Leave the account without writing what is pending. Only ever reached by an
+     *  explicit choice on screen. */
+    signOutAnyway: () => Promise<void>;
     /** A critical write (a set) is unresolved: the screens must not start another. */
     saving: boolean;
     settings: Settings;
@@ -147,6 +155,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const backendRef = useRef<Backend>('checking');
     backendRef.current = backend;
     const [writeError, setWriteError] = useState<WriteError | null>(null);
+    const [signOutBlocked, setSignOutBlocked] = useState(false);
+    const [signingOut, setSigningOut] = useState(false);
     const [saving, setSaving] = useState(0);
     const savingRef = useRef(0);
     const hydrated = useRef(false);
@@ -438,6 +448,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
      *  queue.settled() was used here before, and it is a value rather than a wait,
      *  which is why the ordering looked safe when it was not. */
     const reloadFor = useCallback(async (accountId: string | null) => {
+        /* A notice is about the account whose screens are up. The switch replaces
+           them, so whatever it said belongs to the state it was raised in and must not
+           be read as a statement about the next account. */
+        setWriteError(null);
         await queue.flush();
         await queue.idle();
         const next = await idbLoadFor(accountId).catch(() => null);
@@ -474,7 +488,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         }
     }, [endpoint, reloadFor]);
 
-    const signOut = useCallback(async () => {
+    /* The switch itself, once the pending change is safe. */
+    const leaveAccount = useCallback(async () => {
         const current = tokensRef.current?.peek() ?? session;
         if (endpoint) await authSignOut(endpoint, current);
         clearSession(window.localStorage);
@@ -489,6 +504,54 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
            visible again, and the account's rows are gone from the screen. */
         await reloadFor(null);
     }, [endpoint, session, reloadFor]);
+
+    /* Leaving an account is not a way to lose the last thing the person did. A
+       pending edit is written into this account's own database before the session is
+       cleared: that write needs no network, and the operation waits in this account's
+       outbox until they come back. If it is refused, the sign-out does not happen.
+       The notice stays on screen and the person is still the account they were in, so
+       they choose to leave knowing rather than leaving believing it was saved. */
+    const signOut = useCallback(async () => {
+        /* No new edit from here until the account is either left or still here: an
+           edit composed during the flush would be discarded by the replace, which is
+           the loss this whole path exists to stop. */
+        queue.seal();
+        setSigningOut(true);
+        try {
+            /* A refusal that is already on screen is a refusal the person has not
+               seen: leaving now would drop it without them ever reading it. */
+            if (writeError === 'set' || writeError === 'close') {
+                setSignOutBlocked(true);
+                return;
+            }
+            const landed = await queue.flush();
+            if (!landed) {
+                setWriteError((cur) => (cur === 'set' || cur === 'close' ? cur : 'save'));
+                setSignOutBlocked(true);
+                return;
+            }
+            setSignOutBlocked(false);
+            await leaveAccount();
+        } finally {
+            queue.unseal();
+            setSigningOut(false);
+        }
+    }, [queue, leaveAccount, writeError]);
+
+    /* The deliberate way out: told what will be lost, the person chooses to leave
+       without it. The notice goes with the account it described. */
+    const signOutAnyway = useCallback(async () => {
+        setSignOutBlocked(false);
+        setWriteError(null);
+        queue.seal();
+        setSigningOut(true);
+        try {
+            await leaveAccount();
+        } finally {
+            queue.unseal();
+            setSigningOut(false);
+        }
+    }, [queue, leaveAccount]);
 
     const retryFailed = useCallback(async () => {
         const client = syncClient.current;
@@ -843,7 +906,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         commitActive, updateActive, patchActive, setActive, endActive,
         patchSettings, deleteSession, addTemplate, deleteTemplate, addBody, addCheckin, addCardio,
         replaceAll, clearTraining, exportBackup, importBackup,
-        sync, syncEndpoint: endpoint, session, signInState, configureSync, signIn, signOut, retryFailed,
+        sync, syncEndpoint: endpoint, session, signInState, configureSync, signIn, signOut,
+        signOutBlocked, signOutAnyway, signingOut, retryFailed,
     };
     return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

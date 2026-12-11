@@ -51,9 +51,17 @@ export type SaveQueue<T> = {
     /** Resolves once every write already queued has settled. */
     idle(): Promise<void>;
     /** Write what is waiting now, without waiting for the debounce, and resolve once
-     *  it is on disk. The one way to be sure nothing composed under the current
-     *  database is still going to be written after it changes. */
-    flush(): Promise<void>;
+     *  it is on disk: true when it landed, false when the write was refused. The one
+     *  way to be sure nothing composed under the current database is still going to
+     *  be written after it changes, and the way a caller that must not lose an edit
+     *  finds out whether it did. A refused flush keeps the edit. */
+    flush(): Promise<boolean>;
+    /** Stop taking new edits: a switch is in progress, and an edit composed now would
+     *  be discarded by the replace that follows. Reads, flush and replace still work,
+     *  because those are what the switch itself needs. */
+    seal(): void;
+    /** Take edits again, after a switch that did not happen. */
+    unseal(): void;
     /** Take a state from storage (boot) and write it after the debounce. */
     replace(state: T): T;
     /** Apply an edit now and write it after the debounce. */
@@ -81,6 +89,7 @@ export function createSaveQueue<T>(options: SaveQueueOptions<T>): SaveQueue<T> {
     let generation = 0;
     let version = 0;
     let writtenVersion = -1;
+    let sealed = false;
     let timer: unknown = null;
     let tail: Promise<unknown> = Promise.resolve();
     let inflight = 0;
@@ -159,7 +168,7 @@ export function createSaveQueue<T>(options: SaveQueueOptions<T>): SaveQueue<T> {
         settled,
         busy: () => inflight,
         idle: () => tail.then(() => undefined),
-        flush: () => { disarm(); return enqueue().then(() => undefined); },
+        flush: () => { disarm(); return enqueue(); },
 
         replace(next) {
             generation += 1;
@@ -172,13 +181,21 @@ export function createSaveQueue<T>(options: SaveQueueOptions<T>): SaveQueue<T> {
             return next;
         },
 
+        seal() { sealed = true; },
+        unseal() { sealed = false; },
+
         change(edit) {
+            if (sealed) return state as T;
             apply(edit);
             arm();
             return state as T;
         },
 
         async commit(edit) {
+            /* A set tapped while the account is leaving is not recorded: the write it
+               would need belongs to a state that is about to be replaced. The caller
+               says so on screen, which is also what blocks the sign-out. */
+            if (sealed) return { ok: false, state: state as T };
             const hadPending = timer !== null;
             const entry = apply(edit, true);
             inflight += 1;

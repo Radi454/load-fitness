@@ -90,7 +90,10 @@ export function SyncAccountCard({ t, lang }: { t: (key: string) => string; lang:
                             <Btn full onClick={() => { void db.retryFailed(); }}>{t('syncRetry')}</Btn>
                         </>
                     ) : null}
-                    <Btn full onClick={() => { void db.signOut(); }}>{t('syncSignOut')}</Btn>
+                    {/* While the sign-out runs, no second press and no new edit: the
+                        notice and the deliberate way out are on the banner, which is
+                        on every screen. */}
+                    <Btn full disabled={db.signingOut} onClick={() => { void db.signOut(); }}>{t('syncSignOut')}</Btn>
                 </>
             ) : (
                 <>

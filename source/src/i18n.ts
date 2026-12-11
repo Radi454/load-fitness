@@ -448,6 +448,11 @@ const T: Dict = {
     syncPassword: ['Password', 'كلمة المرور'],
     syncSignIn: ['Sign in', 'تسجيل الدخول'],
     syncSignOut: ['Sign out', 'تسجيل الخروج'],
+    syncSignOutBlocked: [
+        'Your last change is not saved to this account yet. Retry saves it; signing out anyway loses it.',
+        'آخر تغيير لسه مااتحفظش على الحساب ده. جرّب تاني فيتحفظ، أو سجّل الخروج على أي حال فيضيع.',
+    ],
+    syncSignOutAnyway: ['Sign out anyway', 'سجّل الخروج على أي حال'],
     syncSignedInAs: ['Signed in as', 'مسجّل الدخول باسم'],
     syncExpiredNote: ['Your session ended. Sign in again to keep syncing; everything is still saved on this device.', 'انتهت الجلسة. سجّل الدخول من جديد لمتابعة المزامنة؛ كل شيء ما زال محفوظًا على هذا الجهاز.'],
     syncPending: ['waiting to sync', 'بانتظار المزامنة'],

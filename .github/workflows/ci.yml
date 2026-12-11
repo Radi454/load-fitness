@@ -107,18 +107,7 @@ jobs:
           cache: npm
           cache-dependency-path: source/package-lock.json
       - run: npm ci
-      - name: start the runner's own Postgres for the sync server
-        run: |
-          sudo systemctl start postgresql.service
-          for i in $(seq 1 30); do
-            if pg_isready -h /var/run/postgresql; then break; fi
-            sleep 1
-          done
-          pg_isready -h /var/run/postgresql
-          sudo -u postgres createuser -s "$USER" || true
-          createdb -h /var/run/postgresql load_e2e_test
-      - name: "two browser contexts, one account: visible on the other device, offline then reconnect"
-        env:
-          LOAD_SYNC_SPECS: '1'
-          LOAD_SYNC_TEST_DATABASE_URL: "postgresql:///load_e2e_test?host=/var/run/postgresql"
+      - name: the Auth server, PostgREST and Postgres, downloaded onto the runner
+        run: npm run test:stack -- --download
+      - name: "two browser contexts, two real accounts: visible on the other device, and never across accounts"
         run: npm run test:e2e:sync

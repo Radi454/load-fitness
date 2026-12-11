@@ -54,6 +54,9 @@ const sourceDir = resolve(here, '..');
 const repoRoot = resolve(sourceDir, '..');
 const stackDir = join(sourceDir, '.tmp', 'stack');
 const keep = process.argv.includes('--keep');
+/* The servers and two real accounts, without the assertions: what the two-device
+   browser specs run against. */
+const stackOnly = process.argv.includes('--stack-only');
 const download = process.argv.includes('--download');
 
 const JWT_SECRET = 'load-local-test-secret-0123456789abcdef';
@@ -369,6 +372,23 @@ async function main() {
     const signupB = await call('sign up B', { method: 'POST', path: '/auth/v1/signup', body: { email: EMAIL_B, password: PASSWORD_B }, expect: 200 });
     const idA = signupA.body.user.id;
     const idB = signupB.body.user.id;
+    /* What a browser needs to sign in the way a person does: the gateway, the
+       publishable key, two accounts the Auth server really created, and the
+       database the assertions read. Nothing here is a session; the specs get
+       theirs by signing in through the app. */
+    await writeFile(join(stackDir, 'accounts.json'), JSON.stringify({
+        url,
+        anonKey,
+        databaseUrl: `postgres://postgres@127.0.0.1:${pgPort}/load`,
+        accounts: {
+            a: { email: EMAIL_A, password: PASSWORD_A, userId: idA },
+            b: { email: EMAIL_B, password: PASSWORD_B, userId: idB },
+        },
+    }, null, 2));
+    if (stackOnly) {
+        console.log(`# stack only: ${url}, accounts in ${join(stackDir, 'accounts.json')}`);
+        await new Promise(() => { /* until the process that started us stops us */ });
+    }
     console.log(`# account A ${idA}, account B ${idB}`);
     if (!idA || !idB || idA === idB) throw new Error('the Auth server did not create two distinct accounts');
 
@@ -943,7 +963,7 @@ function emptySnapshotShape() {
 }
 
 async function teardown() {
-    if (keep) {
+    if (keep || stackOnly) {
         console.log(`# left running: ${servers.map((s) => s.name).join(', ')} (see ${stackDir}/*.log)`);
         return;
     }

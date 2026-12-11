@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
 import { appReady, emptySnapshot, seed } from './load-helpers';
 import { addFromLabel, nutritionDbNames } from './nutrition-helpers';
-import { BASE_URL, ENV, SKIP, SYNC_URL, USER, withDb } from './sync-helpers';
+import { SKIP, STACK_ANON_KEY, STACK_URL, device as deviceWithAccount, withDb } from './sync-helpers';
 
 /* A meal logged on one device, seen on the other (11 December 2026).
  *
@@ -15,15 +15,12 @@ import { BASE_URL, ENV, SKIP, SYNC_URL, USER, withDb } from './sync-helpers';
  * database owner, the device's copy is read from its own nutrition database, and
  * the day and the amount are compared, not just the number of rows.
  *
- * The isolation check asks the API with the other account's token, so it proves
- * what the server hands out, not only what one device chose to show. What it does
- * not prove: that the token belongs to that account. The stand-in server
- * (scripts/sync-server.mjs) reads the bearer token as the user id and checks no
- * signature, exactly as it says at the top of that file. Row level security is the
- * boundary these checks exercise; sign-in is not.
+ * The isolation check asks the API with the other account's own token, taken from
+ * the session that account's device got by signing in, so it proves what the server
+ * hands out to a caller whose token the server itself verified. Both accounts are
+ * created by the Auth server this run starts and both devices sign in through
+ * Settings, so nothing seeds a session into the app.
  */
-
-const USER_B = '22222222-2222-2222-2222-222222222222';
 
 /* Both devices sit in one timezone, deliberately not UTC. A meal logged at 11pm
  * belongs to the day the person ate it, so the day the server stores has to be the
@@ -33,28 +30,13 @@ const USER_B = '22222222-2222-2222-2222-222222222222';
  * after it. */
 const ZONE = new Date().getUTCHours() < 12 ? 'Etc/GMT+12' : 'Pacific/Kiritimati';
 
-test.skip(SKIP, 'needs the stand-in server: npm run test:e2e:sync');
+test.skip(SKIP, 'needs the local stack: npm run test:e2e:sync');
 test.describe.configure({ mode: 'serial' });
 
-/** A device signed in as `user`: its own profile, its own databases, its own outbox. */
-async function deviceAs(browser: Browser, name: string, user: string): Promise<{ context: BrowserContext; page: Page }> {
-    const context = await browser.newContext({
-        baseURL: BASE_URL,
-        viewport: { width: 390, height: 844 },
-        timezoneId: ZONE,
-    });
-    await context.addInitScript(
-        ({ key, config }) => localStorage.setItem(key, JSON.stringify(config)),
-        {
-            key: 'load.sync.config',
-            config: { url: SYNC_URL, anonKey: 'test-anon-key', token: user, userId: user, env: ENV },
-        },
-    );
-    const page = await context.newPage();
-    page.on('pageerror', (err) => console.log(`[${name}] page error: ${err.message}`));
-    await seed(page, emptySnapshot());
-    return { context, page };
-}
+/** A device signed in through Settings as that account: its own profile, its own
+ *  databases, its own outbox, in the zone these checks pin. */
+const deviceAs = (browser: Browser, name: string, who: 'a' | 'b') =>
+    deviceWithAccount(browser, name, who, { timezoneId: ZONE });
 
 /** The nutrition database this profile actually has, whatever suffix the build uses. */
 async function nutritionName(page: Page): Promise<string | null> {
@@ -156,8 +138,8 @@ async function days(page: Page): Promise<{ local: string; utc: string }> {
 test('a meal logged with no network reaches the second device once, on the same day and with the same amount', async ({ browser }) => {
     test.setTimeout(180_000);
     await emptyFoodAccount();
-    const phone = await deviceAs(browser, 'phone', USER);
-    const laptop = await deviceAs(browser, 'laptop', USER);
+    const phone = await deviceAs(browser, 'phone', 'a');
+    const laptop = await deviceAs(browser, 'laptop', 'a');
     try {
         const { local: day, utc } = await days(phone.page);
         expect(day).not.toBe(utc, 'the run is outside the window where this test would prove nothing');
@@ -212,8 +194,8 @@ test('a meal logged with no network reaches the second device once, on the same 
 test('the same account receives an edit and a delete of that meal', async ({ browser }) => {
     test.setTimeout(180_000);
     await emptyFoodAccount();
-    const phone = await deviceAs(browser, 'phone', USER);
-    const laptop = await deviceAs(browser, 'laptop', USER);
+    const phone = await deviceAs(browser, 'phone', 'a');
+    const laptop = await deviceAs(browser, 'laptop', 'a');
     try {
         await addFromLabel(phone.page, { name: 'Test yogurt', amount: '200', kcal: '629' });
         await expect.poll(async () => (await serverMeals()).length, { timeout: 60_000 }).toBe(1);
@@ -268,8 +250,8 @@ test('the same account receives an edit and a delete of that meal', async ({ bro
 test('a different account cannot see the meal at all', async ({ browser }) => {
     test.setTimeout(180_000);
     await emptyFoodAccount();
-    const phone = await deviceAs(browser, 'phone', USER);
-    const other = await deviceAs(browser, 'other', USER_B);
+    const phone = await deviceAs(browser, 'phone', 'a');
+    const other = await deviceAs(browser, 'other', 'b');
     try {
         await addFromLabel(phone.page, { name: 'Test yogurt', amount: '200', kcal: '629' });
         await expect.poll(async () => (await serverMeals()).length, { timeout: 60_000 }).toBe(1);
@@ -285,13 +267,15 @@ test('a different account cannot see the meal at all', async ({ browser }) => {
 
         /* And the server hands it nothing: the pull's own query, with that
            account's token, comes back empty. */
-        const pulled = await other.page.evaluate(async ({ url, token }) => {
+        const bToken = await other.page.evaluate(() => JSON.parse(localStorage.getItem('load.sync.session') || '{}').accessToken);
+        expect(bToken, "the other account's device is signed in").toBeTruthy();
+        const pulled = await other.page.evaluate(async ({ url, key, token }) => {
             const res = await fetch(`${url}/rest/v1/nutrition_entries?select=*&sync_xid=gte.0`, {
-                headers: { apikey: 'test-anon-key', authorization: `Bearer ${token}` },
+                headers: { apikey: key as string, authorization: `Bearer ${token}` },
             });
             const body = await res.json();
             return { status: res.status, rows: Array.isArray(body) ? body.length : -1 };
-        }, { url: SYNC_URL as string, token: USER_B });
+        }, { url: STACK_URL as string, key: STACK_ANON_KEY, token: bToken });
         expect(pulled.status).toBe(200);
         expect(pulled.rows).toBe(0, 'row level security handed another account the meal');
 

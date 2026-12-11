@@ -755,9 +755,13 @@ async function runSavedCopyCases({ site, root, base, tag, copy }) {
         const served = await servedScript();
         const beforeDoc = documentReads();
         /* Held for three times the worker's 5s navigation wait, so the assertion
-           below is "the page was up before the host released the document" with
-           10s of room rather than a wall-clock ceiling 1.4s above the timeout:
-           a loaded box must not be able to fail this as though the host answered. */
+           below is "the page was up before the host would have released the
+           document" with 10s of room rather than a wall-clock ceiling 1.4s above
+           the timeout: a loaded box must not be able to fail this as though the
+           host answered. The release time is the one the host was due to keep,
+           not one it was seen to make: the check runs while the request is still
+           held, so it is a lower bound on when the response could have gone out,
+           which is the conservative direction for this assertion. */
         gate.delayMs = 15000;
         tab = await browser.openTab();
         await tab.goto(base);
@@ -769,7 +773,7 @@ async function runSavedCopyCases({ site, root, base, tag, copy }) {
         const shown = await runningScript(tab.evaluate);
         await check('slow document (6.5s): the app opens, and the page says it is a saved copy', async () => {
             if (!releasedAt || openedAt >= releasedAt) {
-                throw new Error(`the page was not up before the host released the held document (up ${openedAt}, released ${releasedAt}). document requests: ${documentLog()}`);
+                throw new Error(`the page was not up before the host would have released the held document (up ${openedAt}, due to release ${releasedAt}). document requests: ${documentLog()}`);
             }
             if (documentReads() <= beforeDoc) throw new Error(`the document was never asked for. document requests: ${documentLog()}`);
             if (!shown || !shown.includes(warm.split('/').pop())) {
@@ -781,7 +785,7 @@ async function runSavedCopyCases({ site, root, base, tag, copy }) {
             if (served.includes(shown.split('/').pop())) {
                 throw new Error(`the page runs the build the site serves (${served}), so this case is not exercising the cache. document requests: ${documentLog()}`);
             }
-            return `up ${Math.round((releasedAt - openedAt) / 100) / 10}s before the host released the document (${opened}ms into a ${held.delayedMs}ms hold), on ${shown.split('/').pop()} while the site served ${served.split('/').pop()}; on screen: "${line}"`;
+            return `up ${Math.round((releasedAt - openedAt) / 100) / 10}s before the host would have released the document (${opened}ms into a ${held.delayedMs}ms hold), on ${shown.split('/').pop()} while the site served ${served.split('/').pop()}; on screen: "${line}"`;
         });
         /* While the line is on screen, not after it has gone: a shot of the page
            the fix is about is the evidence, and a shot of the page afterwards is

@@ -40,6 +40,9 @@ export type FoodRow = {
     unit: MeasureUnit;
     /** Energy per 100 g/ml when the index carries it; the row hides the line when null. */
     kcalPer100: number | null;
+    /** The amount this food was last logged at, when the row came from «الأخيرة».
+     *  The quantity step starts there and the person reviews it before adding. */
+    lastQuantity?: Quantity | null;
 };
 
 /** One portion of a food, scaled. Path B's `PortionResult`, unchanged. */
@@ -70,6 +73,45 @@ export type EnergyBreakdown = { fromSource: number; fromMacros: number; unknown:
 
 /** Path B's `DaySummary`: `DayTotals` plus the energy breakdown. */
 export type DayTotalsView = DayTotals & { energyBreakdown: EnergyBreakdown };
+
+/** A running total over several portions: the meal as it stands plus what is
+ *  staged in the add sheet. Path B's `summarizePortions`, unchanged. */
+export type PortionTotals = {
+    count: number;
+    kcal: number | null;
+    protein: number | null;
+    carb: number | null;
+    fat: number | null;
+    /** Items with no energy value, so the sheet can say the total is incomplete. */
+    unknownEnergy: number;
+};
+
+/** One ingredient of a recipe being built, in grams. */
+export type RecipeItemInput = { food: FoodRevision; grams: number };
+
+/** What the recipe sheet collects. `cookedWeightG` null means "use the sum of the
+ *  ingredients", which the record then says out loud. */
+export type RecipeInput = {
+    name: string;
+    items: RecipeItemInput[];
+    cookedWeightG: number | null;
+    servings: number | null;
+};
+
+/** A recipe before it is saved, and after: the food it becomes, what one serving
+ *  of it is worth, and what the whole dish is worth. Every number is path B's. */
+export type RecipePreview = {
+    food: FoodRevision;
+    cookedWeightG: number;
+    gramsPerServing: number;
+    servings: number;
+    /** True when the weight is the ingredients' own sum, not a weighing. */
+    cookedWeightFromIngredients: boolean;
+    /** One serving, as a portion preview. */
+    perServing: PortionPreview;
+    /** The whole dish. */
+    total: PortionTotals;
+};
 
 /** Everything one day needs, computed once by path B. */
 export type DayView = {
@@ -141,7 +183,8 @@ export type NutritionPorts = {
         get(foodId: string, revision?: number): Promise<FoodRevision | null>;
         /** Foods this user logged most recently. */
         recent(limit: number): Promise<FoodRow[]>;
-        /** The foods this user typed in themselves, newest revision of each. */
+        /** The foods this user made themselves: typed from a label, calories only,
+         *  or a home recipe. This is what «أصنافي» lists. */
         mine(limit: number): Promise<FoodRow[]>;
     };
 
@@ -155,6 +198,9 @@ export type NutritionPorts = {
         restore(entry: FoodLogEntry): Promise<void>;
         /** Repeat entries on another day and/or meal, in one transaction. */
         repeat(entries: FoodLogEntry[], target: { date: string; meal: MealSlot }): Promise<void>;
+        /** Write several new entries in one transaction: the add sheet's tray, so a
+         *  meal of any length lands whole or not at all. */
+        addMany(inputs: { food: FoodRevision; quantity: Quantity; date: string; meal: MealSlot }[]): Promise<void>;
     };
 
     saved: {
@@ -164,7 +210,9 @@ export type NutritionPorts = {
         review(mealId: string): Promise<SavedMealReview>;
         /** Re-log a saved meal; `quantities` is indexed like `review().items`, null keeps the saved amount.
          *  The adapter rebuilds the meal with the new quantities and calls `replayMeal`. */
-        log(input: { mealId: string; date: string; meal: MealSlot; quantities: (Quantity | null)[] }): Promise<void>;
+        /** `omit` drops items by their index in `review().items`, so a saved meal can
+         *  be logged without the item the person took out. */
+        log(input: { mealId: string; date: string; meal: MealSlot; quantities: (Quantity | null)[]; omit?: number[] }): Promise<void>;
         remove(mealId: string): Promise<void>;
     };
 
@@ -174,6 +222,15 @@ export type NutritionPorts = {
         /** Scale a frozen snapshot to another amount in its own basis unit, for
          *  editing an entry whose catalog revision is no longer available. */
         scaleFromSnapshot(snapshot: EntrySnapshot, resolved: ResolvedQuantity): Promise<PortionPreview>;
+        /** The running total of several portions, for the meal being built. */
+        total(items: PortionPreview[]): PortionTotals;
+    };
+
+    /** A home recipe: ingredients and a yield in, a food with per-portion values
+     *  out. `preview` writes nothing; `create` stores it. */
+    recipe: {
+        preview(input: RecipeInput): Promise<RecipePreview>;
+        create(input: RecipeInput): Promise<RecipePreview>;
     };
 
     /** Export and erase, for the settings row. Both are the store's job; the UI

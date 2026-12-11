@@ -266,7 +266,10 @@ export function NutritionPage({ lang, ports, initialDate, openAddOnMount, onBack
         </div>
 
         <AddFoodSheet open={addOpen} onClose={() => setAddOpen(false)} lang={lang} ports={ports} date={date}
-            defaultMeal={addMeal}
+            defaultMeal={addMeal} todayKey={todayKey}
+            /* The day's own rows, so the sheet can show the meal's running total
+               and not only the items it is staging. */
+            day={view}
             onDone={({ logged }) => { refresh(); setToast({ text: nt(lang, logged ? 'added' : 'foodSaved') }); }}
             onOpenSaved={(s, slot) => { setAddOpen(false); setSavedView(s); setSavedMealTo(slot); }} />
 
@@ -286,7 +289,7 @@ export function NutritionPage({ lang, ports, initialDate, openAddOnMount, onBack
             onSaved={() => setToast({ text: nt(lang, 'saved') })} />
 
         <RepeatSheet open={repeatOpen} onClose={() => setRepeatOpen(false)} lang={lang} ports={ports}
-            todayKey={todayKey} targetDate={date} defaultMeal={nearestMeal(ports.now())}
+            todayKey={todayKey} targetDate={date}
             onDone={() => { refresh(); setToast({ text: nt(lang, 'added') }); }} />
 
         <DetailsSheet open={detailsOpen} onClose={() => setDetailsOpen(false)} lang={lang} totals={view ? view.totals : null} />

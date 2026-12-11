@@ -34,12 +34,16 @@ export function SavedMealSheet({ open, onClose, lang, ports, view, date, default
     const [meal, setMeal] = useState<MealSlot>(defaultMeal);
     const [overrides, setOverrides] = useState<(Quantity | null)[]>([]);
     const [previews, setPreviews] = useState<(PortionPreview | null)[]>([]);
+    /* Items taken out before logging: a saved meal is a template, and the plan
+       asks for one item to be droppable without editing the saved meal itself. */
+    const [dropped, setDropped] = useState<number[]>([]);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
         if (!open || !view) return;
-        setReview(null); setFailed(false); setMeal(defaultMeal); setOverrides([]); setPreviews([]); setError(null);
+        setReview(null); setFailed(false); setMeal(defaultMeal); setOverrides([]); setPreviews([]);
+        setDropped([]); setError(null);
         let alive = true;
         ports.saved.review(view.meal.id)
             .then((r) => {
@@ -72,7 +76,7 @@ export function SavedMealSheet({ open, onClose, lang, ports, view, date, default
         setBusy(true);
         setError(null);
         try {
-            await ports.saved.log({ mealId: view.meal.id, date, meal, quantities: overrides });
+            await ports.saved.log({ mealId: view.meal.id, date, meal, quantities: overrides, omit: dropped });
             onLogged(meal);
             onClose();
         } catch (e) {
@@ -90,6 +94,7 @@ export function SavedMealSheet({ open, onClose, lang, ports, view, date, default
             <p className="ld-note-fine">{nt(lang, 'reviewHint')}</p>
             <ul className="ld-nt-reviewlist">
                 {review.items.map((row, index) => {
+                    if (dropped.includes(index)) return null;
                     const name = lang === 'ar' ? row.item.snapshot.name.ar || row.item.snapshot.name.en : row.item.snapshot.name.en;
                     const unit = basisUnit(row.item.snapshot.basis);
                     const current = overrides[index]?.unit === unit ? (overrides[index] as { amount: number }).amount : row.item.resolved.amount;
@@ -101,9 +106,16 @@ export function SavedMealSheet({ open, onClose, lang, ports, view, date, default
                         </div>
                         <AmountStepper lang={lang} value={current} unit={unitLabel(lang, unit)} step={10}
                             label={name} parse={ports.parseAmount} onChange={(n) => { void setAmount(index, n); }} />
+                        <button type="button" className="ld-nt-act is-danger"
+                            aria-label={`${nt(lang, 'removeStaged')} ${name}`}
+                            onClick={() => setDropped((list) => [...list, index])}>{nt(lang, 'removeStaged')}</button>
                     </li>;
                 })}
             </ul>
+            {dropped.length ? <p className="ld-note-fine">
+                <bdi className="ld-nt-num">{latin(dropped.length)}</bdi> {nt(lang, 'removedFromMeal')}
+                <button type="button" className="ld-nt-act" onClick={() => setDropped([])}>{nt(lang, 'undo')}</button>
+            </p> : null}
             <MealChips lang={lang} meal={meal} onChange={setMeal} />
             {error ? <p className="ld-nt-err" role="alert">{error}</p> : null}
             <div className="ld-nt-actions">

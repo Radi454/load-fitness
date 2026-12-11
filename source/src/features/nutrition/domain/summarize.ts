@@ -19,7 +19,7 @@
  *   hidden when a macro is missing anywhere in the day or the total is zero.
  */
 import { KCAL_PER_GRAM, NUTRIENT_IDS, isKnown, scaleNutrients } from '../contracts/nutrients';
-import type { NutrientId } from '../contracts/nutrients';
+import type { NutrientAmounts, NutrientId } from '../contracts/nutrients';
 import { basisUnit } from '../contracts/foods';
 import { isValidDateKey } from '../contracts/log';
 import type { DayTotals, FoodLogEntry, NutrientTotal } from '../contracts/log';
@@ -165,5 +165,52 @@ export function summarizeDay(entries: FoodLogEntry[], options: SummarizeOptions 
             estimatedFromMacros: entries.length > 0 && energyKnown && breakdown.fromMacros > 0,
         },
         energyBreakdown: breakdown,
+    };
+}
+
+/** A running total over what is about to be logged: the meal as it stands plus
+ *  the items staged in the add sheet.
+ *
+ *  Same rule as a day: a nutrient is a number only when every item knows it, and
+ *  a null item makes the total null instead of quietly leaving it out. The add
+ *  sheet shows this while the person is still choosing, so an unknown protein in
+ *  one item must not read as a smaller protein total for the meal. */
+export type PortionTotals = {
+    count: number;
+    /** Energy of the staged items, or null when one of them has no energy value. */
+    kcal: number | null;
+    protein: number | null;
+    carb: number | null;
+    fat: number | null;
+    /** Items with no energy value, so the UI can say the total is incomplete. */
+    unknownEnergy: number;
+};
+
+export type PortionLike = { nutrients: NutrientAmounts; energy: { kcal: number | null } };
+
+const EMPTY_TOTALS: PortionTotals = {
+    count: 0, kcal: 0, protein: 0, carb: 0, fat: 0, unknownEnergy: 0,
+};
+
+function sumOrNull(values: (number | null | undefined)[]): number | null {
+    let total = 0;
+    for (const value of values) {
+        if (!isKnown(value)) return null;
+        total += value;
+    }
+    return total;
+}
+
+export function summarizePortions(items: PortionLike[]): PortionTotals {
+    if (!Array.isArray(items)) throw new DaySummaryError('bad_entry', 'items must be an array');
+    if (items.length === 0) return { ...EMPTY_TOTALS };
+    const known = (pick: (item: PortionLike) => number | null | undefined) => items.map(pick);
+    return {
+        count: items.length,
+        kcal: sumOrNull(known((item) => item.energy.kcal)),
+        protein: sumOrNull(known((item) => item.nutrients.protein_g)),
+        carb: sumOrNull(known((item) => item.nutrients.carb_g)),
+        fat: sumOrNull(known((item) => item.nutrients.fat_g)),
+        unknownEnergy: items.filter((item) => !isKnown(item.energy.kcal)).length,
     };
 }

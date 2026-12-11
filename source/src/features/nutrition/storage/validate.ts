@@ -18,7 +18,7 @@ import type { NutrientAmounts, NutrientId } from '../contracts/nutrients';
 import type { NutritionSettings } from '../contracts/backup';
 import { DEFAULT_NUTRITION_SETTINGS } from '../contracts/backup';
 import { basisUnit } from '../contracts/foods';
-import type { Basis, Density, FoodProvider, FoodRevision, Portion, PortionSource, Preparation, ValueStatus } from '../contracts/foods';
+import type { Basis, Density, FoodProvider, FoodRevision, Portion, PortionSource, Preparation, RecipeBlock, RecipeIngredient, ValueStatus } from '../contracts/foods';
 import { isValidDateKey } from '../contracts/log';
 import type { EntrySnapshot, FoodLogEntry, MealSlot, Quantity, ResolvedQuantity, SavedMeal, SavedMealItem } from '../contracts/log';
 
@@ -367,7 +367,62 @@ export function validateFoodRevision(raw: unknown, path = 'food'): FoodRevision 
         nutrients: validateNutrients(raw.nutrients, `${path}.nutrients`),
         ...(raw.density === undefined || raw.density === null ? {} : { density: validateDensity(raw.density, `${path}.density`) }),
         portions: portionsIn.map((portion, index) => validatePortion(portion, `${path}.portions[${index}]`)),
+        ...(raw.recipe === undefined || raw.recipe === null ? {} : { recipe: validateRecipeBlock(raw.recipe, `${path}.recipe`) }),
         ...(raw.reviewedAt === undefined || raw.reviewedAt === null ? {} : { reviewedAt: timestamp(raw.reviewedAt, `${path}.reviewedAt`) }),
+    };
+}
+
+/** The trace a home recipe carries: its ingredients, the weight it cooked down
+ *  to, and how many servings that was split into.
+ *
+ *  Rebuilt from known fields like everything else, and the derived numbers are
+ *  recomputed rather than trusted: `gramsPerServing` is `cookedWeightG /
+ *  servings`, so a hand-edited file cannot claim a serving size its own weight
+ *  and serving count contradict. */
+export function validateRecipeBlock(raw: unknown, path = 'recipe'): RecipeBlock {
+    if (!isRecord(raw)) fail('shape', path, 'expected an object');
+    if (!Array.isArray(raw.ingredients)) fail('shape', `${path}.ingredients`, 'expected a list');
+    if (raw.ingredients.length === 0) fail('shape', `${path}.ingredients`, 'a recipe needs at least one ingredient');
+    if (raw.ingredients.length > LIMITS.maxItemsPerMeal) {
+        fail('too_many', `${path}.ingredients`, `more than ${LIMITS.maxItemsPerMeal} ingredients`);
+    }
+    const ingredients: RecipeIngredient[] = raw.ingredients.map((item, index) => {
+        const at = `${path}.ingredients[${index}]`;
+        if (!isRecord(item)) fail('shape', at, 'expected an object');
+        if (!isRecord(item.name)) fail('shape', `${at}.name`, 'expected an object');
+        const revision = item.foodRevision;
+        if (typeof revision !== 'number' || !Number.isInteger(revision) || revision < 1) {
+            fail('shape', `${at}.foodRevision`, 'expected an integer revision of at least 1');
+        }
+        const grams = item.grams;
+        if (typeof grams !== 'number' || !Number.isFinite(grams) || grams <= 0 || grams > LIMITS.maxAmount) {
+            fail('shape', `${at}.grams`, `expected grams in (0, ${LIMITS.maxAmount}], got ${String(grams)}`);
+        }
+        return {
+            foodId: id(item.foodId, `${at}.foodId`),
+            foodRevision: revision,
+            name: { en: text(item.name.en, `${at}.name.en`), ar: optionalText(item.name.ar, `${at}.name.ar`) },
+            grams,
+        };
+    });
+
+    const weight = raw.cookedWeightG;
+    if (typeof weight !== 'number' || !Number.isFinite(weight) || weight <= 0 || weight > LIMITS.maxAmount) {
+        fail('shape', `${path}.cookedWeightG`, `expected a cooked weight in (0, ${LIMITS.maxAmount}], got ${String(weight)}`);
+    }
+    const servings = raw.servings;
+    if (typeof servings !== 'number' || !Number.isInteger(servings) || servings < 1 || servings > 1000) {
+        fail('shape', `${path}.servings`, `expected a whole number of servings from 1 to 1000, got ${String(servings)}`);
+    }
+    if (typeof raw.cookedWeightFromIngredients !== 'boolean') {
+        fail('shape', `${path}.cookedWeightFromIngredients`, 'expected a boolean');
+    }
+    return {
+        ingredients,
+        cookedWeightG: weight,
+        servings,
+        gramsPerServing: weight / servings,
+        cookedWeightFromIngredients: raw.cookedWeightFromIngredients,
     };
 }
 
@@ -394,7 +449,39 @@ export function validateImportedTypedFood(raw: unknown, path = 'food'): FoodRevi
     }
     const known = NUTRIENT_IDS.filter((nutrientId) => food.nutrients[nutrientId] !== null && food.nutrients[nutrientId] !== undefined);
     if (known.length === 0) fail('manual', `${path}.nutrients`, 'a typed food needs at least one known value');
+    if (food.recipe) fail('manual', `${path}.recipe`, 'a typed food is not a recipe');
     return food;
+}
+
+/** A home recipe arriving in a backup file. A recipe is a food the person built
+ *  on this device, so it is held to the same "only what the app could have
+ *  produced" rule: a recipe_estimate record, from the recipe provider, naming
+ *  itself as its source, on the user dataset, carrying its ingredient list. A
+ *  file cannot turn a catalog record into a recipe, or ship a recipe whose
+ *  ingredients are missing. */
+export function validateImportedRecipeFood(raw: unknown, path = 'food'): FoodRevision {
+    const food = validateFoodRevision(raw, path);
+    if (food.valueStatus !== 'recipe_estimate') {
+        fail('manual', `${path}.valueStatus`, `a recipe must be a recipe estimate, got ${food.valueStatus}`);
+    }
+    if (food.source.provider !== 'recipe_estimate') {
+        fail('manual', `${path}.source.provider`, `a recipe must come from the recipe provider, got ${food.source.provider}`);
+    }
+    if (food.source.recordId !== food.foodId) {
+        fail('manual', `${path}.source.recordId`, 'a recipe records its own id as the source record');
+    }
+    if (food.source.datasetVersion !== 'user') {
+        fail('manual', `${path}.source.datasetVersion`, `a recipe is on the user dataset, got ${food.source.datasetVersion}`);
+    }
+    if (!food.recipe) fail('manual', `${path}.recipe`, 'a recipe carries the ingredients it was built from');
+    if (food.basis.kind !== 'per_100_g') fail('manual', `${path}.basis`, 'a recipe is weighed in grams');
+    return food;
+}
+
+/** Either kind of food the person created on this device. */
+export function validateImportedUserFood(raw: unknown, path = 'food'): FoodRevision {
+    const status = isRecord(raw) ? raw.valueStatus : undefined;
+    return status === 'recipe_estimate' ? validateImportedRecipeFood(raw, path) : validateImportedTypedFood(raw, path);
 }
 
 /** Nutrition settings, with a null target meaning "no goal set". */

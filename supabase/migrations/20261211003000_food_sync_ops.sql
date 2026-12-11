@@ -10,6 +10,22 @@
 --    the caller, and still answers `duplicate` for a row that is already live, so
 --    a retried insert after a lost answer still changes nothing.
 --
+--    The revive is revision-checked, because a revive that only asked "is this row
+--    deleted and mine" would let an OLD insert bring back a meal the person has
+--    since deleted: an insert made before the delete, arriving after it, is the
+--    same bytes as a deliberate undo unless the revision tells them apart. The
+--    rule is one line, and it is the whole condition:
+--
+--        revive only when the insert is at least as new as the tombstone it
+--        revives, that is, when the incoming baseRev >= the stored rev.
+--
+--    A stale insert answers `duplicate`, not `conflict_rev`: the operation is
+--    obsolete rather than refused, so it leaves the queue and the next pull
+--    removes the meal from the device that still shows it. `conflict_rev` would
+--    leave a failed operation stopping the queue for a meal already deleted.
+--    For this to work the device has to send the revision it knows, which it now
+--    keeps after a delete (storage/outbox.ts: settleOp and planEntryChange).
+--
 -- 2. "No goal from this day on" is a thing a person can say: the settings screen
 --    has a clear button. It travels as a delete for that day, which keeps the row
 --    (so an older day keeps the goal it had) and empties its numbers. That is
@@ -41,6 +57,17 @@ begin
     end if;
 
     if p_kind = 'insert' then
+        /* The tombstone wins unless this insert is at least as new as it is. */
+        if exists (
+            select 1 from public.nutrition_entries
+             where id = v_id
+               and user_id = v_uid
+               and deleted_at is not null
+               and rev > v_base
+        ) then
+            return 'duplicate';
+        end if;
+
         insert into public.nutrition_entries (
             id, user_id, log_date, created_at, meal, food_id, food_revision,
             quantity, resolved, snapshot

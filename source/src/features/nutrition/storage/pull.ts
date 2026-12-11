@@ -127,7 +127,10 @@ export async function applyFoodPull(
                         entries.delete(row.id);
                         result.removed += 1;
                     }
-                    revisions.delete(row.id);
+                    /* The meal leaves, but the revision stays: it is the tombstone's
+                       revision, and an undo of this delete is an insert that has to
+                       be at least as new as it is. */
+                    revisions.put({ id: row.id, rev: typeof row.data.rev === 'number' ? row.data.rev : 1, at: Date.now() });
                     continue;
                 }
                 const read = entryFromRow(row.data);

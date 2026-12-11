@@ -372,3 +372,77 @@ body { background: var(--ld-bg); }
     font-weight: 600;
 }
 .ld-fitbox .ld-btn { max-width: 100%; }
+
+/* ============================================================================
+   The rest of the routes, on the same system. Nothing here invents a colour or
+   a radius: it brings the recurring shapes (screen headers, rows, segmented
+   controls, inputs, tags, notes) onto the Glacier geometry so a screen that has
+   not been recomposed yet still reads as the same app.
+   ========================================================================== */
+
+/* Screen header: a quiet kicker over one strong line. */
+.ld-section { gap: 3px; padding-top: 2px; }
+.ld-section-k {
+    font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--ld-ink-3); font-weight: 600;
+}
+[dir=rtl] .ld-section-k { letter-spacing: 0; font-size: 11.5px; }
+.ld-section-t > span:first-child {
+    font-family: var(--ds-font-display); font-size: 25px; font-weight: 700;
+    letter-spacing: -.025em; line-height: 1.12; color: var(--ld-ink);
+}
+.ld-section-m { font-size: 11.5px; color: var(--ld-ink-3); }
+
+/* Cards breathe a little more than they did, and their titles match the hero. */
+.ld-card { padding: 16px; gap: 11px; }
+.ld-card-h { font-size: 16px; letter-spacing: -.01em; }
+
+/* Exercise rows and plan rows are the same object: a soft card with a thumbnail. */
+.ld-excard {
+    border-radius: var(--ld-radius); border-color: var(--ld-line);
+    padding: 10px; box-shadow: var(--ld-shadow);
+    transition: transform var(--ld-dur) var(--ld-ease), box-shadow var(--ld-dur) var(--ld-ease);
+}
+.ld-excard:active { transform: scale(.995); }
+.ld-excard-fig { border-radius: var(--ld-radius-sm); background: var(--ld-surface-2); }
+.ld-excard-name { font-size: 14.5px; }
+.ld-plan-row {
+    border-radius: var(--ld-radius-md); border-color: var(--ld-line);
+    background: var(--ld-surface); box-shadow: var(--ld-shadow); padding: 14px;
+}
+.ld-plan-row.is-on { border-color: var(--ld-line-2); background: var(--ld-accent-soft); box-shadow: none; }
+
+/* Segmented control: the container is the trough, the choice is a white pill. */
+.ld-seg { background: var(--ld-surface-2); border-radius: var(--ld-radius-pill); padding: 4px; gap: 2px; }
+.ld-seg-b { border-radius: var(--ld-radius-pill); font-weight: 600; color: var(--ld-ink-3); }
+.ld-seg-b.is-on { background: var(--ld-surface); color: var(--ld-accent-ink); box-shadow: var(--ld-shadow); }
+
+/* Inputs: white, one hairline, the focus ring from the token layer. */
+.ld-input, .ld-num, .ld-ta {
+    background: var(--ld-surface); border: 1px solid var(--ld-line);
+    border-radius: var(--ld-radius-sm); color: var(--ld-ink);
+}
+.ld-input:focus-visible, .ld-num:focus-within { border-color: var(--ld-line-2); }
+.ld-num-b { color: var(--ld-accent-ink); font-weight: 700; }
+
+/* Rows: hairlines, no boxes inside boxes. */
+.ld-listrow { border-bottom: 1px solid var(--ld-line); padding: 11px 0; }
+.ld-listrow-main b { font-size: 13.5px; }
+.ld-week-row { border-bottom: 1px solid var(--ld-line); }
+
+/* Tags and small labels follow the accent, not the ink. */
+.ld-tag { background: var(--ld-surface-2); color: var(--ld-ink-2); }
+.ld-tag-1 { background: var(--ld-accent-soft); color: var(--ld-accent-ink); }
+.ld-mini-btn { background: var(--ld-accent-soft); border-color: transparent; color: var(--ld-accent-ink); }
+.ld-banner {
+    background: var(--ld-warn-soft); border-color: rgba(180, 105, 14, .28);
+    color: var(--ld-warn); border-radius: var(--ld-radius-md);
+}
+.ld-note { background: var(--ld-surface-2); border-radius: var(--ld-radius-md); }
+.ld-fitbox { border-color: var(--ld-line-2); background: var(--ld-accent-soft); border-radius: var(--ld-radius-md); }
+.ld-warn-h { color: var(--ld-accent-ink); }
+.ld-bar-track { background: var(--ld-surface-2); height: 7px; }
+.ld-bar-fill { background: var(--ld-accent); }
+.ld-progress-fill { background: var(--ld-accent); }
+.ld-stat-v { font-size: 26px; }
+.ld-store.is-off .ld-store-dot { background: var(--ld-warn); }

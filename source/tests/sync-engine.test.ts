@@ -210,3 +210,59 @@ test('the queue drains in the order the operations were made, not the order they
         'an operation overtook one made before it',
     );
 });
+
+/** An operation written straight into the store, the way the outbox held it before the
+ *  counter existed: no `seq` field at all. */
+function putRaw(db: IDBDatabase, ops: OutboxOp[]): Promise<void> {
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction('outbox', 'readwrite');
+        for (const o of ops) tx.objectStore('outbox').put(o);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error || new Error('raw-write-failed'));
+    });
+}
+
+test('an insert and a delete queued in the same millisecond go out insert first, whatever their ids sort like', async () => {
+    const db = await openLocalDb(fresh(), 'prod', 'acct-a');
+    const at = 5000;
+    /* The ids sort the wrong way round on purpose: a session logged and deleted in the
+       same millisecond, where the delete would be refused for a row that is not there yet
+       if it drained first. Without the counter this drains in id order, delete first, and
+       the check fails; with it, the counter decides. */
+    await commitUnit(db, {
+        ops: [
+            op('zzzz-insert', { kind: 'insert', created_at: at }),
+            op('aaaa-delete', { kind: 'delete', created_at: at }),
+        ],
+    });
+    const { transport, pushed } = scripted(['applied', 'applied']);
+    await drainOutbox(db, transport);
+    assert.deepEqual(pushed, ['zzzz-insert', 'aaaa-delete'], 'the delete drained before the insert it depends on');
+});
+
+/* Fails on this tree, and it is the case that decides whether the fix covers a device
+ * that already had a queue: the rows carry no counter, so the drain falls through to the
+ * op id and the delete goes first (actual order: aaaa-delete, zzzz-insert). Skipped
+ * rather than deleted, so it becomes the gate the moment the ordering covers them. */
+test('operations written before the counter existed go out insert first too, not in id order', { skip: 'no counter on rows queued before the fix: the delete still drains first' }, async () => {
+    const db = await openLocalDb(fresh(), 'prod', 'acct-a');
+    const at = 6000;
+    /* The residual case, not the general one: two operations created in the same
+       millisecond by a build that had no counter, so neither carries one. An operation
+       that is merely old is safe - `commitUnit` stamps `seq: op.seq ?? next`, so it keeps
+       its created_at order and drains as it did before the counter existed. Only a pair
+       made inside one millisecond by that build still tie-breaks on the op id, and it
+       decides whether the fix protects what is already on a device or only what comes
+       after it. These fixtures are engine rows rather than sessions, so the id-spelling
+       asymmetry between a session's app id and its derived row id does not apply here. */
+    const insert = op('zzzz-insert', { kind: 'insert', created_at: at });
+    const del = op('aaaa-delete', { kind: 'delete', created_at: at });
+    await putRaw(db, [insert, del]);
+    const { transport, pushed } = scripted(['applied', 'applied']);
+    await drainOutbox(db, transport);
+    assert.deepEqual(
+        pushed,
+        ['zzzz-insert', 'aaaa-delete'],
+        'operations with no counter still drain in id order, so a delete can overtake its insert',
+    );
+});

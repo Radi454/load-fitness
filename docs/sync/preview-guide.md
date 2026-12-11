@@ -39,6 +39,18 @@ refused are all untested here. Nothing in this preview has been through any of t
 What to do: read a green sync run as evidence about the queue and the row rules, and
 treat every failure path at sign-in as unproven until a suite exercises it.
 
+## An old tab can keep the previous build's cache on the device
+
+The app removes the files of the build before it once no open tab is still running
+that build. A tab that was already open when this change shipped cannot answer the
+question the app asks, so it counts as an old build and nothing is removed while it
+stays open.
+
+What you will see: nothing. The device keeps one extra copy of the previous build
+until that tab is reloaded or closed.
+What to do: reload or close old tabs if you are looking at storage use. The next
+release, or a reload, clears it.
+
 ## The queue is ordered by a counter, not by the clock
 
 The queue is ordered by a counter stamped when each change is written, not by the device

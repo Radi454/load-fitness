@@ -129,7 +129,10 @@ function buildOfClient(client: WindowClientLike): Promise<string | null> {
  *  and the files it goes on to fetch are exactly the ones a cleanup would
  *  delete. A window that does not answer counts as one of them: silence is not
  *  proof that it has moved on, and deleting a file a page still needs is worse
- *  than keeping a cache one release too long. */
+ *  than keeping a cache one release too long. The cost is bounded and known: a tab
+ *  that was already open when this shipped runs a build that never asks, so the
+ *  first release carrying this change keeps its old shell cache until that tab
+ *  reloads. Nothing breaks in the meantime; the disk carries one extra shell. */
 async function anyOtherClientOnOldBuild(exceptId?: string): Promise<boolean> {
     const mine = await currentBuildId();
     const list = await sw.clients.matchAll({ type: 'window', includeUncontrolled: true });

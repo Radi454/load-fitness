@@ -1,0 +1,679 @@
+{
+  "releaseId": "2026.12.4",
+  "foods": {
+    "eg-fasolia-beda": {
+      "foodId": "eg-fasolia-beda",
+      "revision": 1,
+      "names": {
+        "en": "White bean stew (estimated recipe)",
+        "ar": "فاصوليا بيضاء بالصلصة (وصفة تقديرية)",
+        "aliases": [
+          "فاصوليا بيضاء",
+          "فاصوليا بالصلصة",
+          "white bean stew"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "recipe_estimate",
+        "datasetVersion": "eg-recipes/2",
+        "recordId": "eg-fasolia-beda",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "recipe_estimate",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 155.13422818791943,
+        "protein_g": 7.243657718120806,
+        "carb_g": 20.695604026845636,
+        "fat_g": 5.40778523489933,
+        "fiber_g": 4.927852348993289,
+        "sugar_g": 1.9857382550335572,
+        "satfat_g": 0.5915436241610738,
+        "vitamin_a_rae": 6.5906040268456385,
+        "vitamin_c": 3.6281879194630875,
+        "vitamin_d": 0,
+        "vitamin_e": 3.075268456375839,
+        "vitamin_k": 3.690939597315437,
+        "thiamin_b1": 0.09740939597315437,
+        "riboflavin_b2": 0.05118120805369128,
+        "niacin_b3": 0.39858724832214765,
+        "vitamin_b6": 0.12285234899328862,
+        "folate_dfe": 58.64093959731543,
+        "vitamin_b12": 0,
+        "calcium": 73.60402684563758,
+        "iron": 3.0233892617449674,
+        "magnesium": 49.13758389261746,
+        "potassium": 498.85570469798665,
+        "sodium": 270.61744966442956,
+        "zinc": 1.0437919463087248,
+        "phosphorus": 91.90939597315436,
+        "selenium": 1.6573825503355701
+      },
+      "portions": [],
+      "reviewedAt": "2026-12-11"
+    },
+    "usda-167762": {
+      "foodId": "usda-167762",
+      "revision": 1,
+      "names": {
+        "en": "Strawberries, raw",
+        "ar": "فراولة",
+        "aliases": [
+          "فراولة",
+          "strawberry"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "167762",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 32,
+        "protein_g": 0.67,
+        "carb_g": 7.68,
+        "fat_g": 0.3,
+        "fiber_g": 2,
+        "sugar_g": 4.89,
+        "satfat_g": 0.015,
+        "vitamin_a_rae": 1,
+        "vitamin_c": 58.8,
+        "vitamin_d": 0,
+        "vitamin_e": 0.29,
+        "vitamin_k": 2.2,
+        "thiamin_b1": 0.024,
+        "riboflavin_b2": 0.022,
+        "niacin_b3": 0.386,
+        "vitamin_b6": 0.047,
+        "folate_dfe": 24,
+        "vitamin_b12": 0,
+        "calcium": 16,
+        "iron": 0.41,
+        "magnesium": 13,
+        "potassium": 153,
+        "sodium": 1,
+        "zinc": 0.14,
+        "phosphorus": 24,
+        "selenium": 0.4
+      },
+      "portions": [
+        {
+          "id": "usda-167762-p1",
+          "label": {
+            "en": "1 cup, halves",
+            "ar": null
+          },
+          "amount": 152,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-167762-p2",
+          "label": {
+            "en": "1 cup, pureed",
+            "ar": null
+          },
+          "amount": 232,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-167762-p3",
+          "label": {
+            "en": "1 cup, sliced",
+            "ar": null
+          },
+          "amount": 166,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-167762-p4",
+          "label": {
+            "en": "1 cup, whole",
+            "ar": null
+          },
+          "amount": 144,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-167762-p5",
+          "label": {
+            "en": "1 extra large (1-5/8\" dia)",
+            "ar": null
+          },
+          "amount": 27,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-167762-p6",
+          "label": {
+            "en": "1 large (1-3/8\" dia)",
+            "ar": null
+          },
+          "amount": 18,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-168820": {
+      "foodId": "usda-168820",
+      "revision": 1,
+      "names": {
+        "en": "Molasses",
+        "ar": "عسل أسود",
+        "aliases": [
+          "عسل أسود",
+          "دبس",
+          "molasses"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "168820",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_ml"
+      },
+      "nutrients": {
+        "energy_kcal": 413.08063999999996,
+        "protein_g": 0,
+        "carb_g": 106.44660768,
+        "fat_g": 0.1424416,
+        "fiber_g": 0,
+        "sugar_g": 106.43236352,
+        "satfat_g": 0.025639487999999995,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 0,
+        "vitamin_d": 0,
+        "vitamin_e": 0,
+        "vitamin_k": 0,
+        "thiamin_b1": 0.058401056,
+        "riboflavin_b2": 0.002848832,
+        "niacin_b3": 1.32470688,
+        "vitamin_b6": 0.95435872,
+        "folate_dfe": 0,
+        "vitamin_b12": 0,
+        "calcium": 292.00527999999997,
+        "iron": 6.72324352,
+        "magnesium": 344.708672,
+        "potassium": 2085.3450239999997,
+        "sodium": 52.703391999999994,
+        "zinc": 0.41308063999999994,
+        "phosphorus": 44.156895999999996,
+        "selenium": 25.3546048
+      },
+      "density": {
+        "gramsPerMl": 1.424416,
+        "source": "USDA FoodData Central - SR Legacy 2018-04, FDC 168820 (Molasses): 1 cup = 337 g"
+      },
+      "portions": [
+        {
+          "id": "usda-168820-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "كوب"
+          },
+          "amount": 236.6,
+          "unit": "ml",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-170050": {
+      "foodId": "usda-170050",
+      "revision": 1,
+      "names": {
+        "en": "Tomatoes, red, ripe, cooked",
+        "ar": "طماطم مطبوخة",
+        "aliases": [
+          "طماطم مطبوخة",
+          "cooked tomato"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "170050",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 18,
+        "protein_g": 0.95,
+        "carb_g": 4.01,
+        "fat_g": 0.11,
+        "fiber_g": 0.7,
+        "sugar_g": 2.49,
+        "satfat_g": 0.015,
+        "vitamin_a_rae": 24,
+        "vitamin_c": 22.8,
+        "vitamin_d": 0,
+        "vitamin_e": 0.56,
+        "vitamin_k": 2.8,
+        "thiamin_b1": 0.036,
+        "riboflavin_b2": 0.022,
+        "niacin_b3": 0.532,
+        "vitamin_b6": 0.079,
+        "folate_dfe": 13,
+        "vitamin_b12": 0,
+        "calcium": 11,
+        "iron": 0.68,
+        "magnesium": 9,
+        "potassium": 218,
+        "sodium": 11,
+        "zinc": 0.14,
+        "phosphorus": 28,
+        "selenium": 0.5
+      },
+      "portions": [
+        {
+          "id": "usda-170050-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "1 كوب"
+          },
+          "amount": 240,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170050-p2",
+          "label": {
+            "en": "2 medium",
+            "ar": "2 وسط"
+          },
+          "amount": 246,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-171017": {
+      "foodId": "usda-171017",
+      "revision": 1,
+      "names": {
+        "en": "Oil, sunflower, linoleic (less than 60%)",
+        "ar": "زيت عباد الشمس",
+        "aliases": [
+          "زيت",
+          "زيت طبخ",
+          "sunflower oil",
+          "cooking oil",
+          "Oil, sunflower, linoleic"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "171017",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_ml"
+      },
+      "nutrients": {
+        "energy_kcal": 814.545888,
+        "protein_g": 0,
+        "carb_g": 0,
+        "fat_g": 92.14320000000001,
+        "fiber_g": 0,
+        "sugar_g": 0,
+        "satfat_g": 9.3064632,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 0,
+        "vitamin_d": null,
+        "vitamin_e": 37.85242656,
+        "vitamin_k": 4.9757328,
+        "thiamin_b1": 0,
+        "riboflavin_b2": 0,
+        "niacin_b3": 0,
+        "vitamin_b6": 0,
+        "folate_dfe": 0,
+        "vitamin_b12": 0,
+        "calcium": 0,
+        "iron": 0.02764296,
+        "magnesium": 0,
+        "potassium": 0,
+        "sodium": 0,
+        "zinc": 0,
+        "phosphorus": 0,
+        "selenium": 0
+      },
+      "density": {
+        "gramsPerMl": 0.921432,
+        "source": "USDA FoodData Central - SR Legacy 2018-04, FDC 171017 (Oil, sunflower, linoleic (less than 60%)): 1 cup = 218 g"
+      },
+      "portions": [
+        {
+          "id": "usda-171017-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "كوب"
+          },
+          "amount": 236.6,
+          "unit": "ml",
+          "source": "usda"
+        },
+        {
+          "id": "usda-171017-p2",
+          "label": {
+            "en": "1 tbsp",
+            "ar": "ملعقة كبيرة"
+          },
+          "amount": 14.8,
+          "unit": "ml",
+          "source": "usda"
+        },
+        {
+          "id": "usda-171017-p3",
+          "label": {
+            "en": "1 tsp",
+            "ar": "ملعقة صغيرة"
+          },
+          "amount": 4.9,
+          "unit": "ml",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-171413": {
+      "foodId": "usda-171413",
+      "revision": 1,
+      "names": {
+        "en": "Oil, olive, salad or cooking",
+        "ar": "زيت زيتون",
+        "aliases": [
+          "زيت زيتون",
+          "olive oil"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "171413",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_ml"
+      },
+      "nutrients": {
+        "energy_kcal": 807.073436,
+        "protein_g": 0,
+        "carb_g": 0,
+        "fat_g": 91.2979,
+        "fiber_g": 0,
+        "sugar_g": 0,
+        "satfat_g": 12.606414032,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 0,
+        "vitamin_d": 0,
+        "vitamin_e": 13.101248649999999,
+        "vitamin_k": 54.9613358,
+        "thiamin_b1": 0,
+        "riboflavin_b2": 0,
+        "niacin_b3": 0,
+        "vitamin_b6": 0,
+        "folate_dfe": 0,
+        "vitamin_b12": 0,
+        "calcium": 0.912979,
+        "iron": 0.51126824,
+        "magnesium": 0,
+        "potassium": 0.912979,
+        "sodium": 1.825958,
+        "zinc": 0,
+        "phosphorus": 0,
+        "selenium": 0
+      },
+      "density": {
+        "gramsPerMl": 0.912979,
+        "source": "USDA FoodData Central - SR Legacy 2018-04, FDC 171413 (Oil, olive, salad or cooking): 1 cup = 216 g"
+      },
+      "portions": [
+        {
+          "id": "usda-171413-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "كوب"
+          },
+          "amount": 236.6,
+          "unit": "ml",
+          "source": "usda"
+        },
+        {
+          "id": "usda-171413-p2",
+          "label": {
+            "en": "1 tablespoon",
+            "ar": "ملعقة كبيرة"
+          },
+          "amount": 14.8,
+          "unit": "ml",
+          "source": "usda"
+        },
+        {
+          "id": "usda-171413-p3",
+          "label": {
+            "en": "1 tsp",
+            "ar": "ملعقة صغيرة"
+          },
+          "amount": 4.9,
+          "unit": "ml",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-174924": {
+      "foodId": "usda-174924",
+      "revision": 1,
+      "names": {
+        "en": "Bread, white, commercially prepared (includes soft bread crumbs)",
+        "ar": "خبز أبيض (توست)",
+        "aliases": [
+          "توست",
+          "خبز أبيض",
+          "white bread",
+          "Bread, white, commercially prepared"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "174924",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 266,
+        "protein_g": 8.85,
+        "carb_g": 49.42,
+        "fat_g": 3.33,
+        "fiber_g": 2.7,
+        "sugar_g": 5.67,
+        "satfat_g": 0.698,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 0,
+        "vitamin_d": 0,
+        "vitamin_e": 0.22,
+        "vitamin_k": 0.2,
+        "thiamin_b1": 0.533,
+        "riboflavin_b2": 0.243,
+        "niacin_b3": 4.78,
+        "vitamin_b6": 0.087,
+        "folate_dfe": 171,
+        "vitamin_b12": 0,
+        "calcium": 144,
+        "iron": 3.61,
+        "magnesium": 23,
+        "potassium": 126,
+        "sodium": 490,
+        "zinc": 0.74,
+        "phosphorus": 98,
+        "selenium": 22
+      },
+      "portions": [
+        {
+          "id": "usda-174924-p1",
+          "label": {
+            "en": "1 slice",
+            "ar": "1 شريحة"
+          },
+          "amount": 29,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-174924-p2",
+          "label": {
+            "en": "1 oz",
+            "ar": "1 أونصة"
+          },
+          "amount": 28.35,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-174924-p3",
+          "label": {
+            "en": "1 cup, crumbs",
+            "ar": null
+          },
+          "amount": 45,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-174924-p4",
+          "label": {
+            "en": "1 cup, cubes",
+            "ar": null
+          },
+          "amount": 35,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-174924-p5",
+          "label": {
+            "en": "1 slice, large",
+            "ar": null
+          },
+          "amount": 30,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-174924-p6",
+          "label": {
+            "en": "1 slice",
+            "ar": "1 شريحة"
+          },
+          "amount": 25,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-748608": {
+      "foodId": "usda-748608",
+      "revision": 1,
+      "names": {
+        "en": "Oil, olive, extra virgin",
+        "ar": "زيت زيتون بكر",
+        "aliases": [
+          "زيت زيتون بكر",
+          "extra virgin olive oil"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_foundation",
+        "datasetVersion": "2026-10-29",
+        "recordId": "748608",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_ml"
+      },
+      "nutrients": {
+        "energy_kcal": null,
+        "protein_g": null,
+        "carb_g": null,
+        "fat_g": null,
+        "fiber_g": null,
+        "sugar_g": null,
+        "satfat_g": 13.9678,
+        "vitamin_a_rae": null,
+        "vitamin_c": null,
+        "vitamin_d": null,
+        "vitamin_e": null,
+        "vitamin_k": null,
+        "thiamin_b1": null,
+        "riboflavin_b2": null,
+        "niacin_b3": null,
+        "vitamin_b6": null,
+        "folate_dfe": null,
+        "vitamin_b12": null,
+        "calcium": null,
+        "iron": null,
+        "magnesium": null,
+        "potassium": null,
+        "sodium": null,
+        "zinc": null,
+        "phosphorus": null,
+        "selenium": null
+      },
+      "density": {
+        "gramsPerMl": 0.907,
+        "source": "USDA FoodData Central - Foundation Foods 2026-10-29, FDC 748608 (Oil, olive, extra virgin): 100 milliliter = 90.7 g"
+      },
+      "portions": [
+        {
+          "id": "usda-748608-p1",
+          "label": {
+            "en": "100 milliliter",
+            "ar": "مل"
+          },
+          "amount": 100,
+          "unit": "ml",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    }
+  }
+}

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "reviewedAt": "2026-12-10",
-  "note": "The curated USDA selection. `ar` is a faithful translation of the USDA description, not a claim that the row is a named Egyptian dish: 'فول مسلوق' is boiled broad beans, and كشري is a computed recipe (see egyptian-recipes.json). `aliases` are search words that point at the same food, including dialect words a person actually types. `preparation` is raw/cooked/unspecified and comes from the USDA description; it is what lets the index tell رز نيء from رز مطبوخ.",
+  "note": "The curated USDA selection. `ar` is a faithful translation of the USDA description, not a claim that the row is a named Egyptian dish: 'فول مسلوق' is boiled broad beans, and عيش فينو is an estimated recipe (see egyptian-recipes.json). `aliases` are search words that point at the same food, including dialect words a person actually types. An Egyptian bread word belongs on the Egyptian bread record, never on a USDA row: the pita rows carry neither فينو nor عيش بلدي, because they are not that bread. `preparation` is raw/cooked/unspecified and comes from the USDA description; it is what lets the index tell رز نيء from رز مطبوخ.",
   "foods": [
     {
       "fdcId": 173753,
@@ -352,10 +352,8 @@
       "ar": "خبز بيتا قمح كامل",
       "aliases": [
         "عيش",
-        "عيش بلدي",
         "خبز",
-        "pita",
-        "baladi bread"
+        "pita"
       ],
       "preparation": "cooked"
     },
@@ -366,7 +364,6 @@
       "ar": "خبز بيتا أبيض",
       "aliases": [
         "عيش أبيض",
-        "عيش فينو",
         "white pita"
       ],
       "preparation": "cooked"
@@ -1609,6 +1606,51 @@
         "dataset": "usda_fndds",
         "fdcId": 2709344
       }
+    },
+    {
+      "fdcId": 167996,
+      "dataset": "usda_sr_legacy",
+      "en": "Candies, halavah, plain",
+      "ar": "حلاوة طحينية سادة",
+      "aliases": [
+        "حلاوة طحينية",
+        "حلاوه طحينيه",
+        "حلاوة طحينية سادة",
+        "حلاوة",
+        "حلاوه",
+        "halawa",
+        "halva",
+        "halvah",
+        "halawah",
+        "tahini halva"
+      ],
+      "preparation": "unspecified",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "fdcId": 173647,
+      "dataset": "usda_sr_legacy",
+      "en": "Beverages, water, tap, drinking",
+      "ar": "ماء",
+      "aliases": [
+        "ماء",
+        "مياه",
+        "ميه",
+        "water"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 175043,
+      "dataset": "usda_sr_legacy",
+      "en": "Leavening agents, yeast, baker's, active dry",
+      "ar": "خميرة",
+      "aliases": [
+        "خميرة",
+        "خميره",
+        "yeast"
+      ],
+      "preparation": "unspecified"
     }
   ]
 }

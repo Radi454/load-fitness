@@ -1,12 +1,12 @@
 {
-  "version": 1,
-  "reviewedAt": "2026-12-10",
-  "note": "Egyptian dishes, each one a specific recipe computed from the USDA foods in data/foods.json. The numbers are the sum of the listed ingredients divided by the sum of their listed weights, so they describe this recipe and nothing wider: they are not 'every koshari' or 'every taameya'. Ingredients are the cooked component where the dish uses one (cooked rice, cooked lentils, cooked mince), so the per-100 g figure is close to the served dish; where a component is listed raw (flour, dry lentils) the mix is weighed before cooking and the note says so. No cup, loaf or portion weight is invented: these recipes have no documented portion, so they are grams only.",
+  "version": 2,
+  "reviewedAt": "2026-12-11",
+  "note": "Egyptian dishes and breads, each one a specific recipe computed from the USDA foods in data/foods.json. The numbers are the sum of the listed ingredients divided by the sum of their listed weights, so they describe this recipe and nothing wider: they are not 'every koshari' or 'every fino'. Ingredients are the cooked component where the dish uses one (cooked rice, cooked lentils, cooked mince), so the per-100 g figure is close to the served dish; where a component is listed raw (flour, dry lentils) the mix is weighed before cooking and the note says so. A bread is weighed as dough: baking drives water off, so a baked loaf is lighter than the same dough, and its per-100 g numbers run higher than the record's. Every record whose numbers are an estimate is named '(وصفة تقديرية)' / '(estimated recipe)' so the card says so. No cup, loaf or portion weight is invented: these recipes have no documented portion, so they are grams only.",
   "recipes": [
     {
       "id": "eg-koshari",
-      "en": "Koshari (computed recipe)",
-      "ar": "كشري (وصفة محسوبة)",
+      "en": "Koshari (estimated recipe)",
+      "ar": "كشري (وصفة تقديرية)",
       "aliases": [
         "كشري",
         "كوشري",
@@ -77,8 +77,8 @@
     },
     {
       "id": "eg-taameya",
-      "en": "Taameya (fava falafel, computed recipe)",
-      "ar": "طعمية (وصفة محسوبة)",
+      "en": "Taameya (fava falafel (estimated recipe)",
+      "ar": "طعمية (وصفة تقديرية)",
       "aliases": [
         "طعمية",
         "فلافل بالفول",
@@ -139,8 +139,8 @@
     },
     {
       "id": "eg-ful-medames",
-      "en": "Ful medames (computed recipe)",
-      "ar": "فول مدمس (وصفة محسوبة)",
+      "en": "Ful medames (estimated recipe)",
+      "ar": "فول مدمس (وصفة تقديرية)",
       "aliases": [
         "فول مدمس",
         "فول بالزيت",
@@ -184,8 +184,8 @@
     },
     {
       "id": "eg-molokhia",
-      "en": "Molokhia with chicken (computed recipe)",
-      "ar": "ملوخية بالفراخ (وصفة محسوبة)",
+      "en": "Molokhia with chicken (estimated recipe)",
+      "ar": "ملوخية بالفراخ (وصفة تقديرية)",
       "aliases": [
         "ملوخية",
         "ملوخية بالفراخ",
@@ -229,8 +229,8 @@
     },
     {
       "id": "eg-mahshi-waraq-enab",
-      "en": "Stuffed vine leaves (computed recipe)",
-      "ar": "محشي ورق عنب (وصفة محسوبة)",
+      "en": "Stuffed vine leaves (estimated recipe)",
+      "ar": "محشي ورق عنب (وصفة تقديرية)",
       "aliases": [
         "محشي",
         "ورق عنب",
@@ -280,8 +280,8 @@
     },
     {
       "id": "eg-macarona-bechamel",
-      "en": "Macaroni bechamel (computed recipe)",
-      "ar": "مكرونة بالبشاميل (وصفة محسوبة)",
+      "en": "Macaroni bechamel (estimated recipe)",
+      "ar": "مكرونة بالبشاميل (وصفة تقديرية)",
       "aliases": [
         "مكرونة بالبشاميل",
         "بشاميل",
@@ -330,8 +330,8 @@
     },
     {
       "id": "eg-mesaqaa",
-      "en": "Moussaka, Egyptian style (computed recipe)",
-      "ar": "مسقعة (وصفة محسوبة)",
+      "en": "Moussaka, Egyptian style (estimated recipe)",
+      "ar": "مسقعة (وصفة تقديرية)",
       "aliases": [
         "مسقعة",
         "باذنجان بالصلصة",
@@ -380,8 +380,8 @@
     },
     {
       "id": "eg-bamia",
-      "en": "Okra stew with beef (computed recipe)",
-      "ar": "بامية باللحمة (وصفة محسوبة)",
+      "en": "Okra stew with beef (estimated recipe)",
+      "ar": "بامية باللحمة (وصفة تقديرية)",
       "aliases": [
         "بامية",
         "بامية باللحمة",
@@ -430,8 +430,8 @@
     },
     {
       "id": "eg-fasolia-beda",
-      "en": "White bean stew (computed recipe)",
-      "ar": "فاصوليا بيضاء بالصلصة (وصفة محسوبة)",
+      "en": "White bean stew (estimated recipe)",
+      "ar": "فاصوليا بيضاء بالصلصة (وصفة تقديرية)",
       "aliases": [
         "فاصوليا بيضاء",
         "فاصوليا بالصلصة",
@@ -480,8 +480,8 @@
     },
     {
       "id": "eg-shorbet-ads",
-      "en": "Lentil soup (computed recipe)",
-      "ar": "شوربة عدس (وصفة محسوبة)",
+      "en": "Lentil soup (estimated recipe)",
+      "ar": "شوربة عدس (وصفة تقديرية)",
       "aliases": [
         "شوربة عدس",
         "عدس شوربة",
@@ -530,8 +530,8 @@
     },
     {
       "id": "eg-hawawshi",
-      "en": "Hawawshi (computed recipe)",
-      "ar": "حواوشي (وصفة محسوبة)",
+      "en": "Hawawshi (estimated recipe)",
+      "ar": "حواوشي (وصفة تقديرية)",
       "aliases": [
         "حواوشي",
         "hawawshi"
@@ -579,8 +579,8 @@
     },
     {
       "id": "eg-kofta",
-      "en": "Grilled kofta (computed recipe)",
-      "ar": "كفتة مشوية (وصفة محسوبة)",
+      "en": "Grilled kofta (estimated recipe)",
+      "ar": "كفتة مشوية (وصفة تقديرية)",
       "aliases": [
         "كفتة",
         "كفتة مشوية",
@@ -624,8 +624,8 @@
     },
     {
       "id": "eg-kebda-iskandarani",
-      "en": "Iskandarani liver (computed recipe)",
-      "ar": "كبدة اسكندراني (وصفة محسوبة)",
+      "en": "Iskandarani liver (estimated recipe)",
+      "ar": "كبدة اسكندراني (وصفة تقديرية)",
       "aliases": [
         "كبدة",
         "كبدة اسكندراني",
@@ -674,8 +674,8 @@
     },
     {
       "id": "eg-roz-bel-laban",
-      "en": "Rice pudding (computed recipe)",
-      "ar": "رز بلبن (وصفة محسوبة)",
+      "en": "Rice pudding (estimated recipe)",
+      "ar": "رز بلبن (وصفة تقديرية)",
       "aliases": [
         "رز بلبن",
         "رز باللبن",
@@ -709,8 +709,8 @@
     },
     {
       "id": "eg-basbousa",
-      "en": "Basbousa (computed recipe)",
-      "ar": "بسبوسة (وصفة محسوبة)",
+      "en": "Basbousa (estimated recipe)",
+      "ar": "بسبوسة (وصفة تقديرية)",
       "aliases": [
         "بسبوسة",
         "basbousa"
@@ -748,8 +748,8 @@
     },
     {
       "id": "eg-salata-baladi",
-      "en": "Baladi salad (computed recipe)",
-      "ar": "سلطة بلدي (وصفة محسوبة)",
+      "en": "Baladi salad (estimated recipe)",
+      "ar": "سلطة بلدي (وصفة تقديرية)",
       "aliases": [
         "سلطة",
         "سلطة بلدي",
@@ -798,8 +798,8 @@
     },
     {
       "id": "eg-salata-tahina",
-      "en": "Tahini salad (computed recipe)",
-      "ar": "سلطة طحينة (وصفة محسوبة)",
+      "en": "Tahini salad (estimated recipe)",
+      "ar": "سلطة طحينة (وصفة تقديرية)",
       "aliases": [
         "سلطة طحينة",
         "طحينة بالليمون",
@@ -833,8 +833,8 @@
     },
     {
       "id": "eg-mahshi-kousa",
-      "en": "Stuffed zucchini (computed recipe)",
-      "ar": "محشي كوسة (وصفة محسوبة)",
+      "en": "Stuffed zucchini (estimated recipe)",
+      "ar": "محشي كوسة (وصفة تقديرية)",
       "aliases": [
         "محشي كوسة",
         "كوسة محشي",
@@ -883,8 +883,8 @@
     },
     {
       "id": "eg-fatta",
-      "en": "Fatta (computed recipe)",
-      "ar": "فتة (وصفة محسوبة)",
+      "en": "Fatta (estimated recipe)",
+      "ar": "فتة (وصفة تقديرية)",
       "aliases": [
         "فتة",
         "fatta"
@@ -937,8 +937,8 @@
     },
     {
       "id": "eg-feteer-meshaltet",
-      "en": "Feteer meshaltet (computed recipe)",
-      "ar": "فطير مشلتت (وصفة محسوبة)",
+      "en": "Feteer meshaltet (estimated recipe)",
+      "ar": "فطير مشلتت (وصفة تقديرية)",
       "aliases": [
         "فطير",
         "فطير مشلتت",
@@ -963,6 +963,141 @@
           "food": "usda-173468",
           "grams": 5,
           "role": "salt"
+        }
+      ]
+    },
+    {
+      "id": "eg-fino",
+      "en": "Fino bread, plain (estimated recipe)",
+      "ar": "عيش فينو سادة (وصفة تقديرية)",
+      "aliases": [
+        "فينو",
+        "عيش فينو",
+        "رغيف فينو",
+        "خبز فينو",
+        "فينو سادة",
+        "عيش فينو سادة",
+        "fino",
+        "fino bread",
+        "fino bread plain"
+      ],
+      "preparation": "cooked",
+      "note": "عيش فينو أبيض: دقيق أبيض وماء وخميرة وملح وسكر وقليل من زيت عباد الشمس، مخبوز. الوزن المحسوب هو وزن العجين المخلوط قبل الخبز؛ الخبز بيطيّر ماء، فالرغيف الناتج أخف من العجين، والقيم لكل ١٠٠ جم من العجين. مفيش وزن رغيف موثّق للصنف ده، فالسجل بالجرام بس.",
+      "ingredients": [
+        {
+          "food": "usda-168894",
+          "grams": 1000,
+          "role": "white flour"
+        },
+        {
+          "food": "usda-173647",
+          "grams": 600,
+          "role": "water"
+        },
+        {
+          "food": "usda-169655",
+          "grams": 30,
+          "role": "sugar"
+        },
+        {
+          "food": "usda-171017",
+          "grams": 30,
+          "role": "sunflower oil"
+        },
+        {
+          "food": "usda-173468",
+          "grams": 18,
+          "role": "salt"
+        },
+        {
+          "food": "usda-175043",
+          "grams": 12,
+          "role": "baker's yeast, dry"
+        }
+      ]
+    },
+    {
+      "id": "eg-baladi",
+      "en": "Baladi bread, whole wheat (estimated recipe)",
+      "ar": "عيش بلدي (وصفة تقديرية)",
+      "aliases": [
+        "عيش بلدي",
+        "خبز بلدي",
+        "عيش بلدي سادة",
+        "بلدي",
+        "baladi",
+        "baladi bread",
+        "baladi bread whole wheat"
+      ],
+      "preparation": "cooked",
+      "note": "عيش بلدي من دقيق قمح كامل وماء وخميرة وملح، مخبوز. الوزن المحسوب هو وزن العجين المخلوط قبل الخبز؛ الخبز بيطيّر ماء، فالرغيف الناتج أخف من العجين، والقيم لكل ١٠٠ جم من العجين. مفيش وزن رغيف موثّق للصنف ده، فالسجل بالجرام بس.",
+      "ingredients": [
+        {
+          "food": "usda-168893",
+          "grams": 1000,
+          "role": "whole wheat flour"
+        },
+        {
+          "food": "usda-173647",
+          "grams": 700,
+          "role": "water"
+        },
+        {
+          "food": "usda-173468",
+          "grams": 18,
+          "role": "salt"
+        },
+        {
+          "food": "usda-175043",
+          "grams": 10,
+          "role": "baker's yeast, dry"
+        }
+      ]
+    },
+    {
+      "id": "eg-shami",
+      "en": "Shami bread (estimated recipe)",
+      "ar": "عيش شامي (وصفة تقديرية)",
+      "aliases": [
+        "عيش شامي",
+        "خبز شامي",
+        "شامي",
+        "shami",
+        "shami bread",
+        "levantine bread"
+      ],
+      "preparation": "cooked",
+      "note": "عيش شامي رقيق من دقيق أبيض وماء وخميرة وملح وسكر وقليل من زيت عباد الشمس، مخبوز. الوزن المحسوب هو وزن العجين المخلوط قبل الخبز؛ الخبز بيطيّر ماء، فالرغيف الناتج أخف من العجين، والقيم لكل ١٠٠ جم من العجين. مفيش وزن رغيف موثّق للصنف ده، فالسجل بالجرام بس.",
+      "ingredients": [
+        {
+          "food": "usda-168894",
+          "grams": 1000,
+          "role": "white flour"
+        },
+        {
+          "food": "usda-173647",
+          "grams": 620,
+          "role": "water"
+        },
+        {
+          "food": "usda-169655",
+          "grams": 20,
+          "role": "sugar"
+        },
+        {
+          "food": "usda-171017",
+          "grams": 20,
+          "role": "sunflower oil"
+        },
+        {
+          "food": "usda-173468",
+          "grams": 18,
+          "role": "salt"
+        },
+        {
+          "food": "usda-175043",
+          "grams": 10,
+          "role": "baker's yeast, dry"
         }
       ]
     }

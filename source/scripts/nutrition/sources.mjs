@@ -80,20 +80,21 @@ export const SOURCE_BY_PROVIDER = Object.fromEntries(SOURCES.map((source) => [so
    the reader's cache key changes with it. builtAt is a constant, never a clock
    reading: two runs must produce byte-identical files. */
 export const RELEASE = {
-    releaseId: '2026.12.3',
+    releaseId: '2026.12.4',
     catalogVersion: 1,
-    builtAt: '2026-12-10T00:00:00.000Z',
-    reviewedAt: '2026-12-10',
+    builtAt: '2026-12-11T00:00:00.000Z',
+    reviewedAt: '2026-12-11',
     recipeBook: {
         id: 'eg-recipes',
-        version: '1',
-        reviewedAt: '2026-12-10',
+        version: '2',
+        reviewedAt: '2026-12-11',
         license: 'CC0-1.0',
         basis:
-            'Every Egyptian dish is computed from the USDA foods listed in its recipe, by weight. '
+            'Every Egyptian dish and bread is computed from the USDA foods listed in its recipe, by weight. '
             + 'The per-100 g numbers are the sum of each ingredient\'s contribution divided by the sum of the listed weights, '
-            + 'so they describe that one recipe and not every version of the dish. A nutrient that none of the ingredients '
-            + 'reports is stored as unknown; a nutrient that only some ingredients report is a lower bound, and the '
-            + 'manifest lists which nutrients are incomplete for each recipe.',
+            + 'so they describe that one recipe and not every version of the dish. A bread is weighed as dough: baking drives '
+            + 'water off, so the baked loaf is lighter than the same dough and its per-100 g numbers run higher than this record. '
+            + 'A nutrient that none of the ingredients reports is stored as unknown; a nutrient that only some ingredients '
+            + 'report is a lower bound, and the manifest lists which nutrients are incomplete for each recipe.',
     },
 };

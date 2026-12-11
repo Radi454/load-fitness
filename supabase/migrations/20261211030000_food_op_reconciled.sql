@@ -57,6 +57,23 @@ begin
     end if;
 
     if p_kind = 'insert' then
+        /* A tombstone at a later revision than this operation claims is not this
+           insert's to revive: it is a stale retry, and reviving it would bring back a
+           meal the person deleted. So the gate answers duplicate, and the revive below
+           only runs when the insert is at least as new as the tombstone.
+           The gate is the only reason base can exceed the stored revision on that
+           path, and the revive's greatest() is what keeps the server's revision equal
+           to the one the device will record. Keep the two together: the gate alone
+           leaves the device ahead by one, and greatest() alone would let a stale
+           insert pick up the server's revision and revive the meal. */
+        if exists (
+            select 1 from public.nutrition_entries
+             where id = v_id and user_id = v_uid and deleted_at is not null
+               and rev > v_base
+        ) then
+            return 'duplicate';
+        end if;
+
         insert into public.nutrition_entries (
             id, user_id, log_date, created_at, meal, food_id, food_revision,
             quantity, resolved, snapshot
@@ -83,7 +100,7 @@ begin
                 resolved = p_entry -> 'resolved',
                 snapshot = p_entry -> 'snapshot',
                 deleted_at = null,
-                rev = rev + 1
+                rev = greatest(public.nutrition_entries.rev, v_base) + 1
             where id = v_id and user_id = v_uid and deleted_at is not null;
         get diagnostics v_hit = row_count;
         if v_hit = 1 then

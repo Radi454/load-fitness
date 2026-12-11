@@ -82,8 +82,24 @@ export default async function run({ as, check, eq, ok, rejects }) {
         eq(await apply(A, op('07'), 'update', { id: meal, baseRev: 3, resolved: { amount: 10, unit: 'g' } }), 'conflict_deleted', 'an edit on a deleted meal');
     });
 
+    await check('an insert made before the delete does not bring the meal back when it arrives after it', async () => {
+        /* The device that made the insert never learned about the delete, so it
+           sends the revision it was made on, which is behind the tombstone. */
+        eq(await apply(A, op('20'), 'insert', entry(meal, { baseRev: 2 })), 'duplicate', 'an insert older than the tombstone');
+        let row = await stored(A, meal);
+        ok(row.deleted_at !== null, 'the meal stays deleted');
+        eq(row.rev, 3, 'and the tombstone was not bumped');
+
+        eq(await apply(A, op('21'), 'insert', entry(meal, { baseRev: 0 })), 'duplicate', 'an insert that knows nothing about the row');
+        row = await stored(A, meal);
+        ok(row.deleted_at !== null, 'still deleted');
+        eq(row.rev, 3, 'still one row, still at the same revision');
+    });
+
     await check('undoing the delete puts the same record back, once', async () => {
-        eq(await apply(A, op('08'), 'insert', entry(meal, { resolved: { amount: 300, unit: 'g' }, quantity: { amount: 300, unit: 'g' } })), 'applied', 'the undo');
+        /* The undo carries the revision the device knows, which is the tombstone's:
+           that is what makes it a deliberate undo rather than a stale insert. */
+        eq(await apply(A, op('08'), 'insert', entry(meal, { baseRev: 3, resolved: { amount: 300, unit: 'g' }, quantity: { amount: 300, unit: 'g' } })), 'applied', 'the undo');
         const row = await stored(A, meal);
         eq(row.deleted_at, null, 'the meal is live again');
         eq(row.rev, 4, 'reviving is a revision like any other');

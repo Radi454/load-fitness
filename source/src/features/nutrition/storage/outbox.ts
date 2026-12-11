@@ -95,7 +95,7 @@ export function entryOp(entry: FoodLogEntry, kind: FoodOpKind, baseRev: number, 
         table: 'nutrition_entries',
         row_id: entry.id,
         payload: entryPayload(entry, baseRev),
-        base_rev: kind === 'insert' ? 0 : baseRev,
+        base_rev: baseRev,
         created_at: (stamp.now ?? Date.now)(),
         attempts: 0,
         state: 'pending',
@@ -196,12 +196,13 @@ export function settleOp(db: IDBDatabase, op: FoodOp, result: 'applied' | 'dupli
         tx.objectStore(OUTBOX_STORE).delete(op.op_id);
         const revisions = tx.objectStore(REVISIONS_STORE);
         if (result !== 'applied') return;
-        if (op.kind === 'delete') {
-            revisions.delete(op.row_id);
-            return;
-        }
         if (op.table !== 'nutrition_entries') return;
-        const rev = op.kind === 'insert' ? FIRST_REV : Number(op.base_rev ?? 0) + 1;
+        /* Every applied change lands one revision past the one it was made on,
+           and that includes a delete: its tombstone is at base+1, and the device
+           has to remember it, because the undo of that delete is an insert that
+           must be at least as new as the tombstone or the server refuses to
+           revive the row. A fresh insert is base 0, so it lands at FIRST_REV. */
+        const rev = Number(op.base_rev ?? 0) + 1;
         revisions.put({ id: op.row_id, rev, at: Date.now() });
     });
 }
@@ -273,7 +274,13 @@ export async function planEntryChange(
     const drop = waiting.map((op) => op.op_id);
 
     if (kind === 'insert') {
-        return { drop, put: [entryOp(entry, 'insert', 0, stamp)] };
+        /* An insert carries the revision this device knows for the row, which is 0
+           for a row it has never seen. It matters for the undo of a delete: the
+           server revives a tombstoned row only when the insert is at least as new
+           as the tombstone, so a stale insert cannot bring back a deleted meal
+           while the deliberate undo still can. */
+        const known = await entryRev(tx, entry.id);
+        return { drop, put: [entryOp(entry, 'insert', known ?? 0, stamp)] };
     }
 
     if (kind === 'update') {

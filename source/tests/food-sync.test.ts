@@ -167,6 +167,27 @@ test('a delete travels the same path, and undoing it puts the same meal back', a
     assert.equal(ops[0].row_id, 'e-del', 'the same record, not a copy');
 });
 
+test('after a delete lands, the device still knows the revision and the undo carries it', async () => {
+    const { fake, store } = makeStore();
+    const entry = entryOf('e-undo');
+    await store.addEntry(entry);
+    const server = fakeServer();
+    const food = new FoodSync(configFor(), { indexedDB: fake.factory, keyRange: fake.keyRange }, server.fetchImpl);
+
+    await food.syncNow();                 /* the insert lands at revision 1 */
+    await store.deleteEntry('e-undo');
+    await food.syncNow();                 /* the delete lands: its tombstone is at revision 2 */
+
+    /* Undo: the same record comes back, and it has to say which revision it is
+       reviving, or the server cannot tell it from an insert made before the delete. */
+    await store.addEntry(entry);
+    const [op] = await store.pendingOps();
+    assert.equal(op.kind, 'insert');
+    assert.equal(op.row_id, 'e-undo');
+    assert.equal(op.base_rev, 2, 'the tombstone revision the device kept after the delete');
+    assert.equal(op.payload.baseRev, 2, 'and it travels in the payload the server reads');
+});
+
 test('a send that never reached the server keeps the operation and its id, so a retry is a duplicate', async () => {
     const { fake, store } = makeStore();
     await store.addEntry(entryOf('e-offline'));

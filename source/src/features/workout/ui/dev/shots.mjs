@@ -495,6 +495,73 @@ const SHOTS = [
         } },
     { name: '30-picker-weight-360', lang: 'ar', width: 360, height: 800, snapshot: () => snapshot({ sessions: history }),
         async act(page) { await page.locator('[data-gym="weight"]').click(); await page.waitForSelector('[data-gym="custom-input"]'); } },
+    {
+        /* The three controls the frozen suite asks for by name, and a fractional
+           weight typed through the one that carries it. */
+        name: '31-custom-names', lang: 'en',
+        snapshot: () => snapshot({ lang: 'en', sessions: history }),
+        async act(page) {
+            await page.locator('[data-gym="weight"]').click();
+            const custom = page.getByRole('button', { name: /^custom weight$/i });
+            if (!(await custom.count())) fail('no control named Custom weight');
+            await custom.first().click();
+            const field = page.locator('[data-gym="custom-input"]');
+            await field.fill('17.5');
+            await field.press('Enter');
+            await page.waitForSelector('[data-gym="custom-input"]', { state: 'detached' });
+            await waitForStored(page, (s) => !!s.active.draft && s.active.draft.weight === 17.5, 'the typed weight');
+            await page.locator('[data-gym="reps"]').click();
+            const customReps = page.getByRole('button', { name: /^custom reps$/i });
+            if (!(await customReps.count())) fail('no control named Custom reps');
+            await page.waitForSelector('[data-gym="custom-input"]');
+            await page.locator('[data-gym="custom-input"]').press('Escape').catch(() => {});
+            await page.keyboard.press('Escape');
+            await page.waitForTimeout(200);
+        },
+        async check(page) {
+            const weight = await gymText(page, 'weight');
+            if (!weight.includes('17.5')) fail(`weight reads ${weight}`);
+        },
+    },
+    {
+        /* 45 lb is 20.4 kg on disk, and the set row still says 45. */
+        name: '32-lb-pick', lang: 'en', unit: 'lb',
+        snapshot: () => snapshot({ lang: 'en', unit: 'lb', fresh: true, setIndex: 0, sessions: history }),
+        async act(page) {
+            await page.locator('[data-gym="weight"]').click();
+            await page.waitForSelector('[data-gym="custom-input"]');
+            await page.locator('.ld-gm-num').filter({ hasText: /^45/ }).first().click();
+            await waitForStored(page, (s) => !!s.active.draft && Math.abs(s.active.draft.weight - 20.4) < 0.06, '45 lb as kilograms');
+            const shown = await gymText(page, 'weight');
+            if (!/45/.test(shown)) fail(`the screen shows ${shown} after picking 45 lb`);
+            await page.getByRole('button', { name: 'Log set' }).click();
+            const stored = await waitForStored(page, (s) => s.active.session.entries[0].sets.some((x) => x.done), 'the logged set');
+            const written = stored.active.session.entries[0].sets.find((x) => x.done);
+            if (Math.abs(written.weight - 20.4) > 0.06) fail(`the set is stored at ${written.weight} kg, expected 20.4`);
+            await page.waitForTimeout(300);
+        },
+        async check(page) {
+            const rest = await gymText(page, 'rest');
+            if (!/^[12]:[0-5][0-9]$/.test(rest)) fail(`rest reads ${rest}`);
+        },
+    },
+    {
+        /* Bodyweight is a control with that name on a bodyweight movement. */
+        name: '33-bodyweight-name', lang: 'en',
+        snapshot: () => snapshot({ lang: 'en', ex: 1, setIndex: 0, sessions: history }),
+        async act(page) {
+            await page.locator('[data-gym="weight"]').click();
+            const bw = page.getByRole('button', { name: /^body ?weight$/i });
+            if (!(await bw.count())) fail('no control named Bodyweight');
+            await bw.first().click();
+            await waitForStored(page, (s) => !!s.active.draft && s.active.draft.bodyweight === true, 'the bodyweight draft');
+            await page.waitForTimeout(200);
+        },
+        async check(page) {
+            const weight = await gymText(page, 'weight');
+            if (!weight.includes('Bodyweight')) fail(`weight reads ${weight}`);
+        },
+    },
 ];
 
 let failed = 0;

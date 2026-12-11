@@ -101,16 +101,27 @@ class Conn {
 
 async function launchBrowser() {
     const profile = await mkdtemp(path.join(tmpdir(), 'load-offline-'));
-    const port = 9400 + Math.floor(Math.random() * 400);
     const proc = spawn(CHROME, [
         '--headless=new', '--disable-gpu', '--no-sandbox', '--disable-dev-shm-usage',
         '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--disable-extensions',
         '--mute-audio', '--disable-background-timer-throttling',
-        '--window-size=390,844', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,
+        '--window-size=390,844', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
         'about:blank',
     ], { stdio: ['ignore', 'ignore', 'pipe'] });
     let stderr = '';
     proc.stderr.on('data', (d) => { stderr += String(d); });
+
+    /* The port Chrome picked, read from the file it writes into its own profile.
+       A run has more than one browser alive at a time (each pass, and the
+       saved-copy cases), and a fixed port range can collide: the harness would
+       then talk to the other browser, whose profile holds another phase's caches,
+       and a case would fail on its own bookkeeping rather than on the worker.
+       With port 0 and this file the browser cannot be mistaken for another. */
+    const port = await poll(async () => {
+        const text = await readFile(path.join(profile, 'DevToolsActivePort'), 'utf8').catch(() => '');
+        const first = (text.split('\n')[0] || '').trim();
+        return /^\d+$/.test(first) ? Number(first) : null;
+    }, 25000, 'the port chrome wrote to its profile');
 
     const version = await poll(async () => {
         const res = await fetch(`http://127.0.0.1:${port}/json/version`);
@@ -653,20 +664,48 @@ const runningScript = (evaluate) => evaluate(
 async function runSavedCopyCases({ site, root, base, tag, copy }) {
     const port = Number(new URL(base).port);
     const documentPath = new URL(base).pathname;
-    /* One slow document, or one refused document, then normal service: the
-       network comes back, which is what the page is waiting for. */
-    const gate = { delayOnceMs: 0, statusOnce: 0 };
+    /* Armed for a window, then disarmed: while armed, EVERY document request is
+       held (or refused), not just the first one. The browser can ask for the
+       document more than once in a window, and a one-shot delay that lands on the
+       wrong request would make this case measure its own bookkeeping instead of
+       the worker. */
+    const gate = { delayMs: 0, status: 0 };
     const server = await startServer({
         root: site,
         port,
         gate: (req, url) => {
             if (req.method !== 'GET' || url.pathname !== documentPath) return null;
-            if (gate.delayOnceMs) { const delayMs = gate.delayOnceMs; gate.delayOnceMs = 0; return { delayMs }; }
-            if (gate.statusOnce) { const status = gate.statusOnce; gate.statusOnce = 0; return { status }; }
+            if (gate.delayMs) return { delayMs: gate.delayMs };
+            if (gate.status) return { status: gate.status };
             return null;
         },
     });
     const documentReads = () => server.requests.filter((r) => r.method === 'GET' && r.path === documentPath).length;
+    /* Every document request this case made, in order, with what the gate did to
+       it: a failure has to say which request was held, by URL and time, rather
+       than leave the next reader to guess. */
+    const documentLog = () => server.requests
+        .filter((r) => r.path === documentPath)
+        .map((r) => `${new Date(r.at).toISOString().slice(11, 23)} ${r.method} ${r.mode || '-'}${r.delayedMs ? ` held ${r.delayedMs}ms` : ''}${r.status ? ` answered ${r.status}` : ''}`)
+        .join(' | ') || 'none';
+    /* What the site is serving right now, as opposed to what the page is running. */
+    const servedScript = async () => {
+        const html = await readFile(path.join(root, 'index.html'), 'utf8');
+        return (html.match(/assets\/app\.[0-9a-f]+\.js/) || ['no script named'])[0];
+    };
+    /* A control, not a product change: with SABOTAGE=no-mark the served worker
+       script never marks a cached document, and with SABOTAGE=no-retry the page
+       asks for a message the worker does not answer. The case has to fail then,
+       or it is not measuring the fix. */
+    const sabotage = process.env.SABOTAGE || '';
+    const sabotageSite = async () => {
+        if (sabotage !== 'no-retry') return;
+        for (const name of (await readdir(path.join(root, 'assets'))).filter((f) => f.endsWith('.js'))) {
+            const file = path.join(root, 'assets', name);
+            const text = await readFile(file, 'utf8');
+            if (text.includes('LOAD_REFRESH_SHELL')) await writeFile(file, text.replaceAll('LOAD_REFRESH_SHELL', 'LOAD_REFRESH_SHELX'));
+        }
+    };
 
     /* A deploy: the app files get new hashes and index.html names them. sw.js is
        left byte-identical, so no worker update competes with the case under test. */
@@ -675,6 +714,7 @@ async function runSavedCopyCases({ site, root, base, tag, copy }) {
         /* copy() restores the worker script from the repository; put back the bytes
            the warm visit installed, so no worker update fires during the case. */
         await writeFile(path.join(root, 'sw.js'), workerBytes);
+        await sabotageSite();
         const files = (await readdir(path.join(root, 'assets'))).sort();
         const jsName = files.find((f) => f.endsWith('.js'));
         const cssName = files.find((f) => f.endsWith('.css'));
@@ -694,7 +734,10 @@ async function runSavedCopyCases({ site, root, base, tag, copy }) {
     try {
         /* The warm visit: a normal load of the build that is deployed now. */
         await copy();
-        workerBytes = await readFile(path.join(root, 'sw.js'));
+        workerBytes = await readFile(path.join(root, 'sw.js'), 'utf8');
+        if (sabotage === 'no-mark') workerBytes = workerBytes.replaceAll('data-load-shell="cache"', 'data-load-shell="never"');
+        await writeFile(path.join(root, 'sw.js'), workerBytes);
+        await sabotageSite();
         let tab = await browser.openTab();
         await tab.goto(base);
         await poll(() => tab.evaluate("return !!(document.querySelector('.ld-app') && document.body.innerText.length > 20);"),
@@ -705,19 +748,27 @@ async function runSavedCopyCases({ site, root, base, tag, copy }) {
 
         /* --- the document is slower than the navigation wait --------------- */
         const slow = await deploy('aaaaaaaaaaaa', 'eeeeeeeeeeee');
-        gate.delayOnceMs = 6500;
+        const served = await servedScript();
+        gate.delayMs = 6500;
         tab = await browser.openTab();
         const startedAt = Date.now();
         await tab.goto(base);
         const opened = Date.now() - startedAt;
         const line = await poll(() => savedCopyLine(tab.evaluate), 15000, 'the saved-copy line');
         const shown = await runningScript(tab.evaluate);
+        gate.delayMs = 0;
         await check('slow document (6.5s): the app opens, and the page says it is a saved copy', async () => {
-            if (opened > 6400) throw new Error(`the navigation waited ${opened}ms for a document the host was still holding`);
+            if (opened > 6400) throw new Error(`the navigation waited ${opened}ms for a document the host was still holding. document requests: ${documentLog()}`);
             if (!shown || !shown.includes(warm.split('/').pop())) {
-                throw new Error(`the page is not the saved copy: running ${shown}, the cache holds ${warm}`);
+                /* The sensitivity of this case: the site is serving a different
+                   build, so a page that is not the one the cache holds means the
+                   worker answered with the network and the fix did not run. */
+                throw new Error(`the page is not the saved copy: running ${shown}, the warm visit ran ${warm}, the site serves ${served}. document requests: ${documentLog()}`);
             }
-            return `opened in ${opened}ms on ${shown.split('/').pop()}; on screen: "${line}"`;
+            if (served.includes(shown.split('/').pop())) {
+                throw new Error(`the page runs the build the site serves (${served}), so this case is not exercising the cache. document requests: ${documentLog()}`);
+            }
+            return `opened in ${opened}ms on ${shown.split('/').pop()} while the site served ${served.split('/').pop()}; on screen: "${line}"`;
         });
         /* While the line is on screen, not after it has gone: a shot of the page
            the fix is about is the evidence, and a shot of the page afterwards is
@@ -741,15 +792,16 @@ async function runSavedCopyCases({ site, root, base, tag, copy }) {
 
         /* --- the host refuses the document --------------------------------- */
         const refused = await deploy('bbbbbbbbbbbb', 'dddddddddddd');
-        gate.statusOnce = 503;
+        gate.status = 503;
         const beforeRefused = documentReads();
         await tab.goto(base);
         const refusedLine = await poll(() => savedCopyLine(tab.evaluate), 15000, 'the saved-copy line after a 503');
+        gate.status = 0;
         await check('document answers 503: the app opens, and the page says it is a saved copy', async () => {
             if (documentReads() <= beforeRefused) throw new Error('the document was never asked for');
             const shown2 = await runningScript(tab.evaluate);
             if (!shown2 || !shown2.includes(slow.nextJs.split('/').pop())) {
-                throw new Error(`the page is not the saved copy: running ${shown2}`);
+                throw new Error(`the page is not the saved copy: running ${shown2}. document requests: ${documentLog()}`);
             }
             return `on screen: "${refusedLine}"`;
         });
@@ -786,9 +838,10 @@ async function runSavedCopyCases({ site, root, base, tag, copy }) {
         /* --- the saved-copy line in the language the user reads ------------ */
         await check('the saved-copy notice is readable in Arabic, right to left', async () => {
             if (!(await switchLanguage(tab.evaluate, 'العربية'))) throw new Error('no Arabic option in Settings');
-            gate.statusOnce = 503;
+            gate.status = 503;
             await tab.goto(base);
             const arabic = await poll(() => bannerWith(tab.evaluate, 'النسخة المحفوظة'), 15000, 'the Arabic saved-copy line');
+            gate.status = 0;
             await tab.shot(`${tag}-offline-9-saved-copy-ar`);
             return `${arabic.dir}, "${arabic.text}"`;
         });

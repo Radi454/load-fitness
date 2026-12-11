@@ -27,11 +27,18 @@ export function startServer({ root: rootDir, port = 0, gate = null }) {
     const server = http.createServer(async (req, res) => {
         try {
             const url = new URL(req.url, 'http://localhost');
-            requests.push({ method: req.method, path: url.pathname, mode: req.headers['sec-fetch-mode'] || '', at: Date.now() });
+            /* The row records what the gate did to this request, so a failing run
+               can say which request was held or refused instead of guessing. */
+            const row = { method: req.method, path: url.pathname, mode: req.headers['sec-fetch-mode'] || '', at: Date.now(), delayedMs: 0, status: 0 };
+            requests.push(row);
             const plan = gate ? await gate(req, url) : null;
-            if (plan && plan.delayMs) await new Promise((done) => setTimeout(done, plan.delayMs));
+            if (plan && plan.delayMs) {
+                row.delayedMs = plan.delayMs;
+                await new Promise((done) => setTimeout(done, plan.delayMs));
+            }
             if (res.destroyed || res.writableEnded) return;
             if (plan && plan.status) {
+                row.status = plan.status;
                 res.writeHead(plan.status, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' });
                 res.end('unavailable');
                 return;

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { finishedSession } from './load-helpers';
+import { emptySnapshot, finishedSession, seed } from './load-helpers';
 import {
   chooseBodyweight,
   customValue,
@@ -110,16 +110,48 @@ test('a rep count is a whole number, and a fraction is refused rather than round
   expect(Number.isInteger(logged), `a fraction reached the log as ${logged}`).toBe(true);
 });
 
-test('a weight picked in pounds is stored as the same load in kilograms', async ({ page }) => {
-  await openGym(page, { unit: 'lb', defaultWeight: 45, defaultReps: 10 });
+test('a weight is shown in the unit on screen and stored in kilograms', async ({ page }) => {
+  /* Settings hold kilograms and the screen shows pounds: 20 kg is 44.1 lb. The earlier
+     version of this test seeded 45 and expected 45, which conflated "45 lb" with "45 in
+     settings" and measured the fixture rather than the app. */
+  await openGym(page, { unit: 'lb', defaultWeight: 20, defaultReps: 10 });
 
-  expect(await shown(page, 'weight'), 'the set shows pounds, not a converted number').toBe(45);
+  const shownLb = await shown(page, 'weight');
+  expect(shownLb, '20 kg on a screen in pounds').toBeGreaterThan(43.9);
+  expect(shownLb, '20 kg on a screen in pounds').toBeLessThan(44.3);
+
+  /* Picking a pound number stores the same load in kilograms. */
+  await pick(page, 'en', 'weight', '45');
+  expect(await shown(page, 'weight'), 'the set shows the pounds that were picked').toBe(45);
 
   await tap(page, 'en', 'logSet');
   await expect.poll(async () => (await firstDone(page))?.done ?? false).toBe(true);
   const kg = (await firstDone(page))!.weight;
-  expect(kg, '45 lb is stored in kilograms').toBeGreaterThan(19.9);
-  expect(kg, '45 lb is stored in kilograms').toBeLessThan(20.9);
+  expect(kg, '45 lb is stored in kilograms').toBeGreaterThan(20.3);
+  expect(kg, '45 lb is stored in kilograms').toBeLessThan(20.5);
+});
+
+test('a default weight picked in pounds is stored in kilograms in Settings', async ({ page }) => {
+  /* The Settings card is the other place a unit can be crossed, and it has its own
+     picker: 45 lb picked there must land in settings.defaultWeight as kilograms. */
+  await seed(page, {
+    ...emptySnapshot(),
+    settings: { ...emptySnapshot().settings, onboarded: true, unit: 'lb', defaultWeight: 20, defaultReps: 10 } as any,
+  } as any);
+
+  await page.getByRole('button', { name: /^(settings|الإعدادات)$/i }).first().click();
+  const field = page.getByRole('button', { name: /^default weight/i }).first();
+  await expect(field, 'the workout defaults are on the Settings screen').toBeVisible();
+  await field.click();
+
+  const sheet = page.locator('.ld-sheet').last();
+  const option = sheet.getByRole('button', { name: /^\s*45\s*lb?\s*$/i }).first();
+  await expect(option, 'the pounds list offers 45').toBeVisible();
+  await option.click();
+
+  await expect.poll(async () => (await settingsOn(page)).defaultWeight as number).toBeGreaterThan(20.3);
+  const kg = (await settingsOn(page)).defaultWeight as number;
+  expect(kg, '45 lb in Settings is stored as kilograms, not as 45').toBeLessThan(20.5);
 });
 
 test('a warm-up set keeps its own numbers and the working sets keep the defaults', async ({ page }) => {

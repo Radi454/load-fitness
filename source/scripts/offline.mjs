@@ -719,15 +719,38 @@ async function runSavedCopyCases({ site, root, base, tag, copy }) {
            the warm visit installed, so no worker update fires during the case. */
         await writeFile(path.join(root, 'sw.js'), workerBytes);
         await sabotageSite();
-        const files = (await readdir(path.join(root, 'assets'))).sort();
-        const jsName = files.find((f) => f.endsWith('.js'));
-        const cssName = files.find((f) => f.endsWith('.css'));
+        /* Which build is deployed is what the document names, not whichever asset
+           sorts first in the directory. An earlier deploy leaves its own
+           app.aaaaaaaaaaaa.js behind, and that name sorts before a build whose hash
+           starts above 'a', so a listing-driven deploy renamed a file the document
+           never referenced: the document kept the old build, the worker answered
+           "nothing changed", and the case measured its own bookkeeping. */
+        const html = await readFile(path.join(root, 'index.html'), 'utf8');
+        const named = html.match(/assets\/(app\.[0-9a-f]+\.js)/);
+        const namedCss = html.match(/assets\/(app\.[0-9a-f]+\.css)/);
+        if (!named || !namedCss) throw new Error('the served index.html names no app script or stylesheet');
+        const jsName = named[1];
+        const cssName = namedCss[1];
         const nextJs = jsName.replace(/^app\.[0-9a-f]+\.js$/, `app.${jsHex}.js`);
         const nextCss = cssName.replace(/^app\.[0-9a-f]+\.css$/, `app.${cssHex}.css`);
         await cp(path.join(root, 'assets', jsName), path.join(root, 'assets', nextJs));
         await cp(path.join(root, 'assets', cssName), path.join(root, 'assets', nextCss));
-        const html = await readFile(path.join(root, 'index.html'), 'utf8');
-        await writeFile(path.join(root, 'index.html'), html.replace(jsName, nextJs).replace(cssName, nextCss));
+        /* replaceAll, not replace: a document that names the app script twice
+           would otherwise keep the second reference stale while the guard below
+           passed on the first. */
+        const rewritten = html.replaceAll(jsName, nextJs).replaceAll(cssName, nextCss);
+        if (!rewritten.includes(nextJs) || !rewritten.includes(nextCss)) {
+            throw new Error(`the deployed document does not name ${nextJs} and ${nextCss}`);
+        }
+        await writeFile(path.join(root, 'index.html'), rewritten);
+        /* What is on disk after the write, not what the write was given: a case that
+           runs against a document naming the previous build can only report on the
+           previous build. */
+        const served = await servedScript();
+        if (served !== `assets/${nextJs}`) {
+            throw new Error(`the deployed document still names ${served} instead of assets/${nextJs}`);
+        }
+        console.log(`deploy: the served document names ${nextJs} and ${nextCss}`);
         return { nextJs, nextCss };
     };
 

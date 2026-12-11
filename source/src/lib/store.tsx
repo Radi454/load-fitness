@@ -114,7 +114,9 @@ export type DB = {
     commitActive: (fn: (cur: Active | null) => Active | null) => Promise<boolean>;
     updateActive: (fn: (cur: Active) => Active) => void;
     patchActive: (p: Partial<Active>) => void;
-    setActive: (a: Active | null) => void;
+    /* Resolves once the snapshot carrying `active` is on disk, so a screen that
+       navigates on the strength of a started session cannot arrive before it. */
+    setActive: (a: Active | null) => Promise<boolean>;
     endActive: (end: number) => Promise<boolean>;
     /* Gym mode. Each transition is applied to the newest state inside
        commitActive, and the set calls resolve only once the bytes are on disk:
@@ -792,7 +794,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
        for the timer, and the navigation that follows does not race it. */
     const setActive = useCallback((a: Active | null) => {
         update((cur) => ({ ...cur, active: a }));
-        void queue.flush();
+        return queue.flush();
     }, [update, queue]);
 
     /** Compose the running session on the newest state, never on a render copy. */

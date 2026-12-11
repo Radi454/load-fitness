@@ -31,7 +31,7 @@ data/nutrition/<release>/foods/<shard>.json  { releaseId, foods: { [foodId]: Foo
 ```
 
 Shard = FNV-1a of the food id modulo 16, two hex digits (`shard.ts`, the same
-function the build imports). 150 foods today: one index file of ~55 KB and 16
+function the build imports). 156 foods today: one index file of ~57 KB and 16
 small shard files.
 
 A record states its numbers on `basis`: `per_100_g`, or `per_100_ml` for the 21

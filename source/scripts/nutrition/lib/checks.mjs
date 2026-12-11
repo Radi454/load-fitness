@@ -21,7 +21,7 @@ export async function runChecks({ outRoot, bridge }) {
     const check = (condition, message) => { if (!condition) failures.push(message); };
 
     const { NUTRIENTS, NUTRIENT_IDS, assertCatalogManifest, normalizeText, searchIndex, shardOf, createCatalog,
-        scaleNutrients, resolveQuantity } = bridge;
+        scaleNutrients, resolveQuantity, buildSearchText } = bridge;
 
     const manifestPath = path.join(outRoot, 'manifest.json');
     if (!existsSync(manifestPath)) return [`no manifest at ${manifestPath}: run build.mjs first`];
@@ -235,6 +235,47 @@ export async function runChecks({ outRoot, bridge }) {
     );
     check(searchIndex(index.foods, '', 5).length === 0, 'search: an empty query returns rows');
     check(searchIndex(index.foods, 'ززززز', 5).length === 0, 'search: a nonsense query returns rows');
+
+    /* 5b. The Egyptian records and the repaired synonyms (plan §1).
+        The pita rows keep the ids a logged entry already points at and lose the
+        bread words that never belonged to them; each Egyptian item is its own
+        record, with its own source, its own review date and, when its numbers are
+        an estimate, the marker that says so. */
+    const pita = [
+        ['usda-174916', 'whole-wheat pita'],
+        ['usda-172816', 'white pita'],
+    ];
+    for (const [id, label] of pita) {
+        const record = records.get(id);
+        check(Boolean(record), `the ${label} record (${id}) is gone: a logged entry points at it`);
+        if (!record) continue;
+        const words = buildSearchText(record.names).split(' ');
+        for (const word of ['فينو', 'بلدي', 'baladi', 'fino']) {
+            check(!words.includes(normalizeText(word)), `${id}: the ${label} still answers to «${word}»`);
+        }
+    }
+
+    const egyptian = [
+        { id: 'usda-167996', status: 'analyzed', provider: 'usda_sr_legacy', word: 'حلاوة', portioned: true },
+        { id: 'eg-fino', status: 'recipe_estimate', provider: 'recipe_estimate', word: 'فينو', portioned: false },
+        { id: 'eg-baladi', status: 'recipe_estimate', provider: 'recipe_estimate', word: 'بلدي', portioned: false },
+        { id: 'eg-shami', status: 'recipe_estimate', provider: 'recipe_estimate', word: 'شامي', portioned: false },
+    ];
+    for (const want of egyptian) {
+        const record = records.get(want.id);
+        check(Boolean(record), `${want.id} is missing from the release`);
+        if (!record) continue;
+        check(record.valueStatus === want.status, `${want.id}: value status is ${record.valueStatus}, expected ${want.status}`);
+        check(record.source.provider === want.provider, `${want.id}: provider is ${record.source.provider}, expected ${want.provider}`);
+        check(Boolean(record.names.ar && record.names.ar.includes(want.word)), `${want.id}: the Arabic name does not name the food`);
+        check(Boolean(record.reviewedAt), `${want.id}: an Egyptian entry needs a review date`);
+        if (want.status === 'recipe_estimate') {
+            check(record.names.ar.includes('وصفة تقديرية'), `${want.id}: an estimated record must carry the marker in its name`);
+            check(record.portions.length === 0, `${want.id}: an estimated bread has no documented portion, so it stays grams only`);
+        }
+        if (!want.portioned) continue;
+        check(record.portions.length > 0, `${want.id}: the source documents a portion, so the record carries it`);
+    }
 
     /* 6. The reader itself, against these files: index first, details on demand,
        and a cache keyed by the release. A fake fetch serves the built folder. */

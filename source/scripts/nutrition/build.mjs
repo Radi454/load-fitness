@@ -166,7 +166,9 @@ async function main() {
             dataset: meta.dataset,
             datasets,
             nutrients: NUTRIENTS,
-            reviewedAt: curated.reviewedAt,
+            /* An entry added after the curated set was last reviewed carries its
+               own date, so the record says when that row was looked at. */
+            reviewedAt: entry.reviewedAt ?? curated.reviewedAt,
         });
         records.push(built.record);
         sourceDescriptions.set(built.record.foodId, built.sourceDescription);

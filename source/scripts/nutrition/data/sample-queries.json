@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "reviewedAt": "2026-12-10",
-  "note": "The 100-query coverage sample from plan §3: the foods an Egyptian person actually types, in dialect, mixed Arabic and English, with raw/cooked and with-oil cases. Each query lists the food ids that would be a correct answer; an empty list is a known gap in this release, kept in the sample so the coverage number is honest. This sample was written by the catalog path, not collected from beta users: the plan replaces it with real queries from 5-8 testers before the beta, and the numbers below are a floor, not a market result.",
+  "reviewedAt": "2026-12-11",
+  "note": "The coverage sample from plan §3: the foods an Egyptian person actually types, in dialect, mixed Arabic and English, with raw/cooked and with-oil cases. Each query lists the food ids that would be a correct answer; an empty list is a known gap in this release, kept in the sample so the coverage number is honest. The reference answers were corrected on 2026-12-11 before the search was touched: the sample used to accept the USDA pita row as an answer for عيش بلدي, which made the score look better than the catalog was, and it now names the Egyptian bread records. The fino, حلاوة and brand cases the plan's acceptance row names are in here too, so the number below measures them. This sample was written by the catalog path, not collected from beta users: the plan replaces it with real queries from 5-8 testers before the beta, and the numbers below are a floor, not a market result.",
   "queries": [
     {
       "q": "فول مدمس",
@@ -58,20 +58,25 @@
       "q": "عيش",
       "expect": [
         "usda-174916",
-        "usda-172816"
+        "usda-172816",
+        "eg-baladi",
+        "eg-fino",
+        "eg-shami"
       ]
     },
     {
       "q": "عيش بلدي",
       "expect": [
-        "usda-174916"
+        "eg-baladi"
       ]
     },
     {
       "q": "خبز",
       "expect": [
         "usda-174916",
-        "usda-172688"
+        "usda-172688",
+        "eg-baladi",
+        "eg-shami"
       ]
     },
     {
@@ -615,6 +620,72 @@
       "expect": [
         "eg-feteer-meshaltet"
       ]
+    },
+    {
+      "q": "فينو",
+      "expect": [
+        "eg-fino"
+      ]
+    },
+    {
+      "q": "عيش فينو",
+      "expect": [
+        "eg-fino"
+      ]
+    },
+    {
+      "q": "رغيف فينو",
+      "expect": [
+        "eg-fino"
+      ]
+    },
+    {
+      "q": "fino bread",
+      "expect": [
+        "eg-fino"
+      ]
+    },
+    {
+      "q": "عيش شامي",
+      "expect": [
+        "eg-shami"
+      ]
+    },
+    {
+      "q": "حلاوة طحينية",
+      "expect": [
+        "usda-167996"
+      ]
+    },
+    {
+      "q": "حلاوه طحينيه",
+      "expect": [
+        "usda-167996"
+      ]
+    },
+    {
+      "q": "halawa",
+      "expect": [
+        "usda-167996"
+      ]
+    },
+    {
+      "q": "حلاوة",
+      "expect": [
+        "usda-167996"
+      ]
+    },
+    {
+      "q": "حلاوة طحينية بالمكسرات",
+      "expect": []
+    },
+    {
+      "q": "حلاوة البوادي سادة",
+      "expect": []
+    },
+    {
+      "q": "فينو ريتش بيك",
+      "expect": []
     }
   ]
 }

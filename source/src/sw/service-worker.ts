@@ -118,8 +118,8 @@ async function currentBuildId(): Promise<string> {
  *  The identity of a complete shell is `shellCache`, not `buildId`. precacheShell
  *  sets `buildId` from the page it fetched before it fetches that page's assets, so
  *  a refresh that times out leaves `buildId` naming a shell this worker never
- *  finished keeping. Everything that deletes is keyed on `shellCache` for that
- *  reason, and this guard is the only reader of `buildId`. */
+ *  finished keeping. The shell deletion is keyed on `shellCache` for that reason,
+ *  and nothing that deletes reads `buildId`. */
 function shellIdentity(): string | null {
     return buildId;
 }

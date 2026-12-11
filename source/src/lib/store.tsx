@@ -362,6 +362,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
        now. When they differ this tab cannot act: its queues belong to the account
        that is gone, and the session in storage belongs to the one that replaced it. */
     const [accountLock, setAccountLock] = useState<{ expected: string; found: string | null } | null>(null);
+    /* The lock is a one-way door until the page reloads, so it is also a ref: the
+       storage listener and the visible-tab tick both need to know it is set without
+       waiting for a render, and a tick that kept asking would set a fresh object
+       every SYNC_POLL_MS and re-render a screen that cannot change. */
+    const lockedRef = useRef(false);
+    const lockAccount = useCallback((next: { expected: string; found: string | null }) => {
+        if (lockedRef.current) return;
+        lockedRef.current = true;
+        setAccountLock(next);
+    }, []);
 
     /* Set up sync once, when the device has been told where its server is and has a
        session to sync under. Without that setting the app stays exactly what it
@@ -434,7 +444,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             /* The screen locks rather than pretending to be signed out: what is on it
                is the other account's work only if it is reloaded, and a reload is what
                switches the device database and the scope honestly. */
-            setAccountLock({ expected: current.userId, found: live?.userId ?? null });
+            lockAccount({ expected: current.userId, found: live?.userId ?? null });
         };
         window.addEventListener('storage', onStorage);
         /* The tick is the second trigger, and the one the browser cannot drop: a tab
@@ -443,11 +453,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
            in. Every visible tick compares the session in storage with the account this
            client was built for, and locks on a difference the same way the event does. */
         const checkAccount = () => {
+            if (lockedRef.current) return;
             const live = readSession(window.localStorage);
             if (live && live.userId === current.userId) return;
             onStorage({ key: SESSION_KEY } as StorageEvent);
         };
         const timer = window.setInterval(() => {
+            if (lockedRef.current) return;
             if (document.visibilityState !== 'visible') return;
             checkAccount();
             kick();
@@ -460,7 +472,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             window.clearInterval(timer);
             inFlight.abort();
         };
-    }, [ready, syncOnce, endpoint, session]);
+    }, [ready, syncOnce, endpoint, session, lockAccount]);
 
     /* Signing in writes the session and starts the client on the next render, the
        same way a reload does: one code path, so a sign-in and a reload cannot

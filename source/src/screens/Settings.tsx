@@ -116,8 +116,9 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
     };
 
     return <>
+        {/* The tab name and the screen name are the same word here, so a kicker
+            would print it twice; the title carries the header on its own. */}
         <section className="ld-section">
-            <div className="ld-section-k">{t('tabSettings')}</div>
             <div className="ld-section-t"><span>{t('settings')}</span></div>
         </section>
 
@@ -143,7 +144,7 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
                 <div className="ld-inline-l">{t('sessionLength')}</div>
                 <Num value={s.timeMin} onChange={(v) => set({ timeMin: v })} step={5} min={10} max={120} suffix={t('minutesWord')} label={t('sessionLength')} />
             </div>
-            <div className="ld-inline">
+            <div className="ld-inline ld-inline-stack">
                 <div className="ld-inline-l">{t('levelQ')}</div>
                 <Seg label={t('levelQ')} options={LEVELS.map((l) => ({ id: l, label: lvLabel(l as Level, lang) }))} value={s.level} onChange={(v) => set({ level: v as Level })} />
             </div>

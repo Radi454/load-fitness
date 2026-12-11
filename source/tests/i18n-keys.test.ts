@@ -6,9 +6,14 @@
    key the screen asked for was simply absent. So the assertion is per key that
    the source actually uses, in both locales.
 
+   A module can carry its own dictionary: the gym screens resolve their strings
+   from features/workout/ui/i18n.ts rather than the root table. Reading only the
+   root reported those keys as missing, and skipping the module would leave a
+   dictionary nobody checks. So every i18n.ts under src is a root for the files
+   below it, and each one is checked the same way.
+
    The scan reads literal keys only, `t('key')` and `tr(lang, 'key')`. A key
-   built at runtime from a variable cannot be checked here and has to be added
-   to the explicit list below when one is introduced. */
+   built at runtime from a variable cannot be checked here. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -31,6 +36,7 @@ function findSourceRoot(start: string): string {
 }
 
 const srcRoot = findSourceRoot(import.meta.dirname);
+const ROOT_DICT = path.join(srcRoot, 'i18n.ts');
 
 function sourceFiles(dir: string, out: string[] = []): string[] {
     for (const entry of readdirSync(dir)) {
@@ -41,15 +47,47 @@ function sourceFiles(dir: string, out: string[] = []): string[] {
     return out;
 }
 
-/** Keys the source asks for, with the file that asks, so a failure names it. */
-function usedKeys(): Map<string, string> {
-    const used = new Map<string, string>();
+/** Every i18n.ts under src other than the root table, mapped from the directory
+    whose files it serves to the file itself. */
+function moduleDicts(): Map<string, string> {
+    const out = new Map<string, string>();
     for (const file of sourceFiles(srcRoot)) {
+        if (path.basename(file) !== 'i18n.ts' || file === ROOT_DICT) continue;
+        out.set(path.dirname(file), file);
+    }
+    return out;
+}
+
+/* One row of a dictionary: `key: ['en', "ar"],`, on one line or spread over
+   several. Both quote styles are in use, because a row whose English carries an
+   apostrophe is written with double quotes. */
+const ROW = /^[ \t]{0,12}([A-Za-z0-9_]+)[ \t]*:[ \t]*\[\s*(["'])([^]*?)\2\s*,[ \t]*(["'])([^]*?)\4\s*\]/gm;
+
+function rowsOf(text: string): Map<string, [string, string]> {
+    const rows = new Map<string, [string, string]>();
+    for (const m of text.matchAll(ROW)) rows.set(m[1], [m[3], m[5]]);
+    return rows;
+}
+
+/** Keys the files under one directory ask for, with the file that asks, so a
+    failure names it. */
+function keysAskedFor(dir: string, files: string[]): Map<string, string> {
+    const used = new Map<string, string>();
+    for (const file of files) {
         const text = readFileSync(file, 'utf8');
         for (const m of text.matchAll(/\bt\(\s*'([A-Za-z0-9_]+)'\s*\)/g)) used.set(m[1], file);
         for (const m of text.matchAll(/\btr\(\s*[^,()]+,\s*'([A-Za-z0-9_]+)'\s*\)/g)) used.set(m[1], file);
     }
     return used;
+}
+
+/** A file belongs to the nearest module dictionary above it, or to the root. */
+function ownerOf(file: string, dicts: Map<string, string>): string | null {
+    let best: string | null = null;
+    for (const dir of dicts.keys()) {
+        if (file.startsWith(dir + path.sep) && (best === null || dir.length > best.length)) best = dir;
+    }
+    return best;
 }
 
 test('the dictionary carries both languages for every row', () => {
@@ -68,7 +106,9 @@ test('the dictionary carries both languages for every row', () => {
 });
 
 test('every key a screen asks for resolves in both languages', () => {
-    const used = usedKeys();
+    const dicts = moduleDicts();
+    const files = sourceFiles(srcRoot).filter((f) => ownerOf(f, dicts) === null);
+    const used = keysAskedFor(srcRoot, files);
     assert.ok(used.size > 100, `the scan found only ${used.size} keys, which means it stopped reading the source`);
     const missing: string[] = [];
     for (const [key, file] of used) {
@@ -83,4 +123,26 @@ test('every key a screen asks for resolves in both languages', () => {
         }
     }
     assert.deepEqual(missing, [], `keys that would render as their own name:\n${missing.join('\n')}`);
+});
+
+test('every module dictionary resolves the keys its own screens ask for', () => {
+    const dicts = moduleDicts();
+    const bad: string[] = [];
+    for (const [dir, dictFile] of dicts) {
+        const rows = rowsOf(readFileSync(dictFile, 'utf8'));
+        const rel = path.relative(srcRoot, dictFile);
+        if (rows.size === 0) { bad.push(`${rel}: no rows could be read, so this dictionary is not being checked`); continue; }
+        for (const [key, [en, ar]] of rows) {
+            if (!en.trim() || !ar.trim()) bad.push(`${rel}: ${key} is missing a language`);
+            const identifier = /[A-Z_]/.test(key);
+            if (identifier && (en === key || ar === key)) bad.push(`${rel}: ${key} is its own name`);
+        }
+        const files = sourceFiles(dir);
+        for (const [key, file] of keysAskedFor(dir, files)) {
+            for (const lang of ['ar', 'en'] as const) {
+                if (!rows.has(key)) bad.push(`${key} (${lang}) — asked for by ${path.relative(srcRoot, file)}, not in ${rel}`);
+            }
+        }
+    }
+    assert.deepEqual(bad, [], `module dictionaries that cannot answer their own screens:\n${bad.join('\n')}`);
 });

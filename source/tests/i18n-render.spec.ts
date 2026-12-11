@@ -27,8 +27,28 @@ for (const lang of ['ar', 'en'] as const) {
         for (const route of ROUTES) {
             await page.goto(`/?dev=1&onboarded=1&seed=1&lang=${lang}#${route}`, { waitUntil: 'load' });
             await page.waitForTimeout(400);
-            const text = await page.evaluate(() => document.body.innerText);
-            for (const m of text.matchAll(CAMEL)) if (!ALLOWED.has(m[2])) found.push(`${route}: ${m[2]}`);
+            /* One text node at a time, joined with a separator that cannot be part
+               of a word. innerText concatenates adjacent inline nodes, so "20" and
+               "kg" and a following label read as one token and the gate reported a
+               key that does not exist anywhere. A key that reaches the screen is
+               always one node of its own, so only a node can trip this. */
+            const nodes = await page.evaluate(() => {
+                const out: string[] = [];
+                const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+                for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+                    const s = (n.nodeValue || '').trim();
+                    if (!s) continue;
+                    const el = n.parentElement;
+                    if (!el || el.getClientRects().length === 0) continue;
+                    out.push(s);
+                }
+                return out;
+            });
+            /* A page that rendered nothing would pass a scan of its own text, so
+               each route has to have drawn the screen before its text is trusted. */
+            const drawn = nodes.join(' ').replace(/\s+/g, ' ').length;
+            expect(drawn, `${route} rendered almost no text, so this route proved nothing`).toBeGreaterThan(120);
+            for (const s of nodes) for (const m of s.matchAll(CAMEL)) if (!ALLOWED.has(m[2])) found.push(`${route}: ${m[2]}`);
         }
         expect(found, `keys rendered as text:\n${found.join('\n')}`).toEqual([]);
     });

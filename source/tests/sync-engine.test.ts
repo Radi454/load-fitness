@@ -240,11 +240,10 @@ test('an insert and a delete queued in the same millisecond go out insert first,
     assert.deepEqual(pushed, ['zzzz-insert', 'aaaa-delete'], 'the delete drained before the insert it depends on');
 });
 
-/* Fails on this tree, and it is the case that decides whether the fix covers a device
- * that already had a queue: the rows carry no counter, so the drain falls through to the
- * op id and the delete goes first (actual order: aaaa-delete, zzzz-insert). Skipped
- * rather than deleted, so it becomes the gate the moment the ordering covers them. */
-test('operations written before the counter existed go out insert first too, not in id order', { skip: 'no counter on rows queued before the fix: the delete still drains first' }, async () => {
+/* The case that decides whether the ordering covers a device that already had a queue.
+ * Before the kind settled it, this drained in id order, delete first (aaaa-delete,
+ * zzzz-insert); the check is what makes that regression visible. */
+test('operations written before the counter existed go out insert first too, not in id order', async () => {
     const db = await openLocalDb(fresh(), 'prod', 'acct-a');
     const at = 6000;
     /* The residual case, not the general one: two operations created in the same
@@ -264,5 +263,21 @@ test('operations written before the counter existed go out insert first too, not
         pushed,
         ['zzzz-insert', 'aaaa-delete'],
         'operations with no counter still drain in id order, so a delete can overtake its insert',
+    );
+
+    /* All three kinds in one legacy millisecond, ids sorting the wrong way round: create,
+       then change, then remove. */
+    const db2 = await openLocalDb(fresh(), 'prod', 'acct-a');
+    await putRaw(db2, [
+        op('zzzz-insert', { kind: 'insert', created_at: at }),
+        op('mmmm-update', { kind: 'update', created_at: at }),
+        op('aaaa-delete', { kind: 'delete', created_at: at }),
+    ]);
+    const second = scripted(['applied', 'applied', 'applied']);
+    await drainOutbox(db2, second.transport);
+    assert.deepEqual(
+        second.pushed,
+        ['zzzz-insert', 'mmmm-update', 'aaaa-delete'],
+        'the kinds are not ordered create, change, remove inside one legacy millisecond',
     );
 });

@@ -68,4 +68,25 @@ for (const file of files) {
     }
     console.log(`check-bundle: assets/${file} clean (${(js.length / 1024 / 1024).toFixed(1)} MB)`);
 }
+
+/* The offline worker ships as well, and it must still name the account paths it
+ * refuses: a worker that lost that branch would keep account answers on the
+ * device, which is the one thing the cache may never do. */
+const sw = await readFile(path.join(repoDir, 'sw.js'), 'utf8').catch(() => null);
+if (!sw) {
+    console.error('check-bundle: sw.js is missing - run npm run build first');
+    bad += 1;
+} else {
+    for (const marker of ['/auth/v1', '/rest/v1', '/rpc']) {
+        if (!sw.includes(marker)) {
+            console.error(`check-bundle: sw.js no longer refuses ${JSON.stringify(marker)}`);
+            bad += 1;
+        }
+    }
+    if (sw.includes('load-devtools') || sw.includes('__load')) {
+        console.error('check-bundle: sw.js contains development-only code');
+        bad += 1;
+    }
+    console.log(`check-bundle: sw.js clean (${(sw.length / 1024).toFixed(0)} KB)`);
+}
 process.exit(bad ? 1 : 0);

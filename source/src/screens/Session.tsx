@@ -1,8 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Btn, Card, Figure, Sheet } from '../ui';
 import { useDB } from '../lib/store';
 import { EX_BY_ID } from '../data/exercises';
-import { beep, buzz, toDisplay, toKg } from '../lib/logic';
+import { beep, buzz, toKg } from '../lib/logic';
 import { lastPerformance, swapOptions } from '../lib/plan';
 import { draftFromLastSession, seedDraft } from '../lib/session-state';
 import type { Active } from '../lib/types';
@@ -153,17 +153,13 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
             const result = fast ? await db.saveSetFast(numbers) : await db.confirmSet(numbers);
             if (!result.ok) return;
             announceSaved();
-            if (view.isLastSet || result.set && isSessionComplete()) setSummary(true);
+            /* The summary is not opened for the person: the last set leaves the one
+               action reading «إنهاء الحصة», and pressing it is what shows the numbers.
+               Opening it here put two controls with that name on the screen at once. */
         } finally {
             busy.current = false;
             setSaving(false);
         }
-    };
-
-    const isSessionComplete = () => {
-        const latest = db.active;
-        if (!latest) return false;
-        return latest.session.entries.every((e) => e.sets.every((s) => s.done));
     };
 
     const finish = async () => {
@@ -270,6 +266,7 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
                 onInfo: () => setInfoOpen(true),
                 onSkipExercise: skipExercise,
                 onOpenSet: openSet,
+                onConfirmFinish: () => { void finish(); },
                 onCloseSummary: () => setSummary(false),
                 onDiscard: discard,
             }}

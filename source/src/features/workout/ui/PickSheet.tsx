@@ -28,8 +28,18 @@ export function PickSheet({ open, lang, title, values, value, integer, unitLabel
     const [custom, setCustom] = useState('');
     const [bad, setBad] = useState(false);
 
+    /* A rep count is a whole number, so a fraction must never become one by
+       rounding, and it must never become a bigger number by dropping the dot.
+       A typed dot is refused at the keystroke; a pasted or filled fraction is
+       held as an invalid entry with the confirm disabled, and the draft is left
+       exactly as it was. */
+    const fraction = integer && /[.,]/.test(custom);
+    const invalid = bad || fraction || (integer && /[^0-9]/.test(custom));
+    const reason = fraction ? gt(lang, 'wholeReps') : gt(lang, 'badNumber');
+
     const submit = () => {
-        const n = integer ? validReps(parseFloat(custom.replace(',', '.'))) : validWeight(parseFloat(custom.replace(',', '.')));
+        if (invalid) return;
+        const n = integer ? validReps(parseFloat(custom)) : validWeight(parseFloat(custom.replace(',', '.')));
         if (n === null) { setBad(true); return; }
         setBad(false);
         setCustom('');
@@ -63,12 +73,16 @@ export function PickSheet({ open, lang, title, values, value, integer, unitLabel
                 <input id="ld-gm-custom-in" data-gym="custom-input" className="ld-input ld-gm-custom-in" type="text"
                     inputMode={integer ? 'numeric' : 'decimal'} dir="ltr" value={custom}
                     placeholder={integer ? '8' : '17.5'}
+                    aria-invalid={invalid || undefined}
                     aria-label={gt(lang, integer ? 'customReps' : 'customWeight')}
                     onChange={(e) => { setCustom(e.target.value); setBad(false); }}
-                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } }} />
-                <Btn onClick={submit} disabled={!custom.trim()}>{gt(lang, 'done')}</Btn>
+                    onKeyDown={(e) => {
+                        if (e.key === 'Enter') { e.preventDefault(); submit(); return; }
+                        if (integer && (e.key === '.' || e.key === ',')) e.preventDefault();
+                    }} />
+                <Btn onClick={submit} disabled={!custom.trim() || invalid}>{gt(lang, 'done')}</Btn>
             </div>
-            {bad ? <p className="ld-gm-bad" role="alert">{gt(lang, 'badNumber')}</p> : null}
+            {invalid ? <p className="ld-gm-bad" role="alert">{reason}</p> : null}
         </div>
     </Sheet>;
 }

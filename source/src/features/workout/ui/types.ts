@@ -120,7 +120,10 @@ export type GymActions = {
     onExtendRest: () => void;
     onSkipRest: () => void;
     onUndo: () => void;
+    /** The one action on the last set, and the plan card's: show the numbers. */
     onFinishSession: () => void;
+    /** The summary sheet's own button: close the session, once the numbers were seen. */
+    onConfirmFinish: () => void;
     onSwap: () => void;
     onInfo: () => void;
     onSkipExercise: () => void;

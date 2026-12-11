@@ -562,6 +562,106 @@ const SHOTS = [
             if (!weight.includes('Bodyweight')) fail(`weight reads ${weight}`);
         },
     },
+    {
+        /* Finishing is two presses, and the second one clears the session: the
+           numbers first, then the close. */
+        name: '34-finish-flow', lang: 'ar',
+        snapshot: () => {
+            const s = snapshot({ measured: true, sessions: history });
+            s.active.session.entries = s.active.session.entries.map((e) => ({
+                ...e, sets: e.sets.map((x) => ({ ...x, done: true, reps: 8, weight: 40, at: now - 120_000, startedAt: now - 160_000, finishedAt: now - 118_000, restMs: 90_000 })),
+            }));
+            s.active.ex = 2; s.active.set = 1;
+            return s;
+        },
+        async act(page) {
+            const primary = page.locator('.ld-gm-primary');
+            if ((await primary.innerText()).trim() !== 'إنهاء الحصة') fail(`the one action reads ${await primary.innerText()}`);
+            if (await page.locator('[data-gym="rest"]').count()) fail('a rest readout is showing with no rest');
+            await primary.click();
+            await page.waitForSelector('[data-gym="summary-session"]');
+            if (await page.locator('.ld-gm-primary').count()) fail('the action bar is still on screen behind the summary');
+            const sheetButtons = page.locator('.ld-sheet').getByRole('button', { name: 'إنهاء الحصة' });
+            if ((await sheetButtons.count()) !== 1) fail('the summary does not hold exactly one finish control');
+            await sheetButtons.click();
+            const closed = await waitForStored(page, (s) => s.active === null, 'the closed session');
+            if (!closed.sessions.some((x) => x.id === 'gym-fixture')) fail('the finished session was not written to the log');
+            await page.waitForTimeout(400);
+        },
+    },
+    {
+        /* Close and reopen during a measured set: the stopwatch must come back
+           where it was, from the stamp, not from zero. */
+        name: '35-resume-work', lang: 'en',
+        snapshot: () => snapshot({ lang: 'en', measured: true, fresh: true, setIndex: 0, sessions: history }),
+        async act(page) {
+            await page.getByRole('button', { name: 'Start set' }).click();
+            await page.waitForTimeout(1200);
+            const before = await gymText(page, 'timer');
+            if (!/^0:0[1-9]$/.test(before)) fail(`before the reload the timer reads ${before}`);
+            /* A real reload, the way a locked tab comes back. */
+            await page.reload();
+            await page.waitForSelector('.ld-gm-picks', { timeout: 30_000 });
+            await page.waitForTimeout(1600);
+            const after = await gymText(page, 'timer');
+            const secs = Number(String(after).split(':')[1]);
+            if (!(secs > 1)) fail(`after the reload the timer reads ${after}`);
+            const stored = (await readActive(page)).active;
+            if (stored.phase !== 'work') fail(`the phase came back as ${stored.phase}`);
+            if (typeof stored.setStartedAt !== 'number') fail('the set start stamp did not survive');
+        },
+    },
+    {
+        /* A rest of 30 counts down and +30 adds half a minute. */
+        name: '36-rest-30', lang: 'en',
+        snapshot: () => {
+            const s = snapshot({ lang: 'en', fresh: true, setIndex: 0, sessions: history });
+            s.active.session.entries[0].rest = 30;
+            return s;
+        },
+        async act(page) {
+            await page.getByRole('button', { name: 'Log set' }).click();
+            const first = await waitForStored(page, (s) => s.active.phase === 'rest', 'the rest');
+            const seconds = (text) => { const [m, s] = String(text).split(':'); return Number(m) * 60 + Number(s); };
+            const read = await gymText(page, 'rest');
+            const secs = seconds(read);
+            if (!(secs >= 25 && secs <= 30)) fail(`the rest reads ${read} (phase ${first.active.phase})`);
+            await page.getByRole('button', { name: '+30' }).click();
+            await page.waitForTimeout(400);
+            const after = await gymText(page, 'rest');
+            const secsAfter = seconds(after);
+            if (!(secsAfter >= secs + 20)) fail(`+30 left the rest at ${after}, was ${read}`);
+        },
+    },
+    {
+        /* A fractional rep count is refused: the field holds it, confirm is dead,
+           the draft does not move, and the set that gets logged carries the number
+           the person actually had. */
+        name: '37-fractional-reps', lang: 'en',
+        snapshot: () => snapshot({ lang: 'en', fresh: true, setIndex: 0, sessions: history }),
+        async act(page) {
+            const before = (await waitForStored(page, (s) => !!s.active.draft, 'the seeded draft')).active.draft;
+            await page.locator('[data-gym="reps"]').click();
+            await page.waitForSelector('[data-gym="custom-input"]');
+            await page.locator('[data-gym="custom-input"]').fill('13.5');
+            await page.waitForTimeout(200);
+            const done = page.getByRole('button', { name: 'Done' });
+            if (await done.isEnabled()) fail('confirm is live with a fractional rep count');
+            const reason = await page.locator('.ld-gm-bad').innerText().catch(() => '');
+            if (!/whole numbers/i.test(reason)) fail(`no reason shown, reads ${reason}`);
+            /* The sheet closes on its own control; Escape is not wired to it. */
+            await page.locator('.ld-sheet').getByRole('button', { name: 'close' }).click();
+            await page.waitForSelector('[data-gym="custom-input"]', { state: 'detached' });
+            const draft = (await readActive(page)).active.draft;
+            if (!draft || draft.reps !== before.reps) fail(`the draft moved to ${JSON.stringify(draft)} from ${JSON.stringify(before)}`);
+            const shown = await gymText(page, 'reps');
+            if (!new RegExp(String(before.reps)).test(shown)) fail(`the reps readout shows ${shown}`);
+            await page.getByRole('button', { name: 'Log set' }).click();
+            const stored = await waitForStored(page, (s) => s.active.session.entries[0].sets.some((x) => x.done), 'the logged set');
+            const written = stored.active.session.entries[0].sets.find((x) => x.done);
+            if (written.reps !== before.reps) fail(`the set was written with ${written.reps} reps, expected ${before.reps}`);
+        },
+    },
 ];
 
 let failed = 0;

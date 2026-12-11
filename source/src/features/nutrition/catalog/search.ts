@@ -68,22 +68,17 @@ function rowFieldScore(row: FoodSummary, phrase: string, words: string[]): numbe
     const ar = row.name.ar ? normalizeText(row.name.ar) : '';
     best = Math.max(best, fieldScore(en, phrase, words) * NAME_EN);
     best = Math.max(best, fieldScore(ar, phrase, words) * NAME_AR);
-    const aliases = row.aliases ?? [];
-    if (aliases.length) {
-        for (const alias of aliases) {
-            const foldedAlias = normalizeText(alias);
-            if (!foldedAlias) continue;
-            const hit = fieldScore(foldedAlias, phrase, words);
-            /* Exact synonym: the same top tier as the name itself. */
-            const weight = hit === 4 ? NAME_AR : ALIAS;
-            best = Math.max(best, hit * weight);
-        }
-        return best;
-    }
-    /* A row built without its alias list still has the folded text: score it at
-       the alias weight, which is all that text can be worth. */
+    /* The folded text is the row's own name plus every alias, so a query whose
+       words are spread across them still matches («عيش بيتا»: «عيش» is an alias,
+       «بيتا» is in the name). It is worth the alias weight, never the name's. */
     const folded = row.searchText;
     if (folded) best = Math.max(best, fieldScore(folded, phrase, words) * ALIAS);
+    /* An exact synonym is a name for this food, so it scores in the top tier. */
+    for (const alias of row.aliases ?? []) {
+        const foldedAlias = normalizeText(alias);
+        if (!foldedAlias) continue;
+        if (fieldScore(foldedAlias, phrase, words) === 4) best = Math.max(best, 4 * NAME_AR);
+    }
     return best;
 }
 

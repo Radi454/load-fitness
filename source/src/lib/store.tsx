@@ -4,7 +4,7 @@ import { DEFAULT_SETTINGS } from './types';
 import type { Active, BodyEntry, CardioEntry, Checkin, Session, Settings, Snapshot, Template } from './types';
 import {
     commitRestore, emptySnapshot, finishRestore, idbJournalClear, idbJournalRead, idbJournalWrite,
-    idbLoad, idbSave, isNutritionOnlyFile, makeBackup, mergeSnapshot, migrateLegacy, normalizeSnapshot,
+    idbLoad, idbSave, isNutritionOnlyFile, makeBackup, mergeSnapshot, migrateLegacy, normalizeSnapshot, setDeviceScope,
     parseBackup, restoreSnapshot, withDefaults, RestoreError,
 } from './storage';
 import type { ImportMode, RestoreIo, RestoreJournal } from './storage';
@@ -14,6 +14,7 @@ import { BACKUP_VERSION } from './storage';
 import { DB_SUFFIX, NUTRITION } from './features';
 import { nutritionStore } from './nutrition-bridge';
 import { mergePulled, SyncClient, syncConfigFromSession } from './sync/app';
+import { closeSessionStep } from './sync/close';
 import { setSyncConfig } from './sync/config';
 import type { SyncAuth, SyncErrorKind } from './sync/app';
 import {
@@ -205,6 +206,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         let alive = true;
         (async () => {
             try {
+                /* Which device database this app reads is decided before anything is
+                   read: the account's when a session is stored, the anonymous one
+                   otherwise. A reload while signed in therefore lands on the
+                   account's own data and not on the device's shared history. */
+                setDeviceScope(readSession(window.localStorage)?.userId ?? null);
                 const fromIdb = await idbLoad();
                 if (!alive) return;
                 /* An interrupted restore leaves a journal naming the end state.
@@ -367,7 +373,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         syncClient.current = client;
         (async () => {
             await client.open();
-            await client.bootstrap(snapRef.current || emptySnapshot());
             await syncOnce(client);
         })().catch((err) => {
             setSync((cur) => ({ ...cur, state: 'error', pending: 0, error: err instanceof Error ? err.message : String(err) }));
@@ -397,6 +402,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setEndpoint(clean);
     }, []);
 
+    /* Switching account switches which device database the screens read. The
+       previous scope's writes are settled first, so nothing composed under one
+       account can land in another's store. */
+    const reloadFor = useCallback(async (accountId: string | null) => {
+        await queue.settled();
+        if (!setDeviceScope(accountId)) return;
+        backendRef.current = 'device';
+        setBackend('device');
+        const next = await idbLoad().catch(() => null);
+        hydrated.current = true;
+        setSnap(queue.replace(next || emptySnapshot()));
+    }, [queue]);
+
     const signIn = useCallback(async (email: string, password: string): Promise<boolean> => {
         if (!endpoint) {
             setSignInState({ busy: false, error: 'no sync server is set up on this device' });
@@ -405,6 +423,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setSignInState({ busy: true, error: null });
         try {
             const next = await authSignIn(endpoint, { email, password });
+            /* The account's own store before the session is written anywhere, so
+               nothing can read a session whose store is not yet the account's, and
+               the first pull merges into it rather than into the device's history. */
+            await reloadFor(next.userId);
             writeSession(window.localStorage, next);
             setSession(next);
             setSignInState({ busy: false, error: null });
@@ -417,7 +439,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             setSignInState({ busy: false, error: message });
             return false;
         }
-    }, [endpoint]);
+    }, [endpoint, reloadFor]);
 
     const signOut = useCallback(async () => {
         const current = tokensRef.current?.peek() ?? session;
@@ -430,7 +452,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         syncClient.current = null;
         tokensRef.current = null;
         setSync((cur) => ({ ...cur, state: 'idle', auth: 'signed-out', email: null }));
-    }, [endpoint, session]);
+        /* Back to the device's own data: work recorded before anyone signed in is
+           visible again, and the account's rows are gone from the screen. */
+        await reloadFor(null);
+    }, [endpoint, session, reloadFor]);
 
     const retryFailed = useCallback(async () => {
         const client = syncClient.current;
@@ -529,7 +554,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         savingRef.current += 1;
         setSaving(savingRef.current);
         try {
-            const res = await queue.commit((cur) => {
+            /* The intent to upload is written before the state, so a crash between
+               the two leaves work for the next pass rather than a session that looks
+               saved and can never leave this device. */
+            let step;
+            try {
+                step = await closeSessionStep({
+                    client: syncClient.current,
+                    snapshot: queue.current() || emptySnapshot(),
+                    end,
+                    commit: () => queue.commit((cur) => {
                 const base = cur || emptySnapshot();
                 const a = safeActive(base.active);
                 if (!a) return base;
@@ -549,7 +583,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                     }
                 }
                 return { ...base, sessions, settings, active: null };
-            });
+                    }),
+                });
+            } catch (err) {
+                /* The intent could not be written. The session stays open, which is
+                   recoverable, instead of being saved with no way to ever reach the
+                   account. */
+                setWriteError((cur) => (cur === 'set' ? 'set' : 'close'));
+                return false;
+            }
+            const res = step.result;
             setSnap(queue.current() || res.state);
             if (!res.ok) {
                 /* The session is still open: say so, and keep a refused set's own
@@ -558,18 +601,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                 return false;
             }
             setWriteError((cur) => (cur === 'set' ? 'set' : null));
-            /* The closed session is what the account gets: it is queued in the
-               outbox only now, after its write is on the device, so the op the
-               server receives is a session that really exists here. This is the
-               call the sync branch had on the finish path; the save fix moved the
-               close onto the queue and it went with the old path. */
-            const closed = queue.current()?.sessions.find((x) => x.end === end);
-            const client = syncClient.current;
-            if (closed && client) {
-                client.enqueueSession(closed)
-                    .then((queued) => { if (queued) return syncOnce(client); })
-                    .catch((err) => setSync((cur) => ({ ...cur, state: 'error', pending: 0, error: err instanceof Error ? err.message : String(err) })));
-            }
+            /* The intent is already on the queue; the pass only has to send it. */
+            if (step.intent && syncClient.current) void syncOnce(syncClient.current);
             return true;
         } finally {
             savingRef.current -= 1;

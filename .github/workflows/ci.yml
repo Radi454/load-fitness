@@ -71,6 +71,8 @@ jobs:
         run: LOAD_BASE_URL=http://127.0.0.1:8080/load-fitness-preview/ npx playwright test
       - name: P0 negative control on a dev build
         run: node scripts/e2e.mjs --dev-control
+      - name: every tab closed and the server stopped, the app and the catalog still open
+        run: node scripts/offline.mjs
 
   auth-isolation:
     name: real Auth and PostgREST, two synthetic accounts

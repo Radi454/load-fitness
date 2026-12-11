@@ -30,9 +30,10 @@ export function PickSheet({ open, lang, title, values, value, integer, unitLabel
 
     /* A rep count is a whole number, so a fraction must never become one by
        rounding, and it must never become a bigger number by dropping the dot.
-       A typed dot is refused at the keystroke; a pasted or filled fraction is
-       held as an invalid entry with the confirm disabled, and the draft is left
-       exactly as it was. */
+       The dot is accepted as a character and the value is held as invalid: the
+       field shows exactly what was typed, the confirm is disabled, the reason is
+       shown, and the draft is left as it was. One rule for typing, pasting and
+       autofill, so no character disappears and no digits are glued together. */
     const fraction = integer && /[.,]/.test(custom);
     const invalid = bad || fraction || (integer && /[^0-9]/.test(custom));
     const reason = fraction ? gt(lang, 'wholeReps') : gt(lang, 'badNumber');
@@ -76,10 +77,7 @@ export function PickSheet({ open, lang, title, values, value, integer, unitLabel
                     aria-invalid={invalid || undefined}
                     aria-label={gt(lang, integer ? 'customReps' : 'customWeight')}
                     onChange={(e) => { setCustom(e.target.value); setBad(false); }}
-                    onKeyDown={(e) => {
-                        if (e.key === 'Enter') { e.preventDefault(); submit(); return; }
-                        if (integer && (e.key === '.' || e.key === ',')) e.preventDefault();
-                    }} />
+                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } }} />
                 <Btn onClick={submit} disabled={!custom.trim() || invalid}>{gt(lang, 'done')}</Btn>
             </div>
             {invalid ? <p className="ld-gm-bad" role="alert">{reason}</p> : null}

@@ -645,6 +645,11 @@ const SHOTS = [
             await page.waitForSelector('[data-gym="custom-input"]');
             await page.locator('[data-gym="custom-input"]').fill('13.5');
             await page.waitForTimeout(200);
+            /* The character is accepted and held: what was typed is what is shown. */
+            const shownValue = await page.locator('[data-gym="custom-input"]').inputValue();
+            if (shownValue !== '13.5') fail(`the field shows ${shownValue} instead of what was typed`);
+            const invalid = await page.locator('[data-gym="custom-input"]').getAttribute('aria-invalid');
+            if (!invalid) fail('the field does not mark the entry invalid');
             const done = page.getByRole('button', { name: 'Done' });
             if (await done.isEnabled()) fail('confirm is live with a fractional rep count');
             const reason = await page.locator('.ld-gm-bad').innerText().catch(() => '');

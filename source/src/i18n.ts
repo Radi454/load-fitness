@@ -488,6 +488,7 @@ const T: Dict = {
     ],
     syncRetry: ['Send the refused changes again', 'أعد إرسال التغييرات المرفوضة'],
 
+
     /* Glacier Blue: the muscle picker and the pre-session overview. */
     cardChest: ['Chest', 'الصدر'],
     cardBack: ['Back', 'الظهر'],

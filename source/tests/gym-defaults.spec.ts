@@ -110,6 +110,25 @@ test('a rep count is a whole number, and a fraction is refused rather than round
   expect(Number.isInteger(logged), `a fraction reached the log as ${logged}`).toBe(true);
 });
 
+test('a fractional rep count is refused, and the set is not written with a different number', async ({ page }) => {
+  /* The owner's ruling: reps are integers, and a fraction must not become a whole number
+     by rounding. Typing 13.5 must leave the set's count alone; it must not arrive as 13,
+     14 or 135. The field filters digits and validReps refuses, so either the confirm is
+     refused or the entry cannot be completed, and in both cases the draft is untouched. */
+  await openGym(page, { defaultWeight: 20, defaultReps: 10 });
+
+  const attempt = await customValueAttempt(page, 'en', 'reps', '13.5');
+  const shownReps = await shown(page, 'reps');
+  expect(
+    shownReps,
+    `a fraction changed the set count (entry accepted: ${attempt.accepted}, field held "${attempt.fieldValue}")`,
+  ).toBe(10);
+
+  await tap(page, 'en', 'logSet');
+  await expect.poll(async () => (await firstDone(page))?.done ?? false).toBe(true);
+  expect((await firstDone(page))!.reps, 'the set was written with a number nobody typed').toBe(10);
+});
+
 test('a weight is shown in the unit on screen and stored in kilograms', async ({ page }) => {
   /* Settings hold kilograms and the screen shows pounds: 20 kg is 44.1 lb. The earlier
      version of this test seeded 45 and expected 45, which conflated "45 lb" with "45 in

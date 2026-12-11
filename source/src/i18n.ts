@@ -511,6 +511,7 @@ const T: Dict = {
     lastDone: ['Last done', 'آخر مرة'],
     bestWeight: ['Best', 'أفضل وزن'],
     wasWord: ['was', 'كان'],
+    buildAndReview: ['Build & review', 'ابنِ وراجع'],
 };
 
 export function tr(lang: Lang, key: string): string {

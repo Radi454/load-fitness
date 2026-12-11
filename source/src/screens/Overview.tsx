@@ -93,9 +93,12 @@ export function Overview({ t, lang, workout, onBack, onStart }: {
     const entries = workout.entries;
     const minutes = estimateMinutes(entries);
     const groups = useMemo(() => groupsOf(entries), [entries]);
-    /* Counted from the rows, so the number on screen is the sum of what the rows
-       say. Warm-up sets are not rows, so they are not counted here either. */
-    const totalSets = entries.reduce((a, e) => a + Math.max(1, e.sets), 0);
+    /* The session will record the warm-up sets too, so the total here counts
+       them, and each row says how many of its sets are warm-up. A count that
+       disagrees with what the session does is a number the trainee catches. */
+    const workSets = entries.reduce((a, e) => a + Math.max(1, e.sets), 0);
+    const warmupSets = entries.reduce((a, e) => a + Math.max(0, e.warmup || 0), 0);
+    const totalSets = workSets + warmupSets;
     const ids = useMemo(() => entries.map((e) => e.exId), [entries]);
 
     /* Per exercise: every logged session that trained it, oldest first. */
@@ -161,7 +164,7 @@ export function Overview({ t, lang, workout, onBack, onStart }: {
                     <span className="gx-thumb"><Figure ex={ex} height={46} playing={false} /></span>
                     <span className="gx-row-txt">
                         <span className="gx-row-n">{ex.name[lang]}</span>
-                        <span className="gx-row-m">{countPhrase(lang, Math.max(1, e.sets), 'set')} · {e.reps[0]}-{e.reps[1]} {ex.unit === 'sec' ? 's' : t('repsWord')}</span>
+                        <span className="gx-row-m">{countPhrase(lang, Math.max(1, e.sets), 'set')} · {e.reps[0]}-{e.reps[1]} {ex.unit === 'sec' ? 's' : t('repsWord')}{e.warmup ? ` · +${e.warmup} ${t('warmupShort')}` : ''}</span>
                     </span>
                     <span className="gx-chev" aria-hidden="true">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>

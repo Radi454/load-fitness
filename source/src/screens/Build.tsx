@@ -158,7 +158,7 @@ export function Build({ t, lang, startSession, reviewWorkout }: ShellProps) {
         {/* The primary action stays reachable with the thumb, above the tab bar,
             and it opens the overview rather than starting the session. */}
         <div className="gx-cta">
-            <Btn variant="primary" size="lg" full disabled={!groups.length} onClick={review}>{t('reviewWorkout')}</Btn>
+            <Btn variant="primary" size="lg" full disabled={!groups.length} onClick={review}>{draft.length ? t('reviewWorkout') : t('buildAndReview')}</Btn>
         </div>
         <div className="gx-tail" aria-hidden="true" />
 

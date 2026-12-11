@@ -248,7 +248,7 @@ export function Hero({ kicker, icon, title, meta, image, imageAlt, action }: {
 export type WeekDay = { key: string; label: string; done: boolean; today: boolean };
 
 /** Seven day circles: filled when something was logged, ringed for today. */
-export function WeekStrip({ title, meta, days, note }: { title: string; meta?: string; days: WeekDay[]; note?: string }) {
+export function WeekStrip({ title, meta, days, note }: { title: string; meta?: React.ReactNode; days: WeekDay[]; note?: string }) {
     return <section className="gb-card">
         <div className="gb-card-h">
             <div className="gb-card-t">{title}</div>

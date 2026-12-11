@@ -55,9 +55,14 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
         programId: plan.id, dayIndex, owned: db.settings.equipment, level: db.settings.level, minutes: db.settings.timeMin,
     }) : null), [plan, dayIndex, db.settings.equipment, db.settings.level, db.settings.timeMin]);
 
+    /* The session is named by the exercises prepareDay actually selected, which
+       is also what the card shows. The plan day's stored label can describe a
+       different workout: on the seeded plan it says Chest & Back while the day
+       resolves to a goblet squat, an incline press, a one-arm row and a lateral
+       raise. One workout, one name, taken from the workout. */
     const startPlan = () => {
         if (!plan || !planDay || !prepared || !prepared.entries.length) return;
-        startSession(prepared.entries, planDay.name[lang], { id: plan.id, day: dayIndex });
+        startSession(prepared.entries, sessionTitle(prepared.entries), { id: plan.id, day: dayIndex });
     };
 
     const sessionTitle = (list: TemplateEntry[]) => {
@@ -108,7 +113,9 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
         <div className="gb-greet">
             <div className="gb-greet-k">{t(greetKey)}</div>
             <h1 className="gb-greet-t">{t('todayTitle')}</h1>
-            <div className="gb-greet-s">{plan && planDay ? `${plan.name[lang]} · ${planDay.name[lang]}` : t('greetReady')}</div>
+            {/* The plan's own name; the day's stored label is not repeated here,
+                because the card below already names the workout that opens. */}
+            <div className="gb-greet-s">{plan ? plan.name[lang] : t('greetReady')}</div>
         </div>
 
         {active ? <Hero
@@ -123,11 +130,11 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
             </>}
         /> : null}
 
-        {!active && plan && planDay && prepared ? <Hero
+        {!active && plan && planDay && prepared && prepared.entries.length ? <Hero
             kicker={t('todayWorkout')}
             icon="dumbbell"
-            title={planDay.name[lang]}
-            meta={`${prepared.entries.length ? prepared.entries.slice(0, 3).map((e) => EX_BY_ID[e.exId]?.name[lang] || e.exId).join(' · ') : t('freeSession')} · ${t('aboutMin')} ${countPhrase(lang, prepared.minutes, 'minute')}`}
+            title={sessionTitle(prepared.entries)}
+            meta={`${countPhrase(lang, prepared.entries.length, 'exercise')} · ${t('aboutMin')} ${countPhrase(lang, prepared.minutes, 'minute')}`}
             image={HERO_ART}
             action={<>
                 <HeroBtn onClick={startPlan} ariaLabel={t('startNow')}>{t('startNow')}<Icon name="chevron" size={16} /></HeroBtn>
@@ -146,7 +153,9 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
 
         <WeekStrip
             title={t('thisWeek')}
-            meta={plan ? `${doneThisWeek} / ${plan.days.length} ${t('daysOfWeek')}` : `${doneThisWeek} ${t('daysOfWeek')}`}
+            meta={plan
+                ? <><span dir="ltr">{`${doneThisWeek} / ${plan.days.length}`}</span> {t('daysOfWeek')}</>
+                : <><span dir="ltr">{doneThisWeek}</span> {t('daysOfWeek')}</>}
             days={week.days}
             note={`${streakDays(db.sessions)} ${streakLabel(lang, streakDays(db.sessions))}`}
         />
@@ -160,7 +169,9 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
             <div className="gb-card-h">
                 <div className="gb-card-t">{t('volumeTrend')}</div>
                 {week.hasVolume ? <span className={`gb-chip-delta ${deltaTone}`}>
-                    {delta === null ? '—' : `${delta > 0 ? '+' : ''}${delta}%`}
+                    {/* dir=ltr: a signed number is not reordered by the bidi
+                        algorithm, the same rule the digits follow. */}
+                    <span dir="ltr">{delta === null ? '\u2014' : `${delta > 0 ? '+' : ''}${delta}%`}</span>
                 </span> : null}
             </div>
             {week.hasVolume

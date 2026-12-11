@@ -161,6 +161,21 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const [saving, setSaving] = useState(0);
     const savingRef = useRef(0);
     const hydrated = useRef(false);
+    const [accountLock, setAccountLock] = useState<{ expected: string; found: string | null } | null>(null);
+    /* The lock is a one-way door until the page reloads, so it is also a ref: the
+       storage listener and the visible-tab tick both need to know it is set without
+       waiting for a render, and a tick that kept asking would set a fresh object
+       every SYNC_POLL_MS and re-render a screen that cannot change. */
+    const lockedRef = useRef(false);
+    /* The account the device database was opened for, and whether the first load has
+       finished reading it. Both are read by a listener that exists before hydration
+       completes, because the sync effect cannot run until it does. */
+    const scopeRef = useRef<string | null>(null);
+    const lockAccount = useCallback((next: { expected: string; found: string | null }) => {
+        if (lockedRef.current) return;
+        lockedRef.current = true;
+        setAccountLock(next);
+    }, []);
     /* The hosted viewer's change stamp. The device never uses it. */
     const lastSaved = useRef<string>('');
     const [sync, setSync] = useState<SyncStatus>({ state: 'off', pending: 0, failed: 0, errorKind: null, error: null, auth: 'ok', email: null });
@@ -212,6 +227,23 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         if (!activeOpen) setWriteError((cur) => (cur === 'close' ? null : cur));
     }, [activeOpen]);
 
+    /* The session can change while the first load is still reading IndexedDB, and the
+       sync effect that owns the other listener cannot run until that load is done. So
+       this one starts at mount and watches only the window before hydration finishes:
+       a tab opened as one account must lock rather than finish loading into another
+       account's session and write that account's work into the first one's database. */
+    useEffect(() => {
+        const onEarlyChange = (event: StorageEvent) => {
+            if (event.key !== null && event.key !== SESSION_KEY) return;
+            if (hydrated.current) return;
+            const live = readSession(window.localStorage);
+            if (live && live.userId === scopeRef.current) return;
+            lockAccount({ expected: scopeRef.current ?? '', found: live?.userId ?? null });
+        };
+        window.addEventListener('storage', onEarlyChange);
+        return () => window.removeEventListener('storage', onEarlyChange);
+    }, [lockAccount]);
+
     /* Hydrate: device storage first, then the hosted viewer's store. */
     useEffect(() => {
         let alive = true;
@@ -221,13 +253,27 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                    read: the account's when a session is stored, the anonymous one
                    otherwise. A reload while signed in therefore lands on the
                    account's own data and not on the device's shared history. */
-                setDeviceScope(readSession(window.localStorage)?.userId ?? null);
+                const scopeAccount = readSession(window.localStorage)?.userId ?? null;
+                scopeRef.current = scopeAccount;
+                setDeviceScope(scopeAccount);
+                /* One check, used after every await below and before anything is
+                   published or pulled: the load belongs to the account that was in
+                   storage when the scope was decided, and a session that changed while
+                   IndexedDB was opening means this tab must not go on to build a client
+                   for the new account on the old account's snapshot. */
+                const switchedDuringLoad = () => {
+                    const live = readSession(window.localStorage)?.userId ?? null;
+                    if (live === scopeAccount) return false;
+                    lockAccount({ expected: scopeAccount ?? '', found: live });
+                    return true;
+                };
                 const fromIdb = await idbLoad();
-                if (!alive) return;
+                if (!alive || switchedDuringLoad()) return;
                 /* An interrupted restore leaves a journal naming the end state.
                    Finishing it here is what makes a reload mid-restore land on
                    the complete new state instead of half of it. */
                 const journal = await idbJournalRead().catch(() => null);
+                if (!alive || switchedDuringLoad()) return;
                 if (journal) {
                     /* The queue decides what a write does by this ref, so the
                        device backend is named before anything writes through it:
@@ -361,17 +407,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     /* The account this tab opened, and the account the shared session belongs to
        now. When they differ this tab cannot act: its queues belong to the account
        that is gone, and the session in storage belongs to the one that replaced it. */
-    const [accountLock, setAccountLock] = useState<{ expected: string; found: string | null } | null>(null);
-    /* The lock is a one-way door until the page reloads, so it is also a ref: the
-       storage listener and the visible-tab tick both need to know it is set without
-       waiting for a render, and a tick that kept asking would set a fresh object
-       every SYNC_POLL_MS and re-render a screen that cannot change. */
-    const lockedRef = useRef(false);
-    const lockAccount = useCallback((next: { expected: string; found: string | null }) => {
-        if (lockedRef.current) return;
-        lockedRef.current = true;
-        setAccountLock(next);
-    }, []);
 
     /* Set up sync once, when the device has been told where its server is and has a
        session to sync under. Without that setting the app stays exactly what it
@@ -441,6 +476,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             inFlight.abort();
             syncStarted.current = false;
             syncClient.current = null;
+            /* Food follows the same session, so it stops with it: the scope is what
+               opens the account's own database and the config is what starts its
+               drain, and either one left on the old account keeps a token and a timer
+               alive for an account this tab no longer is. */
+            setNutritionScope(null);
+            setSyncConfig(null);
             /* The screen locks rather than pretending to be signed out: what is on it
                is the other account's work only if it is reloaded, and a reload is what
                switches the device database and the scope honestly. */
@@ -548,9 +589,21 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const leaveAccount = useCallback(async () => {
         /* Never from a locked tab: that would sign the account that is signed in now
            out, with this tab's stale idea of who that is. */
-        if (accountLock) return;
+        if (lockedRef.current) return;
+        /* The session this sign-out started on. Everything after the network round
+           trip is judged against it, because the storage may belong to someone else
+           by the time the answer comes back. */
         const current = tokensRef.current?.peek() ?? session;
         if (endpoint) await authSignOut(endpoint, current);
+        /* Same guard again, after the await: a tab that changed account while this
+           logout was in the air must not clear the session that is there now, and it
+           must stop instead of going on to show the device's own data. */
+        if (lockedRef.current) return;
+        const live = readSession(window.localStorage);
+        if (live && (!current || live.userId !== current.userId || live.refreshToken !== current.refreshToken)) {
+            lockAccount({ expected: current?.userId ?? '', found: live.userId });
+            return;
+        }
         clearSession(window.localStorage);
         setSession(null);
         /* The client stops with the session: a signed-out device does not push, and
@@ -562,7 +615,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         /* Back to the device's own data: work recorded before anyone signed in is
            visible again, and the account's rows are gone from the screen. */
         await reloadFor(null);
-    }, [endpoint, session, reloadFor]);
+    }, [endpoint, session, reloadFor, lockAccount]);
 
     /* Leaving an account is not a way to lose the last thing the person did. A
        pending edit is written into this account's own database before the session is

@@ -368,6 +368,18 @@ export function createTokenSource(options: {
                 /* The server's verdict ends the session; a network that is not there
                    does not, and the caller keeps its queue for the next attempt. */
                 if (err instanceof AuthError && !err.offline && (err.status === 400 || err.status === 401 || err.status === 403)) {
+                    /* Only the session this refresh started on may be cleared. The
+                       answer arrived late and another window may have replaced the
+                       stored session while it was in the air: clearing then would sign
+                       out an account this tab never asked about. The rule is identity
+                       first, then the exact tokens: a stored session for another
+                       account stops this client, and a newer session for the same
+                       account is kept too, because the tokens the server refused are
+                       not the tokens it now holds. */
+                    const live = readSession(options.storage);
+                    if (live && (live.userId !== session.userId || live.refreshToken !== session.refreshToken)) {
+                        throw new SessionSwitchedError(session.userId, live.userId);
+                    }
                     clearSession(options.storage);
                     throw new SessionExpiredError('expired');
                 }

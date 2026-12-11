@@ -260,6 +260,51 @@ test('a renewal the server refuses ends the session, and the device is signed ou
     assert.equal(readSession(storage), null, 'the dead session is not left on the device');
 });
 
+test('a refused renewal that answers after another account signed in does not sign that account out', async () => {
+    const storage = memoryStorage();
+    writeSession(storage, { ...(sessionFromTokenResponse(grant()) as SyncSession), expiresAt: 1_000_001 });
+    const other = { ...(sessionFromTokenResponse(grant()) as SyncSession), userId: OTHER_USER, accessToken: 'other-access', refreshToken: 'other-refresh', expiresAt: 2_000_000 };
+
+    /* The refusal is on its way while the other window signs in as someone else. */
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const late = (async () => {
+        await gate;
+        return json({ code: 400, error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token: Refresh Token Not Found' }, 400);
+    }) as unknown as typeof fetch;
+    const tokens = createTokenSource({ endpoint, storage, userId: USER, fetchImpl: late, now: () => 1_000_000 });
+
+    const pending = tokens.accessToken();
+    writeSession(storage, other);
+    release();
+
+    await assert.rejects(() => pending, (err: unknown) => err instanceof SessionSwitchedError);
+    /* The whole point of the test: the account that is signed in now is still signed
+       in. Clearing here signed out somebody this tab never asked about. */
+    assert.deepEqual(readSession(storage), other, 'the refused renewal wiped the session of the account that signed in while it was in the air');
+});
+
+test('a refused renewal keeps a newer session for the same account, because those tokens were not the refused ones', async () => {
+    const storage = memoryStorage();
+    writeSession(storage, { ...(sessionFromTokenResponse(grant()) as SyncSession), expiresAt: 1_000_001 });
+    const renewedElsewhere = { ...(sessionFromTokenResponse(grant({ access_token: 'access-9', refresh_token: 'refresh-9' })) as SyncSession), expiresAt: 1_800_000_000 };
+
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const late = (async () => {
+        await gate;
+        return json({ code: 400, error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token: Refresh Token Not Found' }, 400);
+    }) as unknown as typeof fetch;
+    const tokens = createTokenSource({ endpoint, storage, userId: USER, fetchImpl: late, now: () => 1_000_000 });
+
+    const pending = tokens.accessToken();
+    writeSession(storage, renewedElsewhere);
+    release();
+
+    await assert.rejects(() => pending, (err: unknown) => err instanceof SessionSwitchedError);
+    assert.deepEqual(readSession(storage), renewedElsewhere, 'the newer session for the same account was cleared by an answer about the older one');
+});
+
 test('a network that is not there does not sign anybody out; the next attempt renews', async () => {
     const storage = memoryStorage();
     writeSession(storage, { ...(sessionFromTokenResponse(grant()) as SyncSession), expiresAt: 1_000_001 });

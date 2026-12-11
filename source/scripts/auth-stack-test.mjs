@@ -773,7 +773,7 @@ async function main() {
     await check('a reload reads the session back and syncs under it without a password', async () => {
         const reloaded = client.readSession(storageA);
         eq(reloaded?.userId, idA, 'the account after the reload');
-        const tokens = client.createTokenSource({ endpoint, storage: storageA });
+        const tokens = client.createTokenSource({ endpoint, storage: storageA, userId: reloaded.userId });
         const cfg = { url, anonKey, token: reloaded.accessToken, userId: reloaded.userId, env: 'local' };
         const device = new client.SyncClient(cfg, new IDBFactory(), undefined, tokens);
         await device.open();
@@ -787,7 +787,7 @@ async function main() {
     });
 
     await check("account B's client pulls nothing of account A's", async () => {
-        const tokens = client.createTokenSource({ endpoint, storage: storageB });
+        const tokens = client.createTokenSource({ endpoint, storage: storageB, userId: signedB.userId });
         const cfg = { url, anonKey, token: signedB.accessToken, userId: signedB.userId, env: 'local' };
         const device = new client.SyncClient(cfg, new IDBFactory(), undefined, tokens);
         await device.open();
@@ -814,7 +814,7 @@ async function main() {
             { url, anonKey: wrongKey, token: signed.accessToken, userId: signed.userId, env: 'local' },
             factory,
             undefined,
-            client.createTokenSource({ endpoint: { url, anonKey: wrongKey, env: 'local' }, storage }),
+            client.createTokenSource({ endpoint: { url, anonKey: wrongKey, env: 'local' }, storage, userId: signed.userId }),
         );
         await broken.open();
         await broken.enqueueSession(finishedSession('dddddddd-0000-4000-8000-000000000003'));
@@ -830,7 +830,7 @@ async function main() {
             { url, anonKey, token: again.accessToken, userId: again.userId, env: 'local' },
             factory,
             undefined,
-            client.createTokenSource({ endpoint, storage }),
+            client.createTokenSource({ endpoint, storage, userId: again.userId }),
         );
         await fixed.open();
         const after = await fixed.syncNow();
@@ -852,7 +852,7 @@ async function main() {
             { url, anonKey, token: signed.accessToken, userId: signed.userId, env: 'local' },
             factory,
             undefined,
-            client.createTokenSource({ endpoint, storage }),
+            client.createTokenSource({ endpoint, storage, userId: signed.userId }),
         );
         await device.open();
         const db = await client.openLocalDb(factory, 'local', signed.userId);
@@ -891,7 +891,7 @@ async function main() {
         await client.signOut(endpoint, doomed);
         const storage = memoryStorage();
         client.writeSession(storage, { ...doomed, expiresAt: Date.now() - 1000 });
-        const tokens = client.createTokenSource({ endpoint, storage });
+        const tokens = client.createTokenSource({ endpoint, storage, userId: doomed.userId });
         const cfg = { url, anonKey, token: doomed.accessToken, userId: doomed.userId, env: 'local' };
         const device = new client.SyncClient(cfg, new IDBFactory(), undefined, tokens);
         await device.open();

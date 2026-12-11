@@ -329,7 +329,9 @@
       "aliases": [
         "توست",
         "خبز أبيض",
-        "white bread"
+        "white bread",
+        "عيش سن",
+        "عيش سن أبيض"
       ],
       "preparation": "cooked"
     },
@@ -821,7 +823,9 @@
       "aliases": [
         "زبادي",
         "يوجرت",
-        "yogurt"
+        "yogurt",
+        "زبادي بلدي",
+        "زبادي طبيعي"
       ],
       "preparation": "unspecified"
     },
@@ -1679,6 +1683,129 @@
         "fries"
       ],
       "preparation": "cooked"
+    },
+    {
+      "fdcId": 172796,
+      "dataset": "usda_sr_legacy",
+      "en": "Rolls, hamburger or hotdog, plain",
+      "ar": "خبز برجر (كيزر)",
+      "aliases": [
+        "عيش برجر",
+        "خبز برجر",
+        "كيزر",
+        "burger bun",
+        "hamburger bun",
+        "bun"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 174987,
+      "dataset": "usda_sr_legacy",
+      "en": "Croissants, butter",
+      "ar": "كرواسون بالزبدة",
+      "aliases": [
+        "كرواسون",
+        "كرواسون سادة",
+        "croissant",
+        "croissants"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 174928,
+      "dataset": "usda_sr_legacy",
+      "en": "Bread, crumbs, dry, grated, plain",
+      "ar": "بقسماط (فتات خبز جاف)",
+      "aliases": [
+        "بقسماط",
+        "بقسماط مطحون",
+        "فتات خبز",
+        "breadcrumbs",
+        "bread crumbs"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 172185,
+      "dataset": "usda_sr_legacy",
+      "en": "Egg, whole, cooked, omelet",
+      "ar": "أومليت",
+      "aliases": [
+        "أومليت",
+        "اومليت",
+        "omelette",
+        "omelet"
+      ],
+      "preparation": "cooked"
+    },
+    {
+      "fdcId": 169641,
+      "dataset": "usda_sr_legacy",
+      "en": "Jams and preserves",
+      "ar": "مربى (أي نكهة)",
+      "aliases": [
+        "مربى",
+        "مربى مشمش",
+        "مربى فراولة",
+        "jam",
+        "jams",
+        "preserves"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 171893,
+      "dataset": "usda_sr_legacy",
+      "en": "Beverages, coffee, instant, regular, powder",
+      "ar": "نسكافيه (قهوة سريعة، مسحوق)",
+      "aliases": [
+        "نسكافيه",
+        "قهوة سريعة",
+        "instant coffee",
+        "nescafe"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 167587,
+      "dataset": "usda_sr_legacy",
+      "en": "Candies, milk chocolate",
+      "ar": "شوكولاتة باللبن",
+      "aliases": [
+        "شوكولاتة",
+        "شوكولاته",
+        "chocolate",
+        "milk chocolate"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 167959,
+      "dataset": "usda_sr_legacy",
+      "en": "Snacks, popcorn, air-popped",
+      "ar": "فشار",
+      "aliases": [
+        "فشار",
+        "بوشار",
+        "popcorn"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 171867,
+      "dataset": "usda_sr_legacy",
+      "en": "Cookies, Marie biscuit",
+      "ar": "بسكويت مارى",
+      "aliases": [
+        "بسكويت",
+        "بسكويت شاي",
+        "بسكويت مارى",
+        "biscuits",
+        "marie biscuit",
+        "cookies"
+      ],
+      "preparation": "unspecified"
     }
   ]
 }

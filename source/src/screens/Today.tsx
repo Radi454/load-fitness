@@ -146,7 +146,9 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
 
         <WeekStrip
             title={t('thisWeek')}
-            meta={plan ? `${doneThisWeek} / ${plan.days.length} ${t('daysOfWeek')}` : `${doneThisWeek} ${t('daysOfWeek')}`}
+            meta={plan
+                ? <><span dir="ltr">{`${doneThisWeek} / ${plan.days.length}`}</span> {t('daysOfWeek')}</>
+                : <><span dir="ltr">{doneThisWeek}</span> {t('daysOfWeek')}</>}
             days={week.days}
             note={`${streakDays(db.sessions)} ${streakLabel(lang, streakDays(db.sessions))}`}
         />
@@ -160,7 +162,9 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
             <div className="gb-card-h">
                 <div className="gb-card-t">{t('volumeTrend')}</div>
                 {week.hasVolume ? <span className={`gb-chip-delta ${deltaTone}`}>
-                    {delta === null ? '—' : `${delta > 0 ? '+' : ''}${delta}%`}
+                    {/* dir=ltr: a signed number is not reordered by the bidi
+                        algorithm, the same rule the digits follow. */}
+                    <span dir="ltr">{delta === null ? '\u2014' : `${delta > 0 ? '+' : ''}${delta}%`}</span>
                 </span> : null}
             </div>
             {week.hasVolume

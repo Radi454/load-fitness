@@ -1,0 +1,688 @@
+{
+  "releaseId": "2026.12.2",
+  "foods": {
+    "usda-169141": {
+      "foodId": "usda-169141",
+      "revision": 1,
+      "names": {
+        "en": "Beans, snap, green, cooked, boiled, drained, without salt",
+        "ar": "فاصوليا خضراء مطبوخة",
+        "aliases": [
+          "فاصوليا خضراء مطبوخة",
+          "cooked green beans",
+          "Beans, snap, green, cooked"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "169141",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 35,
+        "protein_g": 1.89,
+        "carb_g": 7.88,
+        "fat_g": 0.28,
+        "fiber_g": 3.2,
+        "sugar_g": 3.63,
+        "satfat_g": 0.064,
+        "vitamin_a_rae": 32,
+        "vitamin_c": 9.7,
+        "vitamin_d": 0,
+        "vitamin_e": 0.46,
+        "vitamin_k": 47.9,
+        "thiamin_b1": 0.074,
+        "riboflavin_b2": 0.097,
+        "niacin_b3": 0.614,
+        "vitamin_b6": 0.056,
+        "folate_dfe": 33,
+        "vitamin_b12": 0,
+        "calcium": 44,
+        "iron": 0.65,
+        "magnesium": 18,
+        "potassium": 146,
+        "sodium": 1,
+        "zinc": 0.25,
+        "phosphorus": 29,
+        "selenium": 0.2
+      },
+      "portions": [
+        {
+          "id": "usda-169141-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "1 كوب"
+          },
+          "amount": 125,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-169260": {
+      "foodId": "usda-169260",
+      "revision": 1,
+      "names": {
+        "en": "Okra, raw",
+        "ar": "بامية",
+        "aliases": [
+          "بامية",
+          "okra"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "169260",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 33,
+        "protein_g": 1.93,
+        "carb_g": 7.45,
+        "fat_g": 0.19,
+        "fiber_g": 3.2,
+        "sugar_g": 1.48,
+        "satfat_g": 0.026,
+        "vitamin_a_rae": 36,
+        "vitamin_c": 23,
+        "vitamin_d": 0,
+        "vitamin_e": 0.27,
+        "vitamin_k": 31.3,
+        "thiamin_b1": 0.2,
+        "riboflavin_b2": 0.06,
+        "niacin_b3": 1,
+        "vitamin_b6": 0.215,
+        "folate_dfe": 60,
+        "vitamin_b12": 0,
+        "calcium": 82,
+        "iron": 0.62,
+        "magnesium": 57,
+        "potassium": 299,
+        "sodium": 7,
+        "zinc": 0.58,
+        "phosphorus": 61,
+        "selenium": 0.7
+      },
+      "portions": [
+        {
+          "id": "usda-169260-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "1 كوب"
+          },
+          "amount": 100,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169260-p2",
+          "label": {
+            "en": "8 pods (3\" long)",
+            "ar": null
+          },
+          "amount": 95,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-169736": {
+      "foodId": "usda-169736",
+      "revision": 1,
+      "names": {
+        "en": "Pasta, dry, enriched",
+        "ar": "مكرونة جافة",
+        "aliases": [
+          "مكرونة ناشفة",
+          "pasta dry"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "169736",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 371,
+        "protein_g": 13.04,
+        "carb_g": 74.67,
+        "fat_g": 1.51,
+        "fiber_g": 3.2,
+        "sugar_g": 2.67,
+        "satfat_g": 0.277,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 0,
+        "vitamin_d": 0,
+        "vitamin_e": 0.11,
+        "vitamin_k": 0.1,
+        "thiamin_b1": 0.891,
+        "riboflavin_b2": 0.4,
+        "niacin_b3": 7.177,
+        "vitamin_b6": 0.142,
+        "folate_dfe": 391,
+        "vitamin_b12": 0,
+        "calcium": 21,
+        "iron": 3.3,
+        "magnesium": 53,
+        "potassium": 223,
+        "sodium": 6,
+        "zinc": 1.41,
+        "phosphorus": 189,
+        "selenium": 63.2
+      },
+      "portions": [
+        {
+          "id": "usda-169736-p1",
+          "label": {
+            "en": "1 cup spaghetti",
+            "ar": null
+          },
+          "amount": 91,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169736-p2",
+          "label": {
+            "en": "2 oz",
+            "ar": "2 أونصة"
+          },
+          "amount": 57,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169736-p3",
+          "label": {
+            "en": "1 cup elbows",
+            "ar": null
+          },
+          "amount": 122,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169736-p4",
+          "label": {
+            "en": "1 cup penne",
+            "ar": null
+          },
+          "amount": 95,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169736-p5",
+          "label": {
+            "en": "1 cup farfalle",
+            "ar": null
+          },
+          "amount": 81,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169736-p6",
+          "label": {
+            "en": "1 cup rotini",
+            "ar": null
+          },
+          "amount": 96,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-170150": {
+      "foodId": "usda-170150",
+      "revision": 1,
+      "names": {
+        "en": "Seeds, sesame seeds, whole, dried",
+        "ar": "سمسم",
+        "aliases": [
+          "سمسم",
+          "sesame"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "170150",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 573,
+        "protein_g": 17.73,
+        "carb_g": 23.45,
+        "fat_g": 49.67,
+        "fiber_g": 11.8,
+        "sugar_g": 0.3,
+        "satfat_g": 6.957,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 0,
+        "vitamin_d": 0,
+        "vitamin_e": 0.25,
+        "vitamin_k": 0,
+        "thiamin_b1": 0.791,
+        "riboflavin_b2": 0.247,
+        "niacin_b3": 4.515,
+        "vitamin_b6": 0.79,
+        "folate_dfe": 97,
+        "vitamin_b12": 0,
+        "calcium": 975,
+        "iron": 14.55,
+        "magnesium": 351,
+        "potassium": 468,
+        "sodium": 11,
+        "zinc": 7.75,
+        "phosphorus": 629,
+        "selenium": 34.4
+      },
+      "portions": [
+        {
+          "id": "usda-170150-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "1 كوب"
+          },
+          "amount": 144,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170150-p2",
+          "label": {
+            "en": "1 tbsp",
+            "ar": "1 ملعقة كبيرة"
+          },
+          "amount": 9,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-170459": {
+      "foodId": "usda-170459",
+      "revision": 1,
+      "names": {
+        "en": "Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program)",
+        "ar": "صلصة طماطم مركزة",
+        "aliases": [
+          "صلصة",
+          "معجون طماطم",
+          "tomato paste",
+          "Tomato products, canned, paste, without salt"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "170459",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 82,
+        "protein_g": 4.32,
+        "carb_g": 18.91,
+        "fat_g": 0.47,
+        "fiber_g": 4.1,
+        "sugar_g": 12.18,
+        "satfat_g": 0.1,
+        "vitamin_a_rae": 76,
+        "vitamin_c": 21.9,
+        "vitamin_d": 0,
+        "vitamin_e": 4.3,
+        "vitamin_k": 11.4,
+        "thiamin_b1": 0.06,
+        "riboflavin_b2": 0.153,
+        "niacin_b3": 3.076,
+        "vitamin_b6": 0.216,
+        "folate_dfe": 12,
+        "vitamin_b12": 0,
+        "calcium": 36,
+        "iron": 2.98,
+        "magnesium": 42,
+        "potassium": 1014,
+        "sodium": 59,
+        "zinc": 0.63,
+        "phosphorus": 83,
+        "selenium": 5.3
+      },
+      "portions": [
+        {
+          "id": "usda-170459-p1",
+          "label": {
+            "en": "0.25 cup",
+            "ar": "0.25 كوب"
+          },
+          "amount": 66,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170459-p2",
+          "label": {
+            "en": "1 cup",
+            "ar": "1 كوب"
+          },
+          "amount": 262,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170459-p3",
+          "label": {
+            "en": "1 tbsp",
+            "ar": "1 ملعقة كبيرة"
+          },
+          "amount": 16,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170459-p4",
+          "label": {
+            "en": "1 can (6 oz)",
+            "ar": null
+          },
+          "amount": 170,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-174284": {
+      "foodId": "usda-174284",
+      "revision": 1,
+      "names": {
+        "en": "Lentils, pink or red, raw",
+        "ar": "عدس أحمر جاف",
+        "aliases": [
+          "عدس أصفر",
+          "عدس أحمر",
+          "red lentils"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "174284",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 358,
+        "protein_g": 23.91,
+        "carb_g": 63.1,
+        "fat_g": 2.17,
+        "fiber_g": 10.8,
+        "sugar_g": null,
+        "satfat_g": 0.379,
+        "vitamin_a_rae": 3,
+        "vitamin_c": 1.7,
+        "vitamin_d": 0,
+        "vitamin_e": null,
+        "vitamin_k": null,
+        "thiamin_b1": 0.51,
+        "riboflavin_b2": 0.106,
+        "niacin_b3": 1.495,
+        "vitamin_b6": 0.403,
+        "folate_dfe": 204,
+        "vitamin_b12": 0,
+        "calcium": 48,
+        "iron": 7.39,
+        "magnesium": 59,
+        "potassium": 668,
+        "sodium": 7,
+        "zinc": 3.6,
+        "phosphorus": 294,
+        "selenium": 0
+      },
+      "portions": [
+        {
+          "id": "usda-174284-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "1 كوب"
+          },
+          "amount": 192,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-2346401": {
+      "foodId": "usda-2346401",
+      "revision": 1,
+      "names": {
+        "en": "Potatoes, russet, without skin, raw",
+        "ar": "بطاطس نيئة",
+        "aliases": [
+          "بطاطس نيئة",
+          "raw potato"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_foundation",
+        "datasetVersion": "2026-10-29",
+        "recordId": "2346401",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": null,
+        "protein_g": 2.27,
+        "carb_g": 17.8,
+        "fat_g": 0.36,
+        "fiber_g": null,
+        "sugar_g": null,
+        "satfat_g": null,
+        "vitamin_a_rae": null,
+        "vitamin_c": 10.9,
+        "vitamin_d": null,
+        "vitamin_e": null,
+        "vitamin_k": 1.5,
+        "thiamin_b1": 0.074,
+        "riboflavin_b2": null,
+        "niacin_b3": 1.5,
+        "vitamin_b6": 0.157,
+        "folate_dfe": null,
+        "vitamin_b12": null,
+        "calcium": 7.8,
+        "iron": 0.384,
+        "magnesium": 25.6,
+        "potassium": 450,
+        "sodium": 2.74,
+        "zinc": 0.378,
+        "phosphorus": 55.2,
+        "selenium": 0
+      },
+      "portions": [
+        {
+          "id": "usda-2346401-p1",
+          "label": {
+            "en": "1 RACC",
+            "ar": null
+          },
+          "amount": 110,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-2512381": {
+      "foodId": "usda-2512381",
+      "revision": 1,
+      "names": {
+        "en": "Rice, white, long grain, unenriched, raw",
+        "ar": "رز أبيض نيء",
+        "aliases": [
+          "رز نيء",
+          "أرز نيء",
+          "rice dry"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_foundation",
+        "datasetVersion": "2026-10-29",
+        "recordId": "2512381",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": null,
+        "protein_g": 7.04,
+        "carb_g": 80.3,
+        "fat_g": 1.03,
+        "fiber_g": 0.149,
+        "sugar_g": null,
+        "satfat_g": null,
+        "vitamin_a_rae": null,
+        "vitamin_c": null,
+        "vitamin_d": null,
+        "vitamin_e": null,
+        "vitamin_k": null,
+        "thiamin_b1": 0.065,
+        "riboflavin_b2": 0.08,
+        "niacin_b3": 1.43,
+        "vitamin_b6": 0.058,
+        "folate_dfe": null,
+        "vitamin_b12": null,
+        "calcium": 4.46,
+        "iron": 0.14,
+        "magnesium": 26.5,
+        "potassium": 82.3,
+        "sodium": 0.462,
+        "zinc": 1.35,
+        "phosphorus": 108,
+        "selenium": 6.6
+      },
+      "portions": [
+        {
+          "id": "usda-2512381-p1",
+          "label": {
+            "en": "1 RACC",
+            "ar": null
+          },
+          "amount": 45,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-2644282": {
+      "foodId": "usda-2644282",
+      "revision": 1,
+      "names": {
+        "en": "Chickpeas, (garbanzo beans, bengal gram), dry",
+        "ar": "حمص جاف",
+        "aliases": [
+          "حمص نيء",
+          "حمص جاف",
+          "dried chickpeas",
+          "Chickpeas, dry"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_foundation",
+        "datasetVersion": "2026-10-29",
+        "recordId": "2644282",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": null,
+        "protein_g": 21.3,
+        "carb_g": 60.4,
+        "fat_g": 6.27,
+        "fiber_g": null,
+        "sugar_g": null,
+        "satfat_g": null,
+        "vitamin_a_rae": null,
+        "vitamin_c": null,
+        "vitamin_d": null,
+        "vitamin_e": null,
+        "vitamin_k": null,
+        "thiamin_b1": null,
+        "riboflavin_b2": null,
+        "niacin_b3": null,
+        "vitamin_b6": null,
+        "folate_dfe": null,
+        "vitamin_b12": null,
+        "calcium": 111,
+        "iron": 5.09,
+        "magnesium": 135,
+        "potassium": 1070,
+        "sodium": 8.78,
+        "zinc": 3.12,
+        "phosphorus": 353,
+        "selenium": null
+      },
+      "portions": [
+        {
+          "id": "usda-2644282-p1",
+          "label": {
+            "en": "1 RACC",
+            "ar": null
+          },
+          "amount": 35,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    }
+  }
+}

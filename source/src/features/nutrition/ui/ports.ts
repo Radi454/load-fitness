@@ -1,0 +1,187 @@
+/* The seam between the nutrition UI (path C) and the rest of the feature.
+ *
+ * The UI never reads the catalog or the store directly (plan §5). Everything it
+ * renders arrives through these interfaces, and every number in them was already
+ * computed by path B: the UI does no nutrition arithmetic, no searching and no
+ * amount parsing.
+ *
+ * The shapes below deliberately mirror path B's own types so the adapter is a
+ * pass-through:
+ * - `PortionPreview` is `PortionResult` from `domain/calculate.ts`.
+ * - `DayTotalsView` is `DaySummary` from `domain/summarize.ts`.
+ * - `parseAmount` is `parseAmountInput` from `domain/quantity.ts`.
+ *
+ * Who implements what once the branches merge:
+ * - `search` wraps path A's reader, `search(query, limit)` and `get(foodId, revision?)`.
+ * - `log`, `saved`, `settings` and `manual` wrap path B's `NutritionStore`;
+ *   `portion` wraps `calculatePortion`; `parseAmount` wraps `parseAmountInput`.
+ * - `manual.create` has no counterpart in B yet: it needs a small use case that
+ *   turns a typed label into a `manual` FoodRevision and stores it.
+ *
+ * Until then `dev/ports-fixture.ts` is a stand-in used only by the screenshot
+ * harness; it is never imported by the app. */
+import type {
+    Basis, DayTotals, EntrySnapshot, FoodLogEntry, FoodRevision, MealSlot, MeasureUnit, NutrientAmounts,
+    NutrientId, NutritionSettings, Portion, Preparation, Quantity, ResolvedQuantity, SavedMeal,
+    SavedMealItem, ValueStatus,
+} from '../contracts';
+
+/** A search result row. `FoodSummary` carries no brand, so a brand can only be
+ *  shown when the adapter that builds the row has one (see ui/README.md). */
+export type FoodRow = {
+    foodId: string;
+    revision: number;
+    name: { en: string; ar: string | null };
+    preparation: Preparation;
+    valueStatus: ValueStatus;
+    brand: string | null;
+    /** The unit the food's numbers are quoted in. */
+    unit: MeasureUnit;
+    /** Energy per 100 g/ml when the index carries it; the row hides the line when null. */
+    kcalPer100: number | null;
+};
+
+/** One portion of a food, scaled. Path B's `PortionResult`, unchanged. */
+export type PortionPreview = {
+    /** What was entered, in the unit it was entered in. */
+    quantity: Quantity;
+    /** The amount the arithmetic used, in the food's own basis unit. */
+    resolved: ResolvedQuantity;
+    basis: Basis;
+    nutrients: NutrientAmounts;
+    /** Source kcal after the portion adjustment, or the 4/4/9 estimate, or null. */
+    energy: { kcal: number | null; estimatedFromMacros: boolean };
+    /** Share of the 4/4/9 energy, already rounded; null when hidden. */
+    macroEnergyShare: { protein: number; carb: number; fat: number } | null;
+};
+
+export type LoggedEntry = { entry: FoodLogEntry; amounts: PortionPreview };
+
+export type MealView = {
+    meal: MealSlot;
+    entries: LoggedEntry[];
+    /** Energy of the known entries in this meal, or null when none is known. */
+    kcal: number | null;
+};
+
+/** How the day's energy number is made up (path B's `EnergyBreakdown`). */
+export type EnergyBreakdown = { fromSource: number; fromMacros: number; unknown: number };
+
+/** Path B's `DaySummary`: `DayTotals` plus the energy breakdown. */
+export type DayTotalsView = DayTotals & { energyBreakdown: EnergyBreakdown };
+
+/** Everything one day needs, computed once by path B. */
+export type DayView = {
+    date: string;
+    meals: MealView[];
+    totals: DayTotalsView;
+};
+
+export type SavedMealView = { meal: SavedMeal; itemCount: number; kcal: number | null };
+
+export type SavedMealReview = {
+    items: { item: SavedMealItem; amounts: PortionPreview }[];
+    kcal: number | null;
+};
+
+/** A food typed in by the user: a label, or calories alone. */
+export type ManualFoodInput = {
+    /** 'label' keeps whatever the label states; 'energy_only' records energy and says the rest is missing. */
+    kind: 'label' | 'energy_only';
+    name: string;
+    basis: Basis;
+    /** The amount the typed numbers are for, in the basis unit. Null means they are per 100. */
+    servingAmount: number | null;
+    /** The values as typed, keyed by NutrientId. Missing fields are left out. */
+    nutrients: NutrientAmounts;
+};
+
+export type NutritionPorts = {
+    /** Injected clock: the UI never reads `Date.now()` for "today". */
+    now(): Date;
+
+    /** Path B's `parseAmountInput`, minus the throw: null means the text is not
+     *  a usable amount (empty, zero, negative, not a number). */
+    parseAmount(raw: string): number | null;
+
+    settings: {
+        get(): Promise<NutritionSettings>;
+        setTarget(kcal: number | null): Promise<void>;
+        setShowCard(show: boolean): Promise<void>;
+    };
+
+    search: {
+        /** Path A's reader. The query is passed exactly as typed; normalization is A's job. */
+        search(query: string, limit: number): Promise<FoodRow[]>;
+        get(foodId: string, revision?: number): Promise<FoodRevision | null>;
+        /** Foods this user logged most recently. */
+        recent(limit: number): Promise<FoodRow[]>;
+    };
+
+    log: {
+        day(date: string): Promise<DayView>;
+        /** The adapter builds the entry: new id, `resolveQuantity`, frozen snapshot. */
+        add(input: { food: FoodRevision; quantity: Quantity; date: string; meal: MealSlot }): Promise<void>;
+        update(id: string, change: { quantity?: Quantity; meal?: MealSlot; date?: string }): Promise<void>;
+        remove(id: string): Promise<void>;
+        /** Undo a delete: the same entry id comes back, not a copy. */
+        restore(entry: FoodLogEntry): Promise<void>;
+        /** Repeat entries on another day and/or meal, in one transaction. */
+        repeat(entries: FoodLogEntry[], target: { date: string; meal: MealSlot }): Promise<void>;
+    };
+
+    saved: {
+        list(): Promise<SavedMealView[]>;
+        /** Save the entries of one meal under a name, with their frozen snapshots. */
+        save(input: { name: string; entries: FoodLogEntry[] }): Promise<void>;
+        review(mealId: string): Promise<SavedMealReview>;
+        /** Re-log a saved meal; `quantities` is indexed like `review().items`, null keeps the saved amount.
+         *  The adapter rebuilds the meal with the new quantities and calls `replayMeal`. */
+        log(input: { mealId: string; date: string; meal: MealSlot; quantities: (Quantity | null)[] }): Promise<void>;
+        remove(mealId: string): Promise<void>;
+    };
+
+    portion: {
+        /** Path B's `calculatePortion(food, quantity)`. */
+        calculate(food: FoodRevision, quantity: Quantity): Promise<PortionPreview>;
+        /** Scale a frozen snapshot to another amount in its own basis unit, for
+         *  editing an entry whose catalog revision is no longer available. */
+        scaleFromSnapshot(snapshot: EntrySnapshot, resolved: ResolvedQuantity): Promise<PortionPreview>;
+    };
+
+    /** Export and erase, for the settings row. Both are the store's job; the UI
+     *  only names the file and shows what happened. */
+    backup: {
+        /** The person's nutrition data as a file they can keep. Return path B's
+         *  backup text as it is, and the filename it should be saved under. */
+        export(): Promise<{ filename: string; json: string }>;
+        /** Remove the nutrition data and nothing else. Resolve only after the
+         *  store has confirmed it; a rejection is shown as a failure. */
+        wipe(): Promise<void>;
+    };
+    manual: {
+        /** Store a user-typed food and return it ready to log. */
+        create(input: ManualFoodInput): Promise<FoodRevision>;
+    };
+};
+
+/** Portions a quantity editor may offer: only the ones with a documented amount.
+ *  A portion without one is refused at resolve time, so it is never offered. */
+export function usablePortions(portions: Portion[]): Portion[] {
+    return portions.filter((p) => p.amount !== null && p.amount > 0);
+}
+
+/** Nutrients this portion has no value for, so the UI can name them. A filter
+ *  over path B's output, not a calculation. */
+export function missingIn(amounts: NutrientAmounts, ids: NutrientId[]): NutrientId[] {
+    return ids.filter((id) => amounts[id] === null || amounts[id] === undefined);
+}
+
+/** A day total is a number only when something in the day knew it. Path B
+ *  reports `total: 0` with `knownEntries: 0` for a nutrient nobody recorded, and
+ *  showing that as 0 g claims more than the day knows; the entry rows show it as
+ *  unknown, so the day has to as well. */
+export function knownTotal(totals: DayTotals, id: NutrientId): number | null {
+    const cell = totals.nutrients[id];
+    return cell && cell.knownEntries > 0 ? cell.total : null;
+}

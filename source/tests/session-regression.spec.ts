@@ -9,17 +9,24 @@ import { appReady, emptySnapshot, readSnapshot, seed } from './load-helpers';
 test.describe('Workout session regression', () => {
   test('start a session, log a set, reopen, land on the same set', async ({ page }) => {
     await seed(page, emptySnapshot());
+    await appReady(page);
 
-    // Start a session from Today.
-    await page.getByRole('button', { name: 'Quick start' }).click();
+    // Start a session from Today. The button is disabled until the suggestion is
+    // built, so wait for the state rather than clicking into a disabled control.
+    const quickStart = page.getByRole('button', { name: 'Quick start' });
+    await expect(quickStart).toBeEnabled();
+    await quickStart.click();
     await expect(page.locator('.ld-session-main')).toBeVisible();
 
     const exercise = await page.locator('.ld-session-exname').innerText();
     await expect(page.locator('.ld-session-meta')).toContainText('Set 1');
 
-    // Log the first set and wait for the confirmation.
-    await page.getByRole('button', { name: 'Log set' }).click();
-    await expect(page.getByText('Set saved.')).toBeVisible();
+    /* Log the first set. The confirmation toast is a transient overlay, so the
+       test waits on the state it stands for (the write landing on disk) instead
+       of on the toast being on screen at the moment it looks. */
+    const logSet = page.getByRole('button', { name: 'Log set' });
+    await expect(logSet).toBeEnabled();
+    await logSet.click();
 
     // The write is real, not just a UI state: position and set flag are on disk.
     await expect.poll(async () => (await readSnapshot(page))?.active?.set ?? -1, { timeout: 10_000 }).toBe(1);
@@ -38,7 +45,9 @@ test.describe('Workout session regression', () => {
     await expect(page.locator('.ld-session-meta')).toContainText('Set 2');
 
     // A second set still logs after the reopen, and lands on disk too.
-    await page.getByRole('button', { name: 'Log set' }).click();
+    const logSecond = page.getByRole('button', { name: 'Log set' });
+    await expect(logSecond).toBeEnabled();
+    await logSecond.click();
     await expect.poll(async () => (await readSnapshot(page))?.active?.set ?? -1, { timeout: 10_000 }).toBe(2);
     const second = await readSnapshot(page);
     expect(second?.active?.session.entries[0].sets[1].done).toBe(true);

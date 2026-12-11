@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/nutrition-integration, preview/save-fix-restore]
   pull_request:
   workflow_dispatch:
 
@@ -23,6 +23,20 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - name: migrations, RLS and idempotency against a throwaway Postgres
+        run: npm run db:test
+      - name: start the runner's own Postgres for the two-connection specs
+        run: |
+          sudo systemctl start postgresql.service
+          for i in $(seq 1 30); do
+            if pg_isready -h /var/run/postgresql; then break; fi
+            sleep 1
+          done
+          pg_isready -h /var/run/postgresql
+          sudo -u postgres createuser -s "$USER" || true
+          createdb -h /var/run/postgresql load_sync_test
+      - name: pull cursor and op id under two real connections
+        run: LOAD_SYNC_TEST_DATABASE_URL="postgresql:///load_sync_test?host=/var/run/postgresql" npm run db:test:pg
       - run: npm run build
       - name: shipped bundle carries no development-only code
         run: npm run check:bundle
@@ -42,15 +56,58 @@ jobs:
           cache: npm
           cache-dependency-path: source/package-lock.json
       - run: npm ci
-      - run: npm run build
-      - name: serve the built site
+      - name: build the preview flavour (nutrition on, suffixed storage)
         run: |
-          node scripts/serve.mjs &
+          node scripts/flavor-preview.mjs
+          npm run build
+      - name: serve the built site at the preview path
+        run: |
+          node scripts/serve-preview.mjs &
           for i in $(seq 1 40); do
-            curl -sf http://127.0.0.1:8080/ > /dev/null && break
+            curl -sf http://127.0.0.1:8080/load-fitness-preview/ > /dev/null && break
             sleep 0.5
           done
-      - name: P0 acceptance + workout regression (Playwright, installed Chrome)
-        run: LOAD_BASE_URL=http://127.0.0.1:8080/ npx playwright test
+      - name: acceptance (Playwright, installed Chrome)
+        run: LOAD_BASE_URL=http://127.0.0.1:8080/load-fitness-preview/ npx playwright test
       - name: P0 negative control on a dev build
         run: node scripts/e2e.mjs --dev-control
+      - name: every tab closed and the server stopped, the app and the catalog still open
+        run: node scripts/offline.mjs
+
+  auth-isolation:
+    name: real Auth and PostgREST, two synthetic accounts
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: source/.nvmrc
+          cache: npm
+          cache-dependency-path: source/package-lock.json
+      - run: npm ci
+      - name: the Auth server, PostgREST and Postgres, downloaded onto the runner
+        run: npm run test:stack -- --download
+
+  sync-e2e:
+    name: two devices, one database
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: source/.nvmrc
+          cache: npm
+          cache-dependency-path: source/package-lock.json
+      - run: npm ci
+      - name: the Auth server, PostgREST and Postgres, downloaded onto the runner
+        run: npm run test:stack -- --download
+      - name: "two browser contexts, two real accounts: visible on the other device, and never across accounts"
+        run: npm run test:e2e:sync

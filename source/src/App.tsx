@@ -9,6 +9,7 @@ import { PROGRAM_BY_ID } from './data/programs';
 import { uid } from './lib/logic';
 import { sampleData } from './lib/sample';
 import { applyDevParams, devSkipsOnboarding, installDevHooks } from './lib/devtools';
+import { applyOfflineUpdate, retryStaleShell, useOfflineUpdate } from './lib/sw/client';
 import type { Active, Lang, Session, SessionEntry, SetLog, Settings, TemplateEntry, ThemeMode } from './lib/types';
 import { Today } from './screens/Today';
 import { Plans } from './screens/Plans';
@@ -19,6 +20,8 @@ import { SettingsScreen } from './screens/Settings';
 import { FirstRun } from './screens/FirstRun';
 import { Build } from './screens/Build';
 import { Cardio } from './screens/Cardio';
+import { NutritionScreen } from './screens/Nutrition';
+import { NUTRITION } from './lib/features';
 
 export type T = (key: string) => string;
 export type Go = (tab: string) => void;
@@ -29,7 +32,7 @@ const TABS = [
     { id: 'library', key: 'tabLibrary', icon: 'library' },
     { id: 'progress', key: 'tabProgress', icon: 'progress' },
 ];
-const VALID = ['today', 'plans', 'library', 'build', 'cardio', 'progress', 'settings', 'session'];
+const VALID = ['today', 'plans', 'library', 'build', 'cardio', 'progress', 'settings', 'session', ...(NUTRITION ? ['nutrition'] : [])];
 
 function initialTab(): string {
     try {
@@ -77,6 +80,8 @@ function Shell() {
     const [tab, setTab] = useState(initialTab);
     const [sessionFrom, setSessionFrom] = useState('today');
     const [askSetup, setAskSetup] = useState(false);
+    /* 'ready' once a new build has installed and is waiting for a tap. */
+    const offlineUpdate = useOfflineUpdate();
 
     const go: Go = (next) => {
         if (next === 'session') setSessionFrom(tab === 'session' ? 'today' : tab);
@@ -190,7 +195,7 @@ function Shell() {
     }, [db.settings.planId, db.settings.planDay, db.settings.equipment, db.settings.level, db.settings.timeMin, db.active, lang, t]);
 
     const props: ShellProps = { t, lang, go, startSession, previewNext: nextPreview ? () => setShowNext(true) : undefined };
-    const storageLabel = db.backend === 'device' ? t('storageDevice') : db.backend === 'preview' ? t('storagePreview') : t('storageChecking');
+    const storageLabel = db.backend === 'device' ? t('storageDevice') : db.backend === 'preview' ? t('tempStorage') : t('storageChecking');
     const storeOk = db.backend === 'device';
 
     return <div className="ld-app" dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang}>
@@ -220,6 +225,30 @@ function Shell() {
                 </button>;
             })}
         </nav>
+        {/* The network was slow or the host was not answering, so this page came
+            out of the cache. Say it, and keep asking for the real one. */}
+        {offlineUpdate === 'stale' ? <div className="ld-banner ld-update" role="status">
+            <div>{t('shellSaved')}</div>
+            <Btn size="sm" onClick={retryStaleShell}>{t('shellCheckNow')}</Btn>
+        </div> : null}
+        {/* A new build is installed and waiting: the running one keeps working
+            until the user taps, so a session in progress is never interrupted. */}
+        {offlineUpdate === 'ready' ? <div className="ld-banner ld-update" role="status">
+            <div>{t('updateReady')}</div>
+            <Btn size="sm" variant="primary" onClick={applyOfflineUpdate}>{t('updateNow')}</Btn>
+        </div> : null}
+        {/* One notice, on every screen: a refused set is reported where the user
+            is, not only on the screen that happened to start the write. */}
+        {db.writeError && (db.writeError !== 'close' || db.active) ? <div className="ld-banner" role="alert">
+            <div>{db.writeError === 'set'
+                ? (db.active ? t('saveFailed') : t('setLost'))
+                : db.writeError === 'close' ? t('closeFailed') : t('writeFailed')}</div>
+            {/* A refused set is recorded with Log set, not retried from here. */}
+            {db.writeError === 'save' ? <Btn size="sm" onClick={db.retryWrite}>{t('retry')}</Btn> : null}
+            {/* The sign-out was refused because something is not saved yet. Retry
+                saves it; this loses it on purpose, after being told. */}
+            {db.signOutBlocked ? <Btn size="sm" onClick={() => { void db.signOutAnyway(); }}>{t('syncSignOutAnyway')}</Btn> : null}
+        </div> : null}
         <main className="ld-main">
             {tab === 'today' && askSetup ? <FirstRun open onClose={() => setAskSetup(false)} t={t} lang={lang} /> : null}
             {tab === 'today' ? <Today {...props} /> : null}
@@ -230,6 +259,7 @@ function Shell() {
             {tab === 'progress' ? <Progress {...props} /> : null}
             {tab === 'settings' ? <SettingsScreen {...props} onBack={() => go('today')} /> : null}
             {tab === 'session' ? <SessionScreen {...props} /> : null}
+            {NUTRITION && tab === 'nutrition' ? <NutritionScreen lang={lang} go={go} /> : null}
         </main>
         <div className="ld-navspace" aria-hidden="true" />
         <Sheet open={showNext} onClose={() => setShowNext(false)} title={nextPreview ? nextPreview.title : t('nextPreview')} subtitle={nextPreview ? nextPreview.sub : undefined}>

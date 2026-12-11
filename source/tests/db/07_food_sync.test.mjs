@@ -97,12 +97,12 @@ export default async function run({ as, check, eq, ok, rejects }) {
         eq(await as(B, 'select count(*)::int c from public.nutrition_entries').then((r) => r.rows[0].c), 0, 'the other account counts meals');
         eq(await apply(B, op('10'), 'delete', { id: meal }), 'duplicate', 'the other account deletes it');
         eq((await stored(A, meal)).deleted_at, null, 'the owner meal survived that delete');
-        /* Taking the id raises an RLS violation rather than answering at all: the
-           other account learns nothing, not even that the id is taken. */
-        await rejects(
-            () => apply(B, op('11'), 'insert', entry(meal)),
-            'the other account inserts over the id',
-        );
+        /* Taking the id is answered as a revision conflict, not as an error and not as
+           a duplicate: the same answer an edit to an invisible row gets, so the client
+           re-reads instead of dropping an operation that wrote nothing, and the id
+           still does not confirm that it exists. The reconciled apply_food_op answers
+           this way on purpose; see 08_food_op_reconciled.test.mjs. */
+        eq(await apply(B, op('11'), 'insert', entry(meal)), 'conflict_rev', 'the other account inserts over the id');
         eq((await stored(A, meal)).rev, 4, 'the owner row was not rewritten');
         eq(await stored(B, meal), null, 'and nothing became visible to the other account');
     });

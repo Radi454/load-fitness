@@ -19,6 +19,8 @@ import { SettingsScreen } from './screens/Settings';
 import { FirstRun } from './screens/FirstRun';
 import { Build } from './screens/Build';
 import { Cardio } from './screens/Cardio';
+import { NutritionScreen } from './screens/Nutrition';
+import { NUTRITION } from './lib/features';
 
 export type T = (key: string) => string;
 export type Go = (tab: string) => void;
@@ -29,7 +31,7 @@ const TABS = [
     { id: 'library', key: 'tabLibrary', icon: 'library' },
     { id: 'progress', key: 'tabProgress', icon: 'progress' },
 ];
-const VALID = ['today', 'plans', 'library', 'build', 'cardio', 'progress', 'settings', 'session'];
+const VALID = ['today', 'plans', 'library', 'build', 'cardio', 'progress', 'settings', 'session', ...(NUTRITION ? ['nutrition'] : [])];
 
 function initialTab(): string {
     try {
@@ -190,7 +192,7 @@ function Shell() {
     }, [db.settings.planId, db.settings.planDay, db.settings.equipment, db.settings.level, db.settings.timeMin, db.active, lang, t]);
 
     const props: ShellProps = { t, lang, go, startSession, previewNext: nextPreview ? () => setShowNext(true) : undefined };
-    const storageLabel = db.backend === 'device' ? t('storageDevice') : db.backend === 'preview' ? t('storagePreview') : t('storageChecking');
+    const storageLabel = db.backend === 'device' ? t('storageDevice') : db.backend === 'preview' ? t('tempStorage') : t('storageChecking');
     const storeOk = db.backend === 'device';
 
     return <div className="ld-app" dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang}>
@@ -239,6 +241,7 @@ function Shell() {
             {tab === 'progress' ? <Progress {...props} /> : null}
             {tab === 'settings' ? <SettingsScreen {...props} onBack={() => go('today')} /> : null}
             {tab === 'session' ? <SessionScreen {...props} /> : null}
+            {NUTRITION && tab === 'nutrition' ? <NutritionScreen lang={lang} go={go} /> : null}
         </main>
         <div className="ld-navspace" aria-hidden="true" />
         <Sheet open={showNext} onClose={() => setShowNext(false)} title={nextPreview ? nextPreview.title : t('nextPreview')} subtitle={nextPreview ? nextPreview.sub : undefined}>

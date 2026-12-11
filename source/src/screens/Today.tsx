@@ -5,9 +5,12 @@ import { buildSession, estimateMinutes, prepareDay, trimToMinutes } from '../lib
 import { EX_BY_ID } from '../data/exercises';
 import { PROGRAM_BY_ID } from '../data/programs';
 import { cardioWeek, fmtDate, fmtMinutes, sessionStats, sessionVolume, sessionsThisWeek, setsByGroup, streakDays, weekStart } from '../lib/logic';
-import type { TemplateEntry } from '../lib/types';
+import type { Lang, TemplateEntry } from '../lib/types';
+import { NUTRITION } from '../lib/features';
+import { nutritionPorts } from '../lib/nutrition-ports';
+import { NutritionCard } from '../features/nutrition/ui';
 import { GROUPS } from '../lib/types';
-import type { ShellProps } from '../App';
+import type { Go, ShellProps, T } from '../App';
 import { gLabel } from './shared';
 import { EditSession } from './EditSession';
 import { countLabel, countPhrase, dualText, streakLabel } from '../i18n';
@@ -90,6 +93,8 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
             <Btn variant="primary" size="lg" full disabled={!prepared || !prepared.entries.length} onClick={startPlan}>{t('startNext')}</Btn>
             <Btn variant="ghost" full onClick={() => go('plans')}>{t('planWeek')}</Btn>
         </Card> : null}
+
+        {NUTRITION ? <NutritionCard lang={lang} ports={nutritionPorts()} onOpen={() => go('nutrition')} onAdd={() => go('nutrition')} /> : null}
 
         <div className="ld-stats3">
             <Stat value={sessionsThisWeek(db.sessions)} valueText={dualText(lang, sessionsThisWeek(db.sessions), 'حصتان')} label={sessionsThisWeek(db.sessions) === 2 && lang === 'ar' ? t('thisWeek') : countLabel(lang, sessionsThisWeek(db.sessions), 'session')} />

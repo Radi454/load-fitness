@@ -50,8 +50,10 @@ const run = spawn(playwright, ['test', 'tests/sync-two-device.spec.ts', 'tests/s
         LOAD_BASE_URL: site.url,
         LOAD_SYNC_URL: sync.url,
         LOAD_SYNC_DATABASE_URL: databaseUrl,
-        /* The sync spec is opt-in: without this the two-device run reports
-           "No tests found" instead of running the file. */
+        /* The two-device specs are kept out of the default run (they need the
+           database and the sync API this script starts), so the script that does
+           start them has to say so. Without this, `npm run test:e2e:sync` on its
+           own reports "No tests found". */
         LOAD_SYNC_SPECS: '1',
     },
 });

@@ -132,6 +132,10 @@ export const MUSCLE_LABEL: Record<string, { en: string; ar: string }> = {
     conditioning: { en: 'Conditioning', ar: 'اللياقة' },
 };
 
+/* Nutrition settings the shell owns: the optional calorie goal and whether the
+   card shows on Today. Shape is the shared contract in
+   features/nutrition/contracts/backup.ts, so a restore carries them. */
+export type { NutritionSettings } from '../features/nutrition/contracts/backup';
 export const DEFAULT_SETTINGS: Settings = {
     lang: 'en', theme: 'system', unit: 'kg', defaultRest: 120, activeSet: 40,
     sound: true, vibrate: true, barStep: 2.5,

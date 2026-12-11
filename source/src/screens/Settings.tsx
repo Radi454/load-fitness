@@ -1,24 +1,57 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Btn, Card, Chip, Num, Seg, Toggle } from '../ui';
 import { useDB } from '../lib/store';
+import { parseBackup } from '../lib/storage';
+import type { ImportMode } from '../lib/storage';
 import { sampleData } from '../lib/sample';
+import { NUTRITION } from '../lib/features';
+import { nutritionPorts } from '../lib/nutrition-ports';
+import { NutritionSettingsRow } from '../features/nutrition/ui';
 import { EQUIPMENT, LEVELS } from '../lib/types';
 import type { Lang, Level, Place, Settings, ThemeMode, Unit } from '../lib/types';
 import type { ShellProps } from '../App';
 import { eqLabel, lvLabel } from './shared';
 import { countPhrase } from '../i18n';
 
+/* The largest file this app will read as a backup: 8 MB is far above a real
+   LOAD file (a few hundred KB at most) and far below what would stall the tab. */
+const MAX_BACKUP_BYTES = 8 * 1024 * 1024;
+
 export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () => void }) {
     const db = useDB();
     const s = db.settings;
     const [msg, setMsg] = useState('');
     const [paste, setPaste] = useState('');
+    const [importMode, setImportMode] = useState<ImportMode>('merge');
     const [showBackup, setShowBackup] = useState(false);
     const [confirmClear, setConfirmClear] = useState(false);
+    const [backupText, setBackupText] = useState('');
+    /* Bumped after an import so the nutrition row re-reads the settings it now
+       holds: a restored target must show without the person reloading the app. */
+    const [nutritionKey, setNutritionKey] = useState(0);
+    useEffect(() => {
+        if (!showBackup) return;
+        let live = true;
+        db.exportBackup().then((text) => { if (live) setBackupText(text); }).catch(() => { if (live) setBackupText(''); });
+        return () => { live = false; };
+    }, [showBackup, db]);
+    /* Settings are written onto the newest state, never onto the copy this render
+       captured, so a change made while this screen was open is not rolled back. */
     const set = (p: Partial<Settings>) => db.patchSettings(p);
 
-    const download = () => {
-        const text = db.exportBackup();
+    /* A backup is only a backup if it can be read back. The file is checked
+       before the browser is asked to save it, and a failed export says so
+       instead of showing the confirmation. */
+    const download = async () => {
+        setMsg('');
+        let text: string;
+        try {
+            text = await db.exportBackup();
+        } catch {
+            setMsg(t('exportFailed'));
+            return;
+        }
+        if (!text || !parseBackup(text).ok) { setMsg(t('exportFailed')); return; }
         try {
             const blob = new Blob([text], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
@@ -32,25 +65,52 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
             setMsg(t('saved'));
         } catch {
             setShowBackup(true);
-            setMsg('');
+            setMsg(t('exportFailed'));
         }
     };
 
-    const doImport = (text: string) => {
-        const res = db.importBackup(text);
+    const doImport = async (text: string, mode: ImportMode) => {
+        if (text.length > MAX_BACKUP_BYTES) { setMsg(t('fileTooBig')); return; }
+        const res = await db.importBackup(text, mode);
         if (!res.ok) {
-            setMsg(res.error === 'newer' ? t('importNewer') : t('importInvalid'));
+            /* The nutrition store says which record it refused and why, so the
+               person is told that instead of a bare "not readable". */
+            setMsg(res.error === 'write' ? t('importWriteFailed')
+                : res.error === 'newer' ? t('importNewer')
+                : res.error === 'restoreOverHistory' ? t('restoreNeedsEmpty')
+                : res.detail ? `${t('importInvalid')} ${res.detail}`
+                : t('importInvalid'));
+            return;
+        }
+        setNutritionKey((k) => k + 1);
+        if (mode === 'restore') {
+            setMsg(t('restored'));
+            setPaste('');
             return;
         }
         const a = res.added;
-        setMsg(`${t('mergeAdded')}: ${a ? `${a.sessions} ${t('sessions')} · ${a.templates} ${t('templates')} · ${a.cardio} ${t('cardioLog')}` : ''}`);
+        /* One summary for one operation, nutrition included, so the user can see
+           that the typed foods came back with the log. */
+        const parts = a ? [
+            `${a.sessions} ${t('sessions')}`,
+            `${a.templates} ${t('templates')}`,
+            `${a.cardio} ${t('cardioLog')}`,
+            `${a.foodEntries} ${t('foodEntries')}`,
+            `${a.savedMeals} ${t('savedMeals')}`,
+            `${a.typedFoods} ${t('typedFoods')}`,
+        ] : [];
+        setMsg(`${t('mergeAdded')}: ${parts.join(' · ')}`);
         setPaste('');
     };
 
     const onFile = (file: File | null) => {
         if (!file) return;
+        /* Refused on the size the browser already knows, before the file is read
+           into memory. */
+        if (file.size > MAX_BACKUP_BYTES) { setMsg(t('fileTooBig')); return; }
         const reader = new FileReader();
-        reader.onload = () => doImport(String(reader.result || ''));
+        reader.onload = () => doImport(String(reader.result || ''), importMode);
+        reader.onerror = () => setMsg(t('importInvalid'));
         reader.readAsText(file);
     };
 
@@ -101,23 +161,29 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
         <Card>
             <div className="ld-card-h">{t('data')}</div>
             <div className="ld-kv">
-                <div><span>{t('storage')}</span><b>{db.backend === 'device' ? t('storageDevice') : db.backend === 'preview' ? t('storagePreview') : t('storageChecking')}</b></div>
+                <div><span>{t('storage')}</span><b>{db.backend === 'device' ? t('storageDevice') : db.backend === 'preview' ? t('tempStorage') : t('storageChecking')}</b></div>
                 <div><span>{t('kvSessions')}</span><b dir="ltr">{countPhrase(lang, db.sessions.length, 'session')}</b></div>
             </div>
         </Card>
+
+        {NUTRITION ? <NutritionSettingsRow key={nutritionKey} lang={lang} ports={nutritionPorts()} /> : null}
 
         <Card>
             <div className="ld-card-h">{t('backup')}</div>
             <p className="ld-note-fine">{t('backupNote')}</p>
             <Btn variant="primary" full onClick={download}>{t('downloadBackup')}</Btn>
             <Btn full onClick={() => setShowBackup(!showBackup)}>{t('copy')}</Btn>
-            {showBackup ? <textarea className="ld-input ld-ta" dir="ltr" rows={6} readOnly value={db.exportBackup()} aria-label={t('backup')} /> : null}
+            {showBackup ? <textarea className="ld-input ld-ta" dir="ltr" rows={6} readOnly value={backupText} aria-label={t('backup')} /> : null}
+            <div className="ld-filterlabel">{t('importMode')}</div>
+            <Seg label={t('importMode')} options={[{ id: 'merge', label: t('mergeBackup') }, { id: 'restore', label: t('restoreBackup') }]}
+                value={importMode} onChange={(v) => { setImportMode(v as ImportMode); setMsg(''); }} />
+            <p className="ld-note-fine">{importMode === 'restore' ? t('restoreNote') : t('mergeNote')}</p>
             <label className="ld-file">
                 <span>{t('importFile')}</span>
                 <input type="file" accept="application/json,.json" onChange={(e) => onFile(e.target.files ? e.target.files[0] : null)} />
             </label>
             <textarea className="ld-input ld-ta" dir="ltr" rows={4} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="{ }" aria-label={t('importFile')} />
-            <Btn onClick={() => doImport(paste)} disabled={!paste.trim()}>{t('import')}</Btn>
+            <Btn onClick={() => doImport(paste, importMode)} disabled={!paste.trim()}>{importMode === 'restore' ? t('restoreBackup') : t('mergeBackup')}</Btn>
             {msg ? <p className="ld-msg" role="status">{msg}</p> : null}
         </Card>
 

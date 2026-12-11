@@ -3,10 +3,16 @@ import { useLocalState } from '@instinct/files';
 import { DEFAULT_SETTINGS } from './types';
 import type { Active, BodyEntry, CardioEntry, Checkin, Session, Settings, Snapshot, Template } from './types';
 import {
-    emptySnapshot, idbLoad, idbSave, makeBackup, mergeSnapshot, migrateLegacy, normalizeSnapshot,
-    parseBackup, withDefaults,
+    commitRestore, emptySnapshot, finishRestore, idbJournalClear, idbJournalRead, idbJournalWrite,
+    idbLoad, idbSave, isNutritionOnlyFile, makeBackup, mergeSnapshot, migrateLegacy, normalizeSnapshot,
+    parseBackup, restoreSnapshot, withDefaults, RestoreError,
 } from './storage';
-import type { MergeSummary } from './storage';
+import type { ImportMode, RestoreIo, RestoreJournal } from './storage';
+import { isFreshDevice } from '../features/nutrition/contracts/backup';
+import type { BackupNutritionSlice, MergeSummary } from './storage';
+import { BACKUP_VERSION } from './storage';
+import { DB_SUFFIX, NUTRITION } from './features';
+import { nutritionStore } from './nutrition-bridge';
 import { mergePulled, readSyncConfig, SyncClient } from './sync/app';
 import { PROGRAM_BY_ID } from '../data/programs';
 import { createSaveQueue } from './save-queue';
@@ -68,8 +74,8 @@ export type DB = {
     addCardio: (c: CardioEntry) => void;
     replaceAll: (data: Partial<Snapshot>) => void;
     clearTraining: () => void;
-    exportBackup: () => string;
-    importBackup: (text: string) => { ok: boolean; error?: string; added?: MergeSummary };
+    exportBackup: () => Promise<string>;
+    importBackup: (text: string, mode?: ImportMode) => Promise<{ ok: boolean; error?: string; detail?: string; added?: MergeSummary; restored?: boolean }>;
     sync: SyncStatus;
 };
 
@@ -127,6 +133,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
     const queue = queueRef.current;
 
+    /* A restore's workout half is a write of the whole snapshot, and it goes
+       through the same queue as every other write: the queue is told the new
+       state before the journal is cleared, so nothing that runs afterwards can
+       compose an edit from the state the device had before the restore. A refused
+       write throws, so the journal stays and the next open finishes the restore
+       rather than leaving half of it behind. */
+    const writeRestoreSnapshot = useCallback(async (snapshot: Snapshot) => {
+        const res = await queue.commit(() => snapshot);
+        if (!res.ok) throw new Error('restore-write-refused');
+    }, [queue]);
+
     /* A refused close says the workout is still open. It must not outlive the
        session it describes: discarding, clearing or erasing leaves nothing open,
        and a notice that still says otherwise is false on every screen. */
@@ -142,6 +159,45 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             try {
                 const fromIdb = await idbLoad();
                 if (!alive) return;
+                /* An interrupted restore leaves a journal naming the end state.
+                   Finishing it here is what makes a reload mid-restore land on
+                   the complete new state instead of half of it. */
+                const journal = await idbJournalRead().catch(() => null);
+                if (journal) {
+                    /* The queue decides what a write does by this ref, so the
+                       device backend is named before anything writes through it:
+                       a recovery that ran while the backend was still 'checking'
+                       would take the viewer's no-op path and lose the restore. */
+                    backendRef.current = 'device';
+                    let recovered = false;
+                    try {
+                        /* The guard judges the DEVICE, not the file: the counts
+                           come from what this device holds now (idbLoad), never
+                           from the journal's target snapshot. */
+                        await finishRestore(journal, restoreIo(await deviceCounts(fromIdb || emptySnapshot()), journal.opId, {
+                            nutritionOnly: journal.nutritionOnly === true,
+                            writeWorkout: writeRestoreSnapshot,
+                        }));
+                        setWriteError(null);
+                        recovered = true;
+                    } catch {
+                        /* The journal stays, so the next open tries again. What the
+                           device holds is what is shown, not the file's target. */
+                        setWriteError('save');
+                    }
+                    if (!alive) return;
+                    /* Whatever happened, the queue starts from what is on disk: the
+                       restored snapshot when the recovery wrote it, the device's own
+                       state when it did not. Reading it back rather than trusting
+                       the journal is what keeps a later edit from composing on a
+                       state that never landed. */
+                    const onDisk = recovered ? await idbLoad() : null;
+                    const start = onDisk || (recovered ? journal.snapshot : null) || fromIdb || emptySnapshot();
+                    setBackend('device');
+                    hydrated.current = true;
+                    setSnap(queue.replace(start));
+                    return;
+                }
                 if (fromIdb && (fromIdb.sessions.length || fromIdb.templates.length || fromIdb.cardio.length || fromIdb.body.length || fromIdb.checkins.length || fromIdb.settings.onboarded)) {
                     setBackend('device');
                     backendRef.current = 'device';
@@ -149,7 +205,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                     setSnap(queue.replace(fromIdb));
                     return;
                 }
-                const legacy = migrateLegacy();
+                /* The legacy keys are production's, on the same origin: a
+                   preview build must not read them into its own database. */
+                const legacy = DB_SUFFIX ? null : migrateLegacy();
                 if (legacy && (legacy.sessions.length || legacy.settings.onboarded)) {
                     setBackend('device');
                     backendRef.current = 'device';
@@ -371,19 +429,132 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         ...cur, sessions: [], templates: [], body: [], checkins: [], cardio: [], active: null,
         settings: { ...cur.settings, planId: null, planDay: 0, planCycle: 1 },
     })), [update]);
-    const exportBackup = useCallback(() => makeBackup(snap || emptySnapshot()), [snap]);
+    /* One file, both halves: the shell's snapshot and the nutrition slice, which
+       the nutrition store exports itself so its own validator owns the shape. */
+    const exportBackup = useCallback(async () => {
+        let slice: BackupNutritionSlice = {};
+        if (NUTRITION) {
+            try {
+                /* The store exports its own slice: the three lists and its
+                   settings block, which rides inside `settings` where the
+                   importer reads it back. */
+                slice = await nutritionStore().exportBackupSlice({ version: BACKUP_VERSION });
+            } catch {
+                /* No nutrition storage on this device: the file still carries the
+                   workout half rather than failing the whole export. */
+                slice = {};
+            }
+        }
+        return makeBackup(snap || emptySnapshot(), slice);
+    }, [snap]);
 
-    const importBackup = useCallback((text: string) => {
+    type ImportOutcome = { ok: boolean; error?: string; detail?: string; added?: MergeSummary; restored?: boolean };
+    const importBackup = useCallback(async (text: string, mode: ImportMode = 'merge'): Promise<ImportOutcome> => {
         const parsed = parseBackup(text);
-        if (!parsed.ok) return { ok: false, error: parsed.error };
-        let added: MergeSummary = { sessions: 0, templates: 0, body: 0, checkins: 0, cardio: 0 };
-        setSnap(queue.change((cur) => {
-            const merged = mergeSnapshot(cur || emptySnapshot(), parsed.snapshot);
-            added = merged.added;
-            return merged.next;
-        }));
+        /* The nutrition screen exports the nutrition half on its own. That file
+           has no workout keys, so it is imported as the nutrition half only and
+           the workout on this device is left exactly as it is. */
+        const nutritionOnly = NUTRITION && isNutritionOnlyFile(text);
+        if (!parsed.ok && !nutritionOnly) return { ok: false, error: parsed.error, detail: parsed.detail };
+        const cur = snapRef.current || emptySnapshot();
+
+        /* The device's real contents first: a restore is only allowed onto a
+           device with nothing to lose, in any of the places listed above. A
+           nutrition-only file can only put the food log at risk, so that is the
+           part it has to find empty. */
+        const counts = await deviceCounts(cur);
+        if (mode === 'restore') {
+            const blocked = nutritionOnly
+                ? (counts.foodEntries > 0 || counts.savedMeals > 0 || counts.typedFoods > 0)
+                : !isFreshDevice(counts);
+            if (blocked) return { ok: false, error: 'restoreOverHistory' };
+        }
+
+        let next: Snapshot = cur;
+        let added: MergeSummary | undefined;
+        if (!nutritionOnly && parsed.ok) {
+            if (mode === 'restore') {
+                /* Restore is absolute by contract, and it is only allowed onto a
+                   device with nothing to lose, so there is no edit in flight for it
+                   to race: the file's state is the state. */
+                next = restoreSnapshot(parsed.snapshot);
+            } else {
+                /* A merge is composed from the newest state at the moment it is
+                   written, not from the copy this call read: an edit made while the
+                   file was being read, or a write still in flight, is part of the
+                   device and has to survive the merge. */
+                const composed = await queue.commit((newest) => {
+                    const merged = mergeSnapshot(newest || emptySnapshot(), parsed.snapshot);
+                    added = merged.added;
+                    return merged.next;
+                });
+                if (!composed.ok) {
+                    setWriteError('save');
+                    return { ok: false, error: 'write' };
+                }
+                next = composed.state;
+            }
+        }
+
+        const opId = `restore-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+        const journal: RestoreJournal = {
+            opId,
+            id: opId,
+            mode,
+            startedAt: Date.now(),
+            snapshot: next,
+            nutritionText: NUTRITION ? text : null,
+            nutritionOnly,
+        };
+
+        let nutritionCounts: Partial<MergeSummary> | null = null;
+        const onNutritionCounts = (c: Partial<MergeSummary>) => { nutritionCounts = c; };
+
+        if (backend === 'device') {
+            try {
+                /* A restore writes the whole snapshot through the queue; a merge has
+                   already written its workout half the same way, so the journal here
+                   carries the nutrition half and the record of what landed. */
+                await commitRestore(journal, restoreIo(counts, opId, {
+                    nutritionOnly, onNutritionCounts,
+                    writeWorkout: mode === 'restore' ? writeRestoreSnapshot : async () => undefined,
+                }));
+            } catch (e) {
+                if (e instanceof RestoreError && e.half === 'workout') {
+                    /* The journal stays: the next open finishes the workout half,
+                       so the device ends on the file's state, not a mix. */
+                    setWriteError('save');
+                    return { ok: false, error: 'write' };
+                }
+                const cause = (e as { cause?: { errorCode?: string; detail?: string } }).cause;
+                return { ok: false, error: cause?.errorCode || 'importInvalid', detail: cause?.detail };
+            }
+        } else {
+            /* No device storage: the hosted viewer's store has no journal to
+               keep, so the halves run in order and the second cannot fail. */
+            try {
+                if (journal.nutritionText !== null) {
+                    await restoreIo(counts, opId, { nutritionOnly, onNutritionCounts, writeWorkout: writeRestoreSnapshot }).writeNutrition(journal.nutritionText, mode);
+                }
+            } catch (e) {
+                const cause = (e as { errorCode?: string; detail?: string });
+                return { ok: false, error: cause?.errorCode || 'importInvalid', detail: cause?.detail };
+            }
+        }
+
+        lastSaved.current = JSON.stringify({ s: next.settings, n: next.sessions.length, t: next.templates.length, u: next.updatedAt });
+        setSnap(next);
+        if (mode === 'restore') return { ok: true, restored: true };
+        /* One summary for one operation: the nutrition half's own counts ride in
+           it, so the message can never say nothing was added while the log grew. */
+        const zero: MergeSummary = {
+            sessions: 0, templates: 0, body: 0, checkins: 0, cardio: 0,
+            foodEntries: 0, savedMeals: 0, typedFoods: 0,
+            skippedEntries: 0, skippedMeals: 0, skippedFoods: 0,
+        };
+        added = { ...zero, ...(added || {}), ...(nutritionCounts || {}) };
         return { ok: true, added };
-    }, [queue]);
+    }, [backend, queue, writeRestoreSnapshot]);
 
     /* Write the running session immediately and only report success once the bytes are on disk.
        The save confirmation the user sees is a promise, so it waits for the write. */
@@ -462,4 +633,102 @@ export function useDB(): DB {
     const v = useContext(Ctx);
     if (!v) throw new Error('store missing');
     return v;
+}
+
+/* Everything a person can have put on this device, for the fresh-device check:
+   finished sessions and an open one, templates, cardio, body, check-ins, food
+   entries, saved meals and typed foods. */
+type DeviceCounts = {
+    sessions: number; templates: number; cardio: number; body: number; checkins: number;
+    active: number; foodEntries: number; savedMeals: number; typedFoods: number; onboarded: boolean;
+};
+
+async function deviceCounts(cur: Snapshot): Promise<DeviceCounts> {
+    let foodEntries = 0;
+    let savedMeals = 0;
+    let typedFoods = 0;
+    if (NUTRITION) {
+        try { foodEntries = await nutritionStore().countEntries(); } catch { foodEntries = 0; }
+        try { savedMeals = (await nutritionStore().listSavedMeals()).length; } catch { savedMeals = 0; }
+        try { typedFoods = (await nutritionStore().listManualFoods()).length; } catch { typedFoods = 0; }
+    }
+    return {
+        sessions: cur.sessions.length,
+        templates: cur.templates.length,
+        cardio: cur.cardio.length,
+        body: cur.body.length,
+        checkins: cur.checkins.length,
+        active: cur.active ? 1 : 0,
+        foodEntries, savedMeals, typedFoods,
+        onboarded: cur.settings.onboarded,
+    };
+}
+
+/* The pair as one journaled write, so a reload or a crash between the halves
+   cannot leave the device with half a restore. */
+function restoreIo(
+    counts: DeviceCounts,
+    opId: string,
+    options: {
+        nutritionOnly?: boolean;
+        onNutritionCounts?: (counts: Partial<MergeSummary>) => void;
+        /* The workout half is written by the caller, through the one save path;
+           there is no second way to write the snapshot from in here. */
+        writeWorkout: (snapshot: Snapshot) => Promise<void>;
+    },
+): RestoreIo {
+    return {
+        writeJournal: idbJournalWrite,
+        clearJournal: idbJournalClear,
+        writeWorkout: options.writeWorkout,
+        writeNutrition: async (file, mode) => {
+            /* A nutrition-only file is judged by its own scope: it cannot put the
+               workout half at risk, so the device's training data is not the
+               thing the guard looks at. */
+            const res = await importNutrition(file, mode, {
+                sessions: options.nutritionOnly ? 0 : counts.sessions,
+                onboarded: options.nutritionOnly ? false : counts.onboarded,
+            }, opId);
+            if (res && res.ok && res.counts) options.onNutritionCounts?.(res.counts);
+            if (res && !res.ok) {
+                const failure = new Error(res.detail || res.error || 'import failed') as Error & { errorCode?: string; detail?: string };
+                failure.errorCode = res.error;
+                failure.detail = res.detail;
+                throw failure;
+            }
+        },
+    };
+}
+
+/* The nutrition half of a backup file, run inside the shell's own import so the
+   user gets one summary and one failure path. Returns null when nutrition is off
+   or there is no nutrition storage on this device. */
+async function importNutrition(
+    text: string,
+    mode: ImportMode,
+    device: { sessions: number; onboarded: boolean },
+    opId?: string,
+): Promise<{ ok: boolean; error?: string; detail?: string; counts?: Partial<MergeSummary> } | null> {
+    if (!NUTRITION) return null;
+    try {
+        const result = await nutritionStore().importBackup(text, mode, device, { maxVersion: BACKUP_VERSION, opId });
+        const c = result.counts;
+        return {
+            ok: true,
+            counts: {
+                foodEntries: c.foodEntries, savedMeals: c.savedMeals, typedFoods: c.typedFoods,
+                skippedEntries: c.skippedEntries, skippedMeals: c.skippedMeals, skippedFoods: c.skippedFoods,
+            },
+        };
+    } catch (e) {
+        const err = e as { code?: string; message?: string; refusals?: { path: string; reason: string }[] };
+        const code = err.code;
+        if (code === 'restore_over_history') return { ok: false, error: 'restoreOverHistory' };
+        if (code === 'version_newer' || code === 'nutrition_version_newer') return { ok: false, error: 'newer' };
+        /* Every failure is a failure: a read or storage error must not come back
+           looking like nothing happened while the caller reports success. */
+        const refused = err.refusals && err.refusals.length ? err.refusals[0] : null;
+        const detail = refused ? `${refused.path}: ${refused.reason}` : err.message;
+        return { ok: false, error: code ? 'importInvalid' : 'importFailed', detail };
+    }
 }

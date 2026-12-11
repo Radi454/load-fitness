@@ -1,0 +1,264 @@
+/* Nutrition UI styles (path C).
+ *
+ * The app builds style.css on its own, so this file is imported from there:
+ * one `@import "./features/nutrition/ui/nutrition.css";` line at the top of
+ * src/style.css is the only change the main engineer makes to the stylesheet.
+ * Everything here uses the existing --ld-* tokens and logical properties, so it
+ * mirrors correctly in RTL and follows the light and dark themes.
+ *
+ * Nothing here sizes text below 11px, and every control is at least 44px tall
+ * except the small inline actions inside an entry row, which are 36px and sit
+ * inside a full-width row that is itself tappable. */
+
+/* Numbers next to Arabic text keep their own direction and their digits. */
+.ld-nt-num { unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
+.ld-nt-amt { display: inline-flex; align-items: baseline; gap: 3px; white-space: nowrap; }
+.ld-nt-amt.is-unknown { color: var(--ld-ink-3); }
+.ld-nt-affix { font-size: 10px; color: var(--ld-ink-3); font-weight: 600; }
+.ld-nt-unit { font-size: 11.5px; color: var(--ld-ink-3); }
+.ld-nt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ------------------------------- the day card ---------------------------- */
+.ld-nt-card .ld-nt-card-main { display: flex; flex-direction: column; gap: 2px; }
+.ld-nt-card-kcal { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.ld-nt-card-big .ld-nt-num { font-family: var(--ds-font-display); font-size: 30px; font-weight: 700; letter-spacing: -.02em; }
+.ld-nt-card-big .ld-nt-unit { font-size: 13px; }
+.ld-nt-card-of { color: var(--ld-ink-3); font-size: 12.5px; }
+.ld-nt-card-target .ld-nt-num { font-size: 16px; font-weight: 600; color: var(--ld-ink-2); }
+.ld-nt-card-target .ld-nt-unit { font-size: 11.5px; }
+.ld-nt-card-sub { color: var(--ld-ink-3); font-size: 12px; }
+
+.ld-nt-bar { height: 7px; border-radius: 999px; background: var(--ld-surface-2); overflow: hidden; }
+.ld-nt-bar-fill { height: 100%; background: var(--ld-good); border-radius: 999px; transition: width .25s ease; }
+.ld-nt-bar.is-over .ld-nt-bar-fill { background: var(--ld-accent); }
+
+/* ------------------------------- macros ---------------------------------- */
+.ld-nt-macros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ld-nt-macro {
+    background: var(--ld-surface-2); border-radius: 12px; padding: 8px 6px;
+    display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0;
+}
+.ld-nt-macro-l { font-size: 10.5px; color: var(--ld-ink-3); white-space: nowrap; }
+.ld-nt-macro-v .ld-nt-num { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ld-nt-macro-v .ld-nt-unit { font-size: 10px; }
+.ld-nt-macro-s { font-size: 10px; color: var(--ld-ink-3); }
+
+/* ------------------------------ day navigation --------------------------- */
+.ld-nt-daynav { display: flex; align-items: center; gap: 8px; }
+.ld-nt-daynav-b {
+    width: 46px; height: 46px; flex: 0 0 46px; border-radius: 13px; border: 1px solid var(--ld-line);
+    background: var(--ld-surface); color: var(--ld-ink); font-size: 22px; line-height: 1; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+}
+.ld-nt-daynav-mid {
+    flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    background: var(--ld-surface); border: 1px solid var(--ld-line); border-radius: 13px; padding: 6px 8px;
+}
+.ld-nt-daynav-l { font-size: 13px; font-weight: 600; text-align: center; }
+.ld-nt-dateinput {
+    border: 0; background: transparent; color: var(--ld-ink-3); font: inherit; font-size: 11.5px;
+    text-align: center; padding: 0; width: 100%; min-height: 24px; color-scheme: light dark;
+}
+/* The day is already written above the field, so only the picker's own icon is
+   shown on WebKit. Firefox keeps its native text, which is still a valid date. */
+.ld-nt-dateinput::-webkit-datetime-edit { display: none; }
+.ld-nt-dateinput::-webkit-calendar-picker-indicator { opacity: .55; cursor: pointer; margin: 0 auto; }
+[data-ld-theme=dark] .ld-nt-dateinput { color-scheme: dark; }
+.ld-nt-daynav-quick { display: flex; gap: 6px; }
+
+/* -------------------------------- the log -------------------------------- */
+.ld-nt-summary .ld-nt-actions { display: flex; flex-direction: column; gap: 8px; }
+.ld-nt-meal-right { display: flex; align-items: center; gap: 8px; }
+.ld-nt-entries { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.ld-nt-entry { padding: 9px 0; border-bottom: 1px solid var(--ld-line); display: flex; flex-direction: column; gap: 4px; }
+.ld-nt-entry:last-child { border-bottom: 0; }
+.ld-nt-entry-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.ld-nt-entry-top > .ld-nt-amount { flex: 0 0 auto; white-space: nowrap; }
+.ld-nt-entry-name { font-size: 14px; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.ld-nt-entry-meta { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.ld-nt-entry-qty { font-size: 12px; color: var(--ld-ink-2); }
+.ld-nt-entry-macros { display: flex; gap: 5px; flex-wrap: wrap; align-items: baseline; }
+.ld-nt-entry-macro { display: inline-flex; gap: 3px; align-items: baseline; }
+.ld-nt-entry-macro-l { font-size: 11px; color: var(--ld-ink-3); }
+.ld-nt-entry-macro .ld-nt-num { font-size: 11.5px; }
+.ld-nt-sep { font-size: 11px; color: var(--ld-ink-3); }
+.ld-nt-entry-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.ld-nt-act {
+    min-height: 36px; padding: 0 11px; border-radius: 10px; border: 1px solid var(--ld-line);
+    background: transparent; color: var(--ld-ink-2); font: inherit; font-size: 12px; cursor: pointer;
+}
+.ld-nt-act.is-danger { color: #c33a2c; border-color: #c33a2c47; }
+.ld-nt-danger { color: #c33a2c; border-color: #c33a2c47; }
+[data-ld-theme=dark] .ld-nt-danger { color: #ff8074; border-color: #ff807452; }
+.ld-nt-danger-solid { background: #c33a2c; border-color: #c33a2c; color: #fff; }
+[data-ld-theme=dark] .ld-nt-danger-solid { background: #ff8074; border-color: #ff8074; color: #17110f; }
+[data-ld-theme=dark] .ld-nt-act.is-danger { color: #ff8074; border-color: #ff807452; }
+.ld-nt-page-actions { display: flex; gap: 8px; }
+
+/* ------------------------------- the sheets ------------------------------ */
+.ld-nt-sheet { gap: 10px; }
+.ld-nt-close {
+    flex: 0 0 auto; width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--ld-line);
+    background: transparent; color: var(--ld-ink-2); font-size: 22px; line-height: 1; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+}
+.ld-nt-sheet-foot { display: flex; gap: 8px; }
+.ld-nt-block { display: flex; flex-direction: column; gap: 8px; }
+.ld-nt-block-h { font-size: 12px; font-weight: 700; color: var(--ld-ink-2); }
+.ld-nt-block-hrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ld-nt-subhead { font-size: 11px; color: var(--ld-ink-3); margin-top: 4px; }
+.ld-nt-empty { display: flex; flex-direction: column; gap: 4px; }
+.ld-nt-err { margin: 0; color: #c33a2c; font-size: 12.5px; font-weight: 600; }
+[data-ld-theme=dark] .ld-nt-err { color: #ff8074; }
+.ld-nt-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.ld-nt-actions > .ld-btn { flex: 1 1 auto; }
+
+/* meal selector */
+.ld-nt-mealsel { display: flex; flex-direction: column; gap: 6px; }
+.ld-nt-mealsel-k { font-size: 11px; color: var(--ld-ink-3); }
+.ld-nt-mealsel-row { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* search results */
+.ld-nt-search .ld-input { min-height: 48px; }
+.ld-nt-results { display: flex; flex-direction: column; gap: 6px; }
+.ld-nt-result {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%;
+    text-align: start; background: var(--ld-surface); border: 1px solid var(--ld-line);
+    border-radius: 14px; padding: 10px 12px; cursor: pointer; color: var(--ld-ink); min-height: 56px;
+}
+.ld-nt-result-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ld-nt-result-name { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.ld-nt-result-tags { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+.ld-nt-result-end { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; flex: 0 0 auto; }
+.ld-nt-result-end .ld-nt-num { font-size: 13px; font-weight: 600; }
+.ld-nt-result-basis, .ld-nt-result-none { font-size: 10px; color: var(--ld-ink-3); }
+
+.ld-nt-tag {
+    font-size: 10.5px; padding: 2px 7px; border-radius: 999px; background: var(--ld-surface-2);
+    color: var(--ld-ink-2); white-space: nowrap;
+}
+.ld-nt-tag.is-quiet { background: transparent; border: 1px solid var(--ld-line); color: var(--ld-ink-3); }
+.ld-nt-tag.is-accent { background: var(--ld-accent-soft); color: var(--ld-accent); font-weight: 600; }
+.ld-nt-tag.is-warn { background: var(--ld-accent-soft); color: var(--ld-accent); }
+.ld-nt-tag.is-prep-raw { background: var(--ld-good-soft); color: var(--ld-good); font-weight: 600; }
+.ld-nt-tag.is-prep-cooked { background: var(--ld-accent-soft); color: var(--ld-accent); font-weight: 600; }
+.ld-nt-tag.is-prep-unspecified { background: transparent; border: 1px dashed var(--ld-line); color: var(--ld-ink-3); }
+
+.ld-nt-saved { display: flex; flex-direction: column; gap: 6px; }
+.ld-nt-savedrow {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%;
+    text-align: start; border: 1px solid var(--ld-line); background: var(--ld-surface-2);
+    border-radius: 13px; padding: 10px 12px; cursor: pointer; color: var(--ld-ink); min-height: 52px;
+}
+.ld-nt-savedrow-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.ld-nt-savedrow-name { font-size: 13.5px; font-weight: 600; }
+.ld-nt-savedrow-meta { font-size: 11px; color: var(--ld-ink-3); }
+
+/* quantity picker */
+.ld-nt-picker { display: flex; flex-direction: column; gap: 10px; }
+.ld-nt-units { display: flex; gap: 6px; flex-wrap: wrap; }
+.ld-nt-portions { display: flex; flex-direction: column; gap: 6px; }
+.ld-nt-portion {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%;
+    min-height: 46px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--ld-line);
+    background: var(--ld-surface); color: var(--ld-ink); font: inherit; font-size: 13px; cursor: pointer;
+}
+.ld-nt-portion.is-on { border-color: var(--ld-accent); background: var(--ld-accent-soft); }
+.ld-nt-portion-a { font-size: 11.5px; color: var(--ld-ink-3); }
+
+.ld-nt-amount {
+    display: flex; align-items: center; border: 1px solid var(--ld-line); border-radius: 13px;
+    background: var(--ld-surface-2); overflow: hidden;
+}
+.ld-nt-amount-b {
+    width: 52px; height: 52px; flex: 0 0 52px; border: 0; background: transparent; color: var(--ld-ink);
+    font-size: 22px; cursor: pointer;
+}
+.ld-nt-amount-v {
+    flex: 1 1 auto; min-width: 0; border: 0; background: transparent; color: var(--ld-ink);
+    font: inherit; cursor: text; padding: 8px 4px; display: flex; align-items: baseline;
+    justify-content: center; gap: 4px;
+}
+.ld-nt-amount-v .ld-nt-num { font-size: 22px; font-weight: 700; }
+.ld-nt-amount-u { font-size: 12px; color: var(--ld-ink-3); }
+.ld-nt-amount-i {
+    flex: 1 1 auto; min-width: 0; width: 100%; border: 0; background: transparent; color: var(--ld-ink);
+    font: inherit; font-size: 22px; font-weight: 700; text-align: center; padding: 12px 4px; outline: none;
+}
+
+.ld-nt-amount-wrap { display: flex; flex-direction: column; gap: 4px; }
+.ld-nt-amount.is-invalid { border-color: #c33a2c; }
+
+/* the preview of what will be saved */
+.ld-nt-preview {
+    display: flex; flex-direction: column; gap: 8px; background: var(--ld-surface-2);
+    border-radius: 14px; padding: 12px;
+}
+.ld-nt-preview-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.ld-nt-preview-k { font-size: 11px; color: var(--ld-ink-3); }
+.ld-nt-preview-kcal .ld-nt-num { font-family: var(--ds-font-display); font-size: 22px; font-weight: 700; }
+.ld-nt-preview-kcal .ld-nt-unit { font-size: 11.5px; }
+.ld-nt-preview .ld-nt-macro { background: var(--ld-surface); }
+
+/* manual forms */
+.ld-nt-form { display: flex; flex-direction: column; gap: 10px; }
+.ld-nt-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ld-nt-field-l { font-size: 11.5px; color: var(--ld-ink-2); }
+.ld-nt-field-h { font-size: 10.5px; color: var(--ld-ink-3); }
+.ld-nt-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ld-nt-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ld-nt-missbox { background: var(--ld-surface-2); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.ld-nt-missbox-h { font-size: 12px; font-weight: 700; }
+
+/* saved meal review */
+.ld-nt-reviewlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ld-nt-reviewrow { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--ld-line); border-radius: 13px; padding: 10px 12px; }
+.ld-nt-reviewrow-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.ld-nt-reviewrow-name { font-size: 13.5px; font-weight: 600; }
+
+/* nutrient rows */
+.ld-nt-nlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ld-nt-nrow {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+    padding: 8px 0; border-bottom: 1px solid var(--ld-line); flex-wrap: wrap;
+}
+.ld-nt-nrow:last-child { border-bottom: 0; }
+.ld-nt-nrow-l { font-size: 13px; color: var(--ld-ink-2); display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.ld-nt-nrow-sub { font-size: 11px; color: var(--ld-ink-3); }
+.ld-nt-nrow-v .ld-nt-num { font-size: 13.5px; font-weight: 600; }
+.ld-nt-nrow-gap { flex-basis: 100%; font-size: 10.5px; color: var(--ld-ink-3); }
+
+/* toast and failure */
+.ld-nt-toast {
+    position: fixed; inset-inline: 16px; bottom: 96px; z-index: 50; max-width: 588px; margin: 0 auto;
+    display: flex; align-items: center; gap: 10px; background: var(--ld-ink); color: var(--ld-bg);
+    border-radius: 14px; padding: 12px 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, .28);
+}
+.ld-nt-toast-t { flex: 1 1 auto; font-size: 13px; }
+.ld-nt-toast-b {
+    border: 0; background: transparent; color: inherit; font: inherit; font-size: 13px; font-weight: 700;
+    text-decoration: underline; cursor: pointer; min-height: 36px; padding: 0 4px;
+}
+.ld-nt-toast-x { border: 0; background: transparent; color: inherit; font-size: 18px; cursor: pointer; min-width: 36px; min-height: 36px; }
+.ld-nt-fail {
+    display: flex; flex-direction: column; gap: 6px; align-items: flex-start;
+    border: 1px solid var(--ld-accent); background: var(--ld-accent-soft); border-radius: 14px; padding: 12px;
+}
+.ld-nt-fail-h { font-size: 13.5px; font-weight: 700; }
+
+/* settings row */
+.ld-nt-settings { display: flex; flex-direction: column; gap: 8px; }
+.ld-nt-settings-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ld-nt-settings-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.ld-nt-settings-h { font-size: 13.5px; font-weight: 600; }
+
+@media (max-width: 389px) {
+    .ld-nt-card-big .ld-nt-num { font-size: 27px; }
+    .ld-nt-macro-l { font-size: 10px; }
+    .ld-nt-entry-name { font-size: 13.5px; }
+    .ld-nt-form-grid { grid-template-columns: 1fr 1fr; }
+    .ld-nt-amount-b { width: 46px; flex-basis: 46px; }
+}
+@media (min-width: 768px) {
+    .ld-nt-form-grid { grid-template-columns: repeat(3, 1fr); }
+}

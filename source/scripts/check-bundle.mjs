@@ -21,7 +21,35 @@ const MARKERS = [
     ['get("onboarded")', 'an ?onboarded= read'],
     ['get("lang")', 'a ?lang= read'],
     ['get("theme")', 'a ?theme= read'],
+    /* The nutrition screenshot harness must never ship: it has its own day
+       totals and portion math, which would be a second source of numbers. */
+    ['no such saved meal', 'the nutrition fixture ports'],
+    ['screen=card', 'the nutrition screenshot harness'],
 ];
+
+/* The harness's own module graph: nothing outside ui/dev may import it, so it
+   cannot be pulled into the app by a stray import either. */
+const srcDir = path.join(repoDir, 'source', 'src');
+const devDir = path.join(srcDir, 'features', 'nutrition', 'ui', 'dev');
+
+async function* walk(dir) {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) yield* walk(full);
+        else if (/\.(ts|tsx)$/.test(entry.name)) yield full;
+    }
+}
+
+const stray = [];
+for await (const file of walk(srcDir)) {
+    if (file.startsWith(devDir + path.sep)) continue;
+    const text = await readFile(file, 'utf8');
+    if (/from\s+['"][^'"]*ui\/dev\/|from\s+['"]\.\/dev\//.test(text)) stray.push(path.relative(repoDir, file));
+}
+if (stray.length) {
+    console.error(`check-bundle: the nutrition screenshot harness is imported outside ui/dev by ${stray.join(', ')}`);
+    process.exitCode = 1;
+}
 
 const files = (await readdir(assetsDir)).filter((f) => f.endsWith('.js'));
 if (!files.length) {

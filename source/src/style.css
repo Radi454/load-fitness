@@ -52,6 +52,17 @@ html,body,#root{margin:0;min-height:100%}body{background:var(--ld-bg);color:var(
 .ld-bottomnav .ld-tab { min-height: 52px; }
 .ld-bottomnav .ld-tab-l { font-size: 11px; }
 .ld-navspace { height: 84px; flex: 0 0 auto; }
+/* Content dissolves into the canvas just above the bar instead of being read
+   through it: the glass stays glass, but nothing behind it is legible. */
+.ld-bottomnav::before {
+    content: ''; position: absolute; inset-inline: 0; bottom: 100%; height: 22px;
+    background: linear-gradient(to top, rgba(244, 248, 252, .96), rgba(244, 248, 252, 0));
+    pointer-events: none;
+}
+[data-ld-theme=dark] .ld-bottomnav { background: var(--ld-surface); }
+[data-ld-theme=dark] .ld-bottomnav::before {
+    background: linear-gradient(to top, rgba(10, 17, 32, .96), rgba(10, 17, 32, 0));
+}
 .ld-mast-settings {
     flex: 0 0 auto; border: 1px solid var(--ld-line); background: var(--ld-surface);
     color: var(--ld-ink-2); border-radius: 11px; width: 38px; height: 38px;
@@ -141,9 +152,10 @@ body { background: var(--ld-bg); }
 
 /* ---- bottom navigation: restrained glass, four destinations -------------- */
 .ld-tabs.ld-bottomnav {
-    background: var(--ld-glass);
-    -webkit-backdrop-filter: saturate(180%) blur(16px);
-    backdrop-filter: saturate(180%) blur(16px);
+    /* Solid, not glass: at any translucency the chart's line and its dots read
+       through the bar and look like a second row of icons. The glass stays on
+       the sheets, where nothing scrolls behind it. */
+    background: var(--ld-surface);
     border: 1px solid var(--ld-glass-line);
     border-bottom: 0;
     border-radius: 20px 20px 0 0;
@@ -190,9 +202,20 @@ body { background: var(--ld-bg); }
     display: flex;
     box-shadow: var(--ld-shadow-accent);
 }
+/* The photo is full-bleed under this veil, so there is no edge anywhere: the
+   card's own gradient is painted over it, opaque behind the words and thin
+   enough at the far side for the athlete to read as standing in the gradient
+   rather than pasted onto it. */
 .gb-hero::before {
-    content: ''; position: absolute; inset: 0; z-index: 1;
-    background: var(--ld-grad-sheen); pointer-events: none;
+    content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    background:
+        linear-gradient(to right, rgba(22, 104, 220, .42) 0%, rgba(22, 104, 220, 0) 58%),
+        linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 55%);
+}
+.ld-app[dir=rtl] .gb-hero::before {
+    background:
+        linear-gradient(to left, rgba(22, 104, 220, .42) 0%, rgba(22, 104, 220, 0) 58%),
+        linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 55%);
 }
 .gb-hero-txt {
     position: relative; z-index: 3; display: flex; flex-direction: column;
@@ -212,28 +235,26 @@ body { background: var(--ld-bg); }
 }
 .gb-hero-m { font-size: 12.5px; color: rgba(255, 255, 255, .88); line-height: 1.4; }
 .gb-hero-act { margin-top: auto; padding-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+/* The athlete is a cut-out with real alpha, so the card's own gradient is the
+   only background behind him: there is no photo background to mismatch and no
+   seam. A short feather on the inner edge keeps the crop from reading as a
+   straight cut where the figure leaves the card. */
 .gb-hero-art {
-    position: absolute; inset-block: 0; inset-inline-end: 0; width: 45%;
-    z-index: 2; pointer-events: none; overflow: hidden;
-    /* The photo fades into the card on its inner edge with a mask, not a
-       coloured overlay: the card's gradient moves across the width, so any
-       single colour would leave a visible seam. */
-    -webkit-mask-image: linear-gradient(to left, #000 40%, rgba(0, 0, 0, 0) 100%);
-    mask-image: linear-gradient(to left, #000 40%, rgba(0, 0, 0, 0) 100%);
-}
-/* Scoped to the app root, not to [dir=rtl]: index.html itself carries dir=rtl
-   for the first paint, so an unscoped selector would also match the English
-   screen and fade the wrong edge. */
-.ld-app[dir=rtl] .gb-hero-art {
-    -webkit-mask-image: linear-gradient(to right, #000 40%, rgba(0, 0, 0, 0) 100%);
-    mask-image: linear-gradient(to right, #000 40%, rgba(0, 0, 0, 0) 100%);
+    position: absolute; inset-block: 0; inset-inline-end: 0; width: 54%;
+    z-index: 1; pointer-events: none; overflow: hidden;
 }
 .gb-hero-art img {
-    width: 100%; height: 100%; object-fit: cover; object-position: 58% 16%;
+    width: 100%; height: 100%; object-fit: contain; object-position: bottom center;
     opacity: 0; transition: opacity var(--ld-dur-slow) var(--ld-ease);
+    -webkit-mask-image: linear-gradient(to left, #000 76%, rgba(0, 0, 0, 0) 100%);
+    mask-image: linear-gradient(to left, #000 76%, rgba(0, 0, 0, 0) 100%);
 }
 .gb-hero-art img.is-loaded { opacity: 1; }
-.ld-app[dir=rtl] .gb-hero-art img { transform: scaleX(-1); object-position: 58% 16%; }
+.ld-app[dir=rtl] .gb-hero-art img {
+    transform: scaleX(-1);
+    -webkit-mask-image: linear-gradient(to right, #000 76%, rgba(0, 0, 0, 0) 100%);
+    mask-image: linear-gradient(to right, #000 76%, rgba(0, 0, 0, 0) 100%);
+}
 
 .gb-btn-white {
     border: 0; border-radius: var(--ld-radius-pill); background: #fff; color: var(--ld-accent-ink);

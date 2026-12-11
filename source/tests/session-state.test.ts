@@ -475,3 +475,32 @@ test('a session logged before gym mode still answers «آخر مرة» for its e
     assert.equal(last?.reps, 8);
     assert.equal(lastPerformance([old], 'barbell-row', 'work', 0), null, 'an exercise the old log never trained has no last time');
 });
+
+/* ---------------- the three numbers on the summary ---------------- */
+
+test('two measured sets add up, and the session and rest numbers agree with them', () => {
+    /* The measured flow, twice: start, finish a second and a half later, confirm,
+       skip the rest, and the same again. The summary is built from the closed
+       session, so this is exactly what it has to read. */
+    const first = confirmSet(finishSet(startSet(fixture(), T0), T0 + 1_500), T0 + 1_600, { weightKg: 20, reps: 10 });
+    const rested = skipRest(first.active, T0 + 2_000);
+    const second = confirmSet(finishSet(startSet(rested, T0 + 3_000), T0 + 4_500), T0 + 4_600, { weightKg: 20, reps: 10 });
+
+    const closed: Session = { ...second.active.session, end: T0 + 5_000 };
+    const summary = summaryOf(closed, T0 + 5_000);
+    assert.equal(summary.measuredSets, 2, 'both sets were measured');
+    assert.equal(summary.unmeasuredSets, 0);
+    assert.equal(summary.measuredSetMs, 3_000, 'a second and a half twice');
+    assert.equal(summary.restMs, 500, 'the rest began when the set finished, and was skipped half a second later');
+    assert.equal(summary.totalMs, 5_000, 'from the session stamp to the end');
+
+    /* And the stored sets carry the stamps the summary adds up, so nothing is
+       being recovered from a counter that only lives on screen. */
+    const stored = closed.entries.flatMap((e) => e.sets).filter((s) => s.done);
+    assert.equal(stored.length, 2);
+    for (const set of stored) {
+        assert.equal(typeof set.startedAt, 'number');
+        assert.equal(typeof set.finishedAt, 'number');
+        assert.ok((set.finishedAt as number) > (set.startedAt as number));
+    }
+});

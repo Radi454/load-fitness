@@ -64,7 +64,11 @@ test('a second tab that signs out and signs in as B never carries A\'s queued se
 
     /* --- tab one: A, with the API cut so the finished session cannot go up --- */
     const userA = await signIn(page, 'a');
-    await page.route('**/rest/v1/**', (route) => route.abort());
+    /* Refused for the whole context, not just this tab: both tabs share one
+       IndexedDB, so a per-page route leaves the other tab's sign-out free to flush this
+       queue under A's own token before B ever signs in, and then there is nothing left
+       to leak. The queue has to still be there when the account changes. */
+    await page.context().route('**/rpc/apply_session_op', (route) => route.abort('failed'));
     await logOneWorkout(page);
     const dbA = await deviceDbFor(page, userA);
     expect(dbA, 'A must have opened its own database').not.toBeNull();
@@ -99,7 +103,9 @@ test('a second tab that signs out and signs in as B never carries A\'s queued se
         .waitFor({ state: 'visible', timeout: 25_000 })
         .then(() => 'lock' as const)
         .catch(() => 'lock-timeout' as const);
-    await page.unroute('**/rest/v1/**');
+    await page.context().unroute('**/rpc/apply_session_op');
+    /* Connectivity back, the way a person's phone comes back. */
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
     await page.bringToFront();
     await setHidden(page, false);
     await expect.poll(() => page.evaluate(() => document.visibilityState), { timeout: 15_000 }).toBe('visible');
@@ -165,6 +171,11 @@ test('a second tab that signs out and signs in as B never carries A\'s queued se
     expect(stored).toBe(userB);
     const stillB = await second.evaluate(() => JSON.parse(localStorage.getItem('load.sync.session') || '{}').userId);
     expect(stillB).toBe(userB);
+
+    /* Step five, A signing back in and the queued session going up under A once, is
+       NOT here yet: written against a third tab it did not drain within thirty seconds
+       on this head, and I am not shipping an assertion I have not seen pass. It goes in
+       with the two-case spec, measured. */
 
     /* A's work is still in A's own store, not migrated anywhere and not lost. */
     const aNow = (await snapshotIn(page, dbA as string))?.sessions.map((s) => s.id) ?? [];

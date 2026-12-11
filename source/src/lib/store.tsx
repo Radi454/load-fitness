@@ -237,7 +237,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             if (event.key !== null && event.key !== SESSION_KEY) return;
             if (hydrated.current) return;
             const live = readSession(window.localStorage);
-            if (live && live.userId === scopeRef.current) return;
+            /* Compared as null to null: a device with no account has no scope, and
+               removing the session there is not a switch and must not lock the tab. */
+            if ((live?.userId ?? null) === scopeRef.current) return;
             lockAccount({ expected: scopeRef.current ?? '', found: live?.userId ?? null });
         };
         window.addEventListener('storage', onEarlyChange);
@@ -422,8 +424,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         /* Food storage follows the same session as the sync config, and is switched
            first: the config is what starts a food drain, and that drain has to open
            the account's own database, not the one that was open a moment ago. */
-        setNutritionScope(session?.userId ?? null);
-        setSyncConfig(endpoint && session ? syncConfigFromSession(endpoint, session) : null);
+        /* Published only while this tab is not locked: a locked tab is not the account
+           in storage, and a config published from it is what starts a drain under the
+           wrong account. The guard is here rather than implied by the effect's deps,
+           so it holds by construction. */
+        const locked = lockedRef.current;
+        setNutritionScope(locked ? null : session?.userId ?? null);
+        setSyncConfig(!locked && endpoint && session ? syncConfigFromSession(endpoint, session) : null);
         if (!ready || syncStarted.current) return;
         if (!endpoint) {
             setSync((cur) => ({ ...cur, state: 'off', auth: 'ok', email: null }));

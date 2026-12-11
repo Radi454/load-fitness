@@ -355,8 +355,14 @@ export function createTokenSource(options: {
                    storage: otherwise the write would put this account's renewed token
                    over the other account's session. */
                 const after = readSession(options.storage);
-                if (!after || after.userId !== options.userId || after.accessToken !== session.accessToken) {
-                    throw new SessionSwitchedError(options.userId, after?.userId ?? 'signed-out');
+                if (!after) throw new SessionSwitchedError(options.userId, 'signed-out');
+                if (after.userId !== options.userId) throw new SessionSwitchedError(options.userId, after.userId);
+                if (after.accessToken !== session.accessToken) {
+                    /* The same account, renewed by another tab while this one waited:
+                       ordinary, and not a switch. Its session is newer than anything
+                       this call produced, so it is returned as it is and nothing is
+                       written over it. */
+                    return after;
                 }
                 writeSession(options.storage, next);
                 return next;
@@ -377,8 +383,14 @@ export function createTokenSource(options: {
                        account is kept too, because the tokens the server refused are
                        not the tokens it now holds. */
                     const live = readSession(options.storage);
-                    if (live && (live.userId !== session.userId || live.refreshToken !== session.refreshToken)) {
+                    if (live && live.userId !== session.userId) {
                         throw new SessionSwitchedError(session.userId, live.userId);
+                    }
+                    if (live && live.refreshToken !== session.refreshToken) {
+                        /* The same account, with tokens another tab obtained while this
+                           answer was in the air. Those are not the tokens the server
+                           refused, so nothing is cleared and the live session is used. */
+                        return live;
                     }
                     clearSession(options.storage);
                     throw new SessionExpiredError('expired');

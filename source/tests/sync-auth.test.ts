@@ -284,7 +284,7 @@ test('a refused renewal that answers after another account signed in does not si
     assert.deepEqual(readSession(storage), other, 'the refused renewal wiped the session of the account that signed in while it was in the air');
 });
 
-test('a refused renewal keeps a newer session for the same account, because those tokens were not the refused ones', async () => {
+test('a refused renewal answers with a newer session for the same account, and clears nothing', async () => {
     const storage = memoryStorage();
     writeSession(storage, { ...(sessionFromTokenResponse(grant()) as SyncSession), expiresAt: 1_000_001 });
     const renewedElsewhere = { ...(sessionFromTokenResponse(grant({ access_token: 'access-9', refresh_token: 'refresh-9' })) as SyncSession), expiresAt: 1_800_000_000 };
@@ -301,7 +301,10 @@ test('a refused renewal keeps a newer session for the same account, because thos
     writeSession(storage, renewedElsewhere);
     release();
 
-    await assert.rejects(() => pending, (err: unknown) => err instanceof SessionSwitchedError);
+    /* Not a switch: the same account, with tokens another tab obtained. The call
+       answers with that newer session, because the tokens the server refused are not
+       the ones now in storage, and nothing is cleared. */
+    assert.equal(await pending, renewedElsewhere.accessToken);
     assert.deepEqual(readSession(storage), renewedElsewhere, 'the newer session for the same account was cleared by an answer about the older one');
 });
 

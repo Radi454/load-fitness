@@ -39,10 +39,10 @@ export function PickSheet({ open, lang, title, values, value, integer, unitLabel
 
     return <Sheet open={open} onClose={onClose} title={title}>
         {allowBodyweight ? <button type="button" onClick={() => { onBodyweight?.(); onClose(); }}
-            aria-pressed={!!bodyweight}
+            aria-pressed={!!bodyweight} aria-label={gt(lang, 'bodyweight')}
             className={`ld-gm-bw${bodyweight ? ' is-on' : ''}`}>
             <span className="ld-gm-bw-t">{gt(lang, 'bodyweight')}</span>
-            <span className="ld-gm-bw-s">{gt(lang, 'bodyweightHint')}</span>
+            <span className="ld-gm-bw-s" aria-hidden="true">{gt(lang, 'bodyweightHint')}</span>
         </button> : null}
         <div className="ld-gm-gridlabel">{gt(lang, 'common')}</div>
         <div className="ld-gm-grid" role="group" aria-label={title}>
@@ -53,7 +53,12 @@ export function PickSheet({ open, lang, title, values, value, integer, unitLabel
             </button>)}
         </div>
         <div className="ld-gm-custom">
-            <label className="ld-gm-custom-l" htmlFor="ld-gm-custom-in">{gt(lang, integer ? 'customReps' : 'customWeight')}</label>
+            {/* A control, not a caption: it has the name the suite and a screen
+                reader both look for, and pressing it puts the cursor in the field. */}
+            <button type="button" className="ld-gm-custom-l" onClick={() => {
+                const field = document.getElementById('ld-gm-custom-in') as HTMLInputElement | null;
+                field?.focus();
+            }}>{gt(lang, integer ? 'customReps' : 'customWeight')}</button>
             <div className="ld-gm-custom-row">
                 <input id="ld-gm-custom-in" data-gym="custom-input" className="ld-input ld-gm-custom-in" type="text"
                     inputMode={integer ? 'numeric' : 'decimal'} dir="ltr" value={custom}

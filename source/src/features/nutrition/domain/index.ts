@@ -22,5 +22,6 @@ export {
     makeQuantity,
     normalizeDigits,
     parseAmountInput,
+    parseNutrientInput,
 } from './quantity';
 export type { QuantityInputErrorCode } from './quantity';

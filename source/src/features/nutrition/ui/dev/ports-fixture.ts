@@ -264,6 +264,16 @@ export function createFixturePorts(options: FixtureOptions = {}): NutritionPorts
             if (!Number.isFinite(n) || n <= 0 || n > 1_000_000) return null;
             return n;
         },
+        /* The same reading, but zero is allowed: a label can state "fat 0 g". */
+        parseValue: (raw: string): number | null => {
+            const zeroOk = raw.trim();
+            if (!zeroOk) return null;
+            const n = Number(zeroOk.replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (ch) => {
+                const code = ch.charCodeAt(0);
+                return String(code - (code >= 0x06f0 ? 0x06f0 : 0x0660));
+            }).replace(/\u066b/g, '.').replace(/,/g, '.'));
+            return Number.isFinite(n) && n >= 0 && n <= 1_000_000 ? n : null;
+        },
         settings: {
             get: async () => (unavailable ? refuse<NutritionSettings>() : settings),
             setTarget: async (kcal) => { settings = { ...settings, targetKcal: kcal }; },

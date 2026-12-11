@@ -54,7 +54,7 @@ There is no preview store and no in-memory fallback. If IndexedDB is missing the
 store rejects with `no_indexeddb` and the UI has to say so; the plan's P1 finding
 was a fallback that reported a save that never happened.
 
-## Typed-in foods (`manual.create`)
+## Typed-in foods (`createManualFood`)
 
 `createManualFood(input)` turns a form into a stored `FoodRevision` with
 `valueStatus: 'manual'` and `source.provider: 'manual'`, so the rest of the app

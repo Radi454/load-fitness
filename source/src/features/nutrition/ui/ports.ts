@@ -125,6 +125,10 @@ export type NutritionPorts = {
      *  a usable amount (empty, zero, negative, not a number). */
     parseAmount(raw: string): number | null;
 
+    /** Path B's `parseNutrientInput`: the same reading, but a zero the label states
+     *  is a value ("fat 0 g"), and only an empty or unusable field is null. */
+    parseValue(raw: string): number | null;
+
     settings: {
         get(): Promise<NutritionSettings>;
         setTarget(kcal: number | null): Promise<void>;

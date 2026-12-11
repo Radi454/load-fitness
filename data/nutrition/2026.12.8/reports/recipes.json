@@ -1,0 +1,1457 @@
+{
+  "releaseId": "2026.12.8",
+  "basis": "Every Egyptian dish and bread is computed from the USDA foods listed in its recipe, by weight. The per-100 g numbers are the sum of each ingredient's contribution divided by the sum of the listed weights, so they describe that one recipe and not every version of the dish. A bread is weighed as dough: baking drives water off, so the baked loaf is lighter than the same dough and its per-100 g numbers run higher than this record. A nutrient that none of the ingredients reports is stored as unknown; a nutrient that only some ingredients report is a lower bound, and the manifest lists which nutrients are incomplete for each recipe.",
+  "recipes": [
+    {
+      "foodId": "eg-koshari",
+      "totalWeightGrams": 1254,
+      "servings": 4,
+      "ingredients": [
+        {
+          "foodId": "usda-168878",
+          "grams": 300,
+          "role": "rice, cooked"
+        },
+        {
+          "foodId": "usda-172421",
+          "grams": 250,
+          "role": "brown lentils, cooked"
+        },
+        {
+          "foodId": "usda-169737",
+          "grams": 250,
+          "role": "macaroni, cooked"
+        },
+        {
+          "foodId": "usda-173757",
+          "grams": 150,
+          "role": "chickpeas, cooked"
+        },
+        {
+          "foodId": "usda-170459",
+          "grams": 60,
+          "role": "tomato paste"
+        },
+        {
+          "foodId": "usda-170000",
+          "grams": 150,
+          "role": "onion"
+        },
+        {
+          "foodId": "usda-171017",
+          "grams": 60,
+          "role": "sunflower oil"
+        },
+        {
+          "foodId": "usda-169230",
+          "grams": 10,
+          "role": "garlic"
+        },
+        {
+          "foodId": "usda-170923",
+          "grams": 3,
+          "role": "cumin"
+        },
+        {
+          "foodId": "usda-172237",
+          "grams": 15,
+          "role": "vinegar"
+        },
+        {
+          "foodId": "usda-173468",
+          "grams": 6,
+          "role": "salt"
+        }
+      ],
+      "crossedToGrams": [
+        "usda-171017",
+        "usda-172237"
+      ],
+      "nutrientsLowerBound": [
+        "vitamin_d"
+      ],
+      "note": "أرز وعدس بجبة ومكرونة وحمص، مع صلصة طماطم وتوم وكمون وخل وبصل بزيت عباد الشمس. من غير شعرية."
+    },
+    {
+      "foodId": "eg-taameya",
+      "totalWeightGrams": 578,
+      "servings": 4,
+      "ingredients": [
+        {
+          "foodId": "usda-175205",
+          "grams": 250,
+          "role": "split fava beans, dry"
+        },
+        {
+          "foodId": "usda-170000",
+          "grams": 100,
+          "role": "onion"
+        },
+        {
+          "foodId": "usda-169230",
+          "grams": 15,
+          "role": "garlic"
+        },
+        {
+          "foodId": "usda-170416",
+          "grams": 40,
+          "role": "parsley"
+        },
+        {
+          "foodId": "usda-169997",
+          "grams": 30,
+          "role": "coriander leaves"
+        },
+        {
+          "foodId": "usda-170150",
+          "grams": 15,
+          "role": "sesame"
+        },
+        {
+          "foodId": "usda-170923",
+          "grams": 3,
+          "role": "cumin"
+        },
+        {
+          "foodId": "usda-173468",
+          "grams": 5,
+          "role": "salt"
+        },
+        {
+          "foodId": "usda-171017",
+          "grams": 120,
+          "role": "sunflower oil for frying"
+        }
+      ],
+      "crossedToGrams": [
+        "usda-171017"
+      ],
+      "nutrientsLowerBound": [
+        "vitamin_d"
+      ],
+      "note": "طعمية بالفول المدشوش والبقدونس والكزبرة والتوم والسمسم، مقلية في زيت عباد الشمس. الفول والسمسم موزونين نيئين قبل الطحن. الزيت المحسوب هو كل زيت التحمير، والطعمية بتتصفى منه، فالسعرات هنا أعلى من الطبق اللي على السفرة."
+    },
+    {
+      "foodId": "eg-ful-medames",
+      "totalWeightGrams": 340,
+      "servings": 2,
+      "ingredients": [
+        {
+          "foodId": "usda-173753",
+          "grams": 300,
+          "role": "fava beans, cooked"
+        },
+        {
+          "foodId": "usda-171413",
+          "grams": 15,
+          "role": "olive oil"
+        },
+        {
+          "foodId": "usda-167746",
+          "grams": 15,
+          "role": "lemon juice"
+        },
+        {
+          "foodId": "usda-169230",
+          "grams": 5,
+          "role": "garlic"
+        },
+        {
+          "foodId": "usda-170923",
+          "grams": 2,
+          "role": "cumin"
+        },
+        {
+          "foodId": "usda-173468",
+          "grams": 3,
+          "role": "salt"
+        }
+      ],
+      "crossedToGrams": [
+        "usda-171413"
+      ],
+      "nutrientsLowerBound": [],
+      "note": "فول مسلوق بزيت زيتون وليمون وكمون وتوم."
+    },
+    {
+      "foodId": "eg-molokhia",
+      "totalWeightGrams": 707,
+      "servings": 4,
+      "ingredients": [
+        {
+          "foodId": "usda-168420",
+          "grams": 400,
+          "role": "jute leaves, cooked"
+        },
+        {
+          "foodId": "usda-172388",
+          "grams": 250,
+          "role": "chicken thigh, cooked"
+        },
+        {
+          "foodId": "usda-169230",
+          "grams": 20,
+          "role": "garlic"
+        },
+        {
+          "foodId": "usda-170922",
+          "grams": 3,
+          "role": "coriander seed"
+        },
+        {
+          "foodId": "usda-171017",
+          "grams": 30,
+          "role": "sunflower oil"
+        },
+        {
+          "foodId": "usda-173468",
+          "grams": 4,
+          "role": "salt"
+        }
+      ],
+      "crossedToGrams": [
+        "usda-171017"
+      ],
+      "nutrientsLowerBound": [
+        "sugar_g",
+        "vitamin_d",
+        "vitamin_e",
+        "vitamin_k",
+        "vitamin_b6"
+      ],
+      "note": "ورق ملوخية مسلوق مع وراك فراخ وتوم وكزبرة ناشفة وزيت."
+    },
+    {
+      "foodId": "eg-mahshi-waraq-enab",
+      "totalWeightGrams": 634,
+      "servings": 4,
+      "ingredients": [
+        {
+          "foodId": "usda-168575",
+          "grams": 200,
+          "role": "grape leaves"
+        },
+        {
+          "foodId": "usda-168878",
+          "grams": 250,
+          "role": "rice, cooked"
+        },
+        {
+          "foodId": "usda-170457",
+          "grams": 100,
+          "role": "tomato"
+        },
+        {
+          "foodId": "usda-170416",
+          "grams": 20,
+          "role": "parsley"
+        },
+        {
+          "foodId": "usda-171413",
+          "grams": 40,
+          "role": "olive oil"
+        },
+        {
+          "foodId": "usda-167746",
+          "grams": 20,
+          "role": "lemon juice"
+        },
+        {
+          "foodId": "usda-173468",
+          "grams": 4,
+          "role": "salt"
+        }
+      ],
+      "crossedToGrams": [
+        "usda-171413"
+      ],
+      "nutrientsLowerBound": [],
+      "note": "ورق عنب محشي أرز مطبوخ بالبقدونس والطماطم والزيت والليمون."
+    },
+    {
+      "foodId": "eg-macarona-bechamel",
+      "totalWeightGrams": 1146,
+      "servings": 6,
+      "ingredients": [
+        {
+          "foodId": "usda-169737",
+          "grams": 400,
+          "role": "pasta, cooked"
+        },
+        {
+          "foodId": "usda-174032",
+          "grams": 250,
+          "role": "minced beef, cooked"
+        },
+        {
+          "foodId": "usda-746782",
+          "grams": 400,
+          "role": "whole milk"
+        },
+        {
+          "foodId": "usda-168894",
+          "grams": 50,
+          "role": "white flour"
+        },
+        {
+          "foodId": "usda-173410",
+          "grams": 40,
+          "role": "butter"
+        },
+        {
+          "foodId": "usda-170931",
+          "grams": 1,
+          "role": "black pepper"
+        },
+        {
+          "foodId": "usda-173468",
+          "grams": 5,
+          "role": "salt"
+        }
+      ],
+      "crossedToGrams": [
+        "usda-746782"
+      ],
+      "nutrientsLowerBound": [
+        "fiber_g",
+        "sugar_g",
+        "vitamin_c",
+        "vitamin_k",
+        "folate_dfe"
+      ],
+      "note": "مكرونة مسلوقة مع لحم مفروم مشوي وبشاميل من اللبن والدقيق والزبدة."
+    },
+    {
+      "foodId": "eg-mesaqaa",
+      "totalWeightGrams": 965,
+      "servings": 4,
+      "ingredients": [
+        {
+          "foodId": "usda-169228",
+          "grams": 500,
+          "role": "eggplant"
+        },
+        {
+          "foodId": "usda-170457",
+          "grams": 200,
+          "role": "tomato"
+        },
+        {
+          "foodId": "usda-170000",
+          "grams": 150,
+          "role": "onion"
+        },
+        {
+          "foodId": "usda-170459",
+          "grams": 40,
+          "role": "tomato paste"
+        },
+        {
+          "foodId": "usda-169230",
+          "grams": 10,
+          "role": "garlic"
+        },
+        {
+          "foodId": "usda-171017",
+          "grams": 60,
+          "role": "sunflower oil"
+        },
+        {
+          "foodId": "usda-173468",
+          "grams": 5,
+          "role": "salt"
+        }
+      ],
+      "crossedToGrams": [
+        "usda-171017"
+      ],
+      "nutrientsLowerBound": [
+        "vitamin_d"
+      ],
+      "note": "باذنجان وطماطم وبصل وتوم وصلصة طماطم بزيت عباد الشمس."
+    },
+    {
+      "foodId": "eg-bamia",
+      "totalWeightGrams": 634,
+      "servings": 4,
+      "ingredients": [
+        {
+          "foodId": "usda-169261",
+          "grams": 300,
+          "role": "okra, cooked"
+        },
+        {
+          "foodId": "usda-174032",
+          "grams": 150,
+          "role": "minced beef, cooked"
+        },
+        {
+          "foodId": "usda-170459",
+          "grams": 40,
+          "role": "tomato paste"
+        },
+        {
+          "foodId": "usda-170000",
+          "grams": 100,
+          "role": "onion"
+        },
+        {
+          "foodId": "usda-169230",
+          "grams": 10,
+          "role": "garlic"
+        },
+        {
+          "foodId": "usda-171017",
+          "grams": 30,
+          "role": "sunflower oil"
+        },
+        {
+          "foodId": "usda-173468",
+          "grams": 4,
+          "role": "salt"
+        }
+      ],
+      "crossedToGrams": [
+        "usda-171017"
+      ],
+      "nutrientsLowerBound": [
+        "vitamin_d"
+      ],
+      "note": "بامية مطبوخة مع لحم مفروم وصلصة طماطم وبصل وتوم."
+    },
+    {
+      "foodId": "eg-fasolia-beda",
+      "totalWeightGrams": 596,
+      "servings": 4,
+      "ingredients": [
+        {
+          "foodId": "usda-175203",
+          "grams": 400,
+          "role": "white beans, cooked"
+        },
+        {
+          "foodId": "usda-170459",
+          "grams": 50,
+          "role": "tomato paste"
+        },
+        {
+          "foodId": "usda-170000",
+          "grams": 100,
+          "role": "onion"
+        },
+        {
+          "foodId": "usda-169230",
+          "grams": 10,
+          "role": "garlic"
+        },
+        {
+          "foodId": "usda-171017",
+          "grams": 30,
+          "role": "sunflower oil"
+        },
+        {
+          "foodId": "usda-170923",
+          "grams": 2,
+          "role": "cumin"
+        },
+        {
+          "foodId": "usda-173468",
+          "grams": 4,
+          "role": "salt"
+        }
+      ],
+      "crossedToGrams": [
+        "usda-171017"
+      ],
+      "nutrientsLowerBound": [
+        "vitamin_d"
+      ],
+      "note": "فاصوليا بيضاء مسلوقة في صلصة طماطم بالبصل والتوم والكمون."
+    },
+    {
+      "foodId": "eg-shorbet-ads",
+      "totalWeightGrams": 437,
+      "servings": 4,
+      "ingredients": [
+        {
+          "foodId": "usda-174284",
+          "grams": 200,
+          "role": "red lentils, dry"
+        },
+        {
+          "foodId": "usda-170000",
+          "grams": 100,
+          "role": "onion"
+        },
+        {
+          "foodId": "usda-170393",
+          "grams": 100,
+          "role": "carrot"
+        },
+        {
+          "foodId": "usda-169230",
+          "grams": 10,
+          "role": "garlic"
+        },
+        {
+          "foodId": "usda-171017",
+          "grams": 20,
+          "role": "sunflower oil"
+        },
+        {
+          "foodId": "usda-170923",
+          "grams": 3,
+          "role": "cumin"
+        },
+        {
+          "foodId": "usda-173468",
+          "grams": 4,
+          "role": "salt"
+        }
+      ],
+      "crossedToGrams": [
+        "usda-171017"
+      ],
+      "nutrientsLowerBound": [
+        "sugar_g",
+        "vitamin_d",
+        "vitamin_e",
+        "vitamin_k"
+      ],
+      "note": "عدس أصفر جاف مطبوخ مع بصل وجزر وتوم وكمون وزيت."
+    },
+    {
+      "foodId": "eg-hawawshi",
+      "totalWeightGrams": 737,
+      "servings": 4,
+      "ingredients": [
+        {
+          "foodId": "usda-168894",
+          "grams": 250,
+          "role": "white flour"
+        },
+        {
+          "foodId": "usda-174032",
+          "grams": 300,
+          "role": "minced beef, cooked"
+        },
+        {
+          "foodId": "usda-170000",
+          "grams": 100,
+          "role": "onion"
+        },
+        {
+          "foodId": "usda-170427",
+          "grams": 50,
+          "role": "green pepper"
+        },
+        {
+          "foodId": "usda-171017",
+          "grams": 30,
+          "role": "sunflower oil"
+        },
+        {
+          "foodId": "usda-170931",
+          "grams": 2,
+          "role": "black pepper"
+        },
+        {
+          "foodId": "usda-173468",
+          "grams": 5,
+          "role": "salt"
+        }
+      ],
+      "crossedToGrams": [
+        "usda-171017"
+      ],
+      "nutrientsLowerBound": [
+        "vitamin_d"
+      ],
+      "note": "عجين دقيق أبيض محشي لحم مفروم مشوي بالفلفل الأخضر والبصل."
+    },
+    {
+      "foodId": "eg-kofta",
+      "totalWeightGrams": 540,
+      "servings": 4,
+      "ingredients": [
+        {
+          "foodId": "usda-174032",
+          "grams": 400,
+          "role": "minced beef, cooked"
+        },
+        {
+          "foodId": "usda-170000",
+          "grams": 100,
+          "role": "onion"
+        },
+        {
+          "foodId": "usda-170416",
+          "grams": 30,
+          "role": "parsley"
+        },
+        {
+          "foodId": "usda-170923",
+          "grams": 3,
+          "role": "cumin"
+        },
+        {
+          "foodId": "usda-170931",
+          "grams": 2,
+          "role": "black pepper"
+        },
+        {
+          "foodId": "usda-173468",
+          "grams": 5,
+          "role": "salt"
+        }
+      ],
+      "crossedToGrams": [],
+      "nutrientsLowerBound": [],
+      "note": "لحم مفروم مشوي مع بصل وبقدونس وكمون وفلفل أسود."
+    },
+    {
+      "foodId": "eg-kebda-iskandarani",
+      "totalWeightGrams": 467,
+      "servings": 2,
+      "ingredients": [
+        {
+          "foodId": "usda-168626",
+          "grams": 300,
+          "role": "beef liver, cooked"
+        },
+        {
+          "foodId": "usda-170427",
+          "grams": 100,
+          "role": "green pepper"
+        },
+        {
+          "foodId": "usda-169230",
+          "grams": 15,
+          "role": "garlic"
+        },
+        {
+          "foodId": "usda-171319",
+          "grams": 3,
+          "role": "chili powder"
+        },
+        {
+          "foodId": "usda-172237",
+          "grams": 15,
+          "role": "vinegar"
+        },
+        {
+          "foodId": "usda-171017",
+          "grams": 30,
+          "role": "sunflower oil"
+        },
+        {
+          "foodId": "usda-173468",
+          "grams": 4,
+          "role": "salt"
+        }
+      ],
+      "crossedToGrams": [
+        "usda-172237",
+        "usda-171017"
+      ],
+      "nutrientsLowerBound": [
+        "vitamin_d"
+      ],
+      "note": "كبدة بقري مطبوخة مع فلفل أخضر وتوم وشطة وخل."
+    },
+    {
+      "foodId": "eg-roz-bel-laban",
+      "totalWeightGrams": 861,
+      "servings": 4,
+      "ingredients": [
+        {
+          "foodId": "usda-168878",
+          "grams": 300,
+          "role": "rice, cooked"
+        },
+        {
+          "foodId": "usda-746782",
+          "grams": 500,
+          "role": "whole milk"
+        },
+        {
+          "foodId": "usda-169655",
+          "grams": 60,
+          "role": "sugar"
+        },
+        {
+          "foodId": "usda-171320",
+          "grams": 1,
+          "role": "cinnamon"
+        }
+      ],
+      "crossedToGrams": [
+        "usda-746782"
+      ],
+      "nutrientsLowerBound": [
+        "fiber_g",
+        "sugar_g",
+        "vitamin_c",
+        "vitamin_k",
+        "folate_dfe"
+      ],
+      "note": "أرز مطبوخ بلبن كامل الدسم وسكر وقرفة."
+    },
+    {
+      "foodId": "eg-basbousa",
+      "totalWeightGrams": 780,
+      "servings": 8,
+      "ingredients": [
+        {
+          "foodId": "usda-168933",
+          "grams": 300,
+          "role": "semolina"
+        },
+        {
+          "foodId": "usda-173410",
+          "grams": 150,
+          "role": "butter"
+        },
+        {
+          "foodId": "usda-169655",
+          "grams": 200,
+          "role": "sugar"
+        },
+        {
+          "foodId": "usda-171284",
+          "grams": 100,
+          "role": "yogurt"
+        },
+        {
+          "foodId": "usda-2346393",
+          "grams": 30,
+          "role": "almonds"
+        }
+      ],
+      "crossedToGrams": [],
+      "nutrientsLowerBound": [
+        "energy_kcal",
+        "sugar_g",
+        "vitamin_a_rae",
+        "vitamin_c",
+        "vitamin_d",
+        "vitamin_e",
+        "vitamin_k",
+        "riboflavin_b2",
+        "folate_dfe",
+        "vitamin_b12",
+        "selenium"
+      ],
+      "note": "سميد وزبدة وسكر وزبادي ولوز. الشربات (سكر وماء) مش محسوب هنا، فالسعرات أقل من البسبوسة المسقية."
+    },
+    {
+      "foodId": "eg-salata-baladi",
+      "totalWeightGrams": 573,
+      "servings": 2,
+      "ingredients": [
+        {
+          "foodId": "usda-170457",
+          "grams": 200,
+          "role": "tomato"
+        },
+        {
+          "foodId": "usda-168409",
+          "grams": 200,
+          "role": "cucumber"
+        },
+        {
+          "foodId": "usda-170000",
+          "grams": 100,
+          "role": "onion"
+        },
+        {
+          "foodId": "usda-170416",
+          "grams": 30,
+          "role": "parsley"
+        },
+        {
+          "foodId": "usda-167746",
+          "grams": 20,
+          "role": "lemon juice"
+        },
+        {
+          "foodId": "usda-171413",
+          "grams": 20,
+          "role": "olive oil"
+        },
+        {
+          "foodId": "usda-173468",
+          "grams": 3,
+          "role": "salt"
+        }
+      ],
+      "crossedToGrams": [
+        "usda-171413"
+      ],
+      "nutrientsLowerBound": [],
+      "note": "طماطم وخيار وبصل وبقدونس بليمون وزيت زيتون."
+    },
+    {
+      "foodId": "eg-salata-tahina",
+      "totalWeightGrams": 153,
+      "servings": 4,
+      "ingredients": [
+        {
+          "foodId": "usda-170189",
+          "grams": 100,
+          "role": "tahini"
+        },
+        {
+          "foodId": "usda-167746",
+          "grams": 40,
+          "role": "lemon juice"
+        },
+        {
+          "foodId": "usda-169230",
+          "grams": 10,
+          "role": "garlic"
+        },
+        {
+          "foodId": "usda-173468",
+          "grams": 3,
+          "role": "salt"
+        }
+      ],
+      "crossedToGrams": [],
+      "nutrientsLowerBound": [],
+      "note": "طحينة بليمون وتوم وملح. الماء مش محسوب لأنه مفيش له مغذيات."
+    },
+    {
+      "foodId": "eg-mahshi-kousa",
+      "totalWeightGrams": 1094,
+      "servings": 4,
+      "ingredients": [
+        {
+          "foodId": "usda-169291",
+          "grams": 600,
+          "role": "zucchini"
+        },
+        {
+          "foodId": "usda-168878",
+          "grams": 200,
+          "role": "rice, cooked"
+        },
+        {
+          "foodId": "usda-174032",
+          "grams": 150,
+          "role": "minced beef, cooked"
+        },
+        {
+          "foodId": "usda-170459",
+          "grams": 30,
+          "role": "tomato paste"
+        },
+        {
+          "foodId": "usda-170000",
+          "grams": 80,
+          "role": "onion"
+        },
+        {
+          "foodId": "usda-171017",
+          "grams": 30,
+          "role": "sunflower oil"
+        },
+        {
+          "foodId": "usda-173468",
+          "grams": 4,
+          "role": "salt"
+        }
+      ],
+      "crossedToGrams": [
+        "usda-171017"
+      ],
+      "nutrientsLowerBound": [
+        "vitamin_d"
+      ],
+      "note": "كوسة محشية أرز ولحم مفروم وصلصة طماطم وبصل بزيت عباد الشمس. الكوسة والأرز المطبوخ موزونين قبل الحشو."
+    },
+    {
+      "foodId": "eg-fatta",
+      "totalWeightGrams": 786,
+      "servings": 4,
+      "ingredients": [
+        {
+          "foodId": "usda-174924",
+          "grams": 150,
+          "role": "white bread, toasted"
+        },
+        {
+          "foodId": "usda-168878",
+          "grams": 200,
+          "role": "rice, cooked"
+        },
+        {
+          "foodId": "usda-174032",
+          "grams": 200,
+          "role": "minced beef, cooked"
+        },
+        {
+          "foodId": "usda-171284",
+          "grams": 200,
+          "role": "yogurt"
+        },
+        {
+          "foodId": "usda-169230",
+          "grams": 10,
+          "role": "garlic"
+        },
+        {
+          "foodId": "usda-171314",
+          "grams": 20,
+          "role": "ghee"
+        },
+        {
+          "foodId": "usda-170923",
+          "grams": 2,
+          "role": "cumin"
+        },
+        {
+          "foodId": "usda-173468",
+          "grams": 4,
+          "role": "salt"
+        }
+      ],
+      "crossedToGrams": [],
+      "nutrientsLowerBound": [
+        "vitamin_a_rae",
+        "vitamin_d",
+        "vitamin_e",
+        "vitamin_k",
+        "thiamin_b1",
+        "riboflavin_b2",
+        "niacin_b3",
+        "vitamin_b6",
+        "folate_dfe",
+        "vitamin_b12",
+        "magnesium",
+        "potassium",
+        "zinc",
+        "phosphorus",
+        "selenium"
+      ],
+      "note": "خبز محمص وأرز ولحم مشوي مع صلصة زبادي وتوم وسمنة. الخبز محسوب توست أبيض جاهز."
+    },
+    {
+      "foodId": "eg-feteer-meshaltet",
+      "totalWeightGrams": 705,
+      "servings": 6,
+      "ingredients": [
+        {
+          "foodId": "usda-168894",
+          "grams": 500,
+          "role": "white flour"
+        },
+        {
+          "foodId": "usda-171314",
+          "grams": 200,
+          "role": "ghee"
+        },
+        {
+          "foodId": "usda-173468",
+          "grams": 5,
+          "role": "salt"
+        }
+      ],
+      "crossedToGrams": [],
+      "nutrientsLowerBound": [
+        "vitamin_a_rae",
+        "vitamin_d",
+        "vitamin_e",
+        "vitamin_k",
+        "thiamin_b1",
+        "riboflavin_b2",
+        "niacin_b3",
+        "vitamin_b6",
+        "folate_dfe",
+        "vitamin_b12",
+        "magnesium",
+        "potassium",
+        "zinc",
+        "phosphorus",
+        "selenium"
+      ],
+      "note": "دقيق أبيض وسمنة وملح. العجين موزون قبل الخبز على الصاج، من غير شربات أو حشو."
+    },
+    {
+      "foodId": "eg-fino",
+      "totalWeightGrams": 1690,
+      "servings": null,
+      "ingredients": [
+        {
+          "foodId": "usda-168894",
+          "grams": 1000,
+          "role": "white flour"
+        },
+        {
+          "foodId": "usda-173647",
+          "grams": 600,
+          "role": "water"
+        },
+        {
+          "foodId": "usda-169655",
+          "grams": 30,
+          "role": "sugar"
+        },
+        {
+          "foodId": "usda-171017",
+          "grams": 30,
+          "role": "sunflower oil"
+        },
+        {
+          "foodId": "usda-173468",
+          "grams": 18,
+          "role": "salt"
+        },
+        {
+          "foodId": "usda-175043",
+          "grams": 12,
+          "role": "baker's yeast, dry"
+        }
+      ],
+      "crossedToGrams": [
+        "usda-171017"
+      ],
+      "nutrientsLowerBound": [
+        "vitamin_d"
+      ],
+      "note": "عيش فينو أبيض: دقيق أبيض وماء وخميرة وملح وسكر وقليل من زيت عباد الشمس، مخبوز. الوزن المحسوب هو وزن العجين المخلوط قبل الخبز؛ الخبز بيطيّر ماء، فالرغيف الناتج أخف من العجين، والقيم لكل ١٠٠ جم من العجين. مفيش وزن رغيف موثّق للصنف ده، فالسجل بالجرام بس."
+    },
+    {
+      "foodId": "eg-baladi",
+      "totalWeightGrams": 1728,
+      "servings": null,
+      "ingredients": [
+        {
+          "foodId": "usda-168893",
+          "grams": 1000,
+          "role": "whole wheat flour"
+        },
+        {
+          "foodId": "usda-173647",
+          "grams": 700,
+          "role": "water"
+        },
+        {
+          "foodId": "usda-173468",
+          "grams": 18,
+          "role": "salt"
+        },
+        {
+          "foodId": "usda-175043",
+          "grams": 10,
+          "role": "baker's yeast, dry"
+        }
+      ],
+      "crossedToGrams": [],
+      "nutrientsLowerBound": [],
+      "note": "عيش بلدي من دقيق قمح كامل وماء وخميرة وملح، مخبوز. الوزن المحسوب هو وزن العجين المخلوط قبل الخبز؛ الخبز بيطيّر ماء، فالرغيف الناتج أخف من العجين، والقيم لكل ١٠٠ جم من العجين. مفيش وزن رغيف موثّق للصنف ده، فالسجل بالجرام بس."
+    },
+    {
+      "foodId": "eg-shami",
+      "totalWeightGrams": 1688,
+      "servings": null,
+      "ingredients": [
+        {
+          "foodId": "usda-168894",
+          "grams": 1000,
+          "role": "white flour"
+        },
+        {
+          "foodId": "usda-173647",
+          "grams": 620,
+          "role": "water"
+        },
+        {
+          "foodId": "usda-169655",
+          "grams": 20,
+          "role": "sugar"
+        },
+        {
+          "foodId": "usda-171017",
+          "grams": 20,
+          "role": "sunflower oil"
+        },
+        {
+          "foodId": "usda-173468",
+          "grams": 18,
+          "role": "salt"
+        },
+        {
+          "foodId": "usda-175043",
+          "grams": 10,
+          "role": "baker's yeast, dry"
+        }
+      ],
+      "crossedToGrams": [
+        "usda-171017"
+      ],
+      "nutrientsLowerBound": [
+        "vitamin_d"
+      ],
+      "note": "عيش شامي رقيق من دقيق أبيض وماء وخميرة وملح وسكر وقليل من زيت عباد الشمس، مخبوز. الوزن المحسوب هو وزن العجين المخلوط قبل الخبز؛ الخبز بيطيّر ماء، فالرغيف الناتج أخف من العجين، والقيم لكل ١٠٠ جم من العجين. مفيش وزن رغيف موثّق للصنف ده، فالسجل بالجرام بس."
+    },
+    {
+      "foodId": "eg-rice-vermicelli",
+      "totalWeightGrams": 849,
+      "servings": null,
+      "ingredients": [
+        {
+          "foodId": "usda-168878",
+          "grams": 700,
+          "role": "rice, cooked"
+        },
+        {
+          "foodId": "usda-169737",
+          "grams": 120,
+          "role": "vermicelli, cooked"
+        },
+        {
+          "foodId": "usda-171017",
+          "grams": 25,
+          "role": "sunflower oil"
+        },
+        {
+          "foodId": "usda-173468",
+          "grams": 4,
+          "role": "salt"
+        }
+      ],
+      "crossedToGrams": [
+        "usda-171017"
+      ],
+      "nutrientsLowerBound": [
+        "vitamin_d"
+      ],
+      "note": "رز مسلوق مع شعرية محمّرة في الزيت. الشعرية محسوبة من صف المكرونة المسلوقة (أقرب صف مرخّص)، والزيت هو اللي اتحمّرت فيه."
+    },
+    {
+      "foodId": "eg-sayadiya",
+      "totalWeightGrams": 1203,
+      "servings": null,
+      "ingredients": [
+        {
+          "foodId": "usda-168878",
+          "grams": 600,
+          "role": "rice, cooked"
+        },
+        {
+          "foodId": "usda-175177",
+          "grams": 400,
+          "role": "tilapia, grilled"
+        },
+        {
+          "foodId": "usda-170000",
+          "grams": 150,
+          "role": "onion"
+        },
+        {
+          "foodId": "usda-171017",
+          "grams": 45,
+          "role": "sunflower oil"
+        },
+        {
+          "foodId": "usda-170923",
+          "grams": 3,
+          "role": "cumin"
+        },
+        {
+          "foodId": "usda-173468",
+          "grams": 5,
+          "role": "salt"
+        }
+      ],
+      "crossedToGrams": [
+        "usda-171017"
+      ],
+      "nutrientsLowerBound": [
+        "vitamin_d"
+      ],
+      "note": "رز مطبوخ مع بصل وكمون وزيت، وفوقه سمك بلطي مشوي. الوزن للرز المطبوخ والسمك المشوي جاهزين."
+    },
+    {
+      "foodId": "eg-hamam-mahshi",
+      "totalWeightGrams": 568,
+      "servings": null,
+      "ingredients": [
+        {
+          "foodId": "usda-171079",
+          "grams": 350,
+          "role": "squab meat, raw"
+        },
+        {
+          "foodId": "usda-168878",
+          "grams": 150,
+          "role": "rice, cooked"
+        },
+        {
+          "foodId": "usda-170000",
+          "grams": 50,
+          "role": "onion"
+        },
+        {
+          "foodId": "usda-171017",
+          "grams": 15,
+          "role": "sunflower oil"
+        },
+        {
+          "foodId": "usda-173468",
+          "grams": 3,
+          "role": "salt"
+        }
+      ],
+      "crossedToGrams": [
+        "usda-171017"
+      ],
+      "nutrientsLowerBound": [
+        "sugar_g",
+        "vitamin_d",
+        "vitamin_e",
+        "vitamin_k"
+      ],
+      "note": "حمام محشي برز وبصل. لحم الحمام من صف USDA نيء، والوزن للحمة من غير عظم."
+    },
+    {
+      "foodId": "eg-om-ali",
+      "totalWeightGrams": 880,
+      "servings": null,
+      "ingredients": [
+        {
+          "foodId": "usda-746782",
+          "grams": 500,
+          "role": "whole milk"
+        },
+        {
+          "foodId": "usda-170859",
+          "grams": 150,
+          "role": "cream"
+        },
+        {
+          "foodId": "usda-172791",
+          "grams": 120,
+          "role": "phyllo pastry"
+        },
+        {
+          "foodId": "usda-169655",
+          "grams": 60,
+          "role": "sugar"
+        },
+        {
+          "foodId": "usda-170187",
+          "grams": 50,
+          "role": "walnuts"
+        }
+      ],
+      "crossedToGrams": [
+        "usda-746782"
+      ],
+      "nutrientsLowerBound": [
+        "fiber_g",
+        "sugar_g",
+        "vitamin_c",
+        "vitamin_k",
+        "folate_dfe"
+      ],
+      "note": "لبن كامل وكريمة وسكر وعجين فيلو ومكسرات، مخبوزة. عجين الفيلو هو أقرب صف مرخّص لعجين أم علي، واللبن بالوزن مش بالكوب."
+    },
+    {
+      "foodId": "eg-qatayef",
+      "totalWeightGrams": 1086,
+      "servings": null,
+      "ingredients": [
+        {
+          "foodId": "usda-168894",
+          "grams": 250,
+          "role": "white flour"
+        },
+        {
+          "foodId": "usda-168933",
+          "grams": 100,
+          "role": "semolina"
+        },
+        {
+          "foodId": "usda-173647",
+          "grams": 450,
+          "role": "water"
+        },
+        {
+          "foodId": "usda-175043",
+          "grams": 4,
+          "role": "yeast"
+        },
+        {
+          "foodId": "usda-169655",
+          "grams": 120,
+          "role": "sugar for syrup"
+        },
+        {
+          "foodId": "usda-170187",
+          "grams": 100,
+          "role": "walnuts"
+        },
+        {
+          "foodId": "usda-171017",
+          "grams": 60,
+          "role": "sunflower oil"
+        },
+        {
+          "foodId": "usda-173468",
+          "grams": 2,
+          "role": "salt"
+        }
+      ],
+      "crossedToGrams": [
+        "usda-171017"
+      ],
+      "nutrientsLowerBound": [
+        "sugar_g",
+        "vitamin_d",
+        "vitamin_e",
+        "vitamin_k",
+        "selenium"
+      ],
+      "note": "عجينة دقيق وسميد وماء وخميرة، محشية عين جمل، مع شربات سكر، ومتحمّرة في زيت."
+    },
+    {
+      "foodId": "eg-luqmet-el-qadi",
+      "totalWeightGrams": 917,
+      "servings": null,
+      "ingredients": [
+        {
+          "foodId": "usda-168894",
+          "grams": 300,
+          "role": "white flour"
+        },
+        {
+          "foodId": "usda-173647",
+          "grams": 260,
+          "role": "water"
+        },
+        {
+          "foodId": "usda-175043",
+          "grams": 5,
+          "role": "yeast"
+        },
+        {
+          "foodId": "usda-169655",
+          "grams": 150,
+          "role": "sugar for syrup"
+        },
+        {
+          "foodId": "usda-171017",
+          "grams": 200,
+          "role": "sunflower oil for frying"
+        },
+        {
+          "foodId": "usda-173468",
+          "grams": 2,
+          "role": "salt"
+        }
+      ],
+      "crossedToGrams": [
+        "usda-171017"
+      ],
+      "nutrientsLowerBound": [
+        "vitamin_d"
+      ],
+      "note": "عجينة دقيق وماء وخميرة، مقلية في زيت، ومغموسة في شربات سكر. الزيت المحسوب هو كل زيت التحمير، فالسعرات أعلى من اللي على الطبق."
+    },
+    {
+      "foodId": "eg-feteer-meat",
+      "totalWeightGrams": 773,
+      "servings": null,
+      "ingredients": [
+        {
+          "foodId": "eg-feteer-meshaltet",
+          "grams": 400,
+          "role": "feteer pastry"
+        },
+        {
+          "foodId": "usda-171796",
+          "grams": 250,
+          "role": "minced beef, raw"
+        },
+        {
+          "foodId": "usda-170000",
+          "grams": 100,
+          "role": "onion"
+        },
+        {
+          "foodId": "usda-171017",
+          "grams": 20,
+          "role": "sunflower oil"
+        },
+        {
+          "foodId": "usda-173468",
+          "grams": 3,
+          "role": "salt"
+        }
+      ],
+      "crossedToGrams": [
+        "usda-171017"
+      ],
+      "nutrientsLowerBound": [
+        "vitamin_d"
+      ],
+      "note": "فطير مشلتت محشي لحمة مفرومة وبصل. الفطير نفسه وصفة محسوبة في نفس الكتالوج، فالرقم هنا تقدير فوق تقدير."
+    },
+    {
+      "foodId": "eg-mahshi-mixed",
+      "totalWeightGrams": 1300,
+      "servings": null,
+      "ingredients": [
+        {
+          "foodId": "usda-169291",
+          "grams": 400,
+          "role": "zucchini, raw"
+        },
+        {
+          "foodId": "usda-168575",
+          "grams": 100,
+          "role": "grape leaves, raw"
+        },
+        {
+          "foodId": "usda-168878",
+          "grams": 300,
+          "role": "rice, cooked"
+        },
+        {
+          "foodId": "usda-171796",
+          "grams": 200,
+          "role": "minced beef, raw"
+        },
+        {
+          "foodId": "usda-170000",
+          "grams": 100,
+          "role": "onion"
+        },
+        {
+          "foodId": "usda-170457",
+          "grams": 150,
+          "role": "tomato"
+        },
+        {
+          "foodId": "usda-171017",
+          "grams": 45,
+          "role": "sunflower oil"
+        },
+        {
+          "foodId": "usda-173468",
+          "grams": 5,
+          "role": "salt"
+        }
+      ],
+      "crossedToGrams": [
+        "usda-171017"
+      ],
+      "nutrientsLowerBound": [
+        "vitamin_d"
+      ],
+      "note": "كوسة وورق عنب وفلفل محشيين رز ولحمة مفرومة وطماطم وبصل. الوزن للخضار النيء والحشو قبل الطهي."
+    }
+  ]
+}

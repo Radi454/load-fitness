@@ -239,7 +239,11 @@
         "معكرونة",
         "باستا",
         "pasta",
-        "macaroni"
+        "macaroni",
+        "اسباجتي",
+        "سباجتي",
+        "معكرونة اسباجتي",
+        "مكرونة اسباجيتي"
       ],
       "preparation": "cooked"
     },
@@ -262,7 +266,8 @@
       "aliases": [
         "دقيق",
         "طحين",
-        "flour"
+        "flour",
+        "دقيق فاخر"
       ],
       "preparation": "raw"
     },
@@ -284,7 +289,8 @@
       "ar": "سميد",
       "aliases": [
         "سميد",
-        "semolina"
+        "semolina",
+        "سميد ناعم"
       ],
       "preparation": "raw"
     },
@@ -342,7 +348,10 @@
       "ar": "خبز قمح كامل (توست)",
       "aliases": [
         "توست أسمر",
-        "whole wheat bread"
+        "whole wheat bread",
+        "توست بني",
+        "خبز بني",
+        "توست اسمر"
       ],
       "preparation": "cooked"
     },
@@ -377,7 +386,9 @@
       "aliases": [
         "طماطم",
         "بندورة",
-        "tomato"
+        "tomato",
+        "طمطماية",
+        "طماطماية"
       ],
       "preparation": "raw"
     },
@@ -400,7 +411,8 @@
       "aliases": [
         "خيار",
         "قثاء",
-        "cucumber"
+        "cucumber",
+        "خيارة"
       ],
       "preparation": "raw"
     },
@@ -411,7 +423,8 @@
       "ar": "بصل",
       "aliases": [
         "بصل",
-        "onion"
+        "onion",
+        "بصلة"
       ],
       "preparation": "raw"
     },
@@ -504,7 +517,9 @@
       "aliases": [
         "كوسة",
         "كوسا",
-        "zucchini"
+        "zucchini",
+        "كوساية",
+        "كوسايه"
       ],
       "preparation": "raw"
     },
@@ -570,7 +585,8 @@
       "ar": "جزر",
       "aliases": [
         "جزر",
-        "carrot"
+        "carrot",
+        "جزرة"
       ],
       "preparation": "raw"
     },
@@ -686,7 +702,8 @@
       "ar": "موز",
       "aliases": [
         "موز",
-        "banana"
+        "banana",
+        "موزة"
       ],
       "preparation": "raw"
     },
@@ -698,7 +715,8 @@
       "aliases": [
         "برتقال",
         "برتقان",
-        "orange"
+        "orange",
+        "برتقالة"
       ],
       "preparation": "raw"
     },
@@ -709,7 +727,8 @@
       "ar": "تفاح",
       "aliases": [
         "تفاح",
-        "apple"
+        "apple",
+        "تفاحة"
       ],
       "preparation": "raw"
     },
@@ -872,7 +891,10 @@
         "جبنة",
         "جبنة بيضاء",
         "feta",
-        "white cheese"
+        "white cheese",
+        "جبنة بيضة",
+        "جبنة بيضه",
+        "جبن أبيض"
       ],
       "preparation": "unspecified"
     },
@@ -883,7 +905,9 @@
       "ar": "جبنة موتزاريلا",
       "aliases": [
         "موتزاريلا",
-        "mozzarella"
+        "mozzarella",
+        "موتزريلا",
+        "جبنة موتزريلا"
       ],
       "preparation": "unspecified"
     },
@@ -916,7 +940,10 @@
       "ar": "بيض نيء",
       "aliases": [
         "بيض",
-        "egg"
+        "egg",
+        "بيضة",
+        "بيضتين",
+        "بيضة نيئة"
       ],
       "preparation": "raw"
     },
@@ -927,7 +954,9 @@
       "ar": "بيض مسلوق",
       "aliases": [
         "بيض مسلوق",
-        "boiled egg"
+        "boiled egg",
+        "بيضة مسلوقة",
+        "بيضة مسلوقه"
       ],
       "preparation": "cooked"
     },
@@ -938,7 +967,9 @@
       "ar": "بيض مقلي",
       "aliases": [
         "بيض مقلي",
-        "fried egg"
+        "fried egg",
+        "بيضة مقلية",
+        "بيضة مقليه"
       ],
       "preparation": "cooked"
     },
@@ -950,7 +981,13 @@
       "aliases": [
         "فراخ",
         "صدور فراخ",
-        "chicken breast"
+        "chicken breast",
+        "دجاج",
+        "دجاج مشوي",
+        "دجاج بالفرن",
+        "فراخ مشوية",
+        "صدور دجاج",
+        "دجاج مشوي بالفرن"
       ],
       "preparation": "cooked"
     },
@@ -983,7 +1020,9 @@
       "ar": "وراك فراخ مشوية",
       "aliases": [
         "وراك مشوية",
-        "roast chicken thigh"
+        "roast chicken thigh",
+        "وراك دجاج",
+        "دجاج وراك"
       ],
       "preparation": "cooked"
     },
@@ -994,7 +1033,12 @@
       "ar": "لحم مفروم نيء",
       "aliases": [
         "لحم مفروم",
-        "minced beef"
+        "minced beef",
+        "لحمة",
+        "لحمة مفرومة",
+        "لحمة بقري",
+        "مفروم",
+        "لحم"
       ],
       "preparation": "raw"
     },
@@ -1006,7 +1050,10 @@
       "aliases": [
         "كفتة",
         "kofta",
-        "beef patty"
+        "beef patty",
+        "برجر",
+        "برجر لحم",
+        "burger"
       ],
       "preparation": "cooked"
     },
@@ -1146,7 +1193,9 @@
       "aliases": [
         "طحينة",
         "طحينه",
-        "tahini"
+        "tahini",
+        "طحينة بلدي",
+        "طحينة سادة"
       ],
       "preparation": "unspecified"
     },
@@ -1191,7 +1240,9 @@
       "ar": "سكر",
       "aliases": [
         "سكر",
-        "sugar"
+        "sugar",
+        "سكر أبيض",
+        "سكر ابيض"
       ],
       "preparation": "unspecified"
     },
@@ -1303,7 +1354,8 @@
       "ar": "ملح",
       "aliases": [
         "ملح",
-        "salt"
+        "salt",
+        "ملح طعام"
       ],
       "preparation": "unspecified"
     },
@@ -1403,7 +1455,9 @@
       "ar": "عصير برتقال",
       "aliases": [
         "عصير برتقال",
-        "orange juice"
+        "orange juice",
+        "عصير برتقان",
+        "عصير برتقال طازج"
       ],
       "preparation": "unspecified",
       "basis": "per_100_ml",
@@ -1419,7 +1473,10 @@
       "ar": "آيس كريم فانيليا",
       "aliases": [
         "آيس كريم",
-        "ice cream"
+        "ice cream",
+        "بوظة",
+        "جيلاتي",
+        "gelato"
       ],
       "preparation": "unspecified"
     },
@@ -1453,7 +1510,9 @@
       "aliases": [
         "شوربة",
         "مرقة فراخ",
-        "chicken stock"
+        "chicken stock",
+        "شوربة دجاج",
+        "شوربة فراخ سادة"
       ],
       "preparation": "cooked"
     },
@@ -1465,7 +1524,9 @@
       "aliases": [
         "قصب",
         "عصير قصب",
-        "sugar cane juice"
+        "sugar cane juice",
+        "عصير قصب بلدي",
+        "قصب بلدي"
       ],
       "preparation": "unspecified",
       "basis": "per_100_ml",
@@ -1665,7 +1726,9 @@
         "بطاطس شيبس",
         "chips",
         "potato chips",
-        "crisps"
+        "crisps",
+        "شيبسي بالملح",
+        "شيبس بالملح"
       ],
       "preparation": "unspecified"
     },

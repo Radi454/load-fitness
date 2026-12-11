@@ -1,0 +1,264 @@
+/* The running session's state machine.
+ *
+ * These tests pin the rules that decide what the person sees and what reaches the
+ * log: a set's duration comes from two stored stamps, rest is a deadline and not
+ * a counter, finishing a set is not the same step as recording it, and a retry
+ * can never log the same set twice. Every one of them is a place where a timer in
+ * a component would have looked right on the screen and been wrong in the log. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+    confirmSet, currentSet, draftFromLastSession, extendRest, finishSet, isLastSet, logSetFast, positionAfter,
+    restTakenMs, seedDraft, settleExpiredRest, skipRest, startSet, summaryOf, viewOf,
+} from '../src/lib/session-state';
+import type { Active, Session, SetLog } from '../src/lib/types';
+
+const T0 = 1_000_000;
+
+function setLog(over: Partial<SetLog> = {}): SetLog {
+    return { reps: 0, weight: 0, rir: 2, at: 0, done: false, kind: 'work', ...over };
+}
+
+/** Two exercises: two work sets of 90 s rest, then one of 60 s. */
+function fixture(): Active {
+    const session: Session = {
+        id: 's-1',
+        at: T0,
+        name: 'Push',
+        entries: [
+            { exId: 'bench', sets: [setLog(), setLog()], target: [8, 12], rest: 90, active: 40 },
+            { exId: 'fly', sets: [setLog()], target: [10, 15], rest: 60, active: 40 },
+        ],
+    };
+    return {
+        session,
+        ex: 0,
+        set: 0,
+        phase: 'ready',
+        endsAt: null,
+        pausedLeft: null,
+        startedAt: T0,
+        setStartedAt: null,
+        setFinishedAt: null,
+        restStartedAt: null,
+        restingEx: null,
+        restingSet: null,
+        draft: null,
+    };
+}
+
+/* ---------------- the measured path ---------------- */
+
+test('a measured set records the duration between the two stamps, not the time since', () => {
+    const started = startSet(fixture(), T0 + 1_000);
+    assert.equal(started.phase, 'work');
+    assert.equal(started.setStartedAt, T0 + 1_000);
+
+    /* The person leaves the set running for 42 s and presses «خلصت المجموعة». */
+    const finished = finishSet(started, T0 + 43_000);
+    assert.equal(finished.phase, 'confirm');
+    assert.equal(finished.setFinishedAt, T0 + 43_000);
+    assert.equal(finished.endsAt, T0 + 43_000 + 90_000, 'the rest starts immediately, for the exercise rest');
+
+    const view = viewOf(finished, T0 + 50_000);
+    assert.equal(view.elapsedSetMs, 42_000, 'the set time is fixed when the set finished');
+    assert.equal(view.restRemainingMs, 83_000, 'the rest keeps running while the set is confirmed');
+
+    const written = confirmSet(finished, T0 + 52_000, { weight: 60, reps: 8 });
+    assert.equal(written.duplicate, false);
+    assert.equal(written.set?.startedAt, T0 + 1_000);
+    assert.equal(written.set?.finishedAt, T0 + 43_000);
+    assert.equal(written.set?.done, true);
+    assert.equal(written.set?.weight, 60);
+    assert.equal(written.active.phase, 'rest');
+    assert.equal(written.active.ex, 0);
+    assert.equal(written.active.set, 1, 'the next set is the one the person is on');
+});
+
+test('the fast path records a set with no stamps, and it reads as not measured', () => {
+    const written = logSetFast(fixture(), T0 + 5_000, { weight: 40, reps: 10 });
+    assert.equal(written.set?.done, true);
+    assert.equal(written.set?.startedAt, undefined);
+    assert.equal(written.set?.finishedAt, undefined);
+    assert.equal(written.active.phase, 'rest');
+    assert.equal(viewOf(written.active, T0 + 6_000).measured, false);
+
+    const summary = summaryOf({ ...written.active.session, end: T0 + 60_000 }, T0 + 60_000);
+    assert.equal(summary.measuredSets, 0);
+    assert.equal(summary.unmeasuredSets, 1, 'the summary counts it as unmeasured instead of guessing');
+    assert.equal(summary.measuredSetMs, 0);
+});
+
+test('editing a set that was already measured keeps its duration', () => {
+    const finished = finishSet(startSet(fixture(), T0), T0 + 30_000);
+    const first = confirmSet(finished, T0 + 31_000, { weight: 60, reps: 8 });
+    const entry = first.active.session.entries[0];
+    const recorded = entry.sets[0];
+
+    /* The person goes back and fixes the weight on the set they just recorded. */
+    const again = confirmSet({ ...first.active, ex: 0, set: 0 }, T0 + 90_000, { weight: 62.5, reps: 8 });
+    assert.equal(again.duplicate, false);
+    assert.equal(again.set?.weight, 62.5);
+    assert.equal(again.set?.startedAt, recorded.startedAt, 'the measurement it already had is kept');
+    assert.equal(again.set?.finishedAt, recorded.finishedAt);
+});
+
+/* ---------------- rest ---------------- */
+
+test('rest is a deadline: a rest that passed while the tab was locked is the rest prescribed', () => {
+    const written = logSetFast(fixture(), T0, { weight: 40, reps: 10 });
+    assert.equal(written.active.endsAt, T0 + 90_000);
+
+    /* The tab is closed for an hour. */
+    const settled = settleExpiredRest(written.active, T0 + 3_600_000);
+    assert.equal(settled.phase, 'ready');
+    assert.equal(settled.session.entries[0].sets[0].restMs, 90_000, 'capped at the deadline, not the hour');
+});
+
+test('the rest belongs to the set it followed, across an exercise boundary', () => {
+    /* Finish both sets of the first exercise: the rest after the second one
+       belongs to exercise 0's second set, even though the person is now on
+       exercise 1. */
+    const first = logSetFast(fixture(), T0, { weight: 40, reps: 10 });
+    const second = logSetFast(first.active, T0 + 100_000, { weight: 40, reps: 10 });
+    assert.equal(second.active.ex, 1);
+    assert.equal(second.active.restingEx, 0);
+    assert.equal(second.active.restingSet, 1);
+
+    const settled = skipRest(second.active, T0 + 100_000 + 20_000);
+    assert.equal(settled.session.entries[0].sets[1].restMs, 20_000, 'skipped after 20 s');
+    assert.equal(settled.session.entries[0].sets[0].restMs, 90_000, 'the earlier rest was already settled');
+    assert.equal(settled.session.entries[1].sets[0].restMs, undefined, 'the next exercise is untouched');
+});
+
+test('+30 seconds moves the deadline, and the rest taken grows past the prescribed one', () => {
+    const written = logSetFast(fixture(), T0, { weight: 40, reps: 10 });
+    const extended = extendRest(written.active, T0 + 89_000);
+    assert.equal(extended.endsAt, T0 + 90_000 + 30_000, 'measured from the deadline, not from now');
+    assert.equal(restTakenMs(extended.restStartedAt, extended.endsAt, T0 + 120_000), 120_000);
+});
+
+test('a zero rest goes straight on to the next set', () => {
+    const a = fixture();
+    const noRest: Active = { ...a, session: { ...a.session, entries: [{ ...a.session.entries[0], rest: 0 }, a.session.entries[1]] } };
+    const written = logSetFast(noRest, T0, { weight: 40, reps: 10 });
+    assert.equal(written.active.phase, 'ready');
+    assert.equal(written.active.set, 1);
+    assert.equal(written.active.endsAt, null, 'nothing to wait for, so no deadline is left behind');
+    assert.equal(settleExpiredRest(written.active, T0).phase, 'ready');
+});
+
+/* ---------------- one set, once ---------------- */
+
+test('confirming the same set twice records it once', () => {
+    const finished = finishSet(startSet(fixture(), T0), T0 + 30_000);
+    const first = confirmSet(finished, T0 + 31_000, { weight: 60, reps: 8 });
+    assert.equal(first.duplicate, false);
+
+    /* A retry whose answer was lost: the newest state already holds the set, and
+       the screen still points at it. Nothing is written a second time. */
+    const retry = confirmSet({ ...first.active, ex: 0, set: 0 }, T0 + 40_000, { weight: 60, reps: 8 });
+    assert.equal(retry.duplicate, true);
+    assert.equal(retry.set?.at, first.set?.at, 'the recorded set is handed back untouched');
+
+    const counted = retry.active.session.entries.flatMap((e) => e.sets).filter((s) => s.done).length;
+    assert.equal(counted, 1, 'still one set in the log');
+});
+
+test('a fast-path retry does not add a second set', () => {
+    const first = logSetFast(fixture(), T0, { weight: 40, reps: 10 });
+    const retry = logSetFast({ ...first.active, ex: 0, set: 0 }, T0 + 2_000, { weight: 40, reps: 10 });
+    assert.equal(retry.duplicate, true);
+    assert.equal(retry.active.session.entries[0].sets.filter((s) => s.done).length, 1);
+});
+
+/* ---------------- where the person is ---------------- */
+
+test('the last set of an exercise moves to the next exercise, and the last set of the session finishes it', () => {
+    const a = fixture();
+    assert.deepEqual(positionAfter({ ...a, ex: 0, set: 0 }), { ex: 0, set: 1, finished: false });
+    assert.deepEqual(positionAfter({ ...a, ex: 0, set: 1 }), { ex: 1, set: 0, finished: false });
+    assert.deepEqual(positionAfter({ ...a, ex: 1, set: 0 }), { ex: 1, set: 0, finished: true });
+    assert.equal(isLastSet({ ...a, ex: 1, set: 0 }), true);
+    assert.equal(isLastSet({ ...a, ex: 0, set: 0 }), false);
+
+    const last = logSetFast({ ...a, ex: 1, set: 0 }, T0, { weight: 20, reps: 12 });
+    assert.equal(last.active.phase, 'ready', 'no rest after the last set: the screen offers to end the session');
+    assert.equal(last.active.endsAt, null);
+});
+
+test('a closed screen comes back to the same set, the same draft and the same rest', () => {
+    const started = startSet(fixture(), T0);
+    const withDraft: Active = { ...started, draft: { weight: 62.5, reps: 6, rir: 1, bodyweight: false, source: 'draft' } };
+
+    /* Ten seconds later the tab is locked; forty more and it is back. */
+    const later = viewOf(withDraft, T0 + 50_000);
+    assert.equal(later.phase, 'work');
+    assert.equal(later.elapsedSetMs, 50_000, 'the set kept counting from its own stamp');
+    assert.equal(withDraft.draft?.weight, 62.5, 'the draft is part of the state, so it survived');
+
+    const finished = finishSet(withDraft, T0 + 50_000);
+    const resumed = viewOf(finished, T0 + 60_000);
+    assert.equal(resumed.restRemainingMs, 80_000, 'the rest is read from the deadline, not restarted');
+});
+
+/* ---------------- what the numbers start from ---------------- */
+
+test('the draft wins over the last set in the session, and that wins over the settings', () => {
+    const settings = { defaultWeight: 20, defaultReps: 10 };
+    const draft = { weight: 62.5, reps: 6, rir: 1, bodyweight: false, source: 'draft' as const };
+
+    assert.deepEqual(
+        seedDraft({ draft, kind: 'work', lastSetInSession: { weight: 40, reps: 10 }, settings, target: [8, 12] }),
+        draft,
+    );
+    const fromSession = seedDraft({ kind: 'work', lastSetInSession: { weight: 40, reps: 10, rir: 3 }, settings, target: [8, 12] });
+    assert.equal(fromSession.weight, 40);
+    assert.equal(fromSession.reps, 10);
+    assert.equal(fromSession.source, 'lastSet');
+
+    const fromSettings = seedDraft({ kind: 'work', settings, target: [8, 12] });
+    assert.equal(fromSettings.weight, 20);
+    assert.equal(fromSettings.reps, 10, 'the setting, not the bottom of the target');
+    assert.equal(fromSettings.source, 'settings');
+
+    /* A previous session is offered, never applied on its own. */
+    assert.equal(seedDraft({ kind: 'work', settings, target: [8, 12] }).source, 'settings');
+    const last = draftFromLastSession({ weight: 60, reps: 8 }, [8, 12]);
+    assert.equal(last.weight, 60);
+    assert.equal(last.source, 'lastSession');
+});
+
+test('a warmup seeds from warmup values, and never from a work set it could write back into', () => {
+    const warm = seedDraft({
+        kind: 'warmup',
+        lastSetInSession: { weight: 60, reps: 8 },
+        settings: { defaultWeight: 20, defaultReps: 10 },
+        target: [8, 12],
+    });
+    assert.equal(warm.weight, 30, 'half of the work weight, rounded to the plate step');
+    assert.equal(warm.reps, 8, 'the bottom of the rep target');
+    assert.equal(warm.source, 'lastSet');
+});
+
+/* ---------------- the summary ---------------- */
+
+test('the summary adds measured set time and the rest actually taken, and counts what was not measured', () => {
+    const measured = confirmSet(finishSet(startSet(fixture(), T0), T0 + 40_000), T0 + 41_000, { weight: 60, reps: 8 });
+    const fast = logSetFast(measured.active, T0 + 200_000, { weight: 40, reps: 10 });
+    const closed: Session = { ...fast.active.session, end: T0 + 300_000 };
+    const summary = summaryOf(closed, T0 + 300_000);
+
+    assert.equal(summary.totalMs, 300_000);
+    assert.equal(summary.measuredSetMs, 40_000);
+    assert.equal(summary.measuredSets, 1);
+    assert.equal(summary.unmeasuredSets, 1);
+    assert.equal(summary.restMs, 90_000, 'the first rest ran to its deadline before the next set started');
+});
+
+test('the current set is the one the state points at, and it is never invented', () => {
+    const a = fixture();
+    assert.equal(currentSet(a)?.entry.exId, 'bench');
+    assert.equal(currentSet({ ...a, ex: 9 })?.set, undefined);
+});

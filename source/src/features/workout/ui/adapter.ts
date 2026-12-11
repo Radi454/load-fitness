@@ -14,7 +14,7 @@
  * unit on screen, and the caller converts back with toKg when it writes. */
 import { sessionStats, toDisplay } from '../../../lib/logic';
 import { seedDraft, summaryOf, viewOf } from '../../../lib/session-state';
-import type { Active, Exercise, Lang, SessionEntry, Session, Settings, Unit } from '../../../lib/types';
+import type { Active, Exercise, Lang, SessionEntry, Settings, Unit } from '../../../lib/types';
 import { buildRows, nextExerciseName } from './rows';
 import type { GymDraft, GymLast, GymPlanRow, GymView } from './types';
 

@@ -38,6 +38,10 @@ export function GymSession({ view: v, actions: a, figure, flash, error, summaryO
     const seconds = v.exUnit === 'sec';
     const editing = v.phase === 'ready' || v.phase === 'work' || v.phase === 'confirm';
     const restLeft = v.clock && v.clock.mode === 'down' ? v.clock.value : 0;
+    /* A rest is shown whenever its deadline is live, not only when the phase says
+       'rest': if the two ever disagree, hiding the countdown would hide a rest
+       that is actually running. */
+    const resting = v.phase === 'rest' || (!!v.clock && v.clock.mode === 'down');
     const restOver = v.phase === 'rest' && !!v.clock && v.clock.expired;
 
     const sourceLabel = v.draft.source === 'draft' ? 'fromDraft'
@@ -147,7 +151,7 @@ export function GymSession({ view: v, actions: a, figure, flash, error, summaryO
                 </div>
             </div> : null}
 
-            {v.phase === 'rest' ? <div className="ld-gm-clock">
+            {v.phase === 'rest' || (resting && v.phase !== 'confirm') ? <div className="ld-gm-clock">
                 <div className="ld-kicker">{restOver ? t('restOver') : t('resting')}</div>
                 <div className={`ld-timer${restOver ? ' is-done' : ''}`} dir="ltr" data-gym="rest">{fmtClock(restLeft)}</div>
                 <div className="ld-phase-actions">
@@ -164,8 +168,12 @@ export function GymSession({ view: v, actions: a, figure, flash, error, summaryO
                 <Btn size="sm" variant="ghost" onClick={a.onInfo}>{t('howTo')}</Btn>
             </div>
 
-            {primary ? <div className="ld-gm-bar">
-                <button type="button" className="ld-gm-primary" onClick={primary.onClick} disabled={primary.disabled}>
+            {/* The summary sheet carries its own Finish session; while it is open the
+                bar steps out of the DOM so the screen never holds two controls with
+                that name. */}
+            {primary && !summaryOpen ? <div className="ld-gm-bar">
+                <button type="button" className="ld-gm-primary" onClick={primary.onClick} disabled={primary.disabled}
+                    data-gym={allDone ? 'finish' : v.phase}>
                     {primary.label}
                 </button>
             </div> : null}
@@ -194,6 +202,6 @@ export function GymSession({ view: v, actions: a, figure, flash, error, summaryO
             value={v.draft.reps} integer
             onPick={(n) => a.onDraft({ reps: n })} onClose={() => setRepsOpen(false)} />
 
-        <SummarySheet open={summaryOpen} view={v} onClose={a.onCloseSummary} onFinish={a.onFinishSession} onDiscard={a.onDiscard} />
+        <SummarySheet open={summaryOpen} view={v} onClose={a.onCloseSummary} onFinish={a.onConfirmFinish} onDiscard={a.onDiscard} />
     </>;
 }

@@ -101,6 +101,7 @@ const T: Record<string, Row> = {
     /* ---- pickers ---- */
     done: ['Done', 'تم'],
     badNumber: ['Enter a valid number', 'اكتب رقم صحيح'],
+    wholeReps: ['Reps are whole numbers', 'العدّات أعداد صحيحة'],
 
     /* ---- errors ---- */
     setNotSaved: ['The set was not saved. Try again.', 'المجموعة ماتحفظتش. جرّب تاني.'],

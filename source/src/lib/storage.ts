@@ -10,7 +10,10 @@ export const BACKUP_VERSION = 2;
  * from being shown the first account's rows, and stops a signed-in account from being
  * shown work recorded before anyone signed in. The sync outbox is scoped the same
  * way, separately, in sync/local.ts. */
-let deviceScope = '';
+/* The module carries the account id, not a name built from it: deviceDbName is the
+ * one place an account turns into a database name, and openDb is the one caller, so
+ * a test of the rule is a test of what the app opens. */
+let deviceScope: string | null = null;
 
 export function deviceDbName(accountId: string | null): string {
     return 'load-db' + DB_SUFFIX + (accountId ? `-${accountId}` : '');
@@ -18,9 +21,8 @@ export function deviceDbName(accountId: string | null): string {
 
 /** Point the device's own data at an account, or at nobody. True when it changed. */
 export function setDeviceScope(accountId: string | null): boolean {
-    const next = accountId ? `-${accountId}` : '';
-    if (next === deviceScope) return false;
-    deviceScope = next;
+    if (accountId === deviceScope) return false;
+    deviceScope = accountId;
     return true;
 }
 const DB_STORE = 'state';
@@ -78,7 +80,7 @@ function openDb(): Promise<IDBDatabase> {
     return new Promise((resolve, reject) => {
         const w = window as unknown as { indexedDB?: IDBFactory };
         if (!w.indexedDB) { reject(new Error('no-indexeddb')); return; }
-        const req = w.indexedDB.open('load-db' + DB_SUFFIX + deviceScope, 1);
+        const req = w.indexedDB.open(deviceDbName(deviceScope), 1);
         req.onupgradeneeded = () => {
             const db = req.result;
             if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE);

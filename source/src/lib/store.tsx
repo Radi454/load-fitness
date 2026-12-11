@@ -423,10 +423,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setSignInState({ busy: true, error: null });
         try {
             const next = await authSignIn(endpoint, { email, password });
-            writeSession(window.localStorage, next);
-            /* The account's own store before the session exists, so the first pull
-               merges into it and the anonymous history is not on screen under it. */
+            /* The account's own store before the session is written anywhere, so
+               nothing can read a session whose store is not yet the account's, and
+               the first pull merges into it rather than into the device's history. */
             await reloadFor(next.userId);
+            writeSession(window.localStorage, next);
             setSession(next);
             setSignInState({ busy: false, error: null });
             setSync((cur) => ({ ...cur, auth: 'ok', email: next.email }));

@@ -16,6 +16,7 @@
  */
 
 import { useEffect, useState } from 'react';
+import { buildIdOf, parseShellAssets } from './policy';
 
 /* 'idle': the page is what the network served. 'stale': it came from the cache.
    'ready': a newer build is stored and waiting for a tap. */
@@ -105,6 +106,22 @@ export function retryStaleShell(): void {
     setTimeout(attempt, 1500);
 }
 
+/** Which build this window is running, read from the document it loaded rather
+ *  than from the worker. The worker asks before it deletes an older build's
+ *  caches, so that a page still on that build is not left asking for files that
+ *  were just removed. */
+function answerWhichBuild(): void {
+    navigator.serviceWorker.addEventListener('message', (event) => {
+        const data = event.data as { type?: unknown } | null;
+        const port = event.ports && event.ports[0];
+        if (!port || !data || data.type !== 'LOAD_WHICH_BUILD') return;
+        port.postMessage({
+            type: 'LOAD_WHICH_BUILD',
+            buildId: buildIdOf(parseShellAssets(document.documentElement.outerHTML)),
+        });
+    });
+}
+
 function watch(reg: ServiceWorkerRegistration) {
     /* A page that arrives with no controller is the first install: the worker
        that takes over then is not an update, and nothing is offered. */
@@ -143,6 +160,7 @@ export function registerOffline(): void {
     if (!secure) return;
 
     lastCheck = Date.now();
+    answerWhichBuild();
     navigator.serviceWorker.register(new URL(SW_PATH, document.baseURI).href, { scope: './' })
         .then(watch)
         .catch(() => { /* the app runs without offline support; never block it */ });

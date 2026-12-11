@@ -36,10 +36,20 @@ const RULES = 'v1';
  * phone in a gym basement has a connection that does not refuse: it hangs. */
 const NAVIGATION_TIMEOUT_MS = 5000;
 
+/** A window the worker can talk to: its id, and a message port to ask it a
+ *  question on. */
+type WindowClientLike = {
+    id: string;
+    postMessage(message: unknown, transfer?: Transferable[]): void;
+};
+
 type ServiceWorkerLike = {
     addEventListener(type: string, listener: (event: any) => void): void;
     skipWaiting(): Promise<void>;
-    clients: { claim(): Promise<void> };
+    clients: {
+        claim(): Promise<void>;
+        matchAll(options?: { type?: string; includeUncontrolled?: boolean }): Promise<WindowClientLike[]>;
+    };
     registration: { scope: string; active: unknown };
 };
 
@@ -66,12 +76,66 @@ const CATALOG_CACHE = `load-catalog-${SCOPE_KEY}`;
 let shellCache: string | null = null;
 let buildId: string | null = null;
 
+/* This file's own build, written in by scripts/build.mjs: a hash over the
+   index.html the build shipped and the catalog release that page reads. The
+   browser installs a new worker only when sw.js itself changes, so this constant
+   is what makes a release a release: ship different code, or a different
+   catalog, and the worker's bytes change with it. It is a constant and not a
+   reading of the caches, so a worker can never answer with the build an older
+   one left behind. Only an unbundled tree still carries the placeholder. */
+const BUILD = '__BUILD_FINGERPRINT__';
+const BUILD_BAKED = !/^__BUILD/.test(BUILD);
+
 const absolute = (path: string) => new URL(path, SCOPE).href;
 
 async function currentBuildId(): Promise<string> {
+    /* The build this file belongs to, before anything read back from the caches:
+       a worker that answered with a cache name would be reporting the build an
+       older release left behind. Only an unbundled tree, which has no constant,
+       falls through to what the caches say. */
+    if (BUILD_BAKED) return BUILD;
     if (buildId) return buildId;
     const names = (await caches.keys()).filter((name) => name.startsWith(SHELL_PREFIX));
     return names.length ? names[0].slice(SHELL_PREFIX.length) : 'unknown';
+}
+
+/* ---- who is still on an older build ---------------------------------------- */
+
+/** How long a window has to answer which build it is running. */
+const CLIENT_ANSWER_MS = 2000;
+
+/** The shell this window loaded, asked of the window itself. A page knows its
+ *  own document; nothing here trusts the worker's answer about a page. */
+function buildOfClient(client: WindowClientLike): Promise<string | null> {
+    return new Promise((resolve) => {
+        const channel = new MessageChannel();
+        const timer = setTimeout(() => resolve(null), CLIENT_ANSWER_MS);
+        channel.port1.onmessage = (event) => {
+            clearTimeout(timer);
+            const data = event.data as { buildId?: unknown } | null;
+            resolve(data && typeof data.buildId === 'string' ? data.buildId : null);
+        };
+        try {
+            client.postMessage({ type: 'LOAD_WHICH_BUILD' }, [channel.port2]);
+        } catch {
+            clearTimeout(timer);
+            resolve(null);
+        }
+    });
+}
+
+/** Whether any window other than `exceptId` is running a build that is not the
+ *  one this worker precached. Such a page has its own copy of the shell in hand,
+ *  and the files it goes on to fetch are exactly the ones a cleanup would
+ *  delete. A window that does not answer counts as one of them: silence is not
+ *  proof that it has moved on, and deleting a file a page still needs is worse
+ *  than keeping a cache one release too long. */
+async function anyOtherClientOnOldBuild(exceptId?: string): Promise<boolean> {
+    const mine = await currentBuildId();
+    const list = await sw.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const others = list.filter((client) => client.id !== exceptId);
+    const ids = await Promise.all(others.map(buildOfClient));
+    return ids.some((id) => id === null || id !== mine);
 }
 
 /* ---- install --------------------------------------------------------------- */
@@ -138,7 +202,9 @@ async function precacheCatalog(): Promise<number> {
     }
 
     /* One release at a time: a phone that updated the catalog should not also
-       carry the one before it. */
+       carry the one before it. Not while a page is still on an older build,
+       though: that page is reading the release this would delete. */
+    if (await anyOtherClientOnOldBuild()) return kept;
     for (const key of await cache.keys()) {
         if (new URL(key.url).pathname === new URL(manifestUrl).pathname) continue;
         if (!new URL(key.url).pathname.includes(`/data/nutrition/${release}/`)) await cache.delete(key);
@@ -170,6 +236,14 @@ sw.addEventListener('install', (event) => {
  *  file the shell cache does not carry, and offline may still need it. */
 const BUILT_FILE = /\/assets\/app\.[0-9a-f]{6,}\.(?:js|css)$/;
 
+/** Remove every shell cache but the one this worker precached into. */
+async function dropOlderShells(): Promise<void> {
+    if (!shellCache) return;
+    for (const name of await caches.keys()) {
+        if (name.startsWith(SHELL_PREFIX) && name !== shellCache) await caches.delete(name);
+    }
+}
+
 async function pruneRuntimeCache(): Promise<void> {
     if (!(await caches.has(RUNTIME_CACHE))) return;
     const cache = await caches.open(RUNTIME_CACHE);
@@ -180,12 +254,16 @@ async function pruneRuntimeCache(): Promise<void> {
 
 sw.addEventListener('activate', (event) => {
     event.waitUntil((async () => {
-        if (shellCache) {
-            for (const name of await caches.keys()) {
-                if (name.startsWith(SHELL_PREFIX) && name !== shellCache) await caches.delete(name);
-            }
+        /* Nothing is deleted while a window is still running an older build.
+           This worker takes over every page at once, so the page in front of the
+           user is running code the shell cache no longer holds; its assets come
+           from the runtime cache, which is what the prune below empties. The next
+           activate, or the next refresh, finishes the job once every window has
+           moved on. */
+        if (!(await anyOtherClientOnOldBuild())) {
+            await dropOlderShells();
+            await pruneRuntimeCache();
         }
-        await pruneRuntimeCache();
         await sw.clients.claim();
     })());
 });
@@ -296,12 +374,18 @@ sw.addEventListener('fetch', (event) => {
 
 /** Look at the network now, without the navigation wait: keep what is deployed
  *  and report whether it is a different build from the one in hand. */
-async function refreshShell(): Promise<{ buildId: string; changed: boolean }> {
+async function refreshShell(requesterId?: string): Promise<{ buildId: string; changed: boolean }> {
     const before = (await caches.keys()).filter((name) => name.startsWith(SHELL_PREFIX));
     const cacheName = await precacheShell(REFRESH_DEADLINE_MS);
     shellCache = cacheName;
-    for (const name of before) {
-        if (name !== cacheName) await caches.delete(name);
+    /* The second deletion path, and the one activate never sees: a page asked
+       for this. It deletes the older shell once no other window is still on it.
+       The window that asked is excluded because it reloads into the new build
+       as soon as the answer arrives. */
+    if (!(await anyOtherClientOnOldBuild(requesterId))) {
+        for (const name of before) {
+            if (name !== cacheName) await caches.delete(name);
+        }
     }
     return { buildId: buildId || 'unknown', changed: !before.includes(cacheName) };
 }
@@ -315,12 +399,23 @@ sw.addEventListener('message', (event) => {
         else if (event.source) event.source.postMessage(message);
     };
     if (data.type === 'LOAD_REFRESH_SHELL') {
-        event.waitUntil(refreshShell()
+        const source = event.source as WindowClientLike | null;
+        event.waitUntil(refreshShell(source && typeof source.id === 'string' ? source.id : undefined)
             .then((answer) => reply({ type: 'LOAD_REFRESH_SHELL', ...answer }))
             .catch((error) => reply({ type: 'LOAD_REFRESH_SHELL', error: String((error && error.message) || error) })));
         return;
     }
     if (data.type === 'LOAD_BUILD') {
-        event.waitUntil(currentBuildId().then((id) => reply({ type: 'LOAD_BUILD', buildId: id, rules: RULES, shellCache })));
+        event.waitUntil((async () => {
+            reply({ type: 'LOAD_BUILD', buildId: await currentBuildId(), rules: RULES, shellCache });
+            /* A page asking which build it is has just loaded one. If it is this
+               one and no other window is still on an older build, the cleanup
+               that activate deferred can run now. */
+            const asking = event.source as WindowClientLike | null;
+            if (!(await anyOtherClientOnOldBuild(asking && typeof asking.id === 'string' ? asking.id : undefined))) {
+                await dropOlderShells();
+                await pruneRuntimeCache();
+            }
+        })());
     }
 });

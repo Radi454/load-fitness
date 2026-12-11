@@ -96,11 +96,39 @@
   var CATALOG_CACHE = `load-catalog-${SCOPE_KEY}`;
   var shellCache = null;
   var buildId = null;
+  var BUILD = "ce0b5b18660c";
+  var BUILD_BAKED = !/^__BUILD/.test(BUILD);
   var absolute = (path) => new URL(path, SCOPE).href;
   async function currentBuildId() {
+    if (BUILD_BAKED) return BUILD;
     if (buildId) return buildId;
     const names = (await caches.keys()).filter((name) => name.startsWith(SHELL_PREFIX));
     return names.length ? names[0].slice(SHELL_PREFIX.length) : "unknown";
+  }
+  var CLIENT_ANSWER_MS = 2e3;
+  function buildOfClient(client) {
+    return new Promise((resolve) => {
+      const channel = new MessageChannel();
+      const timer = setTimeout(() => resolve(null), CLIENT_ANSWER_MS);
+      channel.port1.onmessage = (event) => {
+        clearTimeout(timer);
+        const data = event.data;
+        resolve(data && typeof data.buildId === "string" ? data.buildId : null);
+      };
+      try {
+        client.postMessage({ type: "LOAD_WHICH_BUILD" }, [channel.port2]);
+      } catch {
+        clearTimeout(timer);
+        resolve(null);
+      }
+    });
+  }
+  async function anyOtherClientOnOldBuild(exceptId) {
+    const mine = await currentBuildId();
+    const list = await sw.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const others = list.filter((client) => client.id !== exceptId);
+    const ids = await Promise.all(others.map(buildOfClient));
+    return ids.some((id) => id === null || id !== mine);
   }
   var REFRESH_DEADLINE_MS = 15e3;
   async function precacheShell(deadlineMs = 0) {
@@ -144,6 +172,7 @@
       await cache.put(absolute(path), res);
       kept += 1;
     }
+    if (await anyOtherClientOnOldBuild()) return kept;
     for (const key of await cache.keys()) {
       if (new URL(key.url).pathname === new URL(manifestUrl).pathname) continue;
       if (!new URL(key.url).pathname.includes(`/data/nutrition/${release}/`)) await cache.delete(key);
@@ -158,6 +187,12 @@
     })());
   });
   var BUILT_FILE = /\/assets\/app\.[0-9a-f]{6,}\.(?:js|css)$/;
+  async function dropOlderShells() {
+    if (!shellCache) return;
+    for (const name of await caches.keys()) {
+      if (name.startsWith(SHELL_PREFIX) && name !== shellCache) await caches.delete(name);
+    }
+  }
   async function pruneRuntimeCache() {
     if (!await caches.has(RUNTIME_CACHE)) return;
     const cache = await caches.open(RUNTIME_CACHE);
@@ -167,12 +202,10 @@
   }
   sw.addEventListener("activate", (event) => {
     event.waitUntil((async () => {
-      if (shellCache) {
-        for (const name of await caches.keys()) {
-          if (name.startsWith(SHELL_PREFIX) && name !== shellCache) await caches.delete(name);
-        }
+      if (!await anyOtherClientOnOldBuild()) {
+        await dropOlderShells();
+        await pruneRuntimeCache();
       }
-      await pruneRuntimeCache();
       await sw.clients.claim();
     })());
   });
@@ -258,12 +291,14 @@
     if (role.kind === "pass") return;
     event.respondWith(respond(role, request).catch(() => Response.error()));
   });
-  async function refreshShell() {
+  async function refreshShell(requesterId) {
     const before = (await caches.keys()).filter((name) => name.startsWith(SHELL_PREFIX));
     const cacheName = await precacheShell(REFRESH_DEADLINE_MS);
     shellCache = cacheName;
-    for (const name of before) {
-      if (name !== cacheName) await caches.delete(name);
+    if (!await anyOtherClientOnOldBuild(requesterId)) {
+      for (const name of before) {
+        if (name !== cacheName) await caches.delete(name);
+      }
     }
     return { buildId: buildId || "unknown", changed: !before.includes(cacheName) };
   }
@@ -276,11 +311,19 @@
       else if (event.source) event.source.postMessage(message);
     };
     if (data.type === "LOAD_REFRESH_SHELL") {
-      event.waitUntil(refreshShell().then((answer) => reply({ type: "LOAD_REFRESH_SHELL", ...answer })).catch((error) => reply({ type: "LOAD_REFRESH_SHELL", error: String(error && error.message || error) })));
+      const source = event.source;
+      event.waitUntil(refreshShell(source && typeof source.id === "string" ? source.id : void 0).then((answer) => reply({ type: "LOAD_REFRESH_SHELL", ...answer })).catch((error) => reply({ type: "LOAD_REFRESH_SHELL", error: String(error && error.message || error) })));
       return;
     }
     if (data.type === "LOAD_BUILD") {
-      event.waitUntil(currentBuildId().then((id) => reply({ type: "LOAD_BUILD", buildId: id, rules: RULES, shellCache })));
+      event.waitUntil((async () => {
+        reply({ type: "LOAD_BUILD", buildId: await currentBuildId(), rules: RULES, shellCache });
+        const asking = event.source;
+        if (!await anyOtherClientOnOldBuild(asking && typeof asking.id === "string" ? asking.id : void 0)) {
+          await dropOlderShells();
+          await pruneRuntimeCache();
+        }
+      })());
     }
   });
 })();

@@ -31,6 +31,9 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { startServer } from './serve.mjs';
+import { createHash } from 'node:crypto';
+
+const hash12 = (text) => createHash('sha256').update(text).digest('hex').slice(0, 12);
 
 const sourceDir = path.resolve(import.meta.dirname, '..');
 const repoDir = path.resolve(sourceDir, '..');
@@ -293,6 +296,19 @@ const pageSwBuild = (evaluate) => evaluate(`
     });
 `);
 
+/* The identity the build bakes into the worker it ships: a hash over the page it
+   precaches and the catalog release that page reads. Recomputed here from the
+   files the server actually serves, so a check can name the artifact rather than
+   take the worker's word for which build it is. */
+async function expectedBuild(root) {
+    const html = await readFile(path.join(root, 'index.html'), 'utf8');
+    let catalog = 'no-catalog';
+    try {
+        catalog = hash12(await readFile(path.join(root, 'data/nutrition/manifest.json'), 'utf8'));
+    } catch { /* no catalog in this build */ }
+    return hash12(`${html}\n${catalog}`);
+}
+
 /* One full pass over the checks, with the app served from `basePath`: '/' for a
    domain root, and a subpath for the preview the user tests on
    (…/load-fitness-preview/). Both are real, so both are run. */
@@ -502,7 +518,18 @@ async function runOnce(basePath, tag) {
         await cp(path.join(root, 'assets', cssName), path.join(root, 'assets', nextCss));
         const html = await readFile(path.join(root, 'index.html'), 'utf8');
         await writeFile(path.join(root, 'index.html'), html.replace(jsName, nextJs).replace(cssName, nextCss));
-        await writeFile(path.join(root, 'sw.js'), `${await readFile(path.join(root, 'sw.js'), 'utf8')}\n/* build two */\n`);
+        /* A deploy ships a new worker, and what makes it new is the fingerprint the
+           build bakes in: the browser installs a worker only when sw.js differs.
+           Rewriting it here is the deploy the app really makes; appending a comment
+           would have been a deploy that changes the shell but not the worker, which
+           is the bug this whole line of work removes. */
+        const shippedBuild = await expectedBuild(root);
+        const shippedWorker = (await readFile(path.join(root, 'sw.js'), 'utf8'))
+            .replace(/(?:const|var) BUILD = ["'][0-9a-f]{12}["']/, `var BUILD = "${shippedBuild}"`);
+        if (!shippedWorker.includes(`BUILD = "${shippedBuild}"`)) {
+            throw new Error('the served worker carries no build identity to rewrite');
+        }
+        await writeFile(path.join(root, 'sw.js'), shippedWorker);
 
         await check('a new build installs and takes over, and the open page keeps running', async () => {
             const before = await tab.evaluate('return document.querySelector(\'script[src*="app."]\')?.getAttribute("src") || null;');
@@ -554,10 +581,11 @@ async function runOnce(basePath, tag) {
                     .catch(() => null);
                 return running && running.includes(nextJs) ? running : null;
             }, 30000, 'the reloaded page running the new build');
+            const expected = await expectedBuild(root);
             const build = await poll(async () => {
                 const id = await pageSwBuild(tab.evaluate);
-                return id && !id.startsWith('8cb7f4') ? id : null;
-            }, 20000, 'the new worker controlling the page');
+                return id === expected ? id : null;
+            }, 20000, `a worker whose build identity is ${expected}, the one the served files make`);
             return `running ${nextJs.split('/').pop()}, worker ${build}`;
         });
         await tab.shot(`${tag}-offline-4-updated`);

@@ -48,12 +48,15 @@ function scripted(answers: (OpResult | Error)[], pages: { rows: Row[]; cursor: s
 
 test('the outbox is drained in order and every applied operation leaves the queue', async () => {
     const db = await openLocalDb(fresh(), 'prod', 'acct-a');
-    await commitUnit(db, { ops: [op('b', { created_at: 200 }), op('a', { created_at: 100 })] });
+    /* Made in this order, b then a, and the timestamps agree with it: the counter decides
+       between two operations a device wrote, so a fixture that gave the clock the last word
+       would be asserting an order this queue does not use. */
+    await commitUnit(db, { ops: [op('b', { created_at: 100 }), op('a', { created_at: 200 })] });
     const { transport, pushed } = scripted(['applied', 'duplicate']);
 
     const report = await drainOutbox(db, transport);
 
-    assert.deepEqual(pushed, ['a', 'b'], 'the operations were not sent in the order they were made');
+    assert.deepEqual(pushed, ['b', 'a'], 'the operations were not sent in the order they were made');
     assert.deepEqual(report, { sent: 2, remaining: 0, stopped: null });
     assert.equal((await readOutbox(db)).length, 0);
 });
@@ -184,29 +187,31 @@ test('an answer the server refused is not retried, even with a retry test in pla
 
 test('the queue drains in the order the operations were made, not the order they read back', async () => {
     const db = await openLocalDb(fresh(), 'prod', 'acct-a');
-    /* Written out of order and with ids that do not sort like the clock: the store keys
-       the outbox by op id, so only the queue's own order can put them back in order. */
+    /* Made in this order, with ids that do not sort like it: the store keys the outbox by
+       op id, so only the queue's own order can put them back in order. The timestamps agree
+       with the order they were made, as they do on a device whose clock holds still. */
     await commitUnit(db, {
         ops: [
-            op('aaa', { created_at: 3000 }),
-            op('zzz', { created_at: 1000 }),
-            op('mmm', { created_at: 2000 }),
+            op('aaa', { created_at: 1000 }),
+            op('zzz', { created_at: 2000 }),
+            op('mmm', { created_at: 3000 }),
         ],
     });
-    /* Two operations made in the same millisecond: the counter decides, not the op id,
-       which sorts the other way round. This is the case that reached the server as
-       ['delete', 'insert'] and left a delete ahead of the upload it depends on. */
+    /* Two operations made in the same millisecond, after the three above: the counter
+       decides between them, not the op id, which sorts the other way round. This is the
+       case that reached the server as ['delete', 'insert'] and left a delete ahead of the
+       upload it depends on. */
     await commitUnit(db, {
         ops: [
-            op('tie-b', { created_at: 2000 }),
-            op('tie-a', { created_at: 2000 }),
+            op('tie-b', { created_at: 4000 }),
+            op('tie-a', { created_at: 4000 }),
         ],
     });
     const { transport, pushed } = scripted(['applied', 'applied', 'applied', 'applied', 'applied']);
     await drainOutbox(db, transport);
     assert.deepEqual(
         pushed,
-        ['zzz', 'mmm', 'tie-b', 'tie-a', 'aaa'],
+        ['aaa', 'zzz', 'mmm', 'tie-b', 'tie-a'],
         'an operation overtook one made before it',
     );
 });
@@ -229,6 +234,67 @@ test('the queue reads back in the order it was made, even when the store holds i
     const { transport, pushed } = scripted(['applied', 'applied']);
     await drainOutbox(db, transport);
     assert.deepEqual(pushed, ['zzzz-insert', 'aaaa-delete'], 'the delete drained before the insert it depends on');
+});
+
+test('a clock that went backwards does not invert two operations that were made in order', async () => {
+    /* The regression that was measured: an insert stamped seq 1 at created_at 2000, then the
+       device clock moved backwards and a delete was stamped seq 2 at created_at 1000.
+       Sorting on the clock sends the delete first, the server refuses it for a row that is
+       not there yet, and the set comes back. The ids sort delete first too, so neither the
+       store's key order nor the clock can produce a pass here. */
+    const db = await openLocalDb(fresh(), 'prod', 'acct-a');
+    await putRaw(db, [
+        op('aaaa-delete', { kind: 'delete', created_at: 1000, seq: 2 }),
+        op('zzzz-insert', { kind: 'insert', created_at: 2000, seq: 1 }),
+    ]);
+
+    const queued = await readOutbox(db, 'pending');
+    assert.deepEqual(queued.map((o) => o.op_id), ['zzzz-insert', 'aaaa-delete'], 'the read followed the clock, not the counter');
+
+    const { transport, pushed } = scripted(['applied', 'applied']);
+    await drainOutbox(db, transport);
+    assert.deepEqual(pushed, ['zzzz-insert', 'aaaa-delete'], 'the server took the delete before the insert it depends on');
+});
+
+test('operations written before the counter existed go out first, and the stamped ones still follow the counter', async () => {
+    /* The upgrade, on a queue that already had work in it: every unstamped operation was
+       made before every stamped one, so they go out first, in their own clock order among
+       themselves. Nothing else here agrees with that order: the stamped pair is the oldest
+       by the clock and the first by id, and the unstamped pair sorts by id the other way
+       round. */
+    const db = await openLocalDb(fresh(), 'prod', 'acct-a');
+    await putRaw(db, [
+        op('mmmm-s1', { created_at: 500, seq: 1 }),
+        op('zzzz-old', { created_at: 1000 }),
+        op('aaaa-new', { created_at: 3000 }),
+        op('nnnn-s2', { created_at: 600, seq: 2 }),
+    ]);
+    const queued = await readOutbox(db, 'pending');
+    assert.deepEqual(
+        queued.map((o) => o.op_id),
+        ['zzzz-old', 'aaaa-new', 'mmmm-s1', 'nnnn-s2'],
+        'the mixed queue did not put the unstamped work first, in its own clock order',
+    );
+    const { transport, pushed } = scripted(['applied', 'applied', 'applied', 'applied']);
+    await drainOutbox(db, transport);
+    assert.deepEqual(pushed, ['zzzz-old', 'aaaa-new', 'mmmm-s1', 'nnnn-s2'], 'the drain did not send the unstamped work first');
+
+    /* And the counter still decides between the stamped ones with an unstamped operation
+       between them: seq 1 goes before seq 2 although the clock and the ids both put seq 2
+       first. */
+    const second = await openLocalDb(fresh(), 'prod', 'acct-b');
+    await putRaw(second, [
+        op('xxxx-s2', { created_at: 100, seq: 2 }),
+        op('wwww-old', { created_at: 200 }),
+        op('yyyy-s1', { created_at: 300, seq: 1 }),
+    ]);
+    const { transport: aroundTransport, pushed: aroundPushed } = scripted(['applied', 'applied', 'applied']);
+    await drainOutbox(second, aroundTransport);
+    assert.deepEqual(
+        aroundPushed,
+        ['wwww-old', 'yyyy-s1', 'xxxx-s2'],
+        'a stamped operation did not follow the counter around the unstamped one',
+    );
 });
 
 /** An operation written straight into the store, the way the outbox held it before the

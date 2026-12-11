@@ -103,8 +103,10 @@ test('the same operation queued twice is one record, so a retry cannot duplicate
 
 test('the outbox comes back in the order the operations were made', async () => {
     const db = await openLocalDb(fresh(), 'prod', 'acct-a');
-    await commitUnit(db, { ops: [op('c', { created_at: 300 }), op('a', { created_at: 100 }), op('b', { created_at: 200 })] });
-    assert.deepEqual((await readOutbox(db)).map((o) => o.op_id), ['a', 'b', 'c']);
+    /* Made c, a, b, with timestamps that agree and ids that do not: the read follows the
+       order they were made, not the store's key order and not the alphabet. */
+    await commitUnit(db, { ops: [op('c', { created_at: 100 }), op('a', { created_at: 200 }), op('b', { created_at: 300 })] });
+    assert.deepEqual((await readOutbox(db)).map((o) => o.op_id), ['c', 'a', 'b']);
 });
 
 test('the unit type accepts rows and operations on their own', async () => {

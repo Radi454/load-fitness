@@ -250,6 +250,87 @@ test('مش matches nothing, and never inside مشوي', async () => {
     assert.ok(!(await ranked('مش بلدي', 20)).includes('usda-175177'));
 });
 
+/* Batch two: the rows that were one licensed USDA row away (plan §1, group by
+ * group). Each test does two things: the new item leads its own query, and the
+ * neighbour it could have captured still leads its own. A row that fixes a miss
+ * by stealing another food's query would be a new wrong result. */
+
+const BUN = 'usda-172796';
+const CROISSANT = 'usda-174987';
+const CRUMBS = 'usda-174928';
+const OMELET = 'usda-172185';
+const JAM = 'usda-169641';
+const INSTANT_COFFEE = 'usda-171893';
+const CHOCOLATE = 'usda-167587';
+const POPCORN = 'usda-167959';
+const BISCUIT = 'usda-171867';
+
+test('خبز برجر is the bun, and خبز is still a loaf of bread', async () => {
+    assert.equal(await first('خبز برجر'), BUN);
+    assert.equal(await first('عيش برجر'), BUN);
+    assert.notEqual(await first('خبز'), BUN);
+    assert.ok((await ranked('خبز')).includes('usda-174916'), 'خبز should still reach the pita');
+});
+
+test('كرواسون is the croissant, and فطير مشلتت is still the feteer', async () => {
+    assert.equal(await first('كرواسون'), CROISSANT);
+    assert.equal(await first('فطير مشلتت'), 'eg-feteer-meshaltet');
+    assert.notEqual(await first('فطير مشلتت'), CROISSANT);
+});
+
+test('بقسماط is dry bread, and خبز is still the loaf', async () => {
+    assert.equal(await first('بقسماط'), CRUMBS);
+    assert.notEqual(await first('خبز'), CRUMBS);
+});
+
+test('أومليت is the omelette, and بيض مقلي is still the fried egg', async () => {
+    assert.equal(await first('أومليت'), OMELET);
+    assert.equal(await first('بيض مقلي'), 'usda-173423');
+    assert.equal(await first('بيض مسلوق'), 'usda-173424');
+});
+
+test('مربى مشمش is jam, and عسل أسود is still the molasses', async () => {
+    assert.equal(await first('مربى مشمش'), JAM);
+    assert.equal(await first('مربى'), JAM);
+    assert.equal(await first('عسل أسود'), 'usda-168820');
+});
+
+test('نسكافيه is instant coffee, and قهوة is still the brewed cup', async () => {
+    assert.equal(await first('نسكافيه'), INSTANT_COFFEE);
+    assert.equal(await first('قهوة'), 'usda-171890');
+});
+
+test('شوكولاتة is milk chocolate, and حلاوة طحينية is still the halawa', async () => {
+    assert.equal(await first('شوكولاتة'), CHOCOLATE);
+    assert.equal(await first('حلاوة طحينية'), HALAWA);
+    assert.notEqual(await first('حلاوة طحينية'), CHOCOLATE);
+});
+
+test('فشار is popcorn, and شيبسي is still the crisps', async () => {
+    assert.equal(await first('فشار'), POPCORN);
+    assert.equal(await first('شيبسي'), 'usda-169677');
+    assert.notEqual(await first('شيبسي'), POPCORN);
+});
+
+test('بسكويت is the Marie biscuit, and عيش سن is still the toast', async () => {
+    assert.equal(await first('بسكويت'), BISCUIT);
+    assert.equal(await first('عيش سن'), 'usda-174924');
+    assert.notEqual(await first('عيش سن'), BISCUIT);
+});
+
+test('عيش سن, زبادي بلدي and فول بزيت reach their own records', async () => {
+    /* Three names the coverage review called «common name not covered»: the
+       record existed, the word a person types did not reach it. */
+    assert.equal(await first('عيش سن'), 'usda-174924');
+    assert.equal(await first('زبادي بلدي'), 'usda-171284');
+    assert.equal(await first('فول بزيت'), 'eg-ful-medames');
+    assert.equal(await first('فول بالزيت الحار'), 'eg-ful-medames');
+    /* and the plain words still lead with their own records */
+    assert.equal(await first('توست أبيض'), 'usda-174924');
+    assert.equal(await first('زبادي'), 'usda-171284');
+    assert.equal(await first('فول مدمس'), 'eg-ful-medames');
+});
+
 test('a search after the first load makes no network call', async () => {
     const { manifest } = await catalog();
     const cache = new Map<string, string>();

@@ -21,7 +21,7 @@ downloaded once at build time from fixed URLs and verified by SHA-256.
 ```
 data/nutrition/manifest.json                     current release, fetched first by the app
 data/nutrition/<release>/manifest.json           the same manifest, archived with the data
-data/nutrition/<release>/index.json              name index, ~76 KB for 158 foods (synonyms included)
+data/nutrition/<release>/index.json              name index, ~81 KB for 167 foods (synonyms included)
 data/nutrition/<release>/foods/<shard>.json      food details, 16 shards, fetched per food
 data/nutrition/<release>/reports/coverage.json   100-query sample result
 data/nutrition/<release>/reports/coverage.md     the same, readable
@@ -144,7 +144,7 @@ returns nothing rather than the plain version of the same food.
 ## Volume foods and densities
 
 A liquid a household measures by the glass is stored per 100 ml, not per 100 g.
-21 of the 158 foods are per 100 ml: milk (whole, 2%, skim), buttermilk, olive oil
+21 of the 167 foods are per 100 ml: milk (whole, 2%, skim), buttermilk, olive oil
 (both rows), sunflower and corn oil, orange, apple and lemon juice, apricot, mango
 and guava nectar, cola, brewed tea, brewed coffee, sugarcane juice, honey,
 molasses and vinegar.

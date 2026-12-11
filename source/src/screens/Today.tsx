@@ -113,9 +113,13 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
         <div className="gb-greet">
             <div className="gb-greet-k">{t(greetKey)}</div>
             <h1 className="gb-greet-t">{t('todayTitle')}</h1>
-            {/* The plan's own name; the day's stored label is not repeated here,
-                because the card below already names the workout that opens. */}
-            <div className="gb-greet-s">{plan ? plan.name[lang] : t('greetReady')}</div>
+            {/* The card below already names the workout, and the plan's name can
+                start with those same words ("Full body · 3 days" over a Full body
+                card), so the line under the greeting carries where he is in the
+                plan instead of repeating either name. */}
+            <div className="gb-greet-s">{plan && planDay
+                ? `${t('planProgress')} ${dayIndex + 1} ${t('ofWord')} ${plan.days.length}`
+                : t('greetReady')}</div>
         </div>
 
         {active ? <Hero
@@ -136,10 +140,7 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
             title={sessionTitle(prepared.entries)}
             meta={`${countPhrase(lang, prepared.entries.length, 'exercise')} · ${t('aboutMin')} ${countPhrase(lang, prepared.minutes, 'minute')}`}
             image={HERO_ART}
-            action={<>
-                <HeroBtn onClick={startPlan} ariaLabel={t('startNow')}>{t('startNow')}<Icon name="chevron" size={16} /></HeroBtn>
-                <HeroBtn ghost onClick={() => go('plans')}>{t('planWeek')}</HeroBtn>
-            </>}
+            action={<HeroBtn onClick={startPlan} ariaLabel={t('startNow')}>{t('startNow')}<Icon name="chevron" size={16} /></HeroBtn>}
         /> : null}
 
         {!active && (!plan || !planDay) ? <Hero

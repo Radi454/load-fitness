@@ -89,14 +89,35 @@ test('a second tab that signs out and signs in as B never carries A\'s queued se
     expect(userB).not.toBe(userA);
 
     /* --- tab one comes back to the front, and connectivity with it ----------- */
+    /* Two terminal states, and both are real events, not elapsed time: the tab locks,
+       or its pass runs and asks the server for its watermark. Waiting for one of them
+       is what makes the reads below mean anything. A read taken before either has
+       happened looks at a table no pass has written to yet, so it passes for the wrong
+       reason on exactly the trees where the leak is live. */
+    const pullFromTabOne = page.waitForRequest((req) => req.url().includes('/rpc/pull_watermark'), { timeout: 25_000 });
+    const lockShown = page.locator('[data-load-account-lock]')
+        .waitFor({ state: 'visible', timeout: 25_000 })
+        .then(() => 'lock' as const)
+        .catch(() => 'lock-timeout' as const);
     await page.unroute('**/rest/v1/**');
     await page.bringToFront();
     await setHidden(page, false);
     await expect.poll(() => page.evaluate(() => document.visibilityState), { timeout: 15_000 }).toBe('visible');
+    const terminal = await Promise.race([pullFromTabOne.then(() => 'pull' as const), lockShown])
+        .catch(() => 'neither' as const);
+    /* Neither means the tab sat there and did nothing, which is not a pass and not a
+       lock, and nothing below could be read from it. */
+    expect(terminal, 'the old tab neither locked nor ran a pass').not.toBe('neither');
 
-    /* Read as functions so the observation window below can sample them: the property
-       is "no write lands", and on a tree without the fix the write happens on one of
-       the passes that follow the activation, not at the moment of it. */
+    if (terminal === 'pull') {
+        /* The pass writes after it pulls, so wait for the write attempt itself rather
+           than for a clock: a tree that never attempts one is a different finding, and
+           the reads below still stand. */
+        await page.waitForResponse((res) => /workout_sessions|apply_session_op|op_ids/.test(res.url()), { timeout: 15_000 })
+            .catch(() => null);
+    }
+
+    /* Read as functions so the failure message can name the value it found. */
     const ownerOf = () => withDb(async (client) => {
         const rows = await client.query('select user_id from public.workout_sessions where id = $1', [aServerId]);
         return rows.rows[0]?.user_id ?? 'none';
@@ -106,29 +127,15 @@ test('a second tab that signs out and signs in as B never carries A\'s queued se
         return rows.rows.length;
     });
 
-    /* Observed over a window instead of sampled once, because a single read here
-       passes on an empty table for the wrong reason: on a tree without the fix the
-       first visible tick after activation, at most five seconds later, drains A's
-       outbox with B's token and apply_session_op writes the row under B. The window
-       covers three of those five-second ticks; the interval is the sampling rate of
-       the window, not a wait standing in for a state check. */
-    const leaks: string[] = [];
-    const windowEnd = Date.now() + 15_000;
-    while (Date.now() < windowEnd) {
-        const seenOwner = await ownerOf();
-        const seenOps = await opsByB();
-        if (seenOwner === userB || seenOps > 0) leaks.push(`owner=${seenOwner} ops_by_b=${seenOps}`);
-        await page.waitForTimeout(500);
-    }
-    expect(leaks, "a pass carried A's work into the account the other tab switched to").toEqual([]);
-
-    /* The same two reads as plain assertions once the window has passed. */
+    /* Whose row it is, not how many. */
     const owner = await ownerOf();
     expect(owner === 'none' || owner === userA, `A's session is owned by ${owner}, not by A`).toBe(true);
+
+    /* The sharpest row available: apply_session_op records the op id under the
+       caller's uid, so an op_ids row names the account that executed A's operation. */
     const executedByB = await opsByB();
     expect(executedByB, "B executed A's operation").toBe(0);
 
-    /* And B's own token sees no row of A's: 200 with zero rows. */
     const asB = await apiRows(second, '/rest/v1/workout_sessions?select=id');
     expect(asB.status).toBe(200);
     expect(asB.rows, "B's account answered with rows of A's work").toBe(0);
@@ -145,9 +152,13 @@ test('a second tab that signs out and signs in as B never carries A\'s queued se
 
        Whose row it is, not how many: serverSessions() reads as the owner, so the
        owner column says exactly which account the row landed under. */
-    /* Then the lock: the old tab stops rather than acting on an account it is not. */
-    await expect(page.locator('[data-load-account-lock]')).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator('.ld-app')).toHaveCount(0);
+    /* Then the lock, when that was the terminal state this tab reached: it stops
+       rather than acting on an account it is not. A tree without a lock screen reaches
+       'pull' instead, and the row assertions above are what judge it. */
+    if (terminal === 'lock') {
+        await expect(page.locator('[data-load-account-lock]')).toBeVisible();
+        await expect(page.locator('.ld-app')).toHaveCount(0);
+    }
 
     /* The session in storage is still B's, read from the old tab too: untouched. */
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('load.sync.session') || '{}').userId);

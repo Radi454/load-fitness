@@ -206,6 +206,9 @@ async function main() {
         name: { en: record.names.en, ar: record.names.ar },
         preparation: record.preparation,
         valueStatus: record.valueStatus,
+        /* The approved synonyms travel with the row so the ranking can tell an
+           exact synonym from a word that only sits inside a longer name. */
+        aliases: record.names.aliases,
         searchText: buildSearchText(record.names),
     }));
 

@@ -113,6 +113,9 @@ export type FoodSummary = {
     valueStatus: ValueStatus;
     /** Brand for a product, null for a general food. Absent is read as null. */
     brand?: string | null;
+    /** The approved synonyms, as written. An exact synonym is a name for the food,
+     *  so the ranking can score it as one instead of only as text. */
+    aliases?: string[];
     /** Canonical search text: names, aliases, digits normalised, no diacritics. */
     searchText: string;
 };

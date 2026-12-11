@@ -31,7 +31,7 @@ data/nutrition/<release>/foods/<shard>.json  { releaseId, foods: { [foodId]: Foo
 ```
 
 Shard = FNV-1a of the food id modulo 16, two hex digits (`shard.ts`, the same
-function the build imports). 156 foods today: one index file of ~57 KB and 16
+function the build imports). 158 foods today: one index file of ~76 KB (the synonyms travel with it) and 16
 small shard files.
 
 A record states its numbers on `basis`: `per_100_g`, or `per_100_ml` for the 21
@@ -58,13 +58,30 @@ mixed: `index.json` and every shard carry their `releaseId` and the reader throw
 seats, teh marbuta and Arabic-Indic digits, so `طعميه` and `طعمية`, `شاى` and
 `شاي`, `١٠٠` and `100` are the same query. Display always reads the stored text.
 
-`search.ts` ranks by: whole query equals a name or alias, whole query is a
-prefix, every word matches at a word boundary, every word appears inside a word.
-A row that does not match every word is not returned. A preparation word the
-person typed (`نيء`, `مطبوخ`, `raw`, `cooked`) is a filter: a row whose name
-carries it wins outright, a row of that preparation but a different name still
-matches, and a row of the other preparation is dropped. That is what keeps
-`رز نيء` away from cooked rice.
+`search.ts` ranks by: whole query equals a name or an approved synonym, whole
+query is a prefix, every word matches at a word boundary, every word appears
+inside a word. A row that does not match every word is not returned. Three rules
+came out of the Egyptian coverage review (plan §1) because each one had been
+logging a different food from the one the person meant:
+
+- **An approved synonym is a name.** The index row carries the record's `aliases`,
+  and a query that equals one scores in the top tier, the same as a query that
+  equals the name. Before that, a word sitting inside a longer name won: «بلدي»
+  inside «سلطة بلدي» beat the baladi loaf, «لبن» inside «لبن خض (مخيض)» beat whole
+  milk, and «طحينة» in English landed on the tahini salad instead of the paste.
+- **With no preparation word typed, the cooked record beats the raw one.** People
+  log what they ate: «رز أبيض» is the rice on the plate, «ملوخية» is the dish, not
+  the raw leaves. The raw row stays reachable and an explicit word still selects
+  it («رز نيء»).
+- **A word shorter than three letters is a whole word or nothing.** «مش» is the
+  aged cheese; it used to match inside «مشوي» and log grilled tilapia. A query
+  that only a short word would have matched now falls through to the no-match
+  case, which is what the plan asks for.
+
+A preparation word the person typed (`نيء`, `مطبوخ`, `raw`, `cooked`) is a filter:
+a row whose name carries it wins outright, a row of that preparation but a
+different name still matches, and a row of the other preparation is dropped. That
+is what keeps `رز نيء` away from cooked rice.
 
 ## Revisions
 

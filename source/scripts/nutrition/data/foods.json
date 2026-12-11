@@ -177,7 +177,6 @@
       "en": "Falafel, home-prepared",
       "ar": "فلافل بالحمص",
       "aliases": [
-        "فلافل",
         "falafel",
         "chickpea falafel"
       ],
@@ -467,8 +466,6 @@
       "en": "Potatoes, french fried, frozen, unprepared",
       "ar": "بطاطس مقلية مجمدة",
       "aliases": [
-        "شيبسي",
-        "بطاطس مقلية",
         "french fries"
       ],
       "preparation": "raw"
@@ -1651,6 +1648,37 @@
         "yeast"
       ],
       "preparation": "unspecified"
+    },
+    {
+      "fdcId": 169677,
+      "dataset": "usda_sr_legacy",
+      "en": "Snacks, potato chips, plain, salted",
+      "ar": "رقائق بطاطس (شيبسي)",
+      "aliases": [
+        "شيبسي",
+        "شيبس",
+        "رقائق بطاطس",
+        "بطاطس شيبس",
+        "chips",
+        "potato chips",
+        "crisps"
+      ],
+      "preparation": "unspecified"
+    },
+    {
+      "fdcId": 169264,
+      "dataset": "usda_sr_legacy",
+      "en": "Potatoes, french fried, all types, salt added in processing, frozen, home-prepared, oven heated",
+      "ar": "بطاطس مقلية",
+      "aliases": [
+        "بطاطس مقلية",
+        "بطاطس محمرة",
+        "فرايز",
+        "french fries",
+        "fried potatoes",
+        "fries"
+      ],
+      "preparation": "cooked"
     }
   ]
 }

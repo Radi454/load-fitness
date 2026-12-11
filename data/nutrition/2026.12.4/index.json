@@ -1,6 +1,6 @@
 {
   "releaseId": "2026.12.4",
-  "count": 156,
+  "count": 158,
   "foods": [
     {
       "foodId": "eg-baladi",
@@ -11,6 +11,15 @@
       },
       "preparation": "cooked",
       "valueStatus": "recipe_estimate",
+      "aliases": [
+        "عيش بلدي",
+        "خبز بلدي",
+        "عيش بلدي سادة",
+        "بلدي",
+        "baladi",
+        "baladi bread",
+        "baladi bread whole wheat"
+      ],
       "searchText": "baladi bread whole wheat estimated recipe عيش بلدي وصفه تقديريه عيش بلدي خبز بلدي عيش بلدي ساده بلدي baladi baladi bread baladi bread whole wheat"
     },
     {
@@ -22,6 +31,11 @@
       },
       "preparation": "cooked",
       "valueStatus": "recipe_estimate",
+      "aliases": [
+        "بامية",
+        "بامية باللحمة",
+        "okra stew"
+      ],
       "searchText": "okra stew with beef estimated recipe باميه باللحمه وصفه تقديريه باميه باميه باللحمه okra stew"
     },
     {
@@ -33,6 +47,10 @@
       },
       "preparation": "cooked",
       "valueStatus": "recipe_estimate",
+      "aliases": [
+        "بسبوسة",
+        "basbousa"
+      ],
       "searchText": "basbousa estimated recipe بسبوسه وصفه تقديريه بسبوسه basbousa"
     },
     {
@@ -44,6 +62,11 @@
       },
       "preparation": "cooked",
       "valueStatus": "recipe_estimate",
+      "aliases": [
+        "فاصوليا بيضاء",
+        "فاصوليا بالصلصة",
+        "white bean stew"
+      ],
       "searchText": "white bean stew estimated recipe فاصوليا بيضاء بالصلصه وصفه تقديريه فاصوليا بيضاء فاصوليا بالصلصه white bean stew"
     },
     {
@@ -55,6 +78,10 @@
       },
       "preparation": "cooked",
       "valueStatus": "recipe_estimate",
+      "aliases": [
+        "فتة",
+        "fatta"
+      ],
       "searchText": "fatta estimated recipe فته وصفه تقديريه فته fatta"
     },
     {
@@ -66,6 +93,12 @@
       },
       "preparation": "cooked",
       "valueStatus": "recipe_estimate",
+      "aliases": [
+        "فطير",
+        "فطير مشلتت",
+        "feteer",
+        "feteer meshaltet"
+      ],
       "searchText": "feteer meshaltet estimated recipe فطير مشلتت وصفه تقديريه فطير فطير مشلتت feteer feteer meshaltet"
     },
     {
@@ -77,6 +110,17 @@
       },
       "preparation": "cooked",
       "valueStatus": "recipe_estimate",
+      "aliases": [
+        "فينو",
+        "عيش فينو",
+        "رغيف فينو",
+        "خبز فينو",
+        "فينو سادة",
+        "عيش فينو سادة",
+        "fino",
+        "fino bread",
+        "fino bread plain"
+      ],
       "searchText": "fino bread plain estimated recipe عيش فينو ساده وصفه تقديريه فينو عيش فينو رغيف فينو خبز فينو فينو ساده عيش فينو ساده fino fino bread fino bread plain"
     },
     {
@@ -88,6 +132,11 @@
       },
       "preparation": "cooked",
       "valueStatus": "recipe_estimate",
+      "aliases": [
+        "فول مدمس",
+        "فول بالزيت",
+        "ful medames"
+      ],
       "searchText": "ful medames estimated recipe فول مدمس وصفه تقديريه فول مدمس فول بالزيت ful medames"
     },
     {
@@ -99,6 +148,10 @@
       },
       "preparation": "cooked",
       "valueStatus": "recipe_estimate",
+      "aliases": [
+        "حواوشي",
+        "hawawshi"
+      ],
       "searchText": "hawawshi estimated recipe حواوشي وصفه تقديريه حواوشي hawawshi"
     },
     {
@@ -110,6 +163,11 @@
       },
       "preparation": "cooked",
       "valueStatus": "recipe_estimate",
+      "aliases": [
+        "كبدة",
+        "كبدة اسكندراني",
+        "liver"
+      ],
       "searchText": "iskandarani liver estimated recipe كبده اسكندراني وصفه تقديريه كبده كبده اسكندراني liver"
     },
     {
@@ -121,6 +179,11 @@
       },
       "preparation": "cooked",
       "valueStatus": "recipe_estimate",
+      "aliases": [
+        "كفتة",
+        "كفتة مشوية",
+        "kofta"
+      ],
       "searchText": "grilled kofta estimated recipe كفته مشويه وصفه تقديريه كفته كفته مشويه kofta"
     },
     {
@@ -132,6 +195,13 @@
       },
       "preparation": "cooked",
       "valueStatus": "recipe_estimate",
+      "aliases": [
+        "كشري",
+        "كوشري",
+        "koshari",
+        "koshary",
+        "كشري بالحمص"
+      ],
       "searchText": "koshari estimated recipe كشري وصفه تقديريه كشري كوشري koshari koshary كشري بالحمص"
     },
     {
@@ -143,6 +213,11 @@
       },
       "preparation": "cooked",
       "valueStatus": "recipe_estimate",
+      "aliases": [
+        "مكرونة بالبشاميل",
+        "بشاميل",
+        "macaroni bechamel"
+      ],
       "searchText": "macaroni bechamel estimated recipe مكرونه بالبشاميل وصفه تقديريه مكرونه بالبشاميل بشاميل macaroni bechamel"
     },
     {
@@ -154,6 +229,11 @@
       },
       "preparation": "cooked",
       "valueStatus": "recipe_estimate",
+      "aliases": [
+        "محشي كوسة",
+        "كوسة محشي",
+        "stuffed zucchini"
+      ],
       "searchText": "stuffed zucchini estimated recipe محشي كوسه وصفه تقديريه محشي كوسه كوسه محشي stuffed zucchini"
     },
     {
@@ -165,6 +245,12 @@
       },
       "preparation": "cooked",
       "valueStatus": "recipe_estimate",
+      "aliases": [
+        "محشي",
+        "ورق عنب",
+        "محشي ورق عنب",
+        "stuffed vine leaves"
+      ],
       "searchText": "stuffed vine leaves estimated recipe محشي ورق عنب وصفه تقديريه محشي ورق عنب محشي ورق عنب stuffed vine leaves"
     },
     {
@@ -176,6 +262,11 @@
       },
       "preparation": "cooked",
       "valueStatus": "recipe_estimate",
+      "aliases": [
+        "مسقعة",
+        "باذنجان بالصلصة",
+        "moussaka"
+      ],
       "searchText": "moussaka egyptian style estimated recipe مسقعه وصفه تقديريه مسقعه باذنجان بالصلصه moussaka"
     },
     {
@@ -187,6 +278,11 @@
       },
       "preparation": "cooked",
       "valueStatus": "recipe_estimate",
+      "aliases": [
+        "ملوخية",
+        "ملوخية بالفراخ",
+        "molokhia"
+      ],
       "searchText": "molokhia with chicken estimated recipe ملوخيه بالفراخ وصفه تقديريه ملوخيه ملوخيه بالفراخ molokhia"
     },
     {
@@ -198,6 +294,11 @@
       },
       "preparation": "cooked",
       "valueStatus": "recipe_estimate",
+      "aliases": [
+        "رز بلبن",
+        "رز باللبن",
+        "rice pudding"
+      ],
       "searchText": "rice pudding estimated recipe رز بلبن وصفه تقديريه رز بلبن رز باللبن rice pudding"
     },
     {
@@ -209,6 +310,11 @@
       },
       "preparation": "raw",
       "valueStatus": "recipe_estimate",
+      "aliases": [
+        "سلطة",
+        "سلطة بلدي",
+        "salad"
+      ],
       "searchText": "baladi salad estimated recipe سلطه بلدي وصفه تقديريه سلطه سلطه بلدي salad"
     },
     {
@@ -220,6 +326,11 @@
       },
       "preparation": "unspecified",
       "valueStatus": "recipe_estimate",
+      "aliases": [
+        "سلطة طحينة",
+        "طحينة بالليمون",
+        "tahini sauce"
+      ],
       "searchText": "tahini salad estimated recipe سلطه طحينه وصفه تقديريه سلطه طحينه طحينه بالليمون tahini sauce"
     },
     {
@@ -231,6 +342,14 @@
       },
       "preparation": "cooked",
       "valueStatus": "recipe_estimate",
+      "aliases": [
+        "عيش شامي",
+        "خبز شامي",
+        "شامي",
+        "shami",
+        "shami bread",
+        "levantine bread"
+      ],
       "searchText": "shami bread estimated recipe عيش شامي وصفه تقديريه عيش شامي خبز شامي شامي shami shami bread levantine bread"
     },
     {
@@ -242,6 +361,11 @@
       },
       "preparation": "cooked",
       "valueStatus": "recipe_estimate",
+      "aliases": [
+        "شوربة عدس",
+        "عدس شوربة",
+        "lentil soup"
+      ],
       "searchText": "lentil soup estimated recipe شوربه عدس وصفه تقديريه شوربه عدس عدس شوربه lentil soup"
     },
     {
@@ -253,7 +377,15 @@
       },
       "preparation": "cooked",
       "valueStatus": "recipe_estimate",
-      "searchText": "taameya fava falafel estimated recipe طعميه وصفه تقديريه طعميه فلافل بالفول taameya ta meya egyptian falafel"
+      "aliases": [
+        "طعمية",
+        "فلافل",
+        "فلافل بالفول",
+        "taameya",
+        "ta'meya",
+        "egyptian falafel"
+      ],
+      "searchText": "taameya fava falafel estimated recipe طعميه وصفه تقديريه طعميه فلافل فلافل بالفول taameya ta meya egyptian falafel"
     },
     {
       "foodId": "usda-167575",
@@ -264,6 +396,10 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "آيس كريم",
+        "ice cream"
+      ],
       "searchText": "ice creams vanilla ايس كريم فانيليا ايس كريم ice cream"
     },
     {
@@ -275,6 +411,10 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "ليمون",
+        "lemon"
+      ],
       "searchText": "lemons raw without peel ليمون ليمون lemon"
     },
     {
@@ -286,6 +426,11 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "عصير ليمون",
+        "ليمون معصور",
+        "lemon juice"
+      ],
       "searchText": "lemon juice raw عصير ليمون عصير ليمون ليمون معصور lemon juice"
     },
     {
@@ -297,6 +442,10 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "فراولة",
+        "strawberry"
+      ],
       "searchText": "strawberries raw فراوله فراوله strawberry"
     },
     {
@@ -308,6 +457,10 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "تمر هندي",
+        "tamarind"
+      ],
       "searchText": "tamarinds raw تمر هندي تمر هندي tamarind"
     },
     {
@@ -319,6 +472,10 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "بطيخ",
+        "watermelon"
+      ],
       "searchText": "watermelon raw بطيخ بطيخ watermelon"
     },
     {
@@ -330,6 +487,18 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "حلاوة طحينية",
+        "حلاوه طحينيه",
+        "حلاوة طحينية سادة",
+        "حلاوة",
+        "حلاوه",
+        "halawa",
+        "halva",
+        "halvah",
+        "halawah",
+        "tahini halva"
+      ],
       "searchText": "candies halavah plain حلاوه طحينيه ساده حلاوه طحينيه حلاوه طحينيه حلاوه طحينيه ساده حلاوه حلاوه halawa halva halvah halawah tahini halva"
     },
     {
@@ -341,6 +510,11 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "كركديه",
+        "karkade",
+        "hibiscus"
+      ],
       "searchText": "roselle raw كركديه كركديه karkade hibiscus"
     },
     {
@@ -352,6 +526,11 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "بلح",
+        "تمر",
+        "dates"
+      ],
       "searchText": "dates medjool بلح بلح تمر dates"
     },
     {
@@ -363,6 +542,11 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "خيار",
+        "قثاء",
+        "cucumber"
+      ],
       "searchText": "cucumber with peel raw خيار خيار قثاء cucumber"
     },
     {
@@ -374,6 +558,11 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "ملوخية",
+        "jute leaves",
+        "molokhia leaves"
+      ],
       "searchText": "jute potherb raw ملوخيه ورق نيء ملوخيه jute leaves molokhia leaves"
     },
     {
@@ -385,6 +574,11 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "ملوخية مسلوقة",
+        "cooked jute leaves",
+        "Jute, potherb, cooked, boiled"
+      ],
       "searchText": "jute potherb cooked boiled drained without salt ملوخيه ورق مسلوق ملوخيه مسلوقه cooked jute leaves jute potherb cooked boiled"
     },
     {
@@ -396,7 +590,11 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
-      "searchText": "potatoes french fried all types salt added in processing frozen unprepared بطاطس مقليه مجمده شيبسي بطاطس مقليه french fries potatoes french fried frozen unprepared"
+      "aliases": [
+        "french fries",
+        "Potatoes, french fried, frozen, unprepared"
+      ],
+      "searchText": "potatoes french fried all types salt added in processing frozen unprepared بطاطس مقليه مجمده french fries potatoes french fried frozen unprepared"
     },
     {
       "foodId": "usda-168462",
@@ -407,6 +605,10 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "سبانخ",
+        "spinach"
+      ],
       "searchText": "spinach raw سبانخ سبانخ spinach"
     },
     {
@@ -418,6 +620,11 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "ورق عنب",
+        "grape leaves",
+        "vine leaves"
+      ],
       "searchText": "grape leaves raw ورق عنب ورق عنب grape leaves vine leaves"
     },
     {
@@ -429,6 +636,11 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "كبدة",
+        "liver",
+        "Beef, liver, cooked, braised"
+      ],
       "searchText": "beef variety meats and by products liver cooked braised كبده بقري مطبوخه كبده liver beef liver cooked braised"
     },
     {
@@ -440,6 +652,11 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "عسل أسود",
+        "دبس",
+        "molasses"
+      ],
       "searchText": "molasses عسل اسود عسل اسود دبس molasses"
     },
     {
@@ -451,6 +668,13 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "رز",
+        "أرز",
+        "ارز",
+        "rice",
+        "Rice, white, long-grain, cooked"
+      ],
       "searchText": "rice white long grain regular enriched cooked رز ابيض مطبوخ رز ارز ارز rice rice white long grain cooked"
     },
     {
@@ -462,6 +686,11 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "دقيق بلدي",
+        "whole wheat flour",
+        "Wheat flour, whole-grain"
+      ],
       "searchText": "wheat flour whole grain includes foods for usda s food distribution program دقيق قمح كامل دقيق بلدي whole wheat flour wheat flour whole grain"
     },
     {
@@ -473,6 +702,12 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "دقيق",
+        "طحين",
+        "flour",
+        "Wheat flour, white, all-purpose"
+      ],
       "searchText": "wheat flour white all purpose enriched bleached دقيق ابيض دقيق طحين flour wheat flour white all purpose"
     },
     {
@@ -484,6 +719,10 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "سميد",
+        "semolina"
+      ],
       "searchText": "semolina unenriched سميد سميد semolina"
     },
     {
@@ -495,6 +734,12 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "برتقال",
+        "برتقان",
+        "orange",
+        "Oranges, raw"
+      ],
       "searchText": "oranges raw all commercial varieties برتقال برتقال برتقان orange oranges raw"
     },
     {
@@ -506,6 +751,11 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "عصير برتقال",
+        "orange juice",
+        "Orange juice, raw"
+      ],
       "searchText": "orange juice raw includes foods for usda s food distribution program عصير برتقال عصير برتقال orange juice orange juice raw"
     },
     {
@@ -517,6 +767,11 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "فاصوليا خضراء مطبوخة",
+        "cooked green beans",
+        "Beans, snap, green, cooked"
+      ],
       "searchText": "beans snap green cooked boiled drained without salt فاصوليا خضراء مطبوخه فاصوليا خضراء مطبوخه cooked green beans beans snap green cooked"
     },
     {
@@ -528,6 +783,12 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "باذنجان",
+        "بتنجان",
+        "eggplant",
+        "aubergine"
+      ],
       "searchText": "eggplant raw باذنجان باذنجان بتنجان eggplant aubergine"
     },
     {
@@ -539,6 +800,11 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "باذنجان مطبوخ",
+        "cooked eggplant",
+        "Eggplant, cooked, boiled"
+      ],
       "searchText": "eggplant cooked boiled drained without salt باذنجان مسلوق باذنجان مطبوخ cooked eggplant eggplant cooked boiled"
     },
     {
@@ -550,6 +816,11 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "توم",
+        "ثوم",
+        "garlic"
+      ],
       "searchText": "garlic raw توم توم ثوم garlic"
     },
     {
@@ -561,6 +832,10 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "بامية",
+        "okra"
+      ],
       "searchText": "okra raw باميه باميه okra"
     },
     {
@@ -572,7 +847,31 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "بامية مطبوخة",
+        "cooked okra",
+        "Okra, cooked, boiled"
+      ],
       "searchText": "okra cooked boiled drained without salt باميه مطبوخه باميه مطبوخه cooked okra okra cooked boiled"
+    },
+    {
+      "foodId": "usda-169264",
+      "revision": 1,
+      "name": {
+        "en": "Potatoes, french fried, all types, salt added in processing, frozen, home-prepared, oven heated",
+        "ar": "بطاطس مقلية"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "بطاطس مقلية",
+        "بطاطس محمرة",
+        "فرايز",
+        "french fries",
+        "fried potatoes",
+        "fries"
+      ],
+      "searchText": "potatoes french fried all types salt added in processing frozen home prepared oven heated بطاطس مقليه بطاطس مقليه بطاطس محمره فرايز french fries fried potatoes fries"
     },
     {
       "foodId": "usda-169291",
@@ -583,6 +882,12 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "كوسة",
+        "كوسا",
+        "zucchini",
+        "Zucchini, includes skin, raw"
+      ],
       "searchText": "squash summer zucchini includes skin raw كوسه كوسه كوسا zucchini zucchini includes skin raw"
     },
     {
@@ -594,6 +899,11 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "كوسة مطبوخة",
+        "cooked zucchini",
+        "Zucchini, includes skin, cooked"
+      ],
       "searchText": "squash summer zucchini includes skin cooked boiled drained without salt كوسه مطبوخه كوسه مطبوخه cooked zucchini zucchini includes skin cooked"
     },
     {
@@ -605,6 +915,10 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "عسل",
+        "honey"
+      ],
       "searchText": "honey عسل نحل عسل honey"
     },
     {
@@ -616,7 +930,31 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "سكر",
+        "sugar"
+      ],
       "searchText": "sugars granulated سكر سكر sugar"
+    },
+    {
+      "foodId": "usda-169677",
+      "revision": 1,
+      "name": {
+        "en": "Snacks, potato chips, plain, salted",
+        "ar": "رقائق بطاطس (شيبسي)"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "شيبسي",
+        "شيبس",
+        "رقائق بطاطس",
+        "بطاطس شيبس",
+        "chips",
+        "potato chips",
+        "crisps"
+      ],
+      "searchText": "snacks potato chips plain salted رقايق بطاطس شيبسي شيبسي شيبس رقايق بطاطس بطاطس شيبس chips potato chips crisps"
     },
     {
       "foodId": "usda-169704",
@@ -627,6 +965,11 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "رز بني",
+        "brown rice",
+        "Rice, brown, long-grain, cooked"
+      ],
       "searchText": "rice brown long grain cooked includes foods for usda s food distribution program رز بني مطبوخ رز بني brown rice rice brown long grain cooked"
     },
     {
@@ -638,6 +981,10 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "مكرونة ناشفة",
+        "pasta dry"
+      ],
       "searchText": "pasta dry enriched مكرونه جافه مكرونه ناشفه pasta dry"
     },
     {
@@ -649,6 +996,14 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "مكرونة",
+        "معكرونة",
+        "باستا",
+        "pasta",
+        "macaroni",
+        "Pasta, cooked, enriched"
+      ],
       "searchText": "pasta cooked enriched without added salt مكرونه مسلوقه مكرونه معكرونه باستا pasta macaroni pasta cooked enriched"
     },
     {
@@ -660,6 +1015,11 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "مانجو",
+        "مانجا",
+        "mango"
+      ],
       "searchText": "mangos raw مانجو مانجو مانجا mango"
     },
     {
@@ -671,6 +1031,11 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "كرنب",
+        "ملفوف",
+        "cabbage"
+      ],
       "searchText": "cabbage raw كرنب كرنب ملفوف cabbage"
     },
     {
@@ -682,6 +1047,12 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "كزبرة",
+        "كزبرة خضراء",
+        "cilantro",
+        "coriander leaves"
+      ],
       "searchText": "coriander cilantro leaves raw كزبره خضراء كزبره كزبره خضراء cilantro coriander leaves"
     },
     {
@@ -693,6 +1064,10 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "بصل",
+        "onion"
+      ],
       "searchText": "onions raw بصل بصل onion"
     },
     {
@@ -704,6 +1079,12 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "بصل أخضر",
+        "scallions",
+        "green onion",
+        "Onions, spring or scallions, raw"
+      ],
       "searchText": "onions spring or scallions includes tops and bulb raw بصل اخضر بصل اخضر scallions green onion onions spring or scallions raw"
     },
     {
@@ -715,6 +1096,10 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "طماطم مطبوخة",
+        "cooked tomato"
+      ],
       "searchText": "tomatoes red ripe cooked طماطم مطبوخه طماطم مطبوخه cooked tomato"
     },
     {
@@ -726,6 +1111,10 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "سمسم",
+        "sesame"
+      ],
       "searchText": "seeds sesame seeds whole dried سمسم سمسم sesame"
     },
     {
@@ -737,6 +1126,11 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "عين جمل",
+        "جوز",
+        "walnut"
+      ],
       "searchText": "nuts walnuts english عين جمل عين جمل جوز walnut"
     },
     {
@@ -748,6 +1142,12 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "طحينة",
+        "طحينه",
+        "tahini",
+        "Seeds, sesame butter, tahini, roasted"
+      ],
       "searchText": "seeds sesame butter tahini from roasted and toasted kernels most common type طحينه طحينه طحينه tahini seeds sesame butter tahini roasted"
     },
     {
@@ -759,6 +1159,10 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "برغل",
+        "bulgur"
+      ],
       "searchText": "bulgur cooked برغل مطبوخ برغل bulgur"
     },
     {
@@ -770,6 +1174,10 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "جزر",
+        "carrot"
+      ],
       "searchText": "carrots raw جزر جزر carrot"
     },
     {
@@ -781,6 +1189,10 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "بقدونس",
+        "parsley"
+      ],
       "searchText": "parsley fresh بقدونس بقدونس parsley"
     },
     {
@@ -792,6 +1204,11 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "فلفل",
+        "فلفل أخضر",
+        "green pepper"
+      ],
       "searchText": "peppers sweet green raw فلفل اخضر فلفل فلفل اخضر green pepper"
     },
     {
@@ -803,6 +1220,12 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "بطاطس",
+        "بطاطا",
+        "potato",
+        "Potatoes, boiled, flesh, without salt"
+      ],
       "searchText": "potatoes boiled cooked without skin flesh without salt بطاطس مسلوقه بطاطس بطاطا potato potatoes boiled flesh without salt"
     },
     {
@@ -814,6 +1237,12 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "طماطم",
+        "بندورة",
+        "tomato",
+        "Tomatoes, red, ripe, raw"
+      ],
       "searchText": "tomatoes red ripe raw year round average طماطم طماطم بندوره tomato tomatoes red ripe raw"
     },
     {
@@ -825,6 +1254,12 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "صلصة",
+        "معجون طماطم",
+        "tomato paste",
+        "Tomato products, canned, paste, without salt"
+      ],
       "searchText": "tomato products canned paste without salt added includes foods for usda s food distribution program صلصه طماطم مركزه صلصه معجون طماطم tomato paste tomato products canned paste without salt"
     },
     {
@@ -836,6 +1271,10 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "بيتزا",
+        "pizza"
+      ],
       "searchText": "pizza cheese topping rising crust frozen cooked بيتزا بالجبن بيتزا pizza"
     },
     {
@@ -847,6 +1286,10 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "موتزاريلا",
+        "mozzarella"
+      ],
       "searchText": "cheese mozzarella whole milk جبنه موتزاريلا موتزاريلا mozzarella"
     },
     {
@@ -858,6 +1301,10 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "كريمة",
+        "cream"
+      ],
       "searchText": "cream fluid heavy whipping كريمه خفق كريمه cream"
     },
     {
@@ -869,6 +1316,11 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "لبن مخيض",
+        "لبن خض",
+        "buttermilk"
+      ],
       "searchText": "milk buttermilk fluid cultured lowfat لبن خض مخيض لبن مخيض لبن خض buttermilk"
     },
     {
@@ -880,6 +1332,10 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "زبادي خفيف",
+        "low fat yogurt"
+      ],
       "searchText": "yogurt plain low fat زبادي قليل الدسم زبادي خفيف low fat yogurt"
     },
     {
@@ -891,6 +1347,10 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "كزبرة ناشفة",
+        "coriander seed"
+      ],
       "searchText": "spices coriander seed كزبره جافه كزبره ناشفه coriander seed"
     },
     {
@@ -902,6 +1362,10 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "كمون",
+        "cumin"
+      ],
       "searchText": "spices cumin seed كمون كمون cumin"
     },
     {
@@ -913,6 +1377,10 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "فلفل أسود",
+        "black pepper"
+      ],
       "searchText": "spices pepper black فلفل اسود فلفل اسود black pepper"
     },
     {
@@ -924,6 +1392,13 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "زيت",
+        "زيت طبخ",
+        "sunflower oil",
+        "cooking oil",
+        "Oil, sunflower, linoleic"
+      ],
       "searchText": "oil sunflower linoleic less than 60 زيت عباد الشمس زيت زيت طبخ sunflower oil cooking oil oil sunflower linoleic"
     },
     {
@@ -935,6 +1410,10 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "زيت ذره",
+        "corn oil"
+      ],
       "searchText": "oil corn industrial and retail all purpose salad or cooking زيت ذره زيت ذره corn oil"
     },
     {
@@ -946,6 +1425,12 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "لبن ٢٪",
+        "لبن خفيف",
+        "low fat milk",
+        "Milk, reduced fat, 2% milkfat"
+      ],
       "searchText": "milk reduced fat fluid 2 milkfat with added vitamin a and vitamin d لبن قليل الدسم لبن 2 لبن خفيف low fat milk milk reduced fat 2 milkfat"
     },
     {
@@ -957,6 +1442,12 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "لبن خالي الدسم",
+        "حليب منزوع الدسم",
+        "skim milk",
+        "milk"
+      ],
       "searchText": "milk nonfat fluid with added vitamin a and vitamin d fat free or skim لبن منزوع الدسم لبن خالي الدسم حليب منزوع الدسم skim milk milk"
     },
     {
@@ -968,6 +1459,11 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "زبادي",
+        "يوجرت",
+        "yogurt"
+      ],
       "searchText": "yogurt plain whole milk زبادي زبادي يوجرت yogurt"
     },
     {
@@ -979,6 +1475,10 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "بيض",
+        "egg"
+      ],
       "searchText": "egg whole raw fresh بيض نيء بيض egg"
     },
     {
@@ -990,6 +1490,12 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "سمنة",
+        "سمن",
+        "ghee",
+        "Butter, clarified butter (ghee)"
+      ],
       "searchText": "butter clarified butter ghee سمنه سمنه سمن ghee butter clarified butter ghee"
     },
     {
@@ -1001,6 +1507,11 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "شطة",
+        "فلفل حار",
+        "chili powder"
+      ],
       "searchText": "spices chili powder شطه شطه فلفل حار chili powder"
     },
     {
@@ -1012,6 +1523,10 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "قرفة",
+        "cinnamon"
+      ],
       "searchText": "spices cinnamon ground قرفه قرفه cinnamon"
     },
     {
@@ -1023,6 +1538,10 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "زيت زيتون",
+        "olive oil"
+      ],
       "searchText": "oil olive salad or cooking زيت زيتون زيت زيتون olive oil"
     },
     {
@@ -1034,6 +1553,11 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "فراخ نيئة",
+        "raw chicken",
+        "Chicken, breast, meat and skin, raw"
+      ],
       "searchText": "chicken broilers or fryers breast meat and skin raw صدور فراخ نييه فراخ نييه raw chicken chicken breast meat and skin raw"
     },
     {
@@ -1045,6 +1569,12 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "فراخ",
+        "صدور فراخ",
+        "chicken breast",
+        "Chicken, breast, meat only, cooked, roasted"
+      ],
       "searchText": "chicken broilers or fryers breast meat only cooked roasted صدور فراخ مشويه فراخ صدور فراخ chicken breast chicken breast meat only cooked roasted"
     },
     {
@@ -1056,6 +1586,11 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "تفاح",
+        "apple",
+        "Apples, raw, with skin"
+      ],
       "searchText": "apples raw with skin includes foods for usda s food distribution program تفاح تفاح apple apples raw with skin"
     },
     {
@@ -1067,6 +1602,10 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "عصير مشمش",
+        "apricot nectar"
+      ],
       "searchText": "apricot nectar canned with added ascorbic acid عصير مشمش نكتار عصير مشمش apricot nectar"
     },
     {
@@ -1078,6 +1617,11 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "لحم مفروم",
+        "minced beef",
+        "Beef, ground, 85% lean, raw"
+      ],
       "searchText": "beef ground 85 lean meat 15 fat raw includes foods for usda s food distribution program لحم مفروم نيء لحم مفروم minced beef beef ground 85 lean raw"
     },
     {
@@ -1089,6 +1633,11 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "قهوة",
+        "coffee",
+        "Beverages, coffee, brewed"
+      ],
       "searchText": "beverages coffee brewed prepared with tap water قهوه قهوه coffee beverages coffee brewed"
     },
     {
@@ -1100,6 +1649,11 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "جمبري مطبوخ",
+        "cooked shrimp",
+        "Crustaceans, shrimp, cooked"
+      ],
       "searchText": "crustaceans shrimp mixed species cooked moist heat may contain additives to retain moisture جمبري مطبوخ جمبري مطبوخ cooked shrimp crustaceans shrimp cooked"
     },
     {
@@ -1111,6 +1665,11 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "ناجتس",
+        "chicken nuggets",
+        "Chicken, nuggets, frozen"
+      ],
       "searchText": "chicken nuggets dark and white meat precooked frozen not reheated ناجتس فراخ ناجتس chicken nuggets chicken nuggets frozen"
     },
     {
@@ -1122,6 +1681,10 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "شبت",
+        "dill"
+      ],
       "searchText": "dill weed fresh شبت شبت dill"
     },
     {
@@ -1133,6 +1696,10 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "خل",
+        "vinegar"
+      ],
       "searchText": "vinegar distilled خل خل vinegar"
     },
     {
@@ -1144,6 +1711,11 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "وراك",
+        "chicken thigh",
+        "Chicken, thigh, meat and skin, raw"
+      ],
       "searchText": "chicken broilers or fryers thigh meat and skin raw وراك فراخ نييه وراك chicken thigh chicken thigh meat and skin raw"
     },
     {
@@ -1155,6 +1727,11 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "وراك مشوية",
+        "roast chicken thigh",
+        "Chicken, thigh, meat only, cooked, roasted"
+      ],
       "searchText": "chicken broilers or fryers thigh meat only cooked roasted وراك فراخ مشويه وراك مشويه roast chicken thigh chicken thigh meat only cooked roasted"
     },
     {
@@ -1166,6 +1743,12 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "عدس",
+        "عدس بجبة",
+        "lentils",
+        "Lentils, cooked"
+      ],
       "searchText": "lentils mature seeds cooked boiled without salt عدس مسلوق عدس عدس بجبه lentils lentils cooked"
     },
     {
@@ -1177,6 +1760,12 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "ترمس",
+        "lupini beans",
+        "lupins",
+        "Lupins, cooked"
+      ],
       "searchText": "lupins mature seeds cooked boiled without salt ترمس مسلوق ترمس lupini beans lupins lupins cooked"
     },
     {
@@ -1188,6 +1777,10 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "حمص بطحينة",
+        "hummus"
+      ],
       "searchText": "hummus home prepared حمص بالطحينه حمص بطحينه hummus"
     },
     {
@@ -1199,6 +1792,11 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "فلافل",
+        "falafel",
+        "chickpea falafel"
+      ],
       "searchText": "falafel home prepared فلافل بالحمص فلافل falafel chickpea falafel"
     },
     {
@@ -1210,6 +1808,10 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "توست أسمر",
+        "whole wheat bread"
+      ],
       "searchText": "bread whole wheat commercially prepared خبز قمح كامل توست توست اسمر whole wheat bread"
     },
     {
@@ -1221,6 +1823,11 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "عيش أبيض",
+        "white pita",
+        "Bread, pita, white"
+      ],
       "searchText": "bread pita white unenriched خبز بيتا ابيض عيش ابيض white pita bread pita white"
     },
     {
@@ -1232,6 +1839,11 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "شوربة",
+        "مرقة فراخ",
+        "chicken stock"
+      ],
       "searchText": "soup stock chicken home prepared شوربه فراخ شوربه مرقه فراخ chicken stock"
     },
     {
@@ -1243,6 +1855,10 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "جوافة",
+        "guava"
+      ],
       "searchText": "guavas common raw جوافه جوافه guava"
     },
     {
@@ -1254,6 +1870,11 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "شاي",
+        "tea",
+        "Beverages, tea, black, brewed"
+      ],
       "searchText": "beverages tea black brewed prepared with tap water شاي شاي tea beverages tea black brewed"
     },
     {
@@ -1265,6 +1886,10 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "زبدة",
+        "butter"
+      ],
       "searchText": "butter salted زبده زبده butter"
     },
     {
@@ -1276,6 +1901,12 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "جبنة",
+        "جبنة بيضاء",
+        "feta",
+        "white cheese"
+      ],
       "searchText": "cheese feta جبنه فيتا جبنه جبنه بيضاء feta white cheese"
     },
     {
@@ -1287,6 +1918,10 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "بيض مقلي",
+        "fried egg"
+      ],
       "searchText": "egg whole cooked fried بيض مقلي بيض مقلي fried egg"
     },
     {
@@ -1298,6 +1933,10 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "بيض مسلوق",
+        "boiled egg"
+      ],
       "searchText": "egg whole cooked hard boiled بيض مسلوق بيض مسلوق boiled egg"
     },
     {
@@ -1309,6 +1948,10 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "ملح",
+        "salt"
+      ],
       "searchText": "salt table ملح ملح salt"
     },
     {
@@ -1320,6 +1963,12 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "ماء",
+        "مياه",
+        "ميه",
+        "water"
+      ],
       "searchText": "beverages water tap drinking ماء ماء مياه ميه water"
     },
     {
@@ -1331,6 +1980,11 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "تونة",
+        "tuna",
+        "Fish, tuna, light, canned in water, drained"
+      ],
       "searchText": "fish tuna light canned in water drained solids includes foods for usda s food distribution program تونه معلبه تونه tuna fish tuna light canned in water drained"
     },
     {
@@ -1342,6 +1996,11 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "فاصوليا سوداء",
+        "black beans",
+        "Beans, black, cooked"
+      ],
       "searchText": "beans black mature seeds cooked boiled without salt فاصوليا سوداء مسلوقه فاصوليا سوداء black beans beans black cooked"
     },
     {
@@ -1353,6 +2012,11 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "فاصوليا حمراء",
+        "kidney beans",
+        "Beans, kidney, cooked"
+      ],
       "searchText": "beans kidney all types mature seeds cooked boiled without salt فاصوليا حمراء مسلوقه فاصوليا حمراء kidney beans beans kidney cooked"
     },
     {
@@ -1364,6 +2028,14 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "فول",
+        "فول حبوب",
+        "fava beans",
+        "broad beans",
+        "ful",
+        "Broadbeans (fava beans), cooked"
+      ],
       "searchText": "broadbeans fava beans mature seeds cooked boiled without salt فول مسلوق فول فول حبوب fava beans broad beans ful broadbeans fava beans cooked"
     },
     {
@@ -1375,6 +2047,11 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "فول معلب",
+        "canned fava beans",
+        "Broadbeans (fava beans), canned"
+      ],
       "searchText": "broadbeans fava beans mature seeds canned فول معلب فول معلب canned fava beans broadbeans fava beans canned"
     },
     {
@@ -1386,6 +2063,13 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "حمص",
+        "حمص حبوب",
+        "chickpeas",
+        "garbanzo",
+        "Chickpeas, cooked"
+      ],
       "searchText": "chickpeas garbanzo beans bengal gram mature seeds cooked boiled without salt حمص مسلوق حمص حمص حبوب chickpeas garbanzo chickpeas cooked"
     },
     {
@@ -1397,6 +2081,12 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "لوبيا",
+        "black eyed peas",
+        "cowpeas",
+        "Cowpeas (blackeyes), cooked"
+      ],
       "searchText": "cowpeas common blackeyes crowder southern mature seeds cooked boiled without salt لوبيا مسلوقه لوبيا black eyed peas cowpeas cowpeas blackeyes cooked"
     },
     {
@@ -1408,6 +2098,11 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "شوفان نيء",
+        "oatmeal dry",
+        "Oats, dry"
+      ],
       "searchText": "cereals oats regular and quick not fortified dry شوفان جاف شوفان نيء oatmeal dry oats dry"
     },
     {
@@ -1419,6 +2114,11 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "شوفان",
+        "oats",
+        "Oats, cooked with water"
+      ],
       "searchText": "cereals oats regular and quick unenriched cooked with water includes boiling and microwaving without salt شوفان مطبوخ شوفان oats oats cooked with water"
     },
     {
@@ -1430,6 +2130,10 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "عصير تفاح",
+        "apple juice"
+      ],
       "searchText": "apple juice canned or bottled unsweetened without added ascorbic acid عصير تفاح عصير تفاح apple juice"
     },
     {
@@ -1441,6 +2145,10 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "موز",
+        "banana"
+      ],
       "searchText": "bananas raw موز موز banana"
     },
     {
@@ -1452,6 +2160,12 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "كفتة",
+        "kofta",
+        "beef patty",
+        "Beef, ground, 85% lean, patty, cooked"
+      ],
       "searchText": "beef ground 85 lean meat 15 fat patty cooked broiled لحم مفروم مشوي كفته kofta beef patty beef ground 85 lean patty cooked"
     },
     {
@@ -1463,6 +2177,11 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "جمبري",
+        "shrimp",
+        "Crustaceans, shrimp, raw"
+      ],
       "searchText": "crustaceans shrimp mixed species raw may contain additives to retain moisture جمبري نيء جمبري shrimp crustaceans shrimp raw"
     },
     {
@@ -1474,6 +2193,11 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "عدس أصفر",
+        "عدس أحمر",
+        "red lentils"
+      ],
       "searchText": "lentils pink or red raw عدس احمر جاف عدس اصفر عدس احمر red lentils"
     },
     {
@@ -1485,6 +2209,12 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "كولا",
+        "بيبسي",
+        "كوكاكولا",
+        "cola"
+      ],
       "searchText": "beverages carbonated cola regular كولا كولا بيبسي كوكاكولا cola"
     },
     {
@@ -1496,6 +2226,11 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "عيش",
+        "خبز",
+        "pita"
+      ],
       "searchText": "bread pita whole wheat خبز بيتا قمح كامل عيش خبز pita"
     },
     {
@@ -1507,6 +2242,12 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "توست",
+        "خبز أبيض",
+        "white bread",
+        "Bread, white, commercially prepared"
+      ],
       "searchText": "bread white commercially prepared includes soft bread crumbs خبز ابيض توست توست خبز ابيض white bread bread white commercially prepared"
     },
     {
@@ -1518,6 +2259,11 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "خميرة",
+        "خميره",
+        "yeast"
+      ],
       "searchText": "leavening agents yeast baker s active dry خميره خميره خميره yeast"
     },
     {
@@ -1529,6 +2275,10 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "ماكريل",
+        "mackerel"
+      ],
       "searchText": "fish mackerel atlantic raw ماكريل ماكريل mackerel"
     },
     {
@@ -1540,6 +2290,10 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "سمك نيء",
+        "raw tilapia"
+      ],
       "searchText": "fish tilapia raw سمك بلطي نيء سمك نيء raw tilapia"
     },
     {
@@ -1551,6 +2305,11 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "سمك",
+        "بلطي",
+        "tilapia"
+      ],
       "searchText": "fish tilapia cooked dry heat سمك بلطي مشوي سمك بلطي tilapia"
     },
     {
@@ -1562,6 +2321,11 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "فاصوليا بيضاء نيئة",
+        "dried white beans",
+        "Beans, white, raw"
+      ],
       "searchText": "beans white mature seeds raw فاصوليا بيضاء جافه فاصوليا بيضاء نييه dried white beans beans white raw"
     },
     {
@@ -1573,6 +2337,12 @@
       },
       "preparation": "cooked",
       "valueStatus": "analyzed",
+      "aliases": [
+        "فاصوليا بيضاء",
+        "فاصوليا ناشفة",
+        "white beans",
+        "Beans, white, cooked"
+      ],
       "searchText": "beans white mature seeds cooked boiled without salt فاصوليا بيضاء مسلوقه فاصوليا بيضاء فاصوليا ناشفه white beans beans white cooked"
     },
     {
@@ -1584,6 +2354,12 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "فول نيء",
+        "فول جاف",
+        "fava beans dry",
+        "فول ناشف"
+      ],
       "searchText": "broadbeans fava beans mature seeds raw فول جاف حبوب نييه فول نيء فول جاف fava beans dry فول ناشف"
     },
     {
@@ -1595,6 +2371,10 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "لوز",
+        "almond"
+      ],
       "searchText": "nuts almonds whole raw لوز لوز almond"
     },
     {
@@ -1606,6 +2386,10 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "فاصوليا خضراء",
+        "green beans"
+      ],
       "searchText": "beans snap green raw فاصوليا خضراء فاصوليا خضراء green beans"
     },
     {
@@ -1617,6 +2401,10 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "بطاطس نيئة",
+        "raw potato"
+      ],
       "searchText": "potatoes russet without skin raw بطاطس نييه بطاطس نييه raw potato"
     },
     {
@@ -1628,6 +2416,11 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "رز نيء",
+        "أرز نيء",
+        "rice dry"
+      ],
       "searchText": "rice white long grain unenriched raw رز ابيض نيء رز نيء ارز نيء rice dry"
     },
     {
@@ -1639,6 +2432,12 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "حمص نيء",
+        "حمص جاف",
+        "dried chickpeas",
+        "Chickpeas, dry"
+      ],
       "searchText": "chickpeas garbanzo beans bengal gram dry حمص جاف حمص نيء حمص جاف dried chickpeas chickpeas dry"
     },
     {
@@ -1650,6 +2449,11 @@
       },
       "preparation": "raw",
       "valueStatus": "analyzed",
+      "aliases": [
+        "عدس نيء",
+        "عدس جاف",
+        "dried lentils"
+      ],
       "searchText": "lentils dry عدس جاف عدس نيء عدس جاف dried lentils"
     },
     {
@@ -1661,6 +2465,11 @@
       },
       "preparation": "unspecified",
       "valueStatus": "recipe_estimate",
+      "aliases": [
+        "عصير جوافه",
+        "guava nectar",
+        "guava juice"
+      ],
       "searchText": "guava nectar عصير جوافه عصير جوافه guava nectar guava juice"
     },
     {
@@ -1672,6 +2481,11 @@
       },
       "preparation": "unspecified",
       "valueStatus": "recipe_estimate",
+      "aliases": [
+        "عصير مانجا",
+        "mango nectar",
+        "mango juice"
+      ],
       "searchText": "mango nectar عصير مانجو عصير مانجا mango nectar mango juice"
     },
     {
@@ -1683,6 +2497,11 @@
       },
       "preparation": "unspecified",
       "valueStatus": "recipe_estimate",
+      "aliases": [
+        "قصب",
+        "عصير قصب",
+        "sugar cane juice"
+      ],
       "searchText": "sugar cane beverage عصير قصب قصب عصير قصب sugar cane juice"
     },
     {
@@ -1694,6 +2513,10 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "شيدر",
+        "cheddar"
+      ],
       "searchText": "cheese cheddar جبنه شيدر شيدر cheddar"
     },
     {
@@ -1705,6 +2528,12 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "لبن",
+        "حليب",
+        "milk",
+        "Milk, whole, 3.25% milkfat"
+      ],
       "searchText": "milk whole 3 25 milkfat with added vitamin d لبن كامل الدسم لبن حليب milk milk whole 3 25 milkfat"
     },
     {
@@ -1716,6 +2545,10 @@
       },
       "preparation": "unspecified",
       "valueStatus": "analyzed",
+      "aliases": [
+        "زيت زيتون بكر",
+        "extra virgin olive oil"
+      ],
       "searchText": "oil olive extra virgin زيت زيتون بكر زيت زيتون بكر extra virgin olive oil"
     }
   ]

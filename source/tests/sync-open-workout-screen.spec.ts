@@ -1,8 +1,10 @@
 import { test, expect } from '@playwright/test';
-import { emptySnapshot, resolveDbName, seed } from './load-helpers';
+import { DB_NAME, emptySnapshot, seed } from './load-helpers';
 import {
     BASE_URL,
     SKIP,
+    account,
+    deviceDbFor,
     emptyAccount,
     serverSessions,
     signIn,
@@ -31,7 +33,10 @@ test('an open workout belongs to the screen it was started on', async ({ browser
     page.on('pageerror', (err) => errors.push(err.message));
     try {
         await seed(page, emptySnapshot());
-        const own = await resolveDbName(page);
+        /* The device's own database by name, not "whichever name sorts longest": the
+           account's database is the same length, and the switch creates it before it
+           flips, so the longest-name rule cannot say which screen it read. */
+        const own = DB_NAME;
 
         /* An unfinished workout on the device's own screen. */
         await startWorkoutAndLogSet(page);
@@ -46,10 +51,14 @@ test('an open workout belongs to the screen it was started on', async ({ browser
            either, and the device's own workout was not destroyed by the arrival. */
         await signIn(page, 'a');
         await expect(page.getByText('Session in progress')).toHaveCount(0);
+        /* The account's own database, named, and it has to exist: an assertion that
+           passes when no database was opened at all proves nothing. */
         await expect
             .poll(
                 async () => {
-                    const mine = await snapshotIn(page, await resolveDbName(page));
+                    const name = await deviceDbFor(page, account('a').userId);
+                    if (!name) return 'no-database';
+                    const mine = await snapshotIn(page, name);
                     return mine ? (mine.active ? 'open' : 'none') : 'no-snapshot';
                 },
                 { timeout: 15_000 },

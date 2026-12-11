@@ -18,6 +18,12 @@
       operation that started while the first was in flight is judged on its own
       result: if its write lands, it stays; if that fails too, it goes as well.
       A refused edit is only ever dropped by its own write's result.
+   6. A write only speaks for the state it was started in. `replace` starts a new
+      generation, and a write that was carrying the previous one has nothing to
+      say about the new one: it does not write back what is on disk, and its
+      snapshot is never folded into a later state. Without this, a write that
+      started before a replace and finished after it put the previous state back
+      as the durable one, and the next refused write rebuilt from it.
 */
 
 export type SaveQueueOptions<T> = {
@@ -56,7 +62,7 @@ export type SaveQueue<T> = {
     commit(edit: (cur: T | null) => T): Promise<CommitResult<T>>;
 };
 
-type Entry<T> = { seq: number; edit: (cur: T | null) => T; refused: boolean; inflight: boolean };
+type Entry<T> = { seq: number; gen: number; edit: (cur: T | null) => T; refused: boolean; inflight: boolean };
 
 export function createSaveQueue<T>(options: SaveQueueOptions<T>): SaveQueue<T> {
     const delay = options.delayMs ?? 250;
@@ -70,6 +76,9 @@ export function createSaveQueue<T>(options: SaveQueueOptions<T>): SaveQueue<T> {
     /** Edits applied since `durable`, in order. */
     let log: Entry<T>[] = [];
     let seq = 0;
+    /* Which state the queue is on. `replace` starts a new one; an edit and a write
+       remember the generation they were made under. */
+    let generation = 0;
     let version = 0;
     let writtenVersion = -1;
     let timer: unknown = null;
@@ -85,16 +94,19 @@ export function createSaveQueue<T>(options: SaveQueueOptions<T>): SaveQueue<T> {
         timer = setTimer(() => { timer = null; void enqueue(); }, delay);
     };
 
-    /** The newest state, rebuilt from the durable one. */
-    const rebuild = (): T | null => log.reduce((cur, e) => (e.refused ? cur : e.edit(cur)), durable);
+    /** The newest state, rebuilt from the durable one. An edit made under a state
+     *  this queue has since replaced is not part of this state at all. */
+    const rebuild = (): T | null =>
+        log.reduce((cur, e) => (e.gen !== generation || e.refused ? cur : e.edit(cur)), durable);
 
     /** The newest state with every edit that counts and none that is unresolved. */
-    const settled = (): T | null => log.reduce((cur, e) => (e.refused || e.inflight ? cur : e.edit(cur)), durable);
+    const settled = (): T | null =>
+        log.reduce((cur, e) => (e.gen !== generation || e.refused || e.inflight ? cur : e.edit(cur)), durable);
 
     const apply = (edit: (cur: T | null) => T, critical = false): Entry<T> => {
         seq += 1;
         version += 1;
-        const entry: Entry<T> = { seq, edit, refused: false, inflight: critical };
+        const entry: Entry<T> = { seq, gen: generation, edit, refused: false, inflight: critical };
         log.push(entry);
         state = edit(state);
         return entry;
@@ -106,6 +118,7 @@ export function createSaveQueue<T>(options: SaveQueueOptions<T>): SaveQueue<T> {
             if (state === null) return true;
             if (writtenVersion === version) return true;
             const carrying = state;
+            const gen = generation;
             const at = version;
             /* Which edits this snapshot carries: everything up to this seq. `version`
                also moves on a refusal, so it cannot say what is in the snapshot. */
@@ -116,6 +129,13 @@ export function createSaveQueue<T>(options: SaveQueueOptions<T>): SaveQueue<T> {
                 onRefused?.();
                 options.onSettled?.(false);
                 return false;
+            }
+            /* The queue moved to another state while this write was running: what
+               it carried is the previous state, so it says nothing about what is on
+               disk now and must not be recorded as if it did. */
+            if (gen !== generation) {
+                options.onSettled?.(true);
+                return true;
             }
             writtenVersion = Math.max(writtenVersion, at);
             durable = carrying;
@@ -136,6 +156,7 @@ export function createSaveQueue<T>(options: SaveQueueOptions<T>): SaveQueue<T> {
         flush: () => { disarm(); return enqueue().then(() => undefined); },
 
         replace(next) {
+            generation += 1;
             durable = next;
             state = next;
             log = [];

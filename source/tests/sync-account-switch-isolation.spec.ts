@@ -94,18 +94,22 @@ test('B neither sees nor uploads what A recorded, on the same profile and the sa
         await a.page.waitForTimeout(6000);
 
         /* B's own device database holds none of A's sessions. Named, not "the longest
-           name": both accounts' database names are the same length. */
-        const bDb = await deviceDbFor(a.page, account('b').userId);
-        expect(bDb === null ? [] : (await snapshotIn(a.page, bDb))?.sessions ?? []).toHaveLength(0);
+           name": both accounts' database names are the same length. It has to exist:
+           an empty database and a database that was never opened are different
+           answers, and only the first one says the switch happened. */
+        await expect.poll(async () => deviceDbFor(a.page, account('b').userId), { timeout: 15_000 }).not.toBeNull();
+        const bDb = (await deviceDbFor(a.page, account('b').userId)) as string;
+        expect((await snapshotIn(a.page, bDb))?.sessions ?? []).toHaveLength(0);
 
-        /* B's own food storage holds none of A's meals: its own database, empty. */
-        const bFood = await nutritionDbFor(a.page, account('b').userId);
-        expect(bFood === null ? 0 : ((await nutritionCountsIn(a.page, bFood))?.entries ?? 0)).toBe(0);
-
-        /* And B's screens show none of it. */
+        /* And B's screens show none of it. Opening the food screen is also what makes
+           B's food database exist, so the check below is about an empty log rather
+           than about a store that was never created. */
         await a.page.goto('#nutrition');
         await a.page.waitForTimeout(2000);
         expect(await a.page.getByText('A yogurt').count()).toBe(0);
+        await expect.poll(async () => nutritionDbFor(a.page, account('b').userId), { timeout: 15_000 }).not.toBeNull();
+        const bFood = (await nutritionDbFor(a.page, account('b').userId)) as string;
+        expect((await nutritionCountsIn(a.page, bFood))?.entries).toBe(0);
         await a.page.goto('#today');
         await a.page.waitForTimeout(1500);
         expect(await a.page.getByText('A yogurt').count()).toBe(0);
@@ -223,6 +227,72 @@ test('an upload A was in the middle of does not travel into B\'s queue', async (
         await signOut(page);
         await signInHere(page, 'a');
         await expect.poll(async () => (await serverSessions()).length, { timeout: 30_000 }).toBe(1);
+    } finally {
+        await context.close();
+    }
+});
+
+test('a pull that answers after the account changes puts nothing of A\'s on B\'s screen or device', async ({ browser }) => {
+    /* The other direction of the same seam: not a write A started, but an answer A's
+       client asked for. The request is held at the network so it arrives after the
+       account has changed, which is the case a fast server makes rare and a slow one
+       makes ordinary. */
+    await baseline();
+    const context = await browser.newContext({ baseURL: BASE_URL, viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    try {
+        await seed(page, emptySnapshot());
+        await signIn(page, 'a');
+        await logOneWorkout(page);
+        await addFromLabel(page, { name: 'A yogurt', amount: '200', kcal: '629' });
+        await expect.poll(async () => (await serverSessions()).length, { timeout: 30_000 }).toBe(1);
+        await expect.poll(async () => (await serverMeals()).length, { timeout: 30_000 }).toBe(1);
+        const sessionIds = (await serverSessions()).map((session) => session.id);
+        const mealIds = (await serverMeals()).map((meal) => meal.id);
+
+        /* Hold A's next pull of the food table, then ask the app for a pass the way
+           the browser does, with the event it listens for. */
+        let held: () => void = () => {};
+        const holding = new Promise<void>((resolve) => { held = resolve; });
+        let release: () => void = () => {};
+        const released = new Promise<void>((resolve) => { release = resolve; });
+        let holds = 0;
+        await page.route('**/rest/v1/nutrition_entries**', async (route) => {
+            if (route.request().method() !== 'GET') return route.continue();
+            if (holds === 0) { holds = 1; held(); await released; }
+            await route.continue().catch(() => { /* the app cancelled it */ });
+        });
+        await page.evaluate(() => window.dispatchEvent(new Event('online')));
+        await holding;
+
+        /* The account changes while A's pull is still in the air, then it answers. */
+        await signOut(page);
+        await signInHere(page, 'b');
+        await page.waitForTimeout(2000);
+        release();
+        await page.waitForTimeout(4000);
+
+        /* B's screens show none of it. */
+        await page.goto('#nutrition');
+        await page.waitForTimeout(2000);
+        expect(await page.getByText('A yogurt').count()).toBe(0);
+        await page.goto('#today');
+        await page.waitForTimeout(1500);
+        expect(await page.getByText('A yogurt').count()).toBe(0);
+
+        /* B's own food database exists and is empty, and B's token reads nothing. */
+        await expect.poll(async () => nutritionDbFor(page, account('b').userId), { timeout: 15_000 }).not.toBeNull();
+        const bFood = (await nutritionDbFor(page, account('b').userId)) as string;
+        expect((await nutritionCountsIn(page, bFood))?.entries).toBe(0);
+        expect(await apiRows(page, '/rest/v1/nutrition_entries?select=*&sync_xid=gte.0')).toEqual({ status: 200, rows: 0 });
+
+        /* Nothing was deleted: A's record is still the server's, and still A's. */
+        expect((await serverSessions()).map((session) => session.id)).toEqual(sessionIds);
+        expect((await serverMeals()).map((meal) => meal.id)).toEqual(mealIds);
+        await signOut(page);
+        await signInHere(page, 'a');
+        await page.goto('#nutrition');
+        await expect.poll(async () => page.getByText('A yogurt').count(), { timeout: 20_000 }).toBeGreaterThan(0);
     } finally {
         await context.close();
     }

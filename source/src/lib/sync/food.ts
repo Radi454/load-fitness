@@ -147,8 +147,11 @@ export class FoodSync {
         await this.open();
         const db = this.need();
         if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+            /* Only this account's own operations: an operation with no owner is not
+               a pending upload for this account, it is a write that was never
+               queued. Counting it here told a signed-out log it was about to go up. */
             const pending = (await readOps(db, 'pending')).filter(
-                (op) => op.owner === this.config.userId || op.owner === null,
+                (op) => op.owner === this.config.userId,
             ).length;
             return { pushed: 0, pending, unreachable: false, error: null, ...empty, skipped: 'offline' };
         }

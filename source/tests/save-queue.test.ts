@@ -355,3 +355,37 @@ test('flush writes what the debounce is still holding, and resolves once it is o
     await r.queue.flush();
     assert.equal(r.writes.length, 1);
 });
+
+test('a write that started before the queue was replaced never puts the previous state back', async () => {
+    /* The account switch, in the queue's own terms. `replace` is what a switch does
+       once the new scope's data is read; a write that was already carrying the
+       previous scope's state can still be running, because reading the next scope is
+       an await. If that write is allowed to record itself as the durable state, the
+       queue believes the disk holds the previous account's records, `settled()` says
+       so to the screens, and the next refused write rebuilds from it and writes it
+       into the new account's database. */
+    const r = rig({ set: 0, theme: 'a' });
+    const flushed = r.queue.flush();
+    await r.tick();
+    assert.equal(r.writes.length, 1, 'the write is in flight, carrying the state before the switch');
+
+    r.queue.replace({ set: 100, theme: 'b' });
+    await r.finish();
+    await flushed;
+
+    assert.deepEqual(r.queue.current(), { set: 100, theme: 'b' });
+    assert.deepEqual(r.queue.settled(), { set: 100, theme: 'b' }, 'the screens are not told the previous state is on disk');
+
+    /* A refusal rebuilds from the durable state. It must rebuild from this state. */
+    const refused = r.queue.commit((c) => ({ ...c!, set: 101 }));
+    await r.finish(false);
+    const res = await refused;
+    assert.equal(res.ok, false);
+    assert.deepEqual(res.state, { set: 100, theme: 'b' }, 'a refused write does not bring the previous state back');
+    assert.deepEqual(r.queue.current(), { set: 100, theme: 'b' });
+
+    /* And the next write carries this state, not the one the queue replaced. */
+    r.fireTimers();
+    await r.tick();
+    assert.deepEqual(r.writes[r.writes.length - 1], { set: 100, theme: 'b' });
+});

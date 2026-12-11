@@ -18,7 +18,7 @@ import { closeSessionStep } from './sync/close';
 import { setSyncConfig } from './sync/config';
 import type { SyncAuth, SyncErrorKind } from './sync/app';
 import {
-    AuthError, clearSession, createTokenSource, readEndpoint, readSession,
+    AuthError, clearSession, createTokenSource, readEndpoint, readSession, SESSION_KEY,
     signIn as authSignIn, signOut as authSignOut, writeEndpoint, writeSession,
 } from './sync/auth';
 import type { AuthEndpoint, SyncSession, TokenSource } from './sync/auth';
@@ -379,9 +379,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             setSync((cur) => ({ ...cur, state: 'off', auth: 'ok', email: null }));
             return;
         }
-        const tokens = createTokenSource({ endpoint, storage: window.localStorage });
-        tokensRef.current = tokens;
-        const current = tokens.peek();
+        /* The account is read once, here, to open the client; from then on the token
+           source is bound to it. Reading it again on every request is what let one
+           window's queue go up under the next window's account. */
+        const current = readSession(window.localStorage);
         if (!current) {
             /* No session to sync under. If the last pass said the session ended, say that
                and keep saying it until someone signs in: "signed out" would tell a person
@@ -389,6 +390,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             setSync((cur) => ({ ...cur, state: 'idle', auth: cur.auth === 'expired' ? 'expired' : 'signed-out', email: null }));
             return;
         }
+        const tokens = createTokenSource({ endpoint, storage: window.localStorage, userId: current.userId });
+        tokensRef.current = tokens;
         /* The session is what syncs. A legacy static config is only a fallback for a
            device that was set up before this branch; nothing writes one any more. */
         const cfg = syncConfigFromSession(endpoint, current);
@@ -411,11 +414,28 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         });
         const kick = () => { void syncOnce(client); };
         window.addEventListener('online', kick);
+        /* Another window changed the session under this one. The account this client
+           works for is gone from storage, so the client stops now rather than on its
+           next pass: what is queued stays in this account's own store, and nothing it
+           still holds can reach the account that just signed in. The session in
+           storage is the other window's and is not touched. */
+        const onStorage = (event: StorageEvent) => {
+            if (event.key !== null && event.key !== SESSION_KEY) return;
+            const live = readSession(window.localStorage);
+            if (live && live.userId === current.userId) return;
+            inFlight.abort();
+            syncStarted.current = false;
+            syncClient.current = null;
+            setSession(null);
+            setSync((cur) => ({ ...cur, state: 'idle', auth: 'signed-out', email: null, pending: 0, error: null }));
+        };
+        window.addEventListener('storage', onStorage);
         const timer = window.setInterval(() => {
             if (document.visibilityState === 'visible') kick();
         }, SYNC_POLL_MS);
         return () => {
             window.removeEventListener('online', kick);
+            window.removeEventListener('storage', onStorage);
             window.clearInterval(timer);
             inFlight.abort();
         };

@@ -284,6 +284,18 @@ export async function signOut(
     }
 }
 
+/** The session in storage is for a different account than the one this client was
+ *  built for. Not a sign-out and not an expiry: another window signed out and signed
+ *  in while this client was mid-flight, and the queue in hand belongs to the account
+ *  that is no longer there. The session in storage is left exactly as it is: it is
+ *  the other window's, and this one has no business clearing or overwriting it. */
+export class SessionSwitchedError extends AuthError {
+    constructor(readonly expectedUserId: string, readonly foundUserId: string) {
+        super(401, 'switched', 'another account signed in on this device; this client stopped');
+        this.name = 'SessionSwitchedError';
+    }
+}
+
 /* ---------------- what the sync client asks for ---------------- */
 
 export type TokenSource = {
@@ -296,13 +308,25 @@ export type TokenSource = {
 };
 
 /**
- * The token the sync client uses. Reads the session from storage every time, so
- * a session written by a sign-in on another tab is picked up, and so signing out
- * takes effect on the next request rather than at the next reload.
+ * The token the sync client uses, bound to the account that opened the client.
+ *
+ * The session lives in one storage key that every window shares, so reading it is
+ * ambient: the value under that key can become another account's between two
+ * requests, and a client that only asks "is there a session?" will happily carry
+ * one account's queue into another account's rows. This source therefore names the
+ * account it was created for and refuses anything else, on every read and again
+ * after every await, which is what closes the window where a sign-in lands while a
+ * refresh is in the air.
+ *
+ * A different account is not a sign-out and not an expiry: the session is left
+ * untouched, nothing is written, and the client is told to stop with
+ * SessionSwitchedError.
  */
 export function createTokenSource(options: {
     endpoint: AuthEndpoint;
     storage: Storage;
+    /** The account this client works for. Every read must find this one. */
+    userId: string;
     fetchImpl?: typeof fetch;
     now?: () => number;
     skewMs?: number;
@@ -312,16 +336,35 @@ export function createTokenSource(options: {
     const doFetch = options.fetchImpl ?? fetch;
     let inflight: Promise<SyncSession> | null = null;
 
+    /** The session for this client's account, or a refusal. Never writes, never clears. */
+    const mine = (): SyncSession => {
+        const live = readSession(options.storage);
+        if (!live) throw new SessionExpiredError('signed-out');
+        if (live.userId !== options.userId) throw new SessionSwitchedError(options.userId, live.userId);
+        return live;
+    };
+
     const renew = (): Promise<SyncSession> => {
         if (inflight) return inflight;
         const run = (async (): Promise<SyncSession> => {
-            const session = readSession(options.storage);
-            if (!session) throw new SessionExpiredError('signed-out');
+            const session = mine();
             try {
                 const next = await refreshSession(options.endpoint, session, doFetch, now);
+                /* The network call took time, and a sign-in can land inside it. Write
+                   only if the session this refresh started from is still the one in
+                   storage: otherwise the write would put this account's renewed token
+                   over the other account's session. */
+                const after = readSession(options.storage);
+                if (!after || after.userId !== options.userId || after.accessToken !== session.accessToken) {
+                    throw new SessionSwitchedError(options.userId, after?.userId ?? 'signed-out');
+                }
                 writeSession(options.storage, next);
                 return next;
             } catch (err) {
+                /* A switched session is not this client's to end: the session in
+                   storage belongs to the other window now, and clearing it here would
+                   sign that account out. It leaves the storage alone and stops. */
+                if (err instanceof SessionSwitchedError) throw err;
                 /* The server's verdict ends the session; a network that is not there
                    does not, and the caller keeps its queue for the next attempt. */
                 if (err instanceof AuthError && !err.offline && (err.status === 400 || err.status === 401 || err.status === 403)) {
@@ -340,10 +383,14 @@ export function createTokenSource(options: {
     };
 
     return {
-        peek: () => readSession(options.storage),
+        /* Peek is the one read that does not throw: it answers "the session this
+           client works for, if it is still here", and null for another account. */
+        peek: () => {
+            const live = readSession(options.storage);
+            return live && live.userId === options.userId ? live : null;
+        },
         async accessToken() {
-            const session = readSession(options.storage);
-            if (!session) throw new SessionExpiredError('signed-out');
+            const session = mine();
             if (session.expiresAt - now() > skew) return session.accessToken;
             return (await renew()).accessToken;
         },

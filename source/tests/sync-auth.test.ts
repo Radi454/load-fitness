@@ -14,7 +14,7 @@ import assert from 'node:assert/strict';
 import { IDBFactory } from 'fake-indexeddb';
 import {
     AuthError, clearSession, createTokenSource, ENDPOINT_KEY, readEndpoint, readSession,
-    SessionExpiredError, sessionFromTokenResponse, SESSION_KEY, signIn, signOut, signUp,
+    SessionExpiredError, SessionSwitchedError, sessionFromTokenResponse, SESSION_KEY, signIn, signOut, signUp,
     writeEndpoint, writeSession,
 } from '../src/lib/sync/auth';
 import type { AuthEndpoint, SyncSession } from '../src/lib/sync/auth';
@@ -26,6 +26,7 @@ import { tr } from '../src/i18n';
 import type { Session } from '../src/lib/types';
 
 const USER = '11111111-1111-1111-1111-111111111111';
+const OTHER_USER = '22222222-2222-2222-2222-222222222222';
 const endpoint: AuthEndpoint = { url: 'http://127.0.0.1:54321', anonKey: 'publishable-key', env: 'local' };
 
 /** A storage that behaves like local storage: it survives between two "loads" of the app. */
@@ -181,11 +182,46 @@ test('signing out tells the server with the session token, and a failure there d
 
 /* ---------------- the token the client uses ---------------- */
 
+test('a session that belongs to another account is refused, and that session is left untouched', async () => {
+    const storage = memoryStorage();
+    const other = { ...(sessionFromTokenResponse(grant()) as SyncSession), userId: OTHER_USER, expiresAt: 2_000_000 };
+    writeSession(storage, other);
+    const { impl, calls } = fakeFetch([]);
+    const tokens = createTokenSource({ endpoint, storage, userId: USER, fetchImpl: impl, now: () => 1_000_000 });
+
+    await assert.rejects(() => tokens.accessToken(), (err: unknown) => err instanceof SessionSwitchedError);
+    assert.equal(tokens.peek(), null, 'a peek must not hand another account to this client');
+    assert.deepEqual(readSession(storage), other, 'the other account session must be left exactly as it was');
+    assert.equal(calls.length, 0, 'nothing may be asked of the server on behalf of the wrong account');
+});
+
+test('a renewal that lands after another account signed in does not write over that session', async () => {
+    const storage = memoryStorage();
+    writeSession(storage, { ...(sessionFromTokenResponse(grant()) as SyncSession), expiresAt: 1_000_030 });
+    const other = { ...(sessionFromTokenResponse(grant()) as SyncSession), userId: OTHER_USER, accessToken: 'other-access', expiresAt: 2_000_000 };
+
+    /* A refresh that has not answered yet, so the other window can sign in inside it. */
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const slow = (async () => {
+        await gate;
+        return json(grant({ access_token: 'access-2', refresh_token: 'refresh-2', expires_at: 1_800_003_600 }));
+    }) as unknown as typeof fetch;
+    const tokens = createTokenSource({ endpoint, storage, userId: USER, fetchImpl: slow, now: () => 1_000_000 });
+
+    const pending = tokens.accessToken();
+    writeSession(storage, other);
+    release();
+
+    await assert.rejects(() => pending, (err: unknown) => err instanceof SessionSwitchedError);
+    assert.deepEqual(readSession(storage), other, 'the renewed token must not be written over the other account');
+});
+
 test('a token with time left is used as it is: no network, no renewal', async () => {
     const storage = memoryStorage();
     writeSession(storage, { ...(sessionFromTokenResponse(grant()) as SyncSession), expiresAt: 2_000_000 });
     const { impl, calls } = fakeFetch([]);
-    const tokens = createTokenSource({ endpoint, storage, fetchImpl: impl, now: () => 1_000_000 });
+    const tokens = createTokenSource({ endpoint, storage, userId: USER, fetchImpl: impl, now: () => 1_000_000 });
 
     assert.equal(await tokens.accessToken(), 'access-1');
     assert.equal(calls.length, 0);
@@ -195,7 +231,7 @@ test('a token inside the last minute is renewed before it is used, and the renew
     const storage = memoryStorage();
     writeSession(storage, { ...(sessionFromTokenResponse(grant()) as SyncSession), expiresAt: 1_000_030 });
     const { impl, calls } = fakeFetch([json(grant({ access_token: 'access-2', refresh_token: 'refresh-2', expires_at: 1_800_003_600 }))]);
-    const tokens = createTokenSource({ endpoint, storage, fetchImpl: impl, now: () => 1_000_000 });
+    const tokens = createTokenSource({ endpoint, storage, userId: USER, fetchImpl: impl, now: () => 1_000_000 });
 
     assert.equal(await tokens.accessToken(), 'access-2');
     assert.equal(calls[0].url, 'http://127.0.0.1:54321/auth/v1/token?grant_type=refresh_token');
@@ -207,7 +243,7 @@ test('five callers arriving at once renew once, because a refresh token is spent
     const storage = memoryStorage();
     writeSession(storage, { ...(sessionFromTokenResponse(grant()) as SyncSession), expiresAt: 1_000_001 });
     const { impl, calls } = fakeFetch([json(grant({ access_token: 'access-2' }))]);
-    const tokens = createTokenSource({ endpoint, storage, fetchImpl: impl, now: () => 1_000_000 });
+    const tokens = createTokenSource({ endpoint, storage, userId: USER, fetchImpl: impl, now: () => 1_000_000 });
 
     const answers = await Promise.all([tokens.accessToken(), tokens.accessToken(), tokens.refresh(), tokens.accessToken(), tokens.accessToken()]);
     assert.deepEqual(answers, ['access-2', 'access-2', 'access-2', 'access-2', 'access-2']);
@@ -218,7 +254,7 @@ test('a renewal the server refuses ends the session, and the device is signed ou
     const storage = memoryStorage();
     writeSession(storage, { ...(sessionFromTokenResponse(grant()) as SyncSession), expiresAt: 1_000_001 });
     const { impl } = fakeFetch([json({ code: 400, error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token: Refresh Token Not Found' }, 400)]);
-    const tokens = createTokenSource({ endpoint, storage, fetchImpl: impl, now: () => 1_000_000 });
+    const tokens = createTokenSource({ endpoint, storage, userId: USER, fetchImpl: impl, now: () => 1_000_000 });
 
     await assert.rejects(() => tokens.accessToken(), (err: unknown) => err instanceof SessionExpiredError && err.reason === 'expired');
     assert.equal(readSession(storage), null, 'the dead session is not left on the device');
@@ -228,18 +264,18 @@ test('a network that is not there does not sign anybody out; the next attempt re
     const storage = memoryStorage();
     writeSession(storage, { ...(sessionFromTokenResponse(grant()) as SyncSession), expiresAt: 1_000_001 });
     const offline = fakeFetch([new Error('fetch failed')]);
-    const tokens = createTokenSource({ endpoint, storage, fetchImpl: offline.impl, now: () => 1_000_000 });
+    const tokens = createTokenSource({ endpoint, storage, userId: USER, fetchImpl: offline.impl, now: () => 1_000_000 });
 
     await assert.rejects(() => tokens.accessToken(), (err: unknown) => err instanceof AuthError && err.offline);
     assert.ok(readSession(storage), 'the session was kept for the next attempt');
 
     const back = fakeFetch([json(grant({ access_token: 'access-2' }))]);
-    const again = createTokenSource({ endpoint, storage, fetchImpl: back.impl, now: () => 1_000_000 });
+    const again = createTokenSource({ endpoint, storage, userId: USER, fetchImpl: back.impl, now: () => 1_000_000 });
     assert.equal(await again.accessToken(), 'access-2');
 });
 
 test('a device with no session says so, in the one way the app distinguishes from expired', async () => {
-    const tokens = createTokenSource({ endpoint, storage: memoryStorage(), fetchImpl: fakeFetch([]).impl });
+    const tokens = createTokenSource({ endpoint, storage: memoryStorage(), userId: USER, fetchImpl: fakeFetch([]).impl });
     await assert.rejects(() => tokens.accessToken(), (err: unknown) => err instanceof SessionExpiredError && err.reason === 'signed-out');
 });
 

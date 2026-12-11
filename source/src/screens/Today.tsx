@@ -10,7 +10,7 @@ import { NUTRITION } from '../lib/features';
 import { nutritionPorts } from '../lib/nutrition-ports';
 import { NutritionCard } from '../features/nutrition/ui';
 import { GROUPS } from '../lib/types';
-import type { Go, ShellProps, T } from '../App';
+import type { ShellProps } from '../App';
 import { gLabel } from './shared';
 import { EditSession } from './EditSession';
 import { countLabel, countPhrase, dualText, streakLabel } from '../i18n';

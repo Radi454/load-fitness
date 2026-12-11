@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { emptySnapshot, readSnapshot, seed, finishedSession } from './load-helpers';
+import { emptySnapshot, readSnapshot, seed, settle, finishedSession } from './load-helpers';
 import { installWriteProbe, holdNextWrite, readProbe, refuseNextWrite, releaseHeldWrite, writesSettled } from './write-probe';
 import {
   action,
@@ -66,17 +66,17 @@ test('the summary counts what actually happened', async ({ page }) => {
   for (let i = 0; i < 2; i += 1) {
     /* The first set is started; every set after it reads Start the next set. */
     await tap(page, 'en', i === 0 ? 'startSet' : 'nextSet');
-    await page.waitForTimeout(1_000);
+    /* Long enough that a measured set is worth more than a second in total. */
+    await page.waitForTimeout(1_500);
     await tap(page, 'en', 'finishSet');
     await tap(page, 'en', 'confirmSet');
     await expect.poll(async () => (await doneCount(page))).toBe(i + 1);
   }
 
-  /* The summary is a press away, not automatic: the last set offers Finish session,
-     which opens it. */
-  await tap(page, 'en', 'finishSession');
+  /* Recording the last set opens the summary by itself, so it is already on screen
+     here; the press that opens it from the screen is covered by the last-set test. */
   const summary = page.locator('[data-gym="summary-session"]');
-  await expect(summary, 'Finish session opens the summary').toBeVisible();
+  await expect(summary, 'the summary opens on the last set').toBeVisible();
   expect(await shown(page, 'summary-session'), 'the session time is real').toBeGreaterThan(0);
   expect(await shown(page, 'summary-set-time'), 'two measured sets have measured time between them').toBeGreaterThan(1);
   expect(await doneCount(page), 'and the summary was opened on a session with both sets').toBe(2);
@@ -93,7 +93,9 @@ test('offline after the app loaded, then the network returns: nothing is lost or
   expect(await doneCount(page), 'both sets are on the device while offline').toBe(2);
 
   await context.setOffline(false);
-  await writesSettled(page);
+  /* No write probe in this test: the app's own debounce is what has to land, so wait
+     for it with the app's settle, not with a probe that was never installed. */
+  await settle(page);
   expect(await doneCount(page), 'coming back online does not duplicate them').toBe(2);
 
   await page.reload();
@@ -108,7 +110,9 @@ test('a session started from the plan lands on the same screen and logs the same
 
   await action(page, 'en', 'startPlan').click();
   await expect(page.locator('.ld-session-main'), 'the plan session opens on the session screen').toBeVisible();
-  expect((await readSnapshot(page))?.active, 'the session is on the device').not.toBeNull();
+  /* The write is debounced by the store, so the device is read until it lands rather
+     than at the instant the screen changes. */
+  await expect.poll(async () => (await readSnapshot(page))?.active ?? null, { timeout: 5_000 }).not.toBeNull();
 
   await tap(page, 'en', 'logSet');
   await expect.poll(async () => (await firstDone(page))?.done ?? false).toBe(true);
@@ -127,6 +131,9 @@ test('a free session from Quick start works the same way', async ({ page }) => {
 });
 
 test('a session logged before this change still feeds the numbers on the new screen', async ({ page }) => {
+  /* Measured: Quick start with no plan opens on a warm-up set, and last time for a
+     warm-up comes from warm-up sets, which this legacy session has none of. So the
+     old log is read on the working set after it, which is where its numbers belong. */
   const old = finishedSession('old-log');
   await seed(page, {
     ...emptySnapshot(),
@@ -136,8 +143,13 @@ test('a session logged before this change still feeds the numbers on the new scr
 
   await action(page, 'en', 'quickStart').click();
   await expect(page.locator('.ld-session-main')).toBeVisible();
+  await expect(page.locator('.ld-session-meta'), 'the first set is a warm-up').toContainText(/warm-?up/i);
+  await expect(readout(page, 'last-time'), 'a warm-up has no last time to read').toHaveCount(0);
+
+  await tap(page, 'en', 'logSet');
+  await expect.poll(async () => (await doneCount(page))).toBe(1);
 
   const last = readout(page, 'last-time');
-  await expect(last, 'the old log is what last time reads from').toContainText('60');
+  await expect(last, 'the old log feeds last time on the working set').toContainText('60');
   await expect(last).toContainText('8');
 });

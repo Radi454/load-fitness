@@ -94,10 +94,16 @@ test('the last set offers finishing the session, and finishing writes it to the 
   await tap(page, 'en', 'logSet');
   await expect.poll(async () => (await firstDone(page))?.done ?? false).toBe(true);
 
-  /* Two presses by decision: the screen's Finish session opens the summary, and the
-     summary's own Finish session closes the session. */
+  /* Recording the last set opens the summary by itself. Closing it puts the screen's
+     Finish session back in front, and that press opens the summary again: two presses
+     to close a session, by the owner's decision. */
+  await expect(readout(page, 'summary-session'), 'the summary opens on the last set').toBeVisible();
+  /* Two controls carry a close name in this sheet: the header × and the sheet's own
+     Close. The header one comes first and is the one that only closes. */
+  await page.locator('.ld-sheet').getByRole('button', { name: /^close$/i }).first().click();
+  await expect(readout(page, 'summary-session'), 'the summary is closed').toHaveCount(0);
   await tap(page, 'en', 'finishSession');
-  await expect(readout(page, 'summary-session'), 'the summary is open').toBeVisible();
+  await expect(readout(page, 'summary-session'), 'Finish session opens it again').toBeVisible();
   await tapSheet(page, 'en', 'finishSession');
   await expect.poll(async () => (await readSnapshot(page))?.active ?? null).toBeNull();
   const log = (await readSnapshot(page))?.sessions ?? [];

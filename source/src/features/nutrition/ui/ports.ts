@@ -15,8 +15,9 @@
  * - `search` wraps path A's reader, `search(query, limit)` and `get(foodId, revision?)`.
  * - `log`, `saved`, `settings` and `manual` wrap path B's `NutritionStore`;
  *   `portion` wraps `calculatePortion`; `parseAmount` wraps `parseAmountInput`.
- * - `manual.create` has no counterpart in B yet: it needs a small use case that
- *   turns a typed label into a `manual` FoodRevision and stores it.
+ * - `manual.saveAndLog` is path B's one-transaction save-and-add, keyed by the
+ *   attempt id the form keeps across a retry; `manual.preview` runs path B's own
+ *   builder so the form shows the number that will be logged.
  *
  * Until then `dev/ports-fixture.ts` is a stand-in used only by the screenshot
  * harness; it is never imported by the app. */
@@ -89,11 +90,31 @@ export type ManualFoodInput = {
     /** 'label' keeps whatever the label states; 'energy_only' records energy and says the rest is missing. */
     kind: 'label' | 'energy_only';
     name: string;
+    /** The brand printed on the label, or null. Optional on the form, never invented. */
+    brand: string | null;
     basis: Basis;
-    /** The amount the typed numbers are for, in the basis unit. Null means they are per 100. */
-    servingAmount: number | null;
-    /** The values as typed, keyed by NutrientId. Missing fields are left out. */
+    /** The portion the label states its numbers for, in the basis unit: `40` for
+     *  "40 g = 200 kcal". Null means the numbers are a per-100 column. */
+    labelAmount: number | null;
+    /** The values as typed, keyed by NutrientId: for `labelAmount` when it is set,
+     *  otherwise per 100. Missing fields are left out. */
     nutrients: NutrientAmounts;
+};
+
+/** What one save-and-add attempt is, and what it did. */
+export type ManualSaveTarget = {
+    date: string;
+    meal: MealSlot;
+    /** How much was eaten, in the unit it was typed in. */
+    quantity: Quantity;
+    /** Stable for one attempt, so a double tap or a retry logs once. */
+    opId: string;
+};
+
+export type ManualSaveResult = {
+    food: FoodRevision;
+    created: boolean;
+    logged: 'added' | 'already';
 };
 
 export type NutritionPorts = {
@@ -116,6 +137,8 @@ export type NutritionPorts = {
         get(foodId: string, revision?: number): Promise<FoodRevision | null>;
         /** Foods this user logged most recently. */
         recent(limit: number): Promise<FoodRow[]>;
+        /** The foods this user typed in themselves, newest revision of each. */
+        mine(limit: number): Promise<FoodRow[]>;
     };
 
     log: {
@@ -160,8 +183,16 @@ export type NutritionPorts = {
         wipe(): Promise<void>;
     };
     manual: {
-        /** Store a user-typed food and return it ready to log. */
-        create(input: ManualFoodInput): Promise<FoodRevision>;
+        /** The label's numbers scaled to what was eaten, computed by path B's own
+         *  builder and portion arithmetic before anything is stored. */
+        preview(input: ManualFoodInput, quantity: Quantity): Promise<PortionPreview>;
+        /** "احفظ الصنف بس": store the typed food, log nothing. */
+        saveOnly(input: ManualFoodInput): Promise<{ food: FoodRevision; created: boolean }>;
+        /** "احفظ وأضف للوجبة": the food and the entry in one storage operation. */
+        saveAndLog(input: ManualFoodInput, target: ManualSaveTarget): Promise<ManualSaveResult>;
+        /** Whether this input's food is already stored, so a failure can say whether
+         *  the food was kept and only the log stopped. */
+        isStored(input: ManualFoodInput): Promise<boolean>;
     };
 };
 

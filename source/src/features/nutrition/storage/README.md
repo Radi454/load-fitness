@@ -93,6 +93,27 @@ Rules:
 - `clearNutrition()` clears typed foods too, because they are nutrition data the
   person created on this device.
 
+### Save and add to the meal (`saveManualFoodAndLog`)
+
+`saveManualFoodAndLog({ food, quantity, date, meal, opId })` is «احفظ وأضف
+للوجبة»: the typed food and its log entry in **one transaction** over `foods` and
+`entries`.
+
+- A refused write leaves neither behind, so the form can honestly say nothing was
+  saved and a retry starts from the state the person saw.
+- The entry id is `add-<opId>`, and `opId` belongs to the attempt: the form keeps
+  it across a retry, so a second tap or a retry of the same attempt finds the
+  entry already there (`logged: 'already'`) instead of logging the portion twice.
+  A new attempt is a new `opId`, so a deliberate second portion still logs.
+- When the food was already stored by an earlier save (or by «احفظ الصنف بس»),
+  the store reports `created: false` and keeps the revision; the adapter's
+  `isStored` lets the form word a failure as "the food is saved, the log stopped"
+  rather than "nothing was saved".
+
+`quantity` is what was eaten, in the unit it was typed in; `labelAmount` on the
+food is what the label's numbers are for. A 40 g label with 20 g eaten is stored
+per 100 g and logged as 20 g, so the entry carries half the label's values.
+
 Typed foods travel in the backup, in `data.foods`, with every revision: a log
 entry names the revision it was logged from, so all of them go. Restore replaces
 the typed foods of the device, merge adds the ones it does not have and leaves

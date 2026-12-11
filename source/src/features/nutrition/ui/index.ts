@@ -11,8 +11,8 @@ export { NutritionPage } from './NutritionPage';
 export { NutritionSettingsRow } from './NutritionSettingsRow';
 export type { NutritionPageProps } from './NutritionPage';
 export type {
-    DayView, FoodRow, LoggedEntry, ManualFoodInput, MealView, NutritionPorts, PortionPreview,
-    SavedMealReview, SavedMealView,
+    DayView, FoodRow, LoggedEntry, ManualFoodInput, ManualSaveResult, ManualSaveTarget, MealView, NutritionPorts,
+    PortionPreview, SavedMealReview, SavedMealView,
 } from './ports';
 export { nt, countPhrase, countWord, missingInFoodsText } from './i18n';
 export { dateLong, dayLabel, digits, keyOf, latin, mealLabel, quantityLabel } from './format';

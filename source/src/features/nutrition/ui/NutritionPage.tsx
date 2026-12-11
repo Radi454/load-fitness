@@ -252,7 +252,7 @@ export function NutritionPage({ lang, ports, initialDate, openAddOnMount, onBack
 
         <AddFoodSheet open={addOpen} onClose={() => setAddOpen(false)} lang={lang} ports={ports} date={date}
             defaultMeal={addMeal}
-            onAdded={() => { refresh(); setToast({ text: nt(lang, 'added') }); }}
+            onDone={({ logged }) => { refresh(); setToast({ text: nt(lang, logged ? 'added' : 'foodSaved') }); }}
             onOpenSaved={(s, slot) => { setAddOpen(false); setSavedView(s); setSavedMealTo(slot); }} />
 
         <SavedMealSheet open={!!savedView} onClose={() => setSavedView(null)} lang={lang} ports={ports}

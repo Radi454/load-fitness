@@ -69,9 +69,11 @@ that scope instead of saying "erase everything".
 - **Storage**: `dev/ports-fixture.ts` is a test double with its own day totals
   and portion math. Delete it from the build; it is only imported by
   `dev/preview.tsx`.
-- **`manual.create`**: typed-from-label and calories-only entries need a
-  `manual` `FoodRevision` built from the form. Path B has no use case for it,
-  so the adapter has to provide one (or path B adds it).
+- **`manual`**: `saveOnly` is path B's `createManualFood`; `saveAndLog` is its
+  one-transaction `saveManualFoodAndLog`, keyed by the attempt id the form keeps
+  across a retry; `preview` runs path B's own builder and portion arithmetic so
+  the form shows the number that will be logged; `isStored` lets a failure say
+  whether the food was kept and only the log stopped.
 
 ## Contract gaps found while building (not edited, reported instead)
 

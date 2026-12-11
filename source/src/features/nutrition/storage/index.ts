@@ -29,9 +29,10 @@ import type { NutritionSettings, RestoreMode } from '../contracts/backup';
 import type { FoodLogEntry, MealSlot, SavedMeal } from '../contracts/log';
 import { newId } from './ids';
 import {
-    allManualFoodRevisions, createManualFood, getManualFood, listManualFoods, snapshotForRevision,
+    allManualFoodRevisions, createManualFood, getManualFood, listManualFoods, manualEntryId, saveManualFoodAndLog,
+    snapshotForRevision,
 } from './manual';
-import type { ManualFoodInput, ManualFoodResult } from './manual';
+import type { ManualFoodInput, ManualFoodResult, SaveManualAndLogInput, SaveManualAndLogResult } from './manual';
 import type { SnapshotWithBrand } from './validate';
 import type { FoodRevision } from '../contracts/foods';
 
@@ -78,6 +79,9 @@ export type NutritionStore = {
     /** Creates the food the person typed (label or calories only), or returns the
      *  revision that already matches it. */
     createManualFood(input: ManualFoodInput): Promise<ManualFoodResult>;
+    /** "احفظ وأضف للوجبة": the typed food and its log entry in one transaction.
+     *  The same `opId` never logs the same attempt twice. */
+    saveManualFoodAndLog(input: SaveManualAndLogInput, options?: { now?: Date }): Promise<SaveManualAndLogResult>;
     getManualFood(foodId: string, revision?: number): Promise<FoodRevision | null>;
     listManualFoods(): Promise<FoodRevision[]>;
     /** The frozen snapshot to log a manual food with, brand included. */
@@ -227,6 +231,9 @@ export function createNutritionStore(options: NutritionStoreOptions = {}): Nutri
         async createManualFood(input) {
             return createManualFood(await ready(), input);
         },
+        async saveManualFoodAndLog(input, logOptions = {}) {
+            return saveManualFoodAndLog(await ready(), input, { now: logOptions.now ?? now() });
+        },
         async getManualFood(foodId, revision) {
             return getManualFood(await ready(), foodId, revision);
         },
@@ -267,7 +274,8 @@ export function createNutritionStore(options: NutritionStoreOptions = {}): Nutri
 export { MAX_SUPPORTED_BACKUP_VERSION, NUTRITION_SLICE_VERSION };
 export type { DeviceState, ImportPreview, ImportResult, NutritionBackup, NutritionBackupSlice, ImportRefusal } from './backup';
 export type { ReplayTarget } from './meals';
-export type { ManualFoodInput, ManualFoodResult } from './manual';
+export type { ManualFoodInput, ManualFoodResult, SaveManualAndLogInput, SaveManualAndLogResult } from './manual';
+export { manualEntryId } from './manual';
 export type { SnapshotWithBrand } from './validate';
 export type { FoodRevision } from '../contracts/foods';
 export type { MealSlot };

@@ -126,6 +126,13 @@ const T: Record<string, Row> = {
     loading: ['Loading…', 'بيحمّل…'],
     addFromLabel: ['Add from a label', 'أضف من الملصق'],
     caloriesOnly: ['Calories only', 'سعرات فقط'],
+    /* §2.1: the way out of a search that found nothing, and the same way in when
+       the results are close but not the food the person has. */
+    addNewFoodCta: ['Can\u2019t find it? Add a new food', 'مش لاقي الصنف؟ أضف صنف جديد'],
+    addNewFood: ['Add a new food', 'أضف صنف جديد'],
+    addNewFoodHint: ['The name you searched is filled in, and you can change it.', 'اسم البحث متكتوب في النموذج، وتقدر تغيّره.'],
+    myFoods: ['My foods', 'أصنافي'],
+    myFoodsEmpty: ['Foods you add yourself show up here, and only you see them.', 'الأصناف اللي بتضيفها بنفسك بتظهر هنا، وأنت بس اللي بتشوفها.'],
     per: ['per', 'لكل'],
     per100: ['100 g', '100 جم'],
     per100ml: ['100 ml', '100 مل'],
@@ -155,6 +162,21 @@ const T: Record<string, Row> = {
     /* ---- manual entry ---- */
     labelTitle: ['Add from a label', 'أضف من الملصق'],
     labelHint: ['Type what the label says. It is saved as your own food.', 'اكتب اللي على الملصق. بيتحفظ كصنف بتاعك.'],
+    /* §2.3: the amount the label is for is not the amount eaten. */
+    labelBasisTitle: ['The label numbers are for', 'أرقام الملصق محسوبة على'],
+    basisPer100: ['100 g / 100 ml', 'لكل 100 جم / 100 مل'],
+    basisPortion: ['One portion on the label', 'حصة على الملصق'],
+    labelPortionAmount: ['The portion on the label', 'الكمية اللي على الملصق'],
+    eatenAmount: ['How much you ate', 'أكلت قد إيه'],
+    eatenScaled: ['Your entry is {eaten} of the {label} on the label, so it carries that share of the values.', 'إدخالك {eaten} من {label} اللي على الملصق، فبياخد نفس النسبة من القيم.'],
+    brandOptional: ['Brand (optional)', 'الماركة (اختياري)'],
+    moreValues: ['More values', 'قيم إضافية'],
+    saveAndAddMeal: ['Save and add to the meal', 'احفظ وأضف للوجبة'],
+    saveFoodOnly: ['Save the food only', 'احفظ الصنف بس'],
+    foodSaved: ['Saved in My foods', 'اتحفظ في أصنافي'],
+    foodSavedNotLogged: ['The food is saved in My foods, but it was not added to the meal.', 'الصنف اتحفظ في أصنافي، بس ماتضافش للوجبة.'],
+    nothingSaved: ['Nothing was saved. Try again.', 'مفيش حاجة اتحفظت. جرّب تاني.'],
+    alreadyInMeal: ['It was already added to this meal.', 'اتضاف للوجبة دي خلاص.'],
     foodName: ['Food name', 'اسم الصنف'],
     foodNamePlaceholder: ['For example yogurt', 'مثال زبادي'],
     servingSize: ['The amount the label is for', 'الكمية اللي الملصق ليها'],
@@ -178,6 +200,7 @@ const T: Record<string, Row> = {
     saveFood: ['Save and add', 'احفظ وأضف'],
     cancel: ['Cancel', 'إلغاء'],
     close: ['Close', 'إغلاق'],
+    logIn: ['Logged in', 'هيتسجل في'],
 
     /* ---- details ---- */
     detailsTitle: ['Details', 'التفاصيل'],

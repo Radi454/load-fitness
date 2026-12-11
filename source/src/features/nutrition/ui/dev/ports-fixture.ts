@@ -293,6 +293,10 @@ export function createFixturePorts(options: FixtureOptions = {}): NutritionPorts
                 .filter((f, i, list) => list.findIndex((x) => x.foodId === f.foodId) === i)
                 .slice(0, limit)
                 .map(rowOf),
+            mine: async (limit) => SAMPLE_FOODS
+                .filter((f) => f.valueStatus === 'manual' || f.valueStatus === 'label')
+                .slice(0, limit)
+                .map(rowOf),
         },
         log: {
             day: async (date) => (unavailable ? refuse<DayView>() : dayView(date)),
@@ -381,26 +385,50 @@ export function createFixturePorts(options: FixtureOptions = {}): NutritionPorts
         },
     },
     manual: {
-            create: async (input: ManualFoodInput) => {
-                const per100: NutrientAmounts = {};
-                const factor = input.servingAmount && input.servingAmount > 0 ? 100 / input.servingAmount : 1;
-                for (const [id, value] of Object.entries(input.nutrients) as [NutrientId, number | null][]) {
-                    per100[id] = value === null ? null : value * factor;
-                }
-                const food: FoodRevision = {
-                    foodId: uid('manual'),
-                    revision: 1,
-                    names: { en: input.name, ar: input.name, aliases: [] },
-                    preparation: 'unspecified',
-                    source: { provider: 'manual', datasetVersion: 'harness', recordId: uid('m'), license: 'n/a' },
-                    valueStatus: input.kind === 'label' ? 'label' : 'manual',
-                    basis: input.basis,
-                    nutrients: per100,
-                    portions: [],
-                };
-                SAMPLE_FOODS.push(food);
-                return food;
+            /* The harness's stand-in for path B's builder: the label's own portion
+               is converted once onto the 100 basis, the same rule the store keeps. */
+            preview: async (input: ManualFoodInput, quantity: Quantity) => {
+                const food = manualRevisionOf(input);
+                return preview(snapshotOf(food), quantity, resolveQuantity(food, quantity));
             },
+            saveOnly: async (input: ManualFoodInput) => {
+                if (unavailable) await refuse<never>();
+                if (failWrite) { failWrite = false; throw new Error('sample write failure'); }
+                const food = manualRevisionOf(input);
+                SAMPLE_FOODS.push(food);
+                return { food, created: true };
+            },
+            saveAndLog: async (input: ManualFoodInput, target) => {
+                if (unavailable) await refuse<never>();
+                if (failWrite) { failWrite = false; throw new Error('sample write failure'); }
+                const food = manualRevisionOf(input);
+                SAMPLE_FOODS.push(food);
+                const entry = entryOf(food, target.quantity, target.date, target.meal);
+                entries.push(entry);
+                return { food, created: true, logged: 'added' as const };
+            },
+            isStored: async (input: ManualFoodInput) =>
+                SAMPLE_FOODS.some((f) => f.names.en === input.name && f.basis.kind === input.basis.kind),
         },
     };
+
+    function manualRevisionOf(input: ManualFoodInput): FoodRevision {
+        const per100: NutrientAmounts = {};
+        const factor = input.labelAmount && input.labelAmount > 0 ? 100 / input.labelAmount : 1;
+        for (const [id, value] of Object.entries(input.nutrients) as [NutrientId, number | null][]) {
+            per100[id] = value === null ? null : value * factor;
+        }
+        return {
+            foodId: uid('manual'),
+            revision: 1,
+            names: { en: input.name, ar: input.name, aliases: [] },
+            preparation: 'unspecified',
+            source: { provider: 'manual', datasetVersion: 'harness', recordId: uid('m'), license: 'n/a' },
+            valueStatus: input.kind === 'label' ? 'label' : 'manual',
+            basis: input.basis,
+            nutrients: per100,
+            portions: [],
+            brand: input.brand,
+        };
+    }
 }

@@ -94,35 +94,39 @@ test('a second tab that signs out and signs in as B never carries A\'s queued se
     await setHidden(page, false);
     await expect.poll(() => page.evaluate(() => document.visibilityState), { timeout: 15_000 }).toBe('visible');
 
-    /* The row assertions come first, so a tree without a lock screen still proves or
-       disproves the write: this spec's subject is what reached the server, and the
-       lock is a second, later property.
-
-       Whose row it is, not how many: serverSessions() reads as the owner, so the
-       owner column says exactly which account the row landed under. */
+    /* Read as functions so the observation window below can sample them: the property
+       is "no write lands", and on a tree without the fix the write happens on one of
+       the passes that follow the activation, not at the moment of it. */
     const ownerOf = () => withDb(async (client) => {
         const rows = await client.query('select user_id from public.workout_sessions where id = $1', [aServerId]);
         return rows.rows[0]?.user_id ?? 'none';
     });
-    /* Polled, not read once: on a tree without the fix the pass that carries A's
-       queued work happens after the tab is activated and the row lands a moment
-       later, so a single read would pass before the write it is looking for. */
-    await expect.poll(ownerOf, {
-        timeout: 20_000,
-        message: "A's session must never be owned by the account the other tab switched to",
-    }).not.toBe(userB);
-    const owner = await ownerOf();
-    expect(owner === 'none' || owner === userA, `A's session is owned by ${owner}, not by A`).toBe(true);
-
-    /* The sharpest row available: apply_session_op records the op id under the
-       caller's uid, so an op_ids row names the account that executed A's operation. */
     const opsByB = () => withDb(async (client) => {
         const rows = await client.query('select op_id, user_id from public.op_ids where user_id = $1', [userB]);
         return rows.rows.length;
     });
-    /* Same reason as the owner: the op_ids row is written by the pass, so it is
-       polled until the pass has had its chance to land it. */
-    await expect.poll(opsByB, { timeout: 20_000, message: "B executed A's operation" }).toBe(0);
+
+    /* Observed over a window instead of sampled once, because a single read here
+       passes on an empty table for the wrong reason: on a tree without the fix the
+       first visible tick after activation, at most five seconds later, drains A's
+       outbox with B's token and apply_session_op writes the row under B. The window
+       covers three of those five-second ticks; the interval is the sampling rate of
+       the window, not a wait standing in for a state check. */
+    const leaks: string[] = [];
+    const windowEnd = Date.now() + 15_000;
+    while (Date.now() < windowEnd) {
+        const seenOwner = await ownerOf();
+        const seenOps = await opsByB();
+        if (seenOwner === userB || seenOps > 0) leaks.push(`owner=${seenOwner} ops_by_b=${seenOps}`);
+        await page.waitForTimeout(500);
+    }
+    expect(leaks, "a pass carried A's work into the account the other tab switched to").toEqual([]);
+
+    /* The same two reads as plain assertions once the window has passed. */
+    const owner = await ownerOf();
+    expect(owner === 'none' || owner === userA, `A's session is owned by ${owner}, not by A`).toBe(true);
+    const executedByB = await opsByB();
+    expect(executedByB, "B executed A's operation").toBe(0);
 
     /* And B's own token sees no row of A's: 200 with zero rows. */
     const asB = await apiRows(second, '/rest/v1/workout_sessions?select=id');
@@ -135,6 +139,12 @@ test('a second tab that signs out and signs in as B never carries A\'s queued se
     const aDbSessions = (await snapshotIn(page, dbA as string))?.sessions.map((s) => s.id) ?? [];
     for (const id of bIds) expect(aDbSessions).not.toContain(id);
 
+    /* The row assertions come first, so a tree without a lock screen still proves or
+       disproves the write: this spec's subject is what reached the server, and the
+       lock is a second, later property.
+
+       Whose row it is, not how many: serverSessions() reads as the owner, so the
+       owner column says exactly which account the row landed under. */
     /* Then the lock: the old tab stops rather than acting on an account it is not. */
     await expect(page.locator('[data-load-account-lock]')).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('.ld-app')).toHaveCount(0);

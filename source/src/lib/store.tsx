@@ -14,6 +14,7 @@ import { BACKUP_VERSION } from './storage';
 import { DB_SUFFIX, NUTRITION } from './features';
 import { nutritionStore } from './nutrition-bridge';
 import { mergePulled, readSyncConfig, SyncClient } from './sync/app';
+import { setSyncConfig } from './sync/config';
 import { PROGRAM_BY_ID } from '../data/programs';
 import { createSaveQueue } from './save-queue';
 import type { SaveQueue } from './save-queue';
@@ -264,6 +265,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     useEffect(() => {
         if (!ready || syncStarted.current) return;
         const cfg = readSyncConfig(typeof window === 'undefined' ? null : window.localStorage);
+        /* The one place the app builds its sync settings, and the one place that
+           publishes them: food sync takes the same config from here rather than
+           looking for its own answer to "which account is this device". */
+        setSyncConfig(cfg);
         if (!cfg) return;
         syncStarted.current = true;
         const client = new SyncClient(cfg, window.indexedDB);

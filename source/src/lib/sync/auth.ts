@@ -355,7 +355,10 @@ export function createTokenSource(options: {
                    storage: otherwise the write would put this account's renewed token
                    over the other account's session. */
                 const after = readSession(options.storage);
-                if (!after) throw new SessionSwitchedError(options.userId, 'signed-out');
+                /* Signed out while the refresh was in the air is a sign-out, not a
+                   switch: the person is signed out, and the store says so only for an
+                   expired session, so this must not read as another account signing in. */
+                if (!after) throw new SessionExpiredError('signed-out');
                 if (after.userId !== options.userId) throw new SessionSwitchedError(options.userId, after.userId);
                 if (after.accessToken !== session.accessToken) {
                     /* The same account, renewed by another tab while this one waited:

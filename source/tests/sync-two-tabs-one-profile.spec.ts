@@ -58,6 +58,52 @@ const setHidden = (target: Page, hidden: boolean) => target.evaluate((h) => {
 }, hidden);
 test.describe.configure({ mode: 'serial' });
 
+/* Case one: the flush on sign-out succeeds. The sign-out itself drains the queue under
+   A's own token and the row lands under A. This is the ordinary path, and it has to be
+   green on every tree, including the ones case two goes red on. */
+test("a sign-out that can flush sends A's queued session up under A's own token", async ({ page, context }) => {
+    await emptyAccount();
+    await withDb((client) => client.query('truncate public.nutrition_entries, public.nutrition_targets, public.op_ids'));
+
+    const userA = await signIn(page, 'a');
+    /* Refused while the session is recorded, so there is something to flush. */
+    await page.context().route('**/rpc/apply_session_op', (route) => route.abort('failed'));
+    await logOneWorkout(page);
+    const dbA = await deviceDbFor(page, userA);
+    expect(dbA, 'A must have opened its own database').not.toBeNull();
+    const aLocal = (await snapshotIn(page, dbA as string))?.sessions ?? [];
+    expect(aLocal.length, 'A finished exactly one session').toBe(1);
+    const aServerId = sessionRowId(aLocal[0]);
+    await expect.poll(async () => (await outboxOf(page, userA)).pending, { timeout: 20_000 }).toBeGreaterThan(0);
+    const before = await withDb(async (client) => {
+        const rows = await client.query('select user_id from public.workout_sessions where id = $1', [aServerId]);
+        return rows.rows.length;
+    });
+    expect(before, 'nothing is on the server while the upload is refused').toBe(0);
+
+    await page.context().unroute('**/rpc/apply_session_op');
+    const second = await context.newPage();
+    await second.goto(BASE_URL);
+    await second.bringToFront();
+    await signOut(second);
+
+    /* The flush: the queue goes up under A's own token, and the row is A's. Polled
+       because the drain happens after the sign-out, and this waits for a state that
+       does not exist yet rather than one that is already true. */
+    /* The server derives its own row id, so the row is identified by who owns it, not
+       by a device-side id: exactly one row, and it is A's. */
+    await expect.poll(async () => withDb(async (client) => {
+        const rows = await client.query('select user_id from public.workout_sessions');
+        return rows.rows.length;
+    }), { timeout: 30_000, message: "A's queued session must reach the server when the sign-out flushes" }).toBe(1);
+    const owners = await withDb(async (client) => {
+        const rows = await client.query('select user_id from public.workout_sessions');
+        return rows.rows.map((row: { user_id: string }) => row.user_id);
+    });
+    expect(owners, "the flushed row must belong to A").toEqual([userA]);
+    expect((await outboxOf(second, userA)).pending, 'the queue is empty after the flush').toBe(0);
+});
+
 test('a second tab that signs out and signs in as B never carries A\'s queued session into B', async ({ page, context }) => {
     await emptyAccount();
     await withDb((client) => client.query('truncate public.nutrition_entries, public.nutrition_targets, public.op_ids'));
@@ -98,6 +144,21 @@ test('a second tab that signs out and signs in as B never carries A\'s queued se
        is what makes the reads below mean anything. A read taken before either has
        happened looks at a table no pass has written to yet, so it passes for the wrong
        reason on exactly the trees where the leak is live. */
+    /* Every request this tab makes from here on, with the account its token belongs to.
+       The push side is only half the property: a pass that pulls under the other
+       account's token brings that account's rows into this tab, and nothing in the
+       row assertions would see it. */
+    const tokenOwners: string[] = [];
+    const jwtSub = (header?: string) => {
+        const part = (header || '').replace('Bearer ', '').split('.')[1];
+        if (!part) return null;
+        try { return JSON.parse(Buffer.from(part, 'base64url').toString()).sub ?? null; } catch { return null; }
+    };
+    page.on('request', (req) => {
+        if (!/\/rest\/v1\/|\/rpc\//.test(req.url())) return;
+        const sub = jwtSub(req.headers()['authorization']);
+        if (sub) tokenOwners.push(sub);
+    });
     const pullFromTabOne = page.waitForRequest((req) => req.url().includes('/rpc/pull_watermark'), { timeout: 25_000 });
     const lockShown = page.locator('[data-load-account-lock]')
         .waitFor({ state: 'visible', timeout: 25_000 })
@@ -124,18 +185,21 @@ test('a second tab that signs out and signs in as B never carries A\'s queued se
     }
 
     /* Read as functions so the failure message can name the value it found. */
-    const ownerOf = () => withDb(async (client) => {
-        const rows = await client.query('select user_id from public.workout_sessions where id = $1', [aServerId]);
-        return rows.rows[0]?.user_id ?? 'none';
+    /* Read by owner, not by a device-side id: the server derives its own row id, so a
+       check keyed on sessionRowId passes whenever that id does not exist, which is every
+       run on every tree. Every row on the server here must be A's; B has recorded
+       nothing of its own, so a row under B can only be A's work. */
+    const foreignRows = () => withDb(async (client) => {
+        const rows = await client.query('select user_id from public.workout_sessions');
+        return (rows.rows as { user_id: string }[]).filter((row) => row.user_id !== userA).length;
     });
     const opsByB = () => withDb(async (client) => {
         const rows = await client.query('select op_id, user_id from public.op_ids where user_id = $1', [userB]);
         return rows.rows.length;
     });
 
-    /* Whose row it is, not how many. */
-    const owner = await ownerOf();
-    expect(owner === 'none' || owner === userA, `A's session is owned by ${owner}, not by A`).toBe(true);
+    /* Whose row it is: none of them may belong to anyone but A. */
+    expect(await foreignRows(), "A's session landed under the account the other tab switched to").toBe(0);
 
     /* The sharpest row available: apply_session_op records the op id under the
        caller's uid, so an op_ids row names the account that executed A's operation. */
@@ -158,6 +222,11 @@ test('a second tab that signs out and signs in as B never carries A\'s queued se
 
        Whose row it is, not how many: serverSessions() reads as the owner, so the
        owner column says exactly which account the row landed under. */
+    /* And the read side: no request from this tab may carry the account the other tab
+       switched to. On a tree without the guard the pass pulls under that token and this
+       is the assertion that names it. */
+    expect(tokenOwners.filter((sub) => sub === userB), "a request from the old tab carried the other account's token").toEqual([]);
+
     /* Then the lock, when that was the terminal state this tab reached: it stops
        rather than acting on an account it is not. A tree without a lock screen reaches
        'pull' instead, and the row assertions above are what judge it. */
@@ -172,10 +241,21 @@ test('a second tab that signs out and signs in as B never carries A\'s queued se
     const stillB = await second.evaluate(() => JSON.parse(localStorage.getItem('load.sync.session') || '{}').userId);
     expect(stillB).toBe(userB);
 
-    /* Step five, A signing back in and the queued session going up under A once, is
-       NOT here yet: written against a third tab it did not drain within thirty seconds
-       on this head, and I am not shipping an assertion I have not seen pass. It goes in
-       with the two-case spec, measured. */
+    /* --- A comes back: the row is A's, and the queue drained once -----------------
+       The tab is loaded again first, so it starts signed out. Signing straight in as A
+       from a tab that still holds B's client is a switch, and this tab locks on one by
+       design; the reload is what a person does when they come back to an account. */
+    const back = await context.newPage();
+    await back.goto(BASE_URL);
+    await signOut(back);
+    await back.reload();
+    expect(await signInHere(back, 'a')).toBe(userA);
+    await expect.poll(async () => withDb(async (client) => {
+        const rows = await client.query('select user_id from public.workout_sessions');
+        return rows.rows.length;
+    }), { timeout: 30_000, message: "A's queued session must reach the server under A once A is back" }).toBe(1);
+    expect(await foreignRows(), 'the row that arrived when A came back must be A\'s').toBe(0);
+    expect((await outboxOf(back, userA)).pending, 'the queue drained once').toBe(0);
 
     /* A's work is still in A's own store, not migrated anywhere and not lost. */
     const aNow = (await snapshotIn(page, dbA as string))?.sessions.map((s) => s.id) ?? [];

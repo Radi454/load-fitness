@@ -13,6 +13,7 @@ import {
     DUPLICATE_TAP_MS, restTakenMs, seedDraft, settleExpiredRest, skipRest, startSet, summaryOf, undoLastSet, viewOf,
 } from '../src/lib/session-state';
 import type { Active, Session, SetLog } from '../src/lib/types';
+import { emptySnapshot, normalizeSnapshot } from '../src/lib/storage';
 
 const T0 = 1_000_000;
 
@@ -376,4 +377,48 @@ test('a double tap on the confirm button records one set, measured once', () => 
 test('a patch may name the unit: weightKg wins over a bare weight', () => {
     const written = logSetFast(fixture(), T0, { weight: 45, weightKg: 20.4, reps: 8 });
     assert.equal(written.set?.weight, 20.4, 'the kilograms the log keeps, not the pounds on the screen');
+});
+
+/* ---------------- the state survives a reload ---------------- */
+
+test('a running measured set survives a save and a load with its clock intact', () => {
+    const started = startSet(fixture(), T0);
+    const snapshot = { ...emptySnapshot(), active: started };
+    /* What the device does: JSON into IndexedDB, out again, through the loader. */
+    const reloaded = normalizeSnapshot(JSON.parse(JSON.stringify(snapshot)));
+    assert.ok(reloaded.active, 'the open session is still open');
+    assert.equal(reloaded.active?.setStartedAt, T0, 'the set kept the stamp it started at');
+    assert.equal(reloaded.active?.phase, 'work');
+
+    const view = viewOf(reloaded.active!, T0 + 45_000);
+    assert.equal(view.elapsedSetMs, 45_000, 'the clock reads the elapsed time, not zero');
+});
+
+test('a running rest survives a save and a load with its deadline intact', () => {
+    const logged = logSetFast(fixture(), T0, { weightKg: 40, reps: 10 });
+    const reloaded = normalizeSnapshot(JSON.parse(JSON.stringify({ ...emptySnapshot(), active: logged.active })));
+    const view = viewOf(reloaded.active!, T0 + 10_000);
+    assert.equal(view.phase, 'rest');
+    assert.equal(view.restRemainingMs, 80_000, 'ten seconds of the ninety second rest are gone, not all of it');
+    assert.equal(reloaded.active?.restingEx, 0);
+    assert.equal(reloaded.active?.restingSet, 0);
+});
+
+test('a draft chosen before a reload is the draft the screen comes back to', () => {
+    const started = startSet(fixture(), T0);
+    const withDraft = { ...started, draft: { weight: 20.4, reps: 8, rir: 2, bodyweight: false, source: 'draft' as const } };
+    const reloaded = normalizeSnapshot(JSON.parse(JSON.stringify({ ...emptySnapshot(), active: withDraft })));
+    assert.deepEqual(reloaded.active?.draft, withDraft.draft);
+});
+
+/* ---------------- the unit the numbers are in ---------------- */
+
+test('the draft and the settings are kilograms, and the log keeps what the draft says', () => {
+    /* 45 lb is 20.4 kg. The settings, the draft and SetLog.weight are all kg; the
+       conversion happens at the edge, where the display number is read. */
+    const draft = seedDraft({ kind: 'work', settings: { defaultWeight: 20.4, defaultReps: 10 }, target: [8, 12] });
+    assert.equal(draft.weight, 20.4, 'the default weight is already kilograms');
+
+    const written = logSetFast(fixture(), T0, { weightKg: draft.weight, reps: draft.reps });
+    assert.equal(written.set?.weight, 20.4, '45 lb is logged as 20.4 kg, and reads back as 45 lb');
 });

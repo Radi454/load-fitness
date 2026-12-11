@@ -29,15 +29,32 @@ export function nutritionDbName(): string {
     return activeDbName;
 }
 /* Version 2 added the `foods` store for foods the person typed in themselves.
-   The upgrade only creates what is missing, so a version 1 database keeps its
-   log, meals and settings. */
-export const NUTRITION_DB_VERSION = 2;
+   Version 3 added the three stores the sync path needs, in this same database so
+   a logged meal and the operation that uploads it can be written in one
+   transaction: `outbox` (the operations waiting for the server), `revisions` (the
+   server revision each logged entry was last known to be at) and `targets` (the
+   calorie goals this account has, one per effective local day).
+   The upgrade only creates what is missing, so an older database keeps its log,
+   meals, foods and settings. */
+export const NUTRITION_DB_VERSION = 3;
 export const ENTRIES_STORE = 'entries';
 export const MEALS_STORE = 'savedMeals';
 export const META_STORE = 'meta';
 export const FOODS_STORE = 'foods';
+export const OUTBOX_STORE = 'outbox';
+export const REVISIONS_STORE = 'revisions';
+export const TARGETS_STORE = 'targets';
 export const ENTRY_DATE_INDEX = 'by_date';
 export const FOOD_ID_INDEX = 'by_foodId';
+export const OUTBOX_STATE_INDEX = 'by_state';
+export const OUTBOX_ROW_INDEX = 'by_row';
+
+/** The queue's own counter, so two operations written in one millisecond still
+ *  have an order. Kept in `meta`, beside the settings, as the workout outbox does. */
+export const OUTBOX_SEQ_KEY = 'outbox_seq';
+
+/** Where the next food pull starts. Stored with the rows it came with. */
+export const FOOD_CURSOR_KEY = 'food_pull_cursor';
 
 export type IdbKeyRangeCtor = {
     bound(lower: string | number, upper: string | number, lowerOpen?: boolean, upperOpen?: boolean): IDBKeyRange;
@@ -115,6 +132,17 @@ function upgrade(db: IDBDatabase): void {
     if (!db.objectStoreNames.contains(FOODS_STORE)) {
         const foods = db.createObjectStore(FOODS_STORE, { keyPath: 'id' });
         foods.createIndex(FOOD_ID_INDEX, 'foodId', { unique: false });
+    }
+    if (!db.objectStoreNames.contains(OUTBOX_STORE)) {
+        const outbox = db.createObjectStore(OUTBOX_STORE, { keyPath: 'op_id' });
+        outbox.createIndex(OUTBOX_STATE_INDEX, 'state', { unique: false });
+        outbox.createIndex(OUTBOX_ROW_INDEX, 'row_id', { unique: false });
+    }
+    if (!db.objectStoreNames.contains(REVISIONS_STORE)) {
+        db.createObjectStore(REVISIONS_STORE, { keyPath: 'id' });
+    }
+    if (!db.objectStoreNames.contains(TARGETS_STORE)) {
+        db.createObjectStore(TARGETS_STORE, { keyPath: 'date' });
     }
 }
 

@@ -14,7 +14,7 @@
  */
 
 import { applyPull, fail, keepPending, orderOps, readCursor, readOutbox, settle } from './local';
-import type { OutboxOp, Row } from './local';
+import type { Ordered, OutboxOp, Row } from './local';
 
 export type OpResult = 'applied' | 'duplicate' | 'conflict_rev' | 'conflict_deleted';
 
@@ -24,10 +24,10 @@ export type Transport = {
     pull(cursor: string, tables: string[]): Promise<{ rows: Row[]; cursor: string }>;
 };
 
-export type DrainReport = {
+export type DrainReport<Op = OutboxOp> = {
     sent: number;
     remaining: number;
-    stopped: null | { op: OutboxOp; result: OpResult | 'error'; error: string | null };
+    stopped: null | { op: Op; result: OpResult | 'error'; error: string | null };
 };
 
 /**
@@ -38,36 +38,77 @@ export type DrainReport = {
  */
 export type DrainOptions = { retryable?: (err: unknown) => boolean };
 
-/** Pushes what is pending, in order, and stops at the first thing a person has to look at. */
-export async function drainOutbox(db: IDBDatabase, transport: Transport, options: DrainOptions = {}): Promise<DrainReport> {
-    /* Sorted here as well as on the read: the drain's rule is that an operation never
-       overtakes one made before it, and the order itself is defined once, in `orderOps`
-       (local.ts), so a caller reading the queue and the drain sending it cannot disagree. */
-    const pending = (await readOutbox(db, 'pending')).sort(orderOps);
+/** A queue of operations waiting for the server, wherever it lives: the workout
+ *  outbox in the account's database, or the food outbox in the nutrition one. */
+export type OutboxQueue<Op> = {
+    /** The operations to send, oldest first. */
+    pending(): Promise<Op[]>;
+    /** The server took it: drop it, and record what that means for the row. */
+    settle(op: Op, result: 'applied' | 'duplicate'): Promise<void>;
+    /** It never reached the server: keep it, with the reason. */
+    keepPending(op: Op, error: string): Promise<void>;
+    /** The server refused it: keep it as failed, with the reason. */
+    fail(op: Op, error: string): Promise<void>;
+    /** How many are still waiting. */
+    count(): Promise<number>;
+};
+
+/**
+ * Pushes what is pending, in order, and stops at the first thing a person has to
+ * look at. One policy for every outbox in the app: an operation never overtakes
+ * one made before it (a delete can depend on an insert), and a conflict is not
+ * retried, because it needs the person's decision.
+ */
+export async function drainQueue<Op extends Ordered>(
+    queue: OutboxQueue<Op>,
+    transport: Transport,
+    options: DrainOptions = {},
+): Promise<DrainReport<Op>> {
+    /* The order is not decided here. `orderOps` (local.ts) is its one definition, and
+       every queue in the app sorts with it: the workout outbox on its read and on this
+       drain, and the food outbox the same way. A second copy of the comparator is how
+       this function lost the kind rank once already. */
+    const pending = (await queue.pending()).sort(orderOps);
     let sent = 0;
 
     for (const op of pending) {
         let result: OpResult;
         try {
-            result = await transport.push(op);
+            result = await transport.push(op as unknown as OutboxOp);
         } catch (err) {
             const message = err instanceof Error ? err.message : String(err);
-            if (options.retryable && options.retryable(err)) await keepPending(db, op, message);
-            else await fail(db, op, message);
-            return { sent, remaining: (await readOutbox(db, 'pending')).length, stopped: { op, result: 'error', error: message } };
+            if (options.retryable && options.retryable(err)) await queue.keepPending(op, message);
+            else await queue.fail(op, message);
+            return { sent, remaining: await queue.count(), stopped: { op, result: 'error', error: message } };
         }
 
         if (result === 'applied' || result === 'duplicate') {
-            await settle(db, op);
+            await queue.settle(op, result);
             sent += 1;
             continue;
         }
 
-        await fail(db, op, result);
-        return { sent, remaining: (await readOutbox(db, 'pending')).length, stopped: { op, result, error: null } };
+        await queue.fail(op, result);
+        return { sent, remaining: await queue.count(), stopped: { op, result, error: null } };
     }
 
     return { sent, remaining: 0, stopped: null };
+}
+
+/** The workout outbox, as the drain needs it. */
+export function workoutQueue(db: IDBDatabase): OutboxQueue<OutboxOp> {
+    return {
+        pending: () => readOutbox(db, 'pending'),
+        settle: (op) => settle(db, op),
+        keepPending: (op, error) => keepPending(db, op, error),
+        fail: (op, error) => fail(db, op, error),
+        count: async () => (await readOutbox(db, 'pending')).length,
+    };
+}
+
+/** Pushes what is pending, in order, and stops at the first thing a person has to look at. */
+export async function drainOutbox(db: IDBDatabase, transport: Transport, options: DrainOptions = {}): Promise<DrainReport> {
+    return drainQueue(workoutQueue(db), transport, options);
 }
 
 export type PullReport = { from: string; to: string; rows: number };

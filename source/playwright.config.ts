@@ -16,7 +16,7 @@ export default defineConfig({
   /* Only the Playwright specs. The unit tests next to them (npm test) are run by
      node, and loading them here made the acceptance job fail on its own suite. */
   testMatch: ['**/*.spec.ts'],
-  testIgnore: syncSpecs ? [] : ['**/sync-two-device.spec.ts'],
+  testIgnore: syncSpecs ? [] : ['**/sync-two-device.spec.ts', '**/sync-two-device-food.spec.ts'],
   fullyParallel: false,
   workers: 1,
   timeout: 90_000,

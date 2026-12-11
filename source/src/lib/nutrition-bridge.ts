@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react';
 import { createNutritionStore, type NutritionStore } from '../features/nutrition/storage';
 import { setNutritionDbName } from '../features/nutrition/storage/db';
 import { DB_SUFFIX } from './features';
+import { foodSyncOwner, kickFoodSync, startFoodSync, FOOD_SYNC_EVENT } from './food-sync';
 import { summarizeDay } from '../features/nutrition/domain';
 import { DEFAULT_NUTRITION_SETTINGS, type NutritionSettings } from '../features/nutrition/contracts/backup';
 
@@ -30,9 +31,24 @@ export function nutritionStore(): NutritionStore {
         /* Production keeps the name real users' data lives under; the preview
            build opens a database of its own on the same origin. */
         setNutritionDbName('load-nutrition' + DB_SUFFIX);
-        shared = createNutritionStore();
+        /* A meal logged here is written together with the operation that uploads
+           it, under the account this device is signed in as. A device that is not
+           signed in to sync writes the meal alone, as it always did. */
+        shared = createNutritionStore({ sync: { owner: foodSyncOwner, queued: kickFoodSync } });
+        startFoodSync();
     }
     return shared;
+}
+
+/** Re-reads what the nutrition screens show when a sync pass changed it. */
+export function useNutritionSyncTick(): number {
+    const [tick, setTick] = useState(0);
+    useEffect(() => {
+        const onSynced = () => setTick((n) => n + 1);
+        window.addEventListener(FOOD_SYNC_EVENT, onSynced);
+        return () => window.removeEventListener(FOOD_SYNC_EVENT, onSynced);
+    }, []);
+    return tick;
 }
 
 /* Local calendar day, YYYY-MM-DD, never UTC: a meal at 11pm belongs to today. */
@@ -91,11 +107,12 @@ export function useNutritionSettings() {
 export function useDayTotals(date: string) {
     const [totals, setTotals] = useState<DayTotals>({ kcal: null, entries: 0 });
     const [ready, setReady] = useState(false);
+    const tick = useNutritionSyncTick();
     useEffect(() => {
         let live = true;
         setReady(false);
         dayTotals(date).then((d) => { if (live) { setTotals(d); setReady(true); } });
         return () => { live = false; };
-    }, [date]);
+    }, [date, tick]);
     return { totals, ready };
 }

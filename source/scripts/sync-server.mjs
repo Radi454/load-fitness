@@ -24,6 +24,12 @@ import { applySchema } from './db-schema.mjs';
    unless it is told otherwise, and the app reads `weight` and `sync_xid` as numbers. */
 types.setTypeParser(1700, (v) => (v === null ? null : Number(v)));
 types.setTypeParser(20, (v) => (v === null ? null : Number(v)));
+/* PostgREST sends a `date` as the plain calendar day it stores ('2026-12-11'). pg
+   turns it into a Date at local midnight, which JSON then writes as a UTC
+   timestamp: the app would read that as the day before in any timezone east of
+   Greenwich. A meal logged at 11pm must stay on the day it was logged, so the
+   stand-in keeps the same shape the real API returns. */
+types.setTypeParser(1082, (v) => v);
 
 const RPC = {
     pull_watermark: { args: [], sql: 'select public.pull_watermark() as r' },

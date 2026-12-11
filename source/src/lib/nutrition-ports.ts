@@ -155,9 +155,11 @@ export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPor
 
         settings: {
             get: () => store.getSettings(),
+            /* The goal is the one setting that travels: it is dated to the
+               person's own local day, and setting or clearing it is an operation
+               in the same write. */
             async setTarget(kcal) {
-                const current = await store.getSettings();
-                await store.saveSettings({ ...current, targetKcal: kcal });
+                await store.setTarget(kcal, todayKey());
             },
             async setShowCard(show) {
                 const current = await store.getSettings();

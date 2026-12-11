@@ -7,7 +7,7 @@
  * `createNutritionStore({ indexedDB, IDBKeyRange })` takes the environment so
  * tests can run the real code against an in-memory IndexedDB. In the app it is
  * called with nothing and uses the browser's own. */
-import { ENTRIES_STORE, FOODS_STORE, MEALS_STORE, META_STORE, defaultIdbEnv, forgetNutritionDb, openNutritionDb, runTransaction } from './db';
+import { ENTRIES_STORE, FOODS_STORE, MEALS_STORE, META_STORE, OUTBOX_STORE, REVISIONS_STORE, TARGETS_STORE, defaultIdbEnv, forgetNutritionDb, openNutritionDb, requestResult, runTransaction } from './db';
 import type { IdbEnv } from './db';
 import {
     addEntry, allEntries, countEntries, deleteEntry, getEntry, listBetween, listByDate, updateEntry,
@@ -16,7 +16,10 @@ import {
     deleteSavedMeal, entriesFromMeal, getSavedMeal, listSavedMeals, logSavedMeal, saveMeal,
 } from './meals';
 import type { ReplayOptions, ReplayTarget } from './meals';
-import { NUTRITION_SETTINGS_KEY, readSettings, writeSettings } from './settings';
+import { NUTRITION_SETTINGS_KEY, readSettings, setTargetForDay, writeSettings } from './settings';
+import { applyOutboxChange, entryOp, readOps, targetOp } from './outbox';
+import type { FoodOp, OpStamp } from './outbox';
+import { localDateKey } from '../contracts/log';
 import {
     MAX_SUPPORTED_BACKUP_VERSION, NUTRITION_SLICE_VERSION, applyNutritionImport, buildNutritionBackup, nutritionSlice,
     parseNutritionBackup,
@@ -41,6 +44,17 @@ export type NutritionStoreOptions = {
     /** For tests: a fixed clock and id source. */
     now?: () => Date;
     makeId?: () => string;
+    /** Where the log is uploaded to, when this device is signed in. Absent means
+     *  the log stays on this device, exactly as it did before sync existed. */
+    sync?: NutritionSync;
+};
+
+/** The account a write is made under, and a nudge to send what it queued. */
+export type NutritionSync = {
+    /** The signed-in account, or null when this device is not signed in yet. */
+    owner(): string | null;
+    /** Called after a write queued an operation. */
+    queued?: () => void;
 };
 
 type IdbKeyRangeCtorLike = NonNullable<IdbEnv['keyRange']>;
@@ -61,6 +75,11 @@ export type NutritionStore = {
     countEntries(): Promise<number>;
     getSettings(): Promise<NutritionSettings>;
     saveSettings(settings: NutritionSettings): Promise<NutritionSettings>;
+    /** Set (or clear) the goal for one local day, and queue it as an operation
+     *  dated to that day. One transaction: the setting, the dated row, the op. */
+    setTarget(kcal: number | null, day: string): Promise<NutritionSettings>;
+    /** Every operation still waiting for the server, oldest first. */
+    pendingOps(): Promise<FoodOp[]>;
     saveMeal(meal: SavedMeal): Promise<SavedMeal>;
     getSavedMeal(id: string): Promise<SavedMeal | null>;
     listSavedMeals(): Promise<SavedMeal[]>;
@@ -93,6 +112,18 @@ export function createNutritionStore(options: NutritionStoreOptions = {}): Nutri
     let dbPromise: Promise<IDBDatabase> | null = null;
     const now = options.now ?? (() => new Date());
     const makeId = options.makeId ?? newId;
+    const sync = options.sync;
+
+    /* The stamp a write carries when this device is signed in. Null when it is
+       not: the write is local only, which is what the app did before sync. */
+    function stamp(): OpStamp | null {
+        if (!sync) return null;
+        return { owner: sync.owner(), now: () => now().getTime(), makeId };
+    }
+
+    function queued(): void {
+        if (sync?.queued) sync.queued();
+    }
 
     function resolveEnv(): IdbEnv {
         if (options.indexedDB && options.keyRange) return { indexedDB: options.indexedDB, keyRange: options.keyRange };
@@ -149,13 +180,19 @@ export function createNutritionStore(options: NutritionStoreOptions = {}): Nutri
         },
 
         async addEntry(entry) {
-            return addEntry(await ready(), entry);
+            const written = await addEntry(await ready(), entry, stamp());
+            queued();
+            return written;
         },
         async updateEntry(entry) {
-            return updateEntry(await ready(), entry);
+            const written = await updateEntry(await ready(), entry, stamp());
+            queued();
+            return written;
         },
         async deleteEntry(id) {
-            return deleteEntry(await ready(), id);
+            const removed = await deleteEntry(await ready(), id, stamp());
+            if (removed) queued();
+            return removed;
         },
         async getEntry(id) {
             return getEntry(await ready(), id);
@@ -178,6 +215,14 @@ export function createNutritionStore(options: NutritionStoreOptions = {}): Nutri
         async saveSettings(settings) {
             return writeSettings(await ready(), settings);
         },
+        async setTarget(kcal, day) {
+            const written = await setTargetForDay(await ready(), await readSettings(await ready()), day, kcal, stamp());
+            queued();
+            return written;
+        },
+        async pendingOps() {
+            return readOps(await ready(), 'pending');
+        },
 
         async saveMeal(meal) {
             return saveMeal(await ready(), meal);
@@ -196,13 +241,17 @@ export function createNutritionStore(options: NutritionStoreOptions = {}): Nutri
             return entriesFromMeal(meal, target, { makeId, now: now(), ...replayOptions });
         },
         async replayMeal(meal, target, replayOptions) {
-            return logSavedMeal(await ready(), meal, target, { makeId, now: now(), ...replayOptions });
+            const entries = await logSavedMeal(await ready(), meal, target, { makeId, now: now(), ...replayOptions }, stamp());
+            queued();
+            return entries;
         },
         async replaySavedMeal(mealId, target) {
             const db = await ready();
             const meal = await getSavedMeal(db, mealId);
             if (!meal) throw new Error(`no saved meal ${mealId}`);
-            return logSavedMeal(db, meal, target, { makeId, now: now() });
+            const entries = await logSavedMeal(db, meal, target, { makeId, now: now() }, stamp());
+            queued();
+            return entries;
         },
 
         async exportBackup(exportOptions = {}) {
@@ -239,12 +288,31 @@ export function createNutritionStore(options: NutritionStoreOptions = {}): Nutri
 
         async clearNutrition() {
             const db = await ready();
-            await runTransaction(db, [ENTRIES_STORE, MEALS_STORE, META_STORE, FOODS_STORE], 'readwrite', (tx) => {
+            const stampNow = stamp();
+            const stores = sync
+                ? [ENTRIES_STORE, MEALS_STORE, FOODS_STORE, META_STORE, TARGETS_STORE, OUTBOX_STORE, REVISIONS_STORE]
+                : [ENTRIES_STORE, MEALS_STORE, META_STORE, FOODS_STORE];
+            await runTransaction(db, stores, 'readwrite', async (tx) => {
+                const entries = (await requestResult(tx.objectStore(ENTRIES_STORE).getAll())) as FoodLogEntry[];
                 tx.objectStore(ENTRIES_STORE).clear();
                 tx.objectStore(MEALS_STORE).clear();
                 tx.objectStore(FOODS_STORE).clear();
                 tx.objectStore(META_STORE).delete(NUTRITION_SETTINGS_KEY);
+                if (!stampNow) return;
+                /* Erasing the log is a change the account has to learn about too:
+                   every entry goes up as a delete, and the goal is cleared from
+                   today on, in this same transaction. Without that the next pull
+                   would bring the whole log back and the erase would have been a
+                   lie. Operations still waiting are dropped: they describe a log
+                   that no longer exists here. */
+                tx.objectStore(TARGETS_STORE).clear();
+                tx.objectStore(OUTBOX_STORE).clear();
+                tx.objectStore(REVISIONS_STORE).clear();
+                const deletes = entries.map((entry) => entryOp(entry, 'delete', 0, stampNow));
+                const clearGoal = targetOp(localDateKey(now()), null, 'delete', 0, stampNow);
+                await applyOutboxChange(tx, { put: [...deletes, clearGoal] });
             });
+            if (stampNow) queued();
         },
 
         async close() {

@@ -1,0 +1,293 @@
+/* The food outbox (sync contract §5, the nutrition half).
+ *
+ * Why it lives here, in the nutrition database: a meal logged from the screen and
+ * the operation that uploads it have to land together. One transaction over the
+ * `entries` store and this `outbox` store is the only way to promise that; a
+ * write followed by an enqueue can leave a meal on the device that never travels,
+ * or an operation for a meal that was never written.
+ *
+ * The operation is the same shape the workout outbox uses (lib/sync/local.ts), so
+ * one drain policy covers both: one at a time, in the order they were made, stop
+ * at the first answer that is not `applied` or `duplicate`.
+ *
+ * Three rules this file exists to enforce:
+ * - An operation carries the account it was made under (`owner`). A device whose
+ *   account changed must not upload one person's meal under another's token, so
+ *   the drain only sends the current account's operations, and adopts the ones
+ *   made before anyone signed in.
+ * - Operations for one row collapse. Editing a meal that has not gone up yet
+ *   rewrites its pending insert instead of queueing an update behind it; deleting
+ *   one drops the insert it supersedes. The server therefore sees one operation
+ *   per state a row was left in, and an offline edit never needs a revision the
+ *   device has not been told yet.
+ * - A base revision is sent with every change, taken from `revisions`, which the
+ *   pull fills in. The one guess is `1` for a row this device inserted and has not
+ *   pulled back yet, which is the revision a fresh insert lands at; a wrong guess
+ *   is answered `conflict_rev` and stops the queue, never silently overwrites.
+ */
+import { orderOps } from '../../../lib/sync/local';
+import { META_STORE, OUTBOX_SEQ_KEY, OUTBOX_STORE, REVISIONS_STORE } from './db';
+import { requestResult } from './db';
+import type { FoodLogEntry } from '../contracts/log';
+
+export type FoodOpKind = 'insert' | 'update' | 'delete';
+export type FoodOpTable = 'nutrition_entries' | 'nutrition_targets';
+export type FoodOpState = 'pending' | 'failed';
+
+export type FoodOp = {
+    op_id: string;
+    kind: FoodOpKind;
+    table: FoodOpTable;
+    row_id: string;
+    payload: Record<string, unknown>;
+    base_rev: number | null;
+    created_at: number;
+    /** Where the operation sits in the queue, stamped when it is written. */
+    seq?: number;
+    attempts: number;
+    state: FoodOpState;
+    last_error: string | null;
+    /** The account the operation was made under. Null until a device signs in. */
+    owner: string | null;
+};
+
+/** What one local write changes in the outbox, applied in the same transaction. */
+export type OutboxChange = { put?: FoodOp[]; drop?: string[] };
+
+export type OpStamp = { owner: string | null; now?: () => number; makeId?: () => string };
+
+/** The revision a row this device inserted lands at, until a pull says otherwise. */
+export const FIRST_REV = 1;
+
+function newOpId(): string {
+    const scope = globalThis as { crypto?: Crypto };
+    const c = scope.crypto;
+    if (c && typeof c.randomUUID === 'function') return c.randomUUID();
+    const bytes = new Uint8Array(16);
+    if (c && typeof c.getRandomValues === 'function') c.getRandomValues(bytes);
+    else for (let i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+/** What `apply_food_op` takes as `p_entry`: the entry, and the revision it edits. */
+export function entryPayload(entry: FoodLogEntry, baseRev: number): Record<string, unknown> {
+    return {
+        id: entry.id,
+        date: entry.date,
+        createdAt: entry.createdAt,
+        meal: entry.meal,
+        foodId: entry.foodId,
+        foodRevision: entry.foodRevision,
+        quantity: entry.quantity,
+        resolved: entry.resolved,
+        snapshot: entry.snapshot,
+        baseRev,
+    };
+}
+
+export function entryOp(entry: FoodLogEntry, kind: FoodOpKind, baseRev: number, stamp: OpStamp): FoodOp {
+    return {
+        op_id: (stamp.makeId ?? newOpId)(),
+        kind,
+        table: 'nutrition_entries',
+        row_id: entry.id,
+        payload: entryPayload(entry, baseRev),
+        base_rev: kind === 'insert' ? 0 : baseRev,
+        created_at: (stamp.now ?? Date.now)(),
+        attempts: 0,
+        state: 'pending',
+        last_error: null,
+        owner: stamp.owner,
+    };
+}
+
+/** What `apply_target_op` takes as `p_target`: the local day the goal is for. */
+export function targetPayload(day: string, kcal: number | null, baseRev: number): Record<string, unknown> {
+    return { date: day, kcal, baseRev };
+}
+
+export function targetOp(
+    day: string,
+    kcal: number | null,
+    kind: 'insert' | 'update' | 'delete',
+    baseRev: number,
+    stamp: OpStamp,
+): FoodOp {
+    return {
+        op_id: (stamp.makeId ?? newOpId)(),
+        kind,
+        table: 'nutrition_targets',
+        row_id: day,
+        payload: targetPayload(day, kcal, baseRev),
+        base_rev: baseRev,
+        created_at: (stamp.now ?? Date.now)(),
+        attempts: 0,
+        state: 'pending',
+        last_error: null,
+        owner: stamp.owner,
+    };
+}
+
+/** Every operation still waiting for one row, oldest first. Read inside the
+ *  write's own transaction, so the plan below is made from the queue as it is. */
+export async function opsForRow(tx: IDBTransaction, rowId: string): Promise<FoodOp[]> {
+    const index = tx.objectStore(OUTBOX_STORE).index('by_row');
+    const rows = (await requestResult(index.getAll(rowId))) as FoodOp[];
+    return rows.sort((a, b) => (a.created_at - b.created_at) || ((a.seq ?? 0) - (b.seq ?? 0)));
+}
+
+/** Writes the operations and drops the ones they supersede, in the transaction
+ *  that is already open. The counter is stamped in the same transaction, so the
+ *  queue's order survives a reload. */
+export async function applyOutboxChange(tx: IDBTransaction, change: OutboxChange): Promise<void> {
+    const outbox = tx.objectStore(OUTBOX_STORE);
+    for (const opId of change.drop || []) outbox.delete(opId);
+    const ops = change.put || [];
+    if (!ops.length) return;
+    const meta = tx.objectStore(META_STORE);
+    const counter = meta.get(OUTBOX_SEQ_KEY);
+    let next = Number(await requestResult(counter)) || 0;
+    for (const op of ops) {
+        next += 1;
+        outbox.put({ ...op, seq: op.seq ?? next });
+    }
+    meta.put(next, OUTBOX_SEQ_KEY);
+}
+
+/** The whole queue, oldest first, optionally only one state. */
+export async function readOps(db: IDBDatabase, state?: FoodOpState): Promise<FoodOp[]> {
+    const rows = await new Promise<FoodOp[]>((resolve, reject) => {
+        const tx = db.transaction(OUTBOX_STORE, 'readonly');
+        const req = tx.objectStore(OUTBOX_STORE).getAll();
+        req.onsuccess = () => resolve(req.result as FoodOp[]);
+        req.onerror = () => reject(req.error || new Error('outbox-read-failed'));
+    });
+    return rows
+        .filter((op) => !state || op.state === state)
+        .sort(orderOps);
+}
+
+function run(db: IDBDatabase, stores: string[], work: (tx: IDBTransaction) => void): Promise<void> {
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(stores, 'readwrite');
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error || new Error('outbox-write-failed'));
+        tx.onabort = () => reject(tx.error || new Error('outbox-write-aborted'));
+        try {
+            work(tx);
+        } catch (err) {
+            reject(err);
+            try { tx.abort(); } catch { /* already finished */ }
+        }
+    });
+}
+
+/**
+ * The operation landed: drop it, and record the revision the server is now at so
+ * the next edit sends a base revision that matches. `duplicate` means the server
+ * already had it (a retry after a lost answer), so the revision it reports is not
+ * this device's to guess: the next pull brings it.
+ */
+export function settleOp(db: IDBDatabase, op: FoodOp, result: 'applied' | 'duplicate'): Promise<void> {
+    return run(db, [OUTBOX_STORE, REVISIONS_STORE], (tx) => {
+        tx.objectStore(OUTBOX_STORE).delete(op.op_id);
+        const revisions = tx.objectStore(REVISIONS_STORE);
+        if (result !== 'applied') return;
+        if (op.kind === 'delete') {
+            revisions.delete(op.row_id);
+            return;
+        }
+        if (op.table !== 'nutrition_entries') return;
+        const rev = op.kind === 'insert' ? FIRST_REV : Number(op.base_rev ?? 0) + 1;
+        revisions.put({ id: op.row_id, rev, at: Date.now() });
+    });
+}
+
+/** The operation never reached the server: it keeps its place and its op id. */
+export function keepPendingOp(db: IDBDatabase, op: FoodOp, error: string): Promise<void> {
+    return run(db, [OUTBOX_STORE], (tx) => {
+        tx.objectStore(OUTBOX_STORE).put({ ...op, state: 'pending', attempts: op.attempts + 1, last_error: error });
+    });
+}
+
+/** The server refused it: it keeps its op id and the reason, and stops there. */
+export function failOp(db: IDBDatabase, op: FoodOp, error: string): Promise<void> {
+    return run(db, [OUTBOX_STORE], (tx) => {
+        tx.objectStore(OUTBOX_STORE).put({ ...op, state: 'failed', attempts: op.attempts + 1, last_error: error });
+    });
+}
+
+/** Claims the operations made before this device signed in, so they are sent as
+ *  the account that is signed in now and never as one that comes later. */
+export function adoptUnownedOps(db: IDBDatabase, owner: string): Promise<number> {
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(OUTBOX_STORE, 'readwrite');
+        let claimed = 0;
+        tx.oncomplete = () => resolve(claimed);
+        tx.onerror = () => reject(tx.error || new Error('outbox-adopt-failed'));
+        tx.onabort = () => reject(tx.error || new Error('outbox-adopt-aborted'));
+        const store = tx.objectStore(OUTBOX_STORE);
+        const req = store.getAll();
+        req.onsuccess = () => {
+            for (const op of req.result as FoodOp[]) {
+                if (op.owner === null || op.owner === undefined) {
+                    store.put({ ...op, owner });
+                    claimed += 1;
+                }
+            }
+        };
+    });
+}
+
+/** The revision this device last knew a logged entry to be at, or null. */
+export async function entryRev(tx: IDBTransaction, id: string): Promise<number | null> {
+    const row = (await requestResult(tx.objectStore(REVISIONS_STORE).get(id))) as { rev?: number } | undefined;
+    const rev = row?.rev;
+    return typeof rev === 'number' && Number.isFinite(rev) ? rev : null;
+}
+
+/**
+ * What one write to a logged meal does to the queue, decided from the queue as it
+ * is inside the same transaction:
+ *
+ * - logging: any operation still waiting for this row is superseded, and the
+ *   insert goes up on its own (this is also the undo of a delete: the insert
+ *   drops the delete that had not gone up, and revives the row if it had).
+ * - editing: a waiting insert or update is rewritten with the new amounts, so an
+ *   offline edit stays one operation and needs no revision the device has not
+ *   been told. Otherwise a new update carries the revision the entry is at.
+ * - deleting: a waiting insert or update is dropped, and the delete goes up.
+ *   A delete for a row the server never saw answers `duplicate`, which is the
+ *   right answer: nothing was there to delete.
+ */
+export async function planEntryChange(
+    tx: IDBTransaction,
+    entry: FoodLogEntry,
+    kind: FoodOpKind,
+    stamp: OpStamp,
+): Promise<OutboxChange> {
+    const waiting = (await opsForRow(tx, entry.id)).filter((op) => op.state === 'pending');
+    const drop = waiting.map((op) => op.op_id);
+
+    if (kind === 'insert') {
+        return { drop, put: [entryOp(entry, 'insert', 0, stamp)] };
+    }
+
+    if (kind === 'update') {
+        const rewrite = waiting.find((op) => op.kind === 'insert') ?? waiting.find((op) => op.kind === 'update');
+        if (rewrite) {
+            return {
+                drop: drop.filter((opId) => opId !== rewrite.op_id),
+                put: [{ ...rewrite, payload: entryPayload(entry, Number(rewrite.base_rev ?? 0)) }],
+            };
+        }
+        const rev = (await entryRev(tx, entry.id)) ?? FIRST_REV;
+        return { put: [entryOp(entry, 'update', rev, stamp)] };
+    }
+
+    const rev = (await entryRev(tx, entry.id)) ?? 0;
+    return { drop, put: [entryOp(entry, 'delete', rev, stamp)] };
+}

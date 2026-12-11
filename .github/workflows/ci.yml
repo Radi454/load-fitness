@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, feat/nutrition-integration, preview/save-fix-restore]
+    branches: [main, feat/nutrition-integration, preview/save-fix-restore, feat/glacier-blue-integrated]
   pull_request:
   workflow_dispatch:
 

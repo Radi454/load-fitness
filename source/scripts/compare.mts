@@ -1,0 +1,12 @@
+import { prepareDay, buildSession, estimateMinutes } from '../src/lib/plan.ts';
+import { PROGRAMS } from '../src/data/programs.ts';
+import { DEFAULT_SETTINGS } from '../src/lib/types.ts';
+const s = DEFAULT_SETTINGS;
+const plan = PROGRAMS[0];
+const prep = prepareDay({ programId: plan.id, dayIndex: 0, owned: s.equipment, level: s.level, minutes: s.timeMin });
+const draft = buildSession({ owned: s.equipment, minutes: s.timeMin, level: s.level, focus: ['chest', 'back'], activeSet: s.activeSet });
+const a = prep.entries.map((e: any) => e.exId), b = draft.entries.map((e: any) => e.exId);
+console.log('plan', plan.id, 'day', plan.days[0].name.en);
+console.log('prepareDay  ids', a.join(','), '| minutes', prep.minutes, '| estimateMinutes', estimateMinutes(prep.entries));
+console.log('autoPick    ids', b.join(','), '| minutes', estimateMinutes(draft.entries));
+console.log('same set?', a.length === b.length && a.every((x: string, i: number) => x === b[i]));

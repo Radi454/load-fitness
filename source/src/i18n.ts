@@ -487,6 +487,32 @@ const T: Dict = {
         'رفض الخادم هذا التغيير. التفاصيل في طرفية المتصفح.',
     ],
     syncRetry: ['Send the refused changes again', 'أعد إرسال التغييرات المرفوضة'],
+
+
+    /* Glacier Blue: the muscle picker and the pre-session overview. */
+    cardChest: ['Chest', 'الصدر'],
+    cardBack: ['Back', 'الظهر'],
+    cardShoulders: ['Shoulders', 'الكتف'],
+    cardArms: ['Arms', 'الذراعين'],
+    cardLegs: ['Legs', 'الأرجل'],
+    cardCore: ['Core', 'البطن'],
+    selectMuscles: ['Select muscle groups', 'اختر المجموعات العضلية'],
+    selectMusclesHint: ['Choose one or more, then pick the exercises.', 'اختر مجموعة أو أكثر، وبعدها اختار التمارين.'],
+    refine: ['Refine', 'تخصيص'],
+    musclesWord: ['muscles', 'عضلة'],
+    autoPickHint: ['Fills the workout from the muscles you chose and the number you set.', 'يملأ الحصة من العضلات اللي اخترتها والعدد اللي تحدده.'],
+    reviewWorkout: ['Review workout', 'مراجعة الحصة'],
+    overviewTabs: ['Workout sections', 'أقسام الحصة'],
+    overviewWorkout: ['Workout', 'التمارين'],
+    overviewProgress: ['Progress', 'التقدّم'],
+    overviewHistory: ['History', 'السجل'],
+    yourProgress: ['Your progress', 'تقدّمك'],
+    volumeWord: ['Training volume', 'حجم التدريب'],
+    firstTimeHint: ['Nothing logged under this workout yet. Log it once and this page fills with your own numbers.', 'مفيش حاجة مسجلة بالاسم ده لسه. سجّلها مرة وهتلاقي أرقامك هنا.'],
+    lastDone: ['Last done', 'آخر مرة'],
+    bestWeight: ['Best', 'أفضل وزن'],
+    wasWord: ['was', 'كان'],
+    buildAndReview: ['Build & review', 'ابنِ وراجع'],
 };
 
 export function tr(lang: Lang, key: string): string {

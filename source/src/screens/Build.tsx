@@ -2,15 +2,15 @@ import React, { useMemo, useState } from 'react';
 import { Btn, Card, Chip, Num } from '../ui';
 import { useDB } from '../lib/store';
 import { EXERCISES, EX_BY_ID } from '../data/exercises';
-import { estimateMinutes } from '../lib/plan';
+import { estimateMinutes, sessionName } from '../lib/plan';
 import { uid } from '../lib/logic';
 import type { GroupId, Template, TemplateEntry } from '../lib/types';
-import { GROUPS } from '../lib/types';
 import type { ShellProps } from '../App';
 import { ExerciseCard, ExerciseSheet, eqLabel, gLabel } from './shared';
 import { countPhrase } from '../i18n';
+import { MUSCLE_CARDS, AnatomyCard, cardState } from './Anatomy';
 
-export function Build({ t, lang, startSession }: ShellProps) {
+export function Build({ t, lang, startSession, reviewWorkout }: ShellProps) {
     const db = useDB();
     const [groups, setGroups] = useState<GroupId[]>(['chest', 'back']);
     const [count, setCount] = useState(5);
@@ -23,6 +23,23 @@ export function Build({ t, lang, startSession }: ShellProps) {
         return [...base].sort((a, b) => a.tier - b.tier);
     }, [groups]);
 
+    /* A card is a shortcut for the groups it stands for: tapping it selects all
+       of them or clears all of them. A card with only some of its groups on
+       stays lit and shows a dash instead of a check. */
+    const toggleCard = (cardGroups: GroupId[]) => {
+        const all = cardGroups.every((g) => groups.includes(g));
+        setGroups(all
+            ? groups.filter((g) => !cardGroups.includes(g))
+            : [...groups.filter((g) => !cardGroups.includes(g)), ...cardGroups]);
+    };
+
+    /* Refine keeps every library group reachable: the cards are the shortcut, not
+       a replacement for picking one muscle inside a card. */
+    const activeCards = MUSCLE_CARDS.filter((c) => c.groups.some((g) => groups.includes(g)));
+    const refinable = activeCards.length && activeCards.flatMap((c) => c.groups).length > activeCards.length
+        ? activeCards.flatMap((c) => c.groups)
+        : [];
+
     const autoPick = () => {
         const picked: TemplateEntry[] = [];
         const perGroup = Math.max(1, Math.round(count / Math.max(1, groups.length || 3)));
@@ -34,6 +51,8 @@ export function Build({ t, lang, startSession }: ShellProps) {
 
     const patch = (i: number, p: Partial<TemplateEntry>) => setDraft(draft.map((d, k) => (k === i ? { ...d, ...p } : d)));
 
+    const workoutName = name.trim() || (groups.length ? sessionName(groups, lang) : t('yourWorkout'));
+
     const saveTemplate = () => {
         const tp: Template = { id: uid('tpl'), name: name.trim() || `${t('yourWorkout')} ${db.templates.length + 1}`, at: Date.now(), entries: draft };
         db.addTemplate(tp);
@@ -41,31 +60,62 @@ export function Build({ t, lang, startSession }: ShellProps) {
     };
 
     const totalSets = draft.reduce((a, d) => a + d.sets + (d.warmup || 0), 0);
+    /* Review is available as soon as muscles are chosen: with an empty draft it
+       builds one with the same Auto-pick the button above runs, so the action is
+       never dead while the screen says two muscles are selected. */
+    const review = () => {
+        const list = draft.length ? draft : (() => {
+            const picked: TemplateEntry[] = [];
+            const perGroup = Math.max(1, Math.round(count / Math.max(1, groups.length || 3)));
+            (groups.length ? groups : (['chest', 'back', 'quads'] as GroupId[])).forEach((g) => {
+                pool.filter((e) => e.group === g).slice(0, perGroup).forEach((e) => picked.push({ exId: e.id, sets: 3, warmup: 1, reps: e.reps, weight: 0, rest: e.rest, active: db.settings.activeSet }));
+            });
+            return picked.slice(0, count);
+        })();
+        if (!list.length) return;
+        if (reviewWorkout) reviewWorkout(list, workoutName);
+        else startSession(list, workoutName);
+    };
 
     return <>
-        <section className="ld-section">
+        <section className="ld-section gx-head">
             <div className="ld-section-k">{t('tabBuild')}</div>
             <div className="ld-section-t">
-                <span>{t('builderTitle')}</span>
-                <span className="ld-section-m">{countPhrase(lang, draft.length, 'exercise')}</span>
+                <span>{t('selectMuscles')}</span>
+                <span className="ld-section-m">{groups.length} {t('musclesWord')}</span>
             </div>
+            <p className="gx-sub">{t('selectMusclesHint')}</p>
         </section>
 
-        <Card>
-            <div className="ld-card-h">{t('muscles')}</div>
+        <div className="gx-grid">
+            {MUSCLE_CARDS.map((card) => (
+                <AnatomyCard key={card.id} card={card} label={t(card.key)}
+                    state={cardState(card, groups)} onToggle={() => toggleCard(card.groups)} />
+            ))}
+        </div>
+
+        {refinable.length ? <div className="gx-refine">
+            <span className="gx-refine-k">{t('refine')}</span>
             <div className="ld-chips">
-                {GROUPS.filter((g) => g !== 'cardio').map((g) => (
-                    <Chip key={g} active={groups.includes(g)} onClick={() => setGroups(groups.includes(g) ? groups.filter((x) => x !== g) : [...groups, g])}>{gLabel(g, lang)}</Chip>
+                {refinable.map((g) => (
+                    <Chip key={g} active={groups.includes(g)}
+                        onClick={() => setGroups(groups.includes(g) ? groups.filter((x) => x !== g) : [...groups, g])}>{gLabel(g, lang)}</Chip>
                 ))}
             </div>
-            <div className="ld-inline">
-                <div className="ld-inline-l">{t('howMany')}</div>
+        </div> : null}
+
+        <Card className="gx-card">
+            <div className="gx-row">
+                <div>
+                    <div className="ld-card-h">{t('howMany')}</div>
+                    <p className="gx-sub">{t('autoPickHint')}</p>
+                </div>
                 <Num value={count} onChange={setCount} min={1} max={12} label={t('howMany')} />
-                <Btn variant="primary" onClick={autoPick}>{t('autoPick')}</Btn>
             </div>
+            <Btn variant="primary" full onClick={autoPick}>{t('autoPick')}</Btn>
         </Card>
 
-        <Card>
+        <Card className="gx-card">
             <div className="ld-card-h">{t('yourWorkout')} · {countPhrase(lang, draft.length, 'exercise')} · {countPhrase(lang, estimateMinutes(draft), 'minute')} · {totalSets} {t('totalSetsWord')}</div>
             {!draft.length ? <p className="ld-p">{t('emptyWorkout')}</p> : null}
             <div className="ld-draft">
@@ -96,15 +146,21 @@ export function Build({ t, lang, startSession }: ShellProps) {
                 <input className="ld-input" placeholder={t('newTemplateName')} value={name} onChange={(e) => setName(e.target.value)} aria-label={t('newTemplateName')} />
                 <Btn onClick={saveTemplate} disabled={!draft.length}>{t('saveTemplate')}</Btn>
             </div>
-            <Btn variant="primary" size="lg" full disabled={!draft.length} onClick={() => startSession(draft, name.trim() || t('yourWorkout'))}>{t('startWorkout')}</Btn>
         </Card>
 
-        <Card>
+        <Card className="gx-card">
             <div className="ld-card-h">{t('exercises')}</div>
             <div className="ld-exlist ld-exlist-compact">
                 {pool.slice(0, 30).map((e) => <ExerciseCard key={e.id} ex={e} lang={lang} t={t} onOpen={() => setOpen(e.id)} />)}
             </div>
         </Card>
+
+        {/* The primary action stays reachable with the thumb, above the tab bar,
+            and it opens the overview rather than starting the session. */}
+        <div className="gx-cta">
+            <Btn variant="primary" size="lg" full disabled={!groups.length} onClick={review}>{draft.length ? t('reviewWorkout') : t('buildAndReview')}</Btn>
+        </div>
+        <div className="gx-tail" aria-hidden="true" />
 
         <ExerciseSheet ex={open ? EX_BY_ID[open] : null} lang={lang} t={t} onClose={() => setOpen(null)}
             added={!!open && draft.some((d) => d.exId === open)}

@@ -167,35 +167,59 @@ function readAll<T>(db: IDBDatabase, store: string): Promise<T[]> {
 /** The outbox in the order the operations were made, optionally only one state. */
 /** Which of two operations in the same millisecond comes first when neither carries a
  *  counter: a row is created before it is changed and changed before it is removed, the
- *  only order that cannot send a delete for a row the server does not have. It is read
- *  only after `created_at` and `seq`, so it never reorders operations that have a counter.
+ *  only order that cannot send a delete for a row the server does not have.
  *  A legacy pair that deletes a row and then re-creates that same row id inside the same
  *  millisecond would resolve create first, so the delete would win. The app cannot produce
  *  that pair: a re-log derives a new row id from its started_at, so it is unreachable
  *  rather than rare. */
 const KIND_RANK: Record<OpKind, number> = { insert: 0, update: 1, delete: 2 };
 
-/**
- * The order operations go out in, and the only place that order is defined: the store
- * keys the outbox by op id, so reading it back gives key order, which is random. Both
- * the read and the drain sort with this, so a caller that reads the queue directly sees
- * the same order the server receives.
- *
- * `created_at` is when the operation was made. `seq`, stamped when it was written, breaks
- * ties between two made in the same millisecond, and a missing one reads as 0, which puts
- * a queue written before the counter existed ahead of anything stamped since: that is
- * their real order, because the counter did not exist when they were written.
- */
 /** The shape every queue's operations share, so one comparator can order them all. */
 export type Ordered = { op_id: string; created_at: number; seq?: number; kind: OpKind };
 
+/**
+ * The order operations go out in, and the only place that order is defined: a queue is
+ * keyed by op id, so reading it back gives key order, which is random. Every queue's read
+ * and its drain sort with this, so a caller that reads a queue directly sees the same
+ * order the server receives.
+ *
+ * Three cases, in this order of precedence:
+ *
+ * 1. Both operations carry a counter: the counter decides, and nothing else. It is the
+ *    only stamp that follows the order the operations were made in when the device clock
+ *    does not. A clock that went backwards between two writes gives the later operation an
+ *    earlier `created_at`, and sorting on the clock there sends the later one first: an
+ *    insert stamped seq 1 at 2000, then a delete stamped seq 2 at 1000 after the clock
+ *    moved, went out delete first, the server refused it for a row that was not there yet,
+ *    and the set came back.
+ * 2. Neither carries one, a queue written before the counter existed: the clock, then the
+ *    kind (insert before update before delete), then the op id.
+ * 3. Exactly one carries one: the one without goes first. On a device that upgraded, every
+ *    operation written before the counter existed was made before every operation written
+ *    after it, so that is program order there. The case it does not cover: a device that
+ *    downgrades after upgrading writes unstamped operations after stamped ones, and those
+ *    sort ahead of genuinely older stamped work. The mixed order is defined rather than
+ *    left to fall through, and that is the limit written down rather than a claim that it
+ *    is right in every world.
+ *
+ * `seq` is per queue and per database, never global: the workout queue counts in the sync
+ * database's meta store and the food queue counts in its own, and both stamp every
+ * operation they write. A queue is drained one database at a time, so two counters are
+ * never compared, and rule 1 governs both queues rather than only the workout one.
+ *
+ * Two operations in one queue never share a counter, so the tie-break after it only keeps
+ * the order total rather than deciding anything.
+ */
 export function orderOps<T extends Ordered>(a: T, b: T): number {
-    return (
+    const tie = (): number =>
         a.created_at - b.created_at ||
-        (a.seq ?? 0) - (b.seq ?? 0) ||
         KIND_RANK[a.kind] - KIND_RANK[b.kind] ||
-        (a.op_id < b.op_id ? -1 : a.op_id > b.op_id ? 1 : 0)
-    );
+        (a.op_id < b.op_id ? -1 : a.op_id > b.op_id ? 1 : 0);
+    const aSeq = a.seq ?? null;
+    const bSeq = b.seq ?? null;
+    if (aSeq !== null && bSeq !== null) return aSeq - bSeq || tie();
+    if (aSeq === null && bSeq === null) return tie();
+    return aSeq === null ? -1 : 1;
 }
 
 export async function readOutbox(db: IDBDatabase, state?: OpState): Promise<OutboxOp[]> {

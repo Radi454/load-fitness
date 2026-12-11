@@ -11,7 +11,11 @@
  * so a locked tab lands on the same step with the same numbers. */
 import type { Lang, Unit } from '../../../lib/types';
 
-/** The state lane's SetDraft, as the screen reads it. */
+/** The state lane's SetDraft, as the screen reads it.
+ *
+ *  `weight` is in the unit on screen here; the stored draft keeps kilograms. The
+ *  caller converts on the way back in, so a screen that shows 45 lb writes
+ *  20.4 kg. */
 export type GymDraft = {
     weight: number | null;
     reps: number | null;
@@ -27,7 +31,8 @@ export type GymSet = {
     done: boolean;
 };
 
-/** The same exercise's last logged set in an earlier session: the one-tap choice. */
+/** The same exercise's last logged set in an earlier session, in kilograms: the
+ *  one-tap choice. */
 export type GymLast = { weight: number; reps: number; bodyweight: boolean } | null;
 
 export type GymClock = {

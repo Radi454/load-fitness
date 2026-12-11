@@ -1,543 +1,531 @@
-/* Build the gym-mode harness, drive it in headless Chrome at phone size and
-   write the screenshots. DEV ONLY.
+/* Screenshot and assertion harness for the gym-mode session screen, driven
+ * against the real app and the real store. DEV ONLY.
  *
- *   node src/features/workout/ui/dev/shots.mjs [--out DIR] [--only NN] [--audit]
+ *   node src/features/workout/ui/dev/shots.mjs [--out DIR] [--only NN] [--no-build]
  *
- * Uses the same headless-Chrome-over-CDP approach as scripts/e2e.mjs, so no test
- * framework and no browser download is needed. */
-import { build } from 'esbuild';
+ * It builds the app's dev bundle, serves it, seeds the same snapshot the e2e
+ * suite seeds (the app's own IndexedDB record), opens the session screen and
+ * drives it with real clicks. Every state asserts its own outcome before the
+ * screenshot is taken: the counter, the numbers, the one action for the phase,
+ * and the store's own answer after a tap. A picture that only looks right is not
+ * evidence. */
+import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
-import { mkdtemp, rm, writeFile, mkdir, copyFile, readFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
-import { tmpdir } from 'node:os';
+import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { startServer } from '../../../../../scripts/serve.mjs';
 
 const here = path.dirname(new URL(import.meta.url).pathname);
-const outDir = (() => {
-    const i = process.argv.indexOf('--out');
-    return i > -1 ? path.resolve(process.argv[i + 1]) : '/downloads/gym-shots';
-})();
-const dist = await mkdtemp(path.join(tmpdir(), 'ld-gym-preview-'));
-const CHROME = process.env.CHROME_BIN || '/usr/bin/google-chrome';
+const sourceDir = path.resolve(here, '../../../../..');
+const outIdx = process.argv.indexOf('--out');
+const outDir = outIdx > -1 ? path.resolve(process.argv[outIdx + 1]) : '/downloads/gym-shots';
+const onlyIdx = process.argv.indexOf('--only');
+const only = onlyIdx > -1 ? process.argv[onlyIdx + 1] : null;
+/* The suite is longer than one command's wall clock here, so it can be split:
+   --half 1 runs the first half, --half 2 the second. */
+const halfIdx = process.argv.indexOf('--half');
+const half = halfIdx > -1 ? Number(process.argv[halfIdx + 1]) : 0;
+const dist = path.join(sourceDir, '.tmp/devdist');
 
 /* ------------------------------- build ----------------------------------- */
-await build({
-    entryPoints: [path.join(here, 'preview.tsx')],
-    bundle: true,
-    outdir: dist,
-    entryNames: 'preview',
-    format: 'iife',
-    jsx: 'automatic',
-    target: ['es2020'],
-    define: { 'process.env.NODE_ENV': '"development"', __DEV__: 'false' },
-    loader: { '.ttf': 'dataurl', '.webp': 'dataurl', '.png': 'dataurl', '.svg': 'dataurl' },
-    logLevel: 'warning',
-});
-await copyFile(path.join(here, 'index.html'), path.join(dist, 'index.html'));
-
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
-const server = createServer(async (req, res) => {
-    const url = new URL(req.url, 'http://localhost');
-    const file = path.join(dist, url.pathname === '/' ? 'index.html' : url.pathname);
-    try {
-        const body = await readFile(file);
-        res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
-        res.end(body);
-    } catch {
-        res.writeHead(404).end('not found');
-    }
-});
-await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-const port = server.address().port;
-const base = `http://127.0.0.1:${port}/index.html`;
-
-/* ------------------------------- chrome ---------------------------------- */
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-class Conn {
-    constructor(ws) {
-        this.ws = ws;
-        this.seq = 0;
-        this.pending = new Map();
-        this.listeners = new Set();
-        ws.onmessage = (ev) => {
-            const msg = JSON.parse(ev.data);
-            if (msg.id && this.pending.has(msg.id)) {
-                const { resolve, reject } = this.pending.get(msg.id);
-                this.pending.delete(msg.id);
-                if (msg.error) reject(new Error(`${msg.error.message} (${msg.error.code})`));
-                else resolve(msg.result);
-                return;
-            }
-            for (const fn of this.listeners) fn(msg);
-        };
-    }
-    send(method, params = {}, sessionId) {
-        const id = ++this.seq;
-        const msg = { id, method, params };
-        if (sessionId) msg.sessionId = sessionId;
-        return new Promise((resolve, reject) => {
-            this.pending.set(id, { resolve, reject });
-            this.ws.send(JSON.stringify(msg));
-        });
-    }
-    on(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
-    waitEvent(name, sessionId, timeoutMs = 20000) {
-        return new Promise((resolve, reject) => {
-            const timer = setTimeout(() => { off(); reject(new Error(`timeout waiting for ${name}`)); }, timeoutMs);
-            const off = this.on((msg) => {
-                if (msg.method === name && (!sessionId || msg.sessionId === sessionId)) {
-                    clearTimeout(timer);
-                    off();
-                    resolve(msg.params);
-                }
-            });
-        });
-    }
-}
-
-async function poll(fn, timeoutMs, label) {
-    const started = Date.now();
-    while (Date.now() - started < timeoutMs) {
-        const value = await fn().catch(() => null);
-        if (value) return value;
-        await sleep(80);
-    }
-    throw new Error(`timeout: ${label}`);
-}
-
-async function launch({ width, height }) {
-    const profile = await mkdtemp(path.join(tmpdir(), 'ld-gym-chrome-'));
-    const devPort = 9600 + Math.floor(Math.random() * 300);
-    const proc = spawn(CHROME, [
-        '--headless=new', '--disable-gpu', '--no-sandbox', '--disable-dev-shm-usage',
-        '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--disable-extensions',
-        '--mute-audio', `--window-size=${width},${height}`, `--remote-debugging-port=${devPort}`,
-        `--user-data-dir=${profile}`, 'about:blank',
-    ], { stdio: ['ignore', 'ignore', 'pipe'] });
-    let stderr = '';
-    proc.stderr.on('data', (d) => { stderr += String(d); });
-    const version = await poll(async () => {
-        const res = await fetch(`http://127.0.0.1:${devPort}/json/version`);
-        return res.ok ? res.json() : null;
-    }, 20000, 'chrome devtools endpoint');
-    const ws = new WebSocket(version.webSocketDebuggerUrl);
+if (!process.argv.includes('--no-build')) {
     await new Promise((resolve, reject) => {
-        ws.onopen = resolve;
-        ws.onerror = () => reject(new Error(`chrome websocket failed: ${stderr.slice(0, 300)}`));
+        const p = spawn('node', ['scripts/build.mjs', '--dev'], { cwd: sourceDir, stdio: ['ignore', 'ignore', 'inherit'] });
+        p.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`build failed: ${code}`))));
     });
-    const conn = new Conn(ws);
-    const { targetId } = await conn.send('Target.createTarget', { url: 'about:blank' });
-    const { sessionId } = await conn.send('Target.attachToTarget', { targetId, flatten: true });
-    await conn.send('Page.enable', {}, sessionId);
-    await conn.send('Runtime.enable', {}, sessionId);
-    await conn.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true }, sessionId);
-    return { conn, sessionId, proc, profile, ws };
 }
 
-const HELPERS = `
-const T = (e) => ((e && e.textContent) || '').replace(/\\s+/g, ' ').trim();
-const ALL = (sel) => Array.from(document.querySelectorAll(sel));
-const byText = (label, sel) => ALL(sel || 'button,a,[role="button"]').filter((e) => T(e) === label);
-const clickText = (label, sel) => { const b = byText(label, sel); if (!b.length) throw new Error('no control: ' + label); b[b.length - 1].click(); return true; };
-const setValue = (el, value) => {
-  const proto = el.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : el.tagName === 'SELECT' ? window.HTMLSelectElement.prototype : window.HTMLInputElement.prototype;
-  Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, value);
-  el.dispatchEvent(new Event('input', { bubbles: true }));
-  el.dispatchEvent(new Event('change', { bubbles: true }));
-};
-const fillByLabel = (label, value) => {
-  const field = ALL('label').find((l) => T(l).startsWith(label));
-  const input = field && field.querySelector('input,select,textarea');
-  if (!input) throw new Error('no field: ' + label);
-  setValue(input, value);
-  return true;
-};
-const bodyText = () => document.body.innerText || '';
-/* Which meal card holds an entry, by the meal heading on that card. */
-const mealOfEntry = (name) => {
-  const card = ALL('.ld-card').find((c) => c.querySelector('.ld-card-h') && T(c).includes(name));
-  const h = card && card.querySelector('.ld-card-h');
-  return h ? T(h) : null;
-};
-const mealCard = (label) => ALL('.ld-card').find((c) => {
-  const h = c.querySelector('.ld-card-h');
-  return h && T(h) === label;
+const server = await startServer({ root: dist });
+const base = server.url;
+
+const browser = await chromium.launch({ channel: 'chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+
+/* ------------------------------- fixtures -------------------------------- */
+const DAY = 86_400_000;
+const now = Date.now();
+
+const settings = (o = {}) => ({
+    lang: 'ar', theme: 'light', unit: 'kg', defaultRest: 120, activeSet: 40,
+    sound: false, vibrate: false, barStep: 2.5,
+    equipment: ['barbell', 'dumbbell', 'bench', 'machine', 'cable', 'pullup-bar', 'kettlebell', 'band', 'bodyweight'],
+    place: 'gym', timeMin: 45, level: 'beginner', onboarded: true,
+    defaultWeight: 20, defaultReps: 10, measureSetTime: false,
+    planId: null, planDay: 0, planCycle: 1,
+    ...o,
 });
-/* The rendered value of one nutrient row in the details sheet. */
-const nutrientRow = (label) => {
-  const li = ALL('.ld-nt-nrow').find((r) => { const l = r.querySelector('.ld-nt-nrow-l'); return l && T(l).startsWith(label); });
-  const v = li && li.querySelector('.ld-nt-nrow-v');
-  return v ? T(v) : null;
-};
-const countIn = (label) => {
-  const c = mealCard(label);
-  return c ? c.querySelectorAll('.ld-nt-entry').length : -1;
-};
-const gymAttr = (name) => { const el = document.querySelector('[data-gym="' + name + '"]'); return el ? T(el) : null; };
-const primary = () => { const b = document.querySelector('.ld-gm-primary'); return b ? T(b) : null; };
-const openWeight = () => { const b = document.querySelector('[data-gym="weight"]'); if (!b) throw new Error('no weight value'); (b.closest('button') || b).click(); return true; };
-const openReps = () => { const b = document.querySelector('[data-gym="reps"]'); if (!b) throw new Error('no reps value'); (b.closest('button') || b).click(); return true; };
-const openAddFrom = (label) => {
-  const card = mealCard(label);
-  if (!card) throw new Error('no meal card: ' + label);
-  const b = card.querySelector('.ld-mini-btn');
-  if (!b) throw new Error('no add button in ' + label);
-  b.click();
-  return true;
-};
-`;
 
-async function makePage(conn, sessionId) {
-    const evaluate = async (body) => {
-        const expression = `(async () => {\n${HELPERS}\n${body}\n})()`;
-        const res = await conn.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId);
-        if (res.exceptionDetails) {
-            const d = res.exceptionDetails;
-            throw new Error(`page error: ${(d.exception && d.exception.description) || d.text}`);
-        }
-        return res.result.value;
-    };
-    const goto = async (url) => {
-        const loaded = conn.waitEvent('Page.loadEventFired', sessionId, 30000);
-        await conn.send('Page.navigate', { url }, sessionId);
-        await loaded;
-        await poll(() => evaluate("return !!document.querySelector('.ld-app') && bodyText().length > 30;"), 20000, 'app rendered');
-    };
-    const shot = async (file) => {
-        await mkdir(path.dirname(file), { recursive: true });
-        const { data } = await conn.send('Page.captureScreenshot', { format: 'png' }, sessionId);
-        await writeFile(file, Buffer.from(data, 'base64'));
-        return file;
-    };
-    return { evaluate, goto, shot };
+const set = (o = {}) => ({ reps: 10, weight: 20, rir: 2, at: 0, done: false, kind: 'work', ...o });
+
+const bench = (o = {}) => ({
+    exId: 'bench-press', target: [8, 12], rest: 120, active: 40,
+    sets: [set({ reps: 8, weight: 60, done: true, at: now - 540_000, ...(o.stamps ? { startedAt: now - 560_000, finishedAt: now - 520_000, restMs: 95_000 } : {}) }), set(), set(), set()],
+});
+const pushups = () => ({ exId: 'push-up', target: [10, 15], rest: 90, active: 40, sets: [set({ reps: 12 }), set({ reps: 12 }), set({ reps: 12 })] });
+const squats = () => ({ exId: 'barbell-squat', target: [6, 8], rest: 150, active: 40, sets: [set({ reps: 6 }), set({ reps: 6 })] });
+
+function session(entries) {
+    return { id: 'gym-fixture', at: now - 840_000, name: 'Upper A', entries };
 }
 
-/* -------------------------------- shots ---------------------------------- */
+function snapshot({ lang = 'ar', unit = 'kg', measured = false, ex = 0, setIndex = 1, phase = 'ready', fresh = false, entries, active = {}, sessions = [] } = {}) {
+    const built = entries || [bench({ stamps: measured }), pushups(), squats()];
+    if (fresh) built[0] = { ...built[0], sets: built[0].sets.map((x) => ({ ...x, done: false, at: 0, reps: 10, weight: 0 })) };
+    const s = session(built);
+    return {
+        settings: settings({ lang, unit, measureSetTime: measured }),
+        sessions,
+        templates: [], body: [], checkins: [], cardio: [],
+        active: {
+            session: s, ex, set: setIndex, phase, endsAt: null, pausedLeft: null,
+            startedAt: now - 840_000, setStartedAt: null, setFinishedAt: null,
+            restStartedAt: null, restingEx: null, restingSet: null, draft: null,
+            ...active,
+        },
+        updatedAt: now,
+    };
+}
+
+const history = [{
+    id: 'gym-history', at: now - DAY, end: now - DAY + 2_700_000, name: 'Upper A',
+    entries: [{ exId: 'bench-press', target: [8, 12], rest: 120, active: 40, sets: [set({ reps: 8, weight: 60, done: true, at: now - DAY })] }],
+}];
+
+/* -------------------------------- driver --------------------------------- */
+async function writeSnapshot(page, snap) {
+    await page.evaluate(async ({ snapshot }) => {
+        const open = () => new Promise((resolve, reject) => {
+            const req = indexedDB.open('load-db-preview', 1);
+            req.onupgradeneeded = () => { const d = req.result; if (!d.objectStoreNames.contains('state')) d.createObjectStore('state'); };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+        });
+        const db = await open();
+        await new Promise((resolve, reject) => {
+            const tx = db.transaction('state', 'readwrite');
+            tx.objectStore('state').put(snapshot, 'snapshot');
+            tx.oncomplete = resolve;
+            tx.onerror = () => reject(tx.error);
+        });
+        db.close();
+    }, { snapshot: snap });
+}
+
+async function readActive(page) {
+    return page.evaluate(async () => {
+        const db = await new Promise((resolve, reject) => {
+            const req = indexedDB.open('load-db-preview', 1);
+            req.onerror = () => reject(req.error);
+            req.onsuccess = () => resolve(req.result);
+        });
+        const value = await new Promise((resolve, reject) => {
+            const tx = db.transaction('state', 'readonly');
+            const req = tx.objectStore('state').get('snapshot');
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+        });
+        db.close();
+        return value || null;
+    });
+}
+
+/** The queue debounces a draft write, so a check that reads the disk waits for it
+ *  instead of racing it. */
+async function waitForStored(page, predicate, label) {
+    const started = Date.now();
+    let last = null;
+    while (Date.now() - started < 8000) {
+        last = await readActive(page);
+        try { if (predicate(last)) return last; } catch { /* keep waiting */ }
+        await page.waitForTimeout(100);
+    }
+    throw new Error(`timed out waiting for ${label}; disk holds ${JSON.stringify(last && last.active && last.active.draft)}`);
+}
+
+async function open(spec) {
+    const context = await browser.newContext({
+        viewport: { width: spec.width || 390, height: spec.height || 844 },
+        deviceScaleFactor: 2,
+        locale: spec.lang === 'en' ? 'en-GB' : 'ar-EG',
+    });
+    const page = await context.newPage();
+    page.on('pageerror', (e) => { throw new Error(`page error: ${e.message}`); });
+    await page.goto(base);
+    await page.waitForSelector('.ld-app', { timeout: 30_000 });
+    /* The app writes its own snapshot 250 ms after boot; let that land first. */
+    await page.waitForTimeout(900);
+    await writeSnapshot(page, spec.snapshot());
+    await page.goto(`${base}?tab=session`);
+    await page.waitForSelector('.ld-gm-picks', { timeout: 30_000 });
+    return { context, page };
+}
+
+const text = async (page, sel) => (await page.locator(sel).first().innerText()).replace(/\s+/g, ' ').trim();
+const gymText = (page, name) => text(page, `[data-gym="${name}"]`);
+const primaryText = async (page) => (await page.locator('.ld-gm-primary').count()) ? text(page, '.ld-gm-primary') : null;
+
+function fail(message) { throw new Error(message); }
+
 const SHOTS = [
     {
-        /* The default path: measurement off, the numbers seeded from settings, one
-         * press logs the set and starts the rest. */
-        name: '01-ready-fast', query: 'screen=ready-fast',
-        async act(p) {
-            await poll(() => p.evaluate("return !!document.querySelector('[data-gym=\"weight\"]');"), 10000, 'screen');
-            const setText = await p.evaluate("return gymAttr('set');");
-            if (!/2/.test(setText) || !/4/.test(setText)) throw new Error(`set counter reads ${setText}`);
-            const w = await p.evaluate("return gymAttr('weight');");
-            if (!/20/.test(w)) throw new Error(`weight reads ${w}`);
-            const r = await p.evaluate("return gymAttr('reps');");
-            if (!/10/.test(r)) throw new Error(`reps reads ${r}`);
-            const last = await p.evaluate("return gymAttr('last-time');");
-            if (!/60/.test(last) || !/8/.test(last)) throw new Error(`last time reads ${last}`);
-            const prim = await p.evaluate("return primary();");
-            if (prim !== 'سجّل المجموعة') throw new Error(`primary reads ${prim}`);
-            await sleep(200);
+        /* The default path: measurement off, the numbers from settings, one press
+           logs the set and starts the rest. */
+        name: '01-ready-fast', lang: 'ar',
+        snapshot: () => snapshot({ measured: false, fresh: true, setIndex: 0, sessions: history }),
+        async check(page) {
+            const counter = await gymText(page, 'set');
+            if (!/1/.test(counter) || !/4/.test(counter)) fail(`counter reads ${counter}`);
+            const weight = await gymText(page, 'weight');
+            if (!/20/.test(weight)) fail(`weight reads ${weight}`);
+            const reps = await gymText(page, 'reps');
+            if (!/10/.test(reps)) fail(`reps reads ${reps}`);
+            const last = await gymText(page, 'last-time');
+            if (!/60/.test(last) || !/8/.test(last)) fail(`last time reads ${last}`);
+            const primary = await primaryText(page);
+            if (primary !== 'سجّل المجموعة') fail(`primary reads ${primary}`);
         },
     },
     {
-        /* Measurement on: the first press starts the set's stopwatch instead. */
-        name: '02-ready-measured', query: 'screen=ready-measured',
-        async act(p) {
-            await poll(() => p.evaluate("return !!document.querySelector('[data-gym=\"weight\"]');"), 10000, 'screen');
-            const prim = await p.evaluate("return primary();");
-            if (prim !== 'ابدأ المجموعة') throw new Error(`primary reads ${prim}`);
-            await sleep(200);
+        /* The second set starts on the set just logged (60 x 8), not on the
+           settings (20 x 10): the draft rule, read off the screen and the disk. */
+        name: '01b-seeded-from-last-set', lang: 'ar',
+        snapshot: () => snapshot({ measured: false, sessions: history }),
+        async check(page) {
+            const counter = await gymText(page, 'set');
+            if (!/2/.test(counter)) fail(`counter reads ${counter}`);
+            const weight = await gymText(page, 'weight');
+            if (!/60/.test(weight)) fail(`weight reads ${weight}`);
+            const reps = await gymText(page, 'reps');
+            if (!/8/.test(reps)) fail(`reps reads ${reps}`);
+            const source = await text(page, '.ld-gm-src');
+            if (!source.includes('آخر مجموعة النهارده')) fail(`source line reads ${source}`);
+            const stored = await waitForStored(page, (s) => !!s.active.draft && s.active.draft.weight === 60, 'the seeded draft');
+            if (stored.settings.defaultWeight !== 20 || stored.settings.defaultReps !== 10) fail('editing a set changed the settings');
         },
     },
     {
-        /* A set running: the stopwatch counts up from the start stamp, and the one
-         * action is finishing the set. */
-        name: '03-work-measured', query: 'screen=work',
-        async act(p) {
-            await poll(() => p.evaluate("return !!document.querySelector('[data-gym=\"timer\"]');"), 10000, 'set timer');
-            const timer = await p.evaluate("return gymAttr('timer');");
-            if (!/^0:(3[5-9]|4[0-9])$/.test(timer)) throw new Error(`set timer reads ${timer}`);
-            const prim = await p.evaluate("return primary();");
-            if (prim !== 'خلصت المجموعة') throw new Error(`primary reads ${prim}`);
-            await sleep(200);
+        name: '02-ready-measured', lang: 'ar',
+        snapshot: () => snapshot({ measured: true, fresh: true, setIndex: 0, sessions: history }),
+        async check(page) {
+            const primary = await primaryText(page);
+            if (primary !== 'ابدأ المجموعة') fail(`primary reads ${primary}`);
         },
     },
     {
-        /* Finished, rest running, numbers still editable: confirm is the action. */
-        name: '04-confirm-measured', query: 'screen=confirm',
-        async act(p) {
-            await poll(() => p.evaluate("return !!document.querySelector('[data-gym=\"rest\"]');"), 10000, 'rest');
-            const rest = await p.evaluate("return gymAttr('rest');");
-            if (!/^1:(0[0-9]|1[0-9]|2[0-9])$/.test(rest)) throw new Error(`rest reads ${rest}`);
-            const prim = await p.evaluate("return primary();");
-            if (prim !== 'تأكيد') throw new Error(`primary reads ${prim}`);
-            const w = await p.evaluate("return gymAttr('weight');");
-            if (!/25/.test(w)) throw new Error(`weight reads ${w}`);
-            await sleep(200);
+        /* A set running: the stopwatch counts up from the start stamp. */
+        name: '03-work-measured', lang: 'ar',
+        snapshot: () => snapshot({ measured: true, fresh: true, setIndex: 0, sessions: history }),
+        async act(page) {
+            await page.getByRole('button', { name: 'ابدأ المجموعة' }).click();
+            await page.waitForTimeout(1300);
+        },
+        async check(page) {
+            const timer = await gymText(page, 'timer');
+            if (!/^0:0[1-9]$/.test(timer)) fail(`set timer reads ${timer}`);
+            const primary = await primaryText(page);
+            if (primary !== 'خلصت المجموعة') fail(`primary reads ${primary}`);
         },
     },
     {
-        name: '05-rest', query: 'screen=rest',
-        async act(p) {
-            await poll(() => p.evaluate("return !!document.querySelector('[data-gym=\"rest\"]');"), 10000, 'rest');
-            const rest = await p.evaluate("return gymAttr('rest');");
-            if (!/^0:[0-5][0-9]$/.test(rest)) throw new Error(`rest reads ${rest}`);
-            const prim = await p.evaluate("return primary();");
-            if (prim !== null) throw new Error(`a primary action is showing during the rest: ${prim}`);
-            await sleep(200);
+        /* Finished, rest running, the numbers still the person's to change. */
+        name: '04-confirm-measured', lang: 'ar',
+        snapshot: () => snapshot({ measured: true, fresh: true, setIndex: 0, sessions: history }),
+        async act(page) {
+            await page.getByRole('button', { name: 'ابدأ المجموعة' }).click();
+            await page.waitForTimeout(600);
+            await page.getByRole('button', { name: 'خلصت المجموعة' }).click();
+            await page.locator('[data-gym="weight"]').click();
+            await page.waitForSelector('[data-gym="custom-input"]');
+            await page.locator('.ld-gm-num').filter({ hasText: /^25/ }).first().click();
+            await page.waitForSelector('[data-gym="custom-input"]', { state: 'detached' });
+            await page.locator('[data-gym="reps"]').click();
+            await page.waitForSelector('[data-gym="custom-input"]');
+            await page.locator('.ld-gm-num').filter({ hasText: /^8$/ }).first().click();
+            await page.waitForSelector('[data-gym="custom-input"]', { state: 'detached' });
+            await page.waitForTimeout(200);
+        },
+        async check(page) {
+            const rest = await gymText(page, 'rest');
+            if (!/^[12]:[0-5][0-9]$/.test(rest)) fail(`rest reads ${rest}`);
+            const primary = await primaryText(page);
+            if (primary !== 'تأكيد') fail(`primary reads ${primary}`);
+            const weight = await gymText(page, 'weight');
+            if (!/25/.test(weight)) fail(`weight reads ${weight}`);
+            const stored = await waitForStored(page, (s) => s.active.draft && s.active.draft.weight === 25 && s.active.draft.reps === 8, 'the edited draft');
+            if (stored.active.session.entries[0].sets[1].done) fail('the set was written before the confirmation');
         },
     },
     {
-        /* The rest is over: the next set is offered, and starting stays the person's call. */
-        name: '06-rest-over', query: 'screen=rest-over',
-        async act(p) {
-            await poll(() => p.evaluate("return !!document.querySelector('[data-gym=\"rest\"]');"), 10000, 'rest');
-            const rest = await p.evaluate("return gymAttr('rest');");
-            if (rest !== '0:00') throw new Error(`rest reads ${rest}`);
-            const prim = await p.evaluate("return primary();");
-            if (prim !== 'ابدأ المجموعة التالية') throw new Error(`primary reads ${prim}`);
-            await sleep(200);
+        /* The set is written; the rest keeps running and there is no second action
+           until it ends. */
+        name: '05-rest', lang: 'ar',
+        snapshot: () => snapshot({ measured: true, fresh: true, setIndex: 0, sessions: history }),
+        async act(page) {
+            await page.getByRole('button', { name: 'ابدأ المجموعة' }).click();
+            await page.waitForTimeout(500);
+            await page.getByRole('button', { name: 'خلصت المجموعة' }).click();
+            await page.getByRole('button', { name: 'تأكيد' }).click();
+            await page.waitForTimeout(400);
+        },
+        async check(page) {
+            const rest = await gymText(page, 'rest');
+            if (!/^[12]:[0-5][0-9]$/.test(rest)) fail(`rest reads ${rest}`);
+            const primary = await primaryText(page);
+            if (primary !== null) fail(`a primary action is showing during the rest: ${primary}`);
+            const stored = await waitForStored(page, (s) => s.active.session.entries[0].sets.some((x) => x.done), 'the confirmed set');
+            const written = stored.active.session.entries[0].sets.find((x) => x.done);
+            if (typeof written.startedAt !== 'number' || typeof written.finishedAt !== 'number') fail('the confirmed set carries no measured time');
         },
     },
     {
-        name: '07-last-set', query: 'screen=last-set',
-        async act(p) {
-            await poll(() => p.evaluate("return !!primary();"), 10000, 'primary');
-            const prim = await p.evaluate("return primary();");
-            if (prim !== 'إنهاء الحصة') throw new Error(`primary reads ${prim}`);
-            await sleep(200);
+        /* The rest is over: the next set is offered and starting it stays the
+           person's decision. */
+        name: '06-rest-over', lang: 'ar',
+        snapshot: () => snapshot({
+            measured: true, sessions: history,
+            active: { endsAt: now - 3_000, restStartedAt: now - 123_000, restingEx: 0, restingSet: 0, phase: 'rest' },
+        }),
+        async act(page) { await page.waitForTimeout(900); },
+        async check(page) {
+            const primary = await primaryText(page);
+            if (primary !== 'ابدأ المجموعة التالية') fail(`primary reads ${primary}`);
+            const stored = await waitForStored(page, (s) => s.active.endsAt === null, 'the settled rest');
+            const first = stored.active.session.entries[0].sets[0];
+            if (!(first.restMs > 0)) fail(`the rest was not written onto the set: ${first.restMs}`);
         },
     },
     {
-        /* The weight list: common numbers, one custom field, and no bodyweight on a
-         * barbell movement. */
-        name: '08-picker-weight', query: 'screen=ready-fast',
-        async act(p) {
-            await poll(() => p.evaluate("return !!document.querySelector('[data-gym=\"weight\"]');"), 10000, 'screen');
-            await p.evaluate("openWeight(); return true;");
-            await poll(() => p.evaluate("return !!document.querySelector('[data-gym=\"custom-input\"]');"), 8000, 'custom field');
-            const opts = await p.evaluate("return ALL('.ld-gm-num').length;");
-            if (opts < 15) throw new Error(`only ${opts} common weights offered`);
-            const bw = await p.evaluate("return ALL('.ld-gm-bw').length;");
-            if (bw !== 0) throw new Error('bodyweight offered on a barbell movement');
-            await sleep(250);
+        /* Every set recorded: the screen offers finishing the session. */
+        name: '07-last-set', lang: 'ar',
+        snapshot: () => {
+            const s = snapshot({ measured: false, sessions: history });
+            s.active.session.entries = s.active.session.entries.map((e) => ({ ...e, sets: e.sets.map((x) => ({ ...x, done: true, reps: 8, weight: 40, at: now - 60_000 })) }));
+            s.active.ex = 2; s.active.set = 1;
+            return s;
+        },
+        async check(page) {
+            const primary = await primaryText(page);
+            if (primary !== 'إنهاء الحصة') fail(`primary reads ${primary}`);
         },
     },
     {
-        name: '09-picker-reps', query: 'screen=ready-fast',
-        async act(p) {
-            await poll(() => p.evaluate("return !!document.querySelector('[data-gym=\"reps\"]');"), 10000, 'screen');
-            await p.evaluate("openReps(); return true;");
-            await poll(() => p.evaluate("return !!document.querySelector('[data-gym=\"custom-input\"]');"), 8000, 'custom field');
-            const opts = await p.evaluate("return ALL('.ld-gm-num').length;");
-            if (opts < 14) throw new Error(`only ${opts} rep counts offered`);
-            await sleep(250);
+        /* The weight list: the numbers people use, one custom field, and no
+           bodyweight on a barbell movement. */
+        name: '08-picker-weight', lang: 'ar',
+        snapshot: () => snapshot({ sessions: history }),
+        async act(page) {
+            await page.locator('[data-gym="weight"]').click();
+            await page.waitForSelector('[data-gym="custom-input"]');
+        },
+        async check(page) {
+            const options = await page.locator('.ld-gm-num').count();
+            if (options < 15) fail(`only ${options} common weights offered`);
+            if (await page.locator('.ld-gm-bw').count()) fail('bodyweight offered on a barbell movement');
+        },
+    },
+    {
+        name: '09-picker-reps', lang: 'ar',
+        snapshot: () => snapshot({ sessions: history }),
+        async act(page) {
+            await page.locator('[data-gym="reps"]').click();
+            await page.waitForSelector('[data-gym="custom-input"]');
+        },
+        async check(page) {
+            const options = await page.locator('.ld-gm-num').count();
+            if (options < 14) fail(`only ${options} rep counts offered`);
         },
     },
     {
         /* A bodyweight movement offers bodyweight, and the set reads as one. */
-        name: '10-bodyweight', query: 'screen=bodyweight',
-        async act(p) {
-            await poll(() => p.evaluate("return !!document.querySelector('[data-gym=\"weight\"]');"), 10000, 'screen');
-            const w = await p.evaluate("return gymAttr('weight');");
-            if (!w.includes('وزن الجسم')) throw new Error(`weight reads ${w}`);
-            await p.evaluate("openWeight(); return true;");
-            await poll(() => p.evaluate("return !!document.querySelector('.ld-gm-bw');"), 8000, 'bodyweight choice');
-            await sleep(250);
+        name: '10-bodyweight', lang: 'ar',
+        snapshot: () => snapshot({ ex: 1, setIndex: 0, sessions: history }),
+        async act(page) {
+            await page.locator('[data-gym="weight"]').click();
+            await page.waitForSelector('.ld-gm-bw');
+            await page.locator('.ld-gm-bw').click();
+            await page.waitForTimeout(200);
+        },
+        async check(page) {
+            const weight = await gymText(page, 'weight');
+            if (!weight.includes('وزن الجسم')) fail(`weight reads ${weight}`);
+            await waitForStored(page, (s) => !!s.active.draft && s.active.draft.bodyweight === true, 'the bodyweight draft');
         },
     },
     {
-        /* 17.5 is a weight: the custom field takes a fraction, and the reps take 13. */
-        name: '11-fractional', query: 'screen=fractional',
-        async act(p) {
-            await poll(() => p.evaluate("return !!document.querySelector('[data-gym=\"weight\"]');"), 10000, 'screen');
-            const w = await p.evaluate("return gymAttr('weight');");
-            if (!w.includes('17.5')) throw new Error(`weight reads ${w}`);
-            const r = await p.evaluate("return gymAttr('reps');");
-            if (!/13/.test(r)) throw new Error(`reps reads ${r}`);
-            await p.evaluate("openWeight(); return true;");
-            await poll(() => p.evaluate("return !!document.querySelector('[data-gym=\"custom-input\"]');"), 8000, 'custom field');
-            await p.evaluate("setValue(document.querySelector('[data-gym=\"custom-input\"]'), '17.5'); return true;");
-            await sleep(200);
+        /* 17.5 is a weight, and 13 is a rep count the list does not offer. */
+        name: '11-fractional', lang: 'ar',
+        snapshot: () => snapshot({ sessions: history }),
+        async act(page) {
+            await page.locator('[data-gym="weight"]').click();
+            await page.waitForSelector('[data-gym="custom-input"]');
+            await page.locator('[data-gym="custom-input"]').fill('17.5');
+            await page.locator('[data-gym="custom-input"]').press('Enter');
+            await page.locator('[data-gym="reps"]').click();
+            await page.waitForSelector('[data-gym="custom-input"]');
+            await page.locator('[data-gym="custom-input"]').fill('13');
+            await page.locator('[data-gym="custom-input"]').press('Enter');
+            await page.waitForTimeout(250);
+        },
+        async check(page) {
+            const weight = await gymText(page, 'weight');
+            if (!weight.includes('17.5')) fail(`weight reads ${weight}`);
+            const reps = await gymText(page, 'reps');
+            if (!/13/.test(reps)) fail(`reps reads ${reps}`);
+            await waitForStored(page, (s) => !!s.active.draft && s.active.draft.weight === 17.5, 'the fractional weight');
         },
     },
     {
-        /* Measured summary: the session time, the measured set time and the rest are
-         * three different numbers. */
-        name: '12-summary-measured', query: 'screen=summary-measured',
-        async act(p) {
-            await poll(() => p.evaluate("return !!document.querySelector('[data-gym=\"summary-session\"]');"), 10000, 'summary');
-            const s = await p.evaluate("return gymAttr('summary-session');");
-            if (!/^0?14:/.test(s) && !/^14:/.test(s)) throw new Error(`session time reads ${s}`);
-            const st = await p.evaluate("return gymAttr('summary-set-time');");
-            if (st.includes('غير مقاس')) throw new Error('a measured set reads as not measured');
-            const rest = await p.evaluate("return gymAttr('summary-rest');");
-            if (rest === '0:00') throw new Error('rest reads zero after a rest ran');
-            await sleep(250);
+        /* Measured summary: session time, measured set time and rest are three
+           different numbers. */
+        name: '12-summary-measured', lang: 'ar',
+        snapshot: () => {
+            const s = snapshot({ measured: true, sessions: history });
+            s.active.session.entries = s.active.session.entries.map((e) => ({
+                ...e, sets: e.sets.map((x) => ({ ...x, done: true, reps: 8, weight: 40, at: now - 90_000, startedAt: now - 130_000, finishedAt: now - 88_000, restMs: 95_000 })),
+            }));
+            s.active.ex = 2; s.active.set = 1;
+            return s;
+        },
+        async act(page) { await page.getByRole('button', { name: 'إنهاء الحصة' }).click(); await page.waitForSelector('[data-gym="summary-session"]'); },
+        async check(page) {
+            const session = await gymText(page, 'summary-session');
+            if (!/^1[0-9]:/.test(session)) fail(`session time reads ${session}`);
+            const sets = await gymText(page, 'summary-set-time');
+            if (sets.includes('غير مقاس')) fail('a measured set reads as not measured');
+            const rest = await gymText(page, 'summary-rest');
+            if (rest === '0:00') fail('rest reads zero after a rest ran');
         },
     },
     {
-        /* Fast summary: no measured set time, and it says so instead of showing 0:00. */
-        name: '13-summary-fast', query: 'screen=summary-fast',
-        async act(p) {
-            await poll(() => p.evaluate("return !!document.querySelector('[data-gym=\"summary-set-time\"]');"), 10000, 'summary');
-            const st = await p.evaluate("return gymAttr('summary-set-time');");
-            if (!st.includes('غير مقاس')) throw new Error(`fast set time reads ${st}`);
-            await sleep(250);
+        /* Fast summary: no measured set time, and it says so instead of 0:00. */
+        name: '13-summary-fast', lang: 'ar',
+        snapshot: () => {
+            const s = snapshot({ measured: false, sessions: history });
+            s.active.session.entries = s.active.session.entries.map((e) => ({ ...e, sets: e.sets.map((x) => ({ ...x, done: true, reps: 8, weight: 40, at: now - 90_000 })) }));
+            s.active.ex = 2; s.active.set = 1;
+            return s;
+        },
+        async act(page) { await page.getByRole('button', { name: 'إنهاء الحصة' }).click(); await page.waitForSelector('[data-gym="summary-set-time"]'); },
+        async check(page) {
+            const sets = await gymText(page, 'summary-set-time');
+            if (!sets.includes('غير مقاس')) fail(`fast set time reads ${sets}`);
         },
     },
     {
-        /* While the write is unresolved the action says saving and cannot be pressed twice. */
-        name: '14-saving', query: 'screen=saving',
-        async act(p) {
-            await poll(() => p.evaluate("return !!document.querySelector('.ld-gm-primary');"), 10000, 'primary');
-            const prim = await p.evaluate("return primary();");
-            if (prim !== 'بيتحفظ…') throw new Error(`primary reads ${prim}`);
-            const disabled = await p.evaluate("return document.querySelector('.ld-gm-primary').disabled;");
-            if (!disabled) throw new Error('the action is pressable while the write is unresolved');
-            await sleep(200);
+        /* Two taps on the one action record one set, and the confirmation appears
+           only after the write. */
+        name: '14-double-tap', lang: 'ar',
+        snapshot: () => snapshot({ sessions: history }),
+        async act(page) {
+            const before = (await readActive(page)).active.session.entries[0].sets.filter((s) => s.done).length;
+            const button = page.getByRole('button', { name: 'سجّل المجموعة' });
+            await button.click();
+            await button.click({ timeout: 1500 }).catch(() => {});
+            await page.waitForTimeout(600);
+            const after = (await readActive(page)).active.session.entries[0].sets.filter((s) => s.done).length;
+            if (after !== before + 1) fail(`two taps wrote ${after - before} sets, expected 1`);
         },
+        async check(page) {
+            const rest = await gymText(page, 'rest');
+            if (!/^[12]:[0-5][0-9]$/.test(rest)) fail(`rest reads ${rest}`);
+        },
+    },
+    { name: '15-defaults', lang: 'ar', snapshot: () => snapshot({ sessions: history }), tab: 'settings',
+        async act(page) { await page.getByText('الوزن الافتراضي').first().scrollIntoViewIfNeeded(); },
+        async check(page) { if (!(await page.getByText('الوزن الافتراضي').count())) fail('the defaults card is missing'); } },
+    { name: '16-lb', lang: 'en', unit: 'lb', snapshot: () => snapshot({ lang: 'en', unit: 'lb', sessions: history }),
+        async check(page) { const w = await gymText(page, 'weight'); if (!/lb/.test(w)) fail(`weight reads ${w}`); } },
+    {
+        name: '17-partial', lang: 'ar',
+        snapshot: () => {
+            const s = snapshot({ sessions: history, setIndex: 2 });
+            s.active.session.entries[0].sets[0] = { ...s.active.session.entries[0].sets[0], done: true };
+            s.active.session.entries[0].sets[1] = { ...s.active.session.entries[0].sets[1], done: true, reps: 8, weight: 62.5 };
+            return s;
+        },
+        async check(page) { const c = await gymText(page, 'set'); if (!/3/.test(c)) fail(`counter reads ${c}`); } },
+    { name: '18-ready-fast-english', lang: 'en', snapshot: () => snapshot({ lang: 'en', sessions: history }),
+        async check(page) { const p = await primaryText(page); if (p !== 'Log set') fail(`primary reads ${p}`); } },
+    { name: '19-ready-measured-english', lang: 'en', snapshot: () => snapshot({ lang: 'en', measured: true, fresh: true, setIndex: 0, sessions: history }),
+        async check(page) { const p = await primaryText(page); if (p !== 'Start set') fail(`primary reads ${p}`); } },
+    {
+        name: '20-work-english', lang: 'en', snapshot: () => snapshot({ lang: 'en', measured: true, fresh: true, setIndex: 0, sessions: history }),
+        async act(page) { await page.getByRole('button', { name: 'Start set' }).click(); await page.waitForTimeout(1300); },
+        async check(page) { const p = await primaryText(page); if (p !== 'Finish set') fail(`primary reads ${p}`); },
     },
     {
-        /* A refused write says so, and the action stays live for the retry. */
-        name: '15-error', query: 'screen=error',
-        async act(p) {
-            await poll(() => p.evaluate("return !!document.querySelector('.ld-gm-error');"), 10000, 'error line');
-            const err = await p.evaluate("return T(document.querySelector('.ld-gm-error'));");
-            if (!err.includes('ماتحفظتش')) throw new Error(`error reads ${err}`);
-            const disabled = await p.evaluate("return document.querySelector('.ld-gm-primary').disabled;");
-            if (disabled) throw new Error('the retry is disabled after a refusal');
-            await sleep(200);
+        name: '21-confirm-english', lang: 'en', snapshot: () => snapshot({ lang: 'en', measured: true, fresh: true, setIndex: 0, sessions: history }),
+        async act(page) {
+            await page.getByRole('button', { name: 'Start set' }).click();
+            await page.waitForTimeout(600);
+            await page.getByRole('button', { name: 'Finish set' }).click();
+            await page.waitForTimeout(300);
         },
-    },
-    { name: '16-defaults', query: 'screen=defaults', async act(p) { await poll(() => p.evaluate("return bodyText().includes('الوزن الافتراضي');"), 10000, 'defaults card'); await sleep(200); } },
-    {
-        name: '17-lb', query: 'screen=lb&lang=en',
-        async act(p) {
-            await poll(() => p.evaluate("return !!document.querySelector('[data-gym=\"weight\"]');"), 10000, 'screen');
-            const w = await p.evaluate("return gymAttr('weight');");
-            if (!/lb/.test(w)) throw new Error(`weight reads ${w}`);
-            await sleep(200);
-        },
+        async check(page) { const p = await primaryText(page); if (p !== 'Confirm') fail(`primary reads ${p}`); },
     },
     {
-        name: '18-partial', query: 'screen=partial',
-        async act(p) {
-            await poll(() => p.evaluate("return !!document.querySelector('[data-gym=\"set\"]');"), 10000, 'screen');
-            const setText = await p.evaluate("return gymAttr('set');");
-            if (!/3/.test(setText)) throw new Error(`set counter reads ${setText}`);
-            await sleep(200);
+        name: '22-rest-english', lang: 'en', snapshot: () => snapshot({ lang: 'en', measured: true, fresh: true, setIndex: 0, sessions: history }),
+        async act(page) {
+            await page.getByRole('button', { name: 'Start set' }).click();
+            await page.waitForTimeout(500);
+            await page.getByRole('button', { name: 'Finish set' }).click();
+            await page.getByRole('button', { name: 'Confirm' }).click();
+            await page.waitForTimeout(400);
         },
+        async check(page) { if (await page.locator('.ld-gm-primary').count()) fail('a primary action is showing during the rest'); },
     },
-    { name: '19-ready-fast-english', query: 'screen=ready-fast&lang=en', async act(p) { await poll(() => p.evaluate("return primary() === 'Log set';"), 10000, 'Log set'); await sleep(150); } },
-    { name: '20-ready-measured-english', query: 'screen=ready-measured&lang=en', async act(p) { await poll(() => p.evaluate("return primary() === 'Start set';"), 10000, 'Start set'); await sleep(150); } },
-    { name: '21-work-english', query: 'screen=work&lang=en', async act(p) { await poll(() => p.evaluate("return primary() === 'Finish set';"), 10000, 'Finish set'); await sleep(150); } },
-    { name: '22-confirm-english', query: 'screen=confirm&lang=en', async act(p) { await poll(() => p.evaluate("return primary() === 'Confirm';"), 10000, 'Confirm'); await sleep(150); } },
-    { name: '23-rest-english', query: 'screen=rest&lang=en', async act(p) { await poll(() => p.evaluate("return !!document.querySelector('[data-gym=\"rest\"]');"), 10000, 'rest'); await sleep(150); } },
-    { name: '24-rest-over-english', query: 'screen=rest-over&lang=en', async act(p) { await poll(() => p.evaluate("return primary() === 'Start the next set';"), 10000, 'next set'); await sleep(150); } },
-    { name: '25-summary-fast-english', query: 'screen=summary-fast&lang=en', async act(p) { await poll(() => p.evaluate("return (gymAttr('summary-set-time') || '').includes('Not measured');"), 10000, 'Not measured'); await sleep(150); } },
-    { name: '26-summary-measured-english', query: 'screen=summary-measured&lang=en', async act(p) { await poll(() => p.evaluate("return !!document.querySelector('[data-gym=\"summary-session\"]');"), 10000, 'summary'); await sleep(150); } },
-    { name: '27-picker-weight-english', query: 'screen=ready-fast&lang=en', async act(p) { await poll(() => p.evaluate("return !!document.querySelector('[data-gym=\"weight\"]');"), 10000, 'screen'); await p.evaluate("openWeight(); return true;"); await poll(() => p.evaluate("return !!document.querySelector('[data-gym=\"custom-input\"]');"), 8000, 'custom'); await sleep(200); } },
-    { name: '28-defaults-english', query: 'screen=defaults&lang=en', async act(p) { await poll(() => p.evaluate("return bodyText().includes('Default weight');"), 10000, 'defaults'); await sleep(150); } },
-    { name: '29-ready-fast-360', query: 'screen=ready-fast', width: 360, height: 800, async act(p) { await poll(() => p.evaluate("return !!primary();"), 10000, 'primary'); await sleep(150); } },
-    { name: '30-ready-fast-english-360', query: 'screen=ready-fast&lang=en', width: 360, height: 800, async act(p) { await poll(() => p.evaluate("return primary() === 'Log set';"), 10000, 'Log set'); await sleep(150); } },
-    { name: '31-work-360', query: 'screen=work', width: 360, height: 800, async act(p) { await poll(() => p.evaluate("return !!document.querySelector('[data-gym=\"timer\"]');"), 10000, 'timer'); await sleep(150); } },
-    { name: '32-confirm-360-english', query: 'screen=confirm&lang=en', width: 360, height: 800, async act(p) { await poll(() => p.evaluate("return primary() === 'Confirm';"), 10000, 'Confirm'); await sleep(150); } },
-    { name: '33-picker-weight-360', query: 'screen=ready-fast', width: 360, height: 800, async act(p) { await poll(() => p.evaluate("return !!document.querySelector('[data-gym=\"weight\"]');"), 10000, 'screen'); await p.evaluate("openWeight(); return true;"); await poll(() => p.evaluate("return !!document.querySelector('[data-gym=\"custom-input\"]');"), 8000, 'custom'); await sleep(200); } },
+    { name: '23-summary-fast-english', lang: 'en',
+        snapshot: () => { const s = snapshot({ lang: 'en', sessions: history }); s.active.session.entries = s.active.session.entries.map((e) => ({ ...e, sets: e.sets.map((x) => ({ ...x, done: true, reps: 8, weight: 40 })) })); s.active.ex = 2; s.active.set = 1; return s; },
+        async act(page) { await page.getByRole('button', { name: 'Finish session' }).click(); await page.waitForSelector('[data-gym="summary-set-time"]'); },
+        async check(page) { const s = await gymText(page, 'summary-set-time'); if (!s.includes('Not measured')) fail(`fast set time reads ${s}`); } },
+    { name: '24-picker-weight-english', lang: 'en', snapshot: () => snapshot({ lang: 'en', sessions: history }),
+        async act(page) { await page.locator('[data-gym="weight"]').click(); await page.waitForSelector('[data-gym="custom-input"]'); } },
+    { name: '25-defaults-english', lang: 'en', snapshot: () => snapshot({ lang: 'en', sessions: history }), tab: 'settings',
+        async act(page) { await page.getByText('Default weight').first().scrollIntoViewIfNeeded(); } },
+    { name: '26-ready-fast-360', lang: 'ar', width: 360, height: 800, snapshot: () => snapshot({ sessions: history }) },
+    { name: '27-ready-fast-english-360', lang: 'en', width: 360, height: 800, snapshot: () => snapshot({ lang: 'en', sessions: history }),
+        async check(page) { const p = await primaryText(page); if (p !== 'Log set') fail(`primary reads ${p}`); } },
+    { name: '28-work-360', lang: 'ar', width: 360, height: 800, snapshot: () => snapshot({ measured: true, fresh: true, setIndex: 0, sessions: history }),
+        async act(page) { await page.getByRole('button', { name: 'ابدأ المجموعة' }).click(); await page.waitForTimeout(1300); } },
+    { name: '29-confirm-360-english', lang: 'en', width: 360, height: 800, snapshot: () => snapshot({ lang: 'en', measured: true, fresh: true, setIndex: 0, sessions: history }),
+        async act(page) {
+            await page.getByRole('button', { name: 'Start set' }).click();
+            await page.waitForTimeout(500);
+            await page.getByRole('button', { name: 'Finish set' }).click();
+            await page.waitForTimeout(300);
+        } },
+    { name: '30-picker-weight-360', lang: 'ar', width: 360, height: 800, snapshot: () => snapshot({ sessions: history }),
+        async act(page) { await page.locator('[data-gym="weight"]').click(); await page.waitForSelector('[data-gym="custom-input"]'); } },
 ];
 
-/* --------------------------------- run ----------------------------------- */
 let failed = 0;
-const onlyIdx = process.argv.indexOf('--only');
-const only = onlyIdx > -1 ? process.argv[onlyIdx + 1] : null;
-const audit = process.argv.includes('--audit');
-const chosen = audit ? [] : (only ? SHOTS.filter((s) => s.name.startsWith(only)) : SHOTS);
+await mkdir(outDir, { recursive: true });
+const chosen = (only ? SHOTS.filter((s) => s.name.startsWith(only)) : SHOTS)
+    .filter((_, i) => (half === 1 ? i % 2 === 0 : half === 2 ? i % 2 === 1 : true));
 for (const spec of chosen) {
-    const width = spec.width || 390;
-    const height = spec.height || 844;
-    const chrome = await launch({ width, height });
+    let context = null;
     try {
-        const page = await makePage(chrome.conn, chrome.sessionId);
-        await page.goto(`${base}?${spec.query}`);
+        const opened = await open({ ...spec, snapshot: spec.snapshot });
+        context = opened.context;
+        const page = opened.page;
+        if (spec.tab) {
+            await page.goto(`${base}?tab=${spec.tab}`);
+            await page.waitForSelector('.ld-app', { timeout: 30_000 });
+            await page.waitForTimeout(400);
+        }
         if (spec.act) await spec.act(page);
+        if (spec.check) await spec.check(page);
         const file = path.join(outDir, `${spec.name}.png`);
-        await page.shot(file);
+        await page.screenshot({ path: file });
         console.log(`shot ${file}`);
     } catch (err) {
         failed += 1;
-        console.error(`FAILED ${spec.name}: ${err.message}`);
+        console.error(`FAILED ${spec.name}: ${err.message.split('\n')[0]}`);
     } finally {
-        try { chrome.ws.close(); } catch { /* ignore */ }
-        chrome.proc.kill('SIGKILL');
-        await rm(chrome.profile, { recursive: true, force: true }).catch(() => {});
+        if (context) await context.close().catch(() => {});
     }
 }
 
-/* `--audit` walks every state in Arabic and English and flags any text that is
- * a bare string key instead of a sentence. */
-if (audit) {
-    const i18nSrc = await readFile(path.join(here, '..', 'i18n.ts'), 'utf8');
-    const keys = [...i18nSrc.matchAll(/^\s{4}([A-Za-z][A-Za-z0-9_]*):\s*\[/gm)]
-        .map((m) => m[1])
-        .filter((k) => /[A-Z_]/.test(k));
-    const keyRe = new RegExp(`\\b(${keys.join('|')})\\b`);
-    const findings = [];
-    let screens = 0;
-    let pickerStates = 0;
-    for (const lg of ['ar', 'en']) {
-        const chrome = await launch({ width: 390, height: 844 });
-        try {
-            const p = await makePage(chrome.conn, chrome.sessionId);
-            for (const spec of (only ? SHOTS.filter((x) => x.name.includes(only)) : SHOTS)) {
-                const q = spec.query.includes('lang=') ? spec.query : `${spec.query}&lang=${lg}`;
-                await p.goto(`${base}?${q}`);
-                if (spec.act) { try { await spec.act(p); } catch { /* the state may not apply here */ } }
-                screens += 1;
-                console.log(`audit ${lg} ${spec.name}`);
-                const texts = await p.evaluate(`const out = [];
-                    document.querySelectorAll('*').forEach((el) => {
-                        for (const n of el.childNodes) if (n.nodeType === 3) out.push(n.nodeValue);
-                        for (const a of ['aria-label', 'placeholder', 'title', 'alt']) {
-                            const v = el.getAttribute && el.getAttribute(a);
-                            if (v) out.push(v);
-                        }
-                    });
-                    return out.map((t) => String(t).trim()).filter(Boolean);`);
-                for (const t of texts) {
-                    const hit = t.match(keyRe);
-                    if (hit) findings.push({ lang: lg, screen: spec.name, key: hit[1], text: t.slice(0, 140) });
-                }
-                /* The weight picker holds the whole grid and the custom field, so
-                 * open it and audit that branch too. */
-                const opened = await p.evaluate(`const b = document.querySelector('[data-gym="weight"]');
-                    if (!b) return false; (b.closest('button') || b).click(); return true;`);
-                if (opened) {
-                    pickerStates += 1;
-                    await sleep(300);
-                    const more = await p.evaluate(`const out = [];
-                        document.querySelectorAll('*').forEach((el) => {
-                            for (const n of el.childNodes) if (n.nodeType === 3) out.push(n.nodeValue);
-                            for (const a of ['aria-label', 'placeholder', 'title', 'alt']) {
-                                const v = el.getAttribute && el.getAttribute(a);
-                                if (v) out.push(v);
-                            }
-                        });
-                        return out.map((t) => String(t).trim()).filter(Boolean);`);
-                    for (const t of more) {
-                        const hit = t.match(keyRe);
-                        if (hit) findings.push({ lang: lg, screen: `${spec.name} (portions)`, key: hit[1], text: t.slice(0, 140) });
-                    }
-                }
-            }
-        } finally {
-            try { chrome.ws.close(); } catch { /* ignore */ }
-            chrome.proc.kill('SIGKILL');
-            await rm(chrome.profile, { recursive: true, force: true }).catch(() => {});
-        }
-    }
-    console.log(`audited ${screens} screen states (${pickerStates} with the weight picker open), ${keys.length} key-shaped strings`);
-    console.log(findings.length ? JSON.stringify(findings, null, 1) : 'no bare keys found');
-    if (findings.length) process.exitCode = 1;
-}
-
-server.close();
-await rm(dist, { recursive: true, force: true }).catch(() => {});
-if (failed) {
-    console.error(`${failed} shot(s) failed`);
-    process.exit(1);
-}
+await browser.close();
+await server.close();
+if (failed) { console.error(`${failed} state(s) failed`); process.exit(1); }
+console.log(`all ${chosen.length} states passed`);

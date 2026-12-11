@@ -7,7 +7,7 @@ path; those belong to the state lane and are used through the interface below.
 
 ## What the app imports
 
-One line in `source/src/style.css`:
+`source/src/style.css` carries the stylesheet import (already added):
 
 ```css
 @import './features/workout/ui/gym.css';
@@ -15,82 +15,40 @@ One line in `source/src/style.css`:
 
 `index.ts` exports `GymSession`, `GymDefaultsCard`, `buildView`, and the types.
 
-## Wiring the screen (`screens/Session.tsx`)
+## Where it is wired
 
-`GymSession` is presentational: one `GymView` in, one `GymActions` out. The
-screen builds the view with `buildView` and maps the actions onto the store
-methods the state lane added. Nothing else in `Session.tsx` changes: the swap
-sheet, the info sheet, the finish flow and the sounds stay where they are.
+`screens/Session.tsx` is the owner of this screen and renders `<GymSession>`:
+the old inline flow is gone, not kept beside it. That file owns the talk to the
+state lane (`db.startSet`, `db.finishSet`, `db.confirmSet`, `db.saveSetFast`,
+`db.skipRest`, `db.extendRest`, `db.settleRest`, `db.setDraft`,
+`db.undoLastSet`), the swap and info sheets, the sounds, and the finish flow.
+`buildView` turns `active` into the screen's view; the screen never reads the
+store and never writes a set.
 
-```tsx
-import { GymSession, buildView } from '../features/workout/ui';
-import type { GymDraftPatch } from '../features/workout/ui';
+The draft is seeded from `seedDraft` (the state lane's rule: the person's own
+draft, then the last work set today, then the settings) on the set the person is
+on, and only when the state holds no draft. A stored draft always wins, so a
+reload lands on the same numbers.
 
-/* inside SessionScreen, after `entry`, `set`, `last` are known */
-const view = buildView({
-    lang, unit: db.settings.unit, active: a, entry, exercise: ex,
-    last: last ? { weight: last.weight, reps: last.reps, bodyweight: last.weight <= 0 } : null,
-    sessions: db.sessions, settings: db.settings, now, saving: pending,
-    groupLabel: ex ? gLabel(ex.group, lang) : '',
-});
+`screens/Settings.tsx` renders `<GymDefaultsCard>` with `settings.defaultWeight`,
+`settings.defaultReps` and `settings.measureSetTime`, and writes them back
+through `db.patchSettings`.
 
-const draft = (patch: GymDraftPatch) => db.patchActive({
-    draft: {
-        weight: patch.weight ?? view.draft.weight,
-        reps: patch.reps ?? view.draft.reps,
-        bodyweight: patch.bodyweight ?? (patch.weight !== undefined ? false : view.draft.bodyweight),
-        source: 'draft',
-    },
-});
+### The one action, per state
 
-<GymSession
-    view={view}
-    summaryOpen={summary}
-    flash={flash}
-    error={db.writeError === 'set' ? t('setNotSaved') : ''}
-    figure={ex ? <Figure ex={ex} height={150} playing={a.phase === 'ready'} /> : undefined}
-    actions={{
-        onDraft: draft,
-        onPickLast: () => db.patchActive({ draft: lastDraftFor(entry.exId) }),
-        onStartSet: () => void db.startSet(),
-        onFinishSet: () => void db.finishSet(),
-        onConfirmSet: () => void db.confirmSet({ weight, reps }),
-        onLogSet: () => void db.saveSetFast({ weight, reps }),
-        onPause: () => update({ pausedLeft: a.endsAt ? Math.max(0, a.endsAt - Date.now()) : 0, endsAt: null }),
-        onResume: () => update({ endsAt: Date.now() + (a.pausedLeft || 0), pausedLeft: null }),
-        onExtendRest: () => void db.extendRest(30000),
-        onSkipRest: () => void db.skipRest(),
-        onUndo: undoLast,
-        onFinishSession: () => setSummary(true),
-        onSwap: () => setSwapOpen(true),
-        onInfo: () => setInfoOpen(true),
-        onSkipExercise: skipExercise,
-        onOpenSet: (i) => { seeded.current = ''; update({ ex: i, set: 0, phase: 'ready', endsAt: null, pausedLeft: null }); },
-        onCloseSummary: () => setSummary(false),
-        onDiscard: discard,
-    }}
-/>
-```
+| State | Primary | Notes |
+| --- | --- | --- |
+| ready, first set, measured | ابدأ المجموعة / Start set | starts the stopwatch |
+| ready, after a set, measured | ابدأ المجموعة التالية / Start the next set | the rest ended; starting stays the person's call |
+| ready, fast path | سجّل المجموعة / Log set | writes the set and starts the rest in one tap |
+| work | خلصت المجموعة / Finish set | pause and resume sit under the clock |
+| confirm | تأكيد / Confirm | the rest is already running and the numbers are still editable |
+| rest, before the deadline | none | only +30 and skip |
+| every set recorded | إنهاء الحصة / Finish session | opens the summary first |
 
-The confirmation is the store's answer, not the screen's: `onConfirmSet` and
-`onLogSet` call a method that resolves only after the write is on disk, and the
-screen shows «تم حفظ المجموعة» on the flash the caller passes in, never on the
-tap. A refusal leaves the same action live and shows the error line.
-
-## Wiring the settings card (`screens/Settings.tsx`)
-
-```tsx
-<GymDefaultsCard
-    lang={lang}
-    unit={s.unit}
-    weight={s.defaultWeight}
-    reps={s.defaultReps}
-    timer={s.measureSetTime}
-    onChange={(patch) => db.patchSettings(patch)}
-/>
-```
-
-Place it under the existing rest card.
+The summary sheet's own button is what closes the session, and the plan card's
+button reads «ملخص الحصة» / Session summary, so no two buttons on the screen
+carry the same name.
 
 ## What the state lane owes this screen
 
@@ -131,25 +89,31 @@ The action labels are «سجّل المجموعة» / Log set, «ابدأ الم
 ## What is stubbed or not built here
 
 - The screen has no opinion about `settings.activeSet`: the work phase counts up
-  from `setStartedAt` and never counts down, per the spec.
+  from `setStartedAt` and never counts down, per the spec. The field stays in
+  `Settings` unused so old backups keep validating.
 - The sounds and the vibration on a timer expiry stay in `Session.tsx`; this
   folder does not play them.
 - Nothing here touches the outbox. A set is written by the state lane's methods,
   which go through the existing queue, so the session still uploads as one
   operation at close.
-- No screenshots of the app shell: the harness below renders the component
-  alone, with the app's real CSS.
+- Bodyweight is offered on a movement whose own equipment is bodyweight. A
+  loaded movement done on a bar (weighted pull-up) has no bodyweight option yet.
 
 ## Dev harness
 
 ```sh
-node src/features/workout/ui/dev/shots.mjs            # 33 states → /downloads/gym-shots
-node src/features/workout/ui/dev/shots.mjs --only 04  # one state
-node src/features/workout/ui/dev/shots.mjs --audit    # every state in ar + en, flags bare keys
-node src/features/workout/ui/dev/check-strings.mjs    # every key used exists, both languages filled
+node src/features/workout/ui/dev/shots.mjs              # 31 states → /downloads/gym-shots
+node src/features/workout/ui/dev/shots.mjs --half 1     # half the states (the run is long)
+node src/features/workout/ui/dev/shots.mjs --only 04    # one state
+node src/features/workout/ui/dev/shots.mjs --no-build   # reuse the last dev build
+node src/features/workout/ui/dev/check-strings.mjs      # every key used exists, both languages filled
 ```
 
-Each state asserts its own outcome before the screenshot is taken: the counter
-reads 2 of 4, the timer is in range, the primary action is the right one for the
-phase, a fast set reads «غير مقاس», a refused write keeps the action live. A
-screenshot that only looks right is not evidence.
+This is not a component harness any more: it builds the app, serves it, seeds the
+same IndexedDB snapshot the e2e suite seeds, opens the session screen and drives
+it with real clicks against the real store. Each state asserts its own outcome
+before the screenshot: the counter, the numbers, the source line, the one action
+for the phase, and the store's own answer afterwards (the confirmed set is on
+disk with its measured stamps, a draft edit reached the disk, two taps wrote one
+set, an expired rest was settled onto the set it followed). A picture that only
+looks right is not evidence.

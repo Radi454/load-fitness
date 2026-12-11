@@ -46,11 +46,18 @@ export function GymSession({ view: v, actions: a, figure, flash, error, summaryO
         : 'fromSettings';
 
     /* Exactly one primary action, and it is the next step of the set. */
+    const allDone = v.progress.total > 0 && v.progress.done >= v.progress.total;
     const primary = ((): { label: string; onClick: () => void; disabled?: boolean } | null => {
+        /* Every set recorded: what is left is finishing the session. */
+        if (allDone) return { label: t('finishSession'), onClick: a.onFinishSession, disabled: v.saving };
         if (v.phase === 'ready') {
-            return v.measured
-                ? { label: t('startSet'), onClick: a.onStartSet, disabled: v.saving }
-                : { label: v.saving ? t('saving') : t('logSet'), onClick: a.onLogSet, disabled: v.saving };
+            /* Measured: after the first set the press starts the next one, which is
+               what the person is told. Fast: the press records the set, so it keeps
+               saying so. */
+            if (v.measured) {
+                return { label: v.progress.done > 0 ? t('startNext') : t('startSet'), onClick: a.onStartSet, disabled: v.saving };
+            }
+            return { label: v.saving ? t('saving') : t('logSet'), onClick: a.onLogSet, disabled: v.saving };
         }
         if (v.phase === 'work') {
             return v.measured
@@ -175,7 +182,7 @@ export function GymSession({ view: v, actions: a, figure, flash, error, summaryO
             </div>
             <div className="ld-row2">
                 <Btn onClick={a.onSkipExercise}>{t('skipExercise')}</Btn>
-                <Btn variant="primary" onClick={a.onFinishSession}>{t('finishSession')}</Btn>
+                <Btn onClick={a.onFinishSession}>{t('summaryShort')}</Btn>
             </div>
         </Card>
 

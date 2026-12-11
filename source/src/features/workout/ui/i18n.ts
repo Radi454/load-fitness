@@ -67,7 +67,8 @@ const T: Record<string, Row> = {
     skipRest: ['Skip rest', 'تخطَّ الراحة'],
     startNext: ['Start the next set', 'ابدأ المجموعة التالية'],
     nextUp: ['Next: {name}', 'اللي جاي: {name}'],
-    finishSession: ['Finish the session', 'إنهاء الحصة'],
+    finishSession: ['Finish session', 'إنهاء الحصة'],
+    summaryShort: ['Session summary', 'ملخص الحصة'],
 
     /* ---- the other controls ---- */
     undoLast: ['Undo last set', 'رجّع آخر مجموعة'],

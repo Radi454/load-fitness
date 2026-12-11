@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "reviewedAt": "2026-12-11",
   "note": "Egyptian dishes and breads, each one a specific recipe computed from the USDA foods in data/foods.json. The numbers are the sum of the listed ingredients divided by the sum of their listed weights, so they describe this recipe and nothing wider: they are not 'every koshari' or 'every fino'. Ingredients are the cooked component where the dish uses one (cooked rice, cooked lentils, cooked mince), so the per-100 g figure is close to the served dish; where a component is listed raw (flour, dry lentils) the mix is weighed before cooking and the note says so. A bread is weighed as dough: baking drives water off, so a baked loaf is lighter than the same dough, and its per-100 g numbers run higher than the record's. Every record whose numbers are an estimate is named '(وصفة تقديرية)' / '(estimated recipe)' so the card says so. No cup, loaf or portion weight is invented: these recipes have no documented portion, so they are grams only.",
   "recipes": [
@@ -235,7 +235,6 @@
       "en": "Stuffed vine leaves (estimated recipe)",
       "ar": "محشي ورق عنب (وصفة تقديرية)",
       "aliases": [
-        "محشي",
         "ورق عنب",
         "محشي ورق عنب",
         "stuffed vine leaves"
@@ -1101,6 +1100,361 @@
           "food": "usda-175043",
           "grams": 10,
           "role": "baker's yeast, dry"
+        }
+      ]
+    },
+    {
+      "id": "eg-rice-vermicelli",
+      "en": "Rice with vermicelli (estimated recipe)",
+      "ar": "رز بالشعرية (وصفة تقديرية)",
+      "aliases": [
+        "رز بالشعرية",
+        "رز بشعرية",
+        "رز مع شعرية",
+        "rice with vermicelli"
+      ],
+      "preparation": "cooked",
+      "note": "رز مسلوق مع شعرية محمّرة في الزيت. الشعرية محسوبة من صف المكرونة المسلوقة (أقرب صف مرخّص)، والزيت هو اللي اتحمّرت فيه.",
+      "ingredients": [
+        {
+          "food": "usda-168878",
+          "grams": 700,
+          "role": "rice, cooked"
+        },
+        {
+          "food": "usda-169737",
+          "grams": 120,
+          "role": "vermicelli, cooked"
+        },
+        {
+          "food": "usda-171017",
+          "grams": 25,
+          "role": "sunflower oil"
+        },
+        {
+          "food": "usda-173468",
+          "grams": 4,
+          "role": "salt"
+        }
+      ]
+    },
+    {
+      "id": "eg-sayadiya",
+      "en": "Sayadiya rice with fish (estimated recipe)",
+      "ar": "صيادية (وصفة تقديرية)",
+      "aliases": [
+        "صيادية",
+        "صيادية سمك",
+        "sayadiya",
+        "sayadieh"
+      ],
+      "preparation": "cooked",
+      "note": "رز مطبوخ مع بصل وكمون وزيت، وفوقه سمك بلطي مشوي. الوزن للرز المطبوخ والسمك المشوي جاهزين.",
+      "ingredients": [
+        {
+          "food": "usda-168878",
+          "grams": 600,
+          "role": "rice, cooked"
+        },
+        {
+          "food": "usda-175177",
+          "grams": 400,
+          "role": "tilapia, grilled"
+        },
+        {
+          "food": "usda-170000",
+          "grams": 150,
+          "role": "onion"
+        },
+        {
+          "food": "usda-171017",
+          "grams": 45,
+          "role": "sunflower oil"
+        },
+        {
+          "food": "usda-170923",
+          "grams": 3,
+          "role": "cumin"
+        },
+        {
+          "food": "usda-173468",
+          "grams": 5,
+          "role": "salt"
+        }
+      ]
+    },
+    {
+      "id": "eg-hamam-mahshi",
+      "en": "Stuffed pigeon (estimated recipe)",
+      "ar": "حمام محشي (وصفة تقديرية)",
+      "aliases": [
+        "حمام محشي",
+        "حمام محشى",
+        "stuffed pigeon"
+      ],
+      "preparation": "cooked",
+      "note": "حمام محشي برز وبصل. لحم الحمام من صف USDA نيء، والوزن للحمة من غير عظم.",
+      "ingredients": [
+        {
+          "food": "usda-171079",
+          "grams": 350,
+          "role": "squab meat, raw"
+        },
+        {
+          "food": "usda-168878",
+          "grams": 150,
+          "role": "rice, cooked"
+        },
+        {
+          "food": "usda-170000",
+          "grams": 50,
+          "role": "onion"
+        },
+        {
+          "food": "usda-171017",
+          "grams": 15,
+          "role": "sunflower oil"
+        },
+        {
+          "food": "usda-173468",
+          "grams": 3,
+          "role": "salt"
+        }
+      ]
+    },
+    {
+      "id": "eg-om-ali",
+      "en": "Om Ali (estimated recipe)",
+      "ar": "أم علي (وصفة تقديرية)",
+      "aliases": [
+        "أم علي",
+        "ام علي",
+        "om ali",
+        "omm ali"
+      ],
+      "preparation": "cooked",
+      "note": "لبن كامل وكريمة وسكر وعجين فيلو ومكسرات، مخبوزة. عجين الفيلو هو أقرب صف مرخّص لعجين أم علي، واللبن بالوزن مش بالكوب.",
+      "ingredients": [
+        {
+          "food": "usda-746782",
+          "grams": 500,
+          "role": "whole milk"
+        },
+        {
+          "food": "usda-170859",
+          "grams": 150,
+          "role": "cream"
+        },
+        {
+          "food": "usda-172791",
+          "grams": 120,
+          "role": "phyllo pastry"
+        },
+        {
+          "food": "usda-169655",
+          "grams": 60,
+          "role": "sugar"
+        },
+        {
+          "food": "usda-170187",
+          "grams": 50,
+          "role": "walnuts"
+        }
+      ]
+    },
+    {
+      "id": "eg-qatayef",
+      "en": "Qatayef (estimated recipe)",
+      "ar": "قطايف (وصفة تقديرية)",
+      "aliases": [
+        "قطايف",
+        "قطايف بالمكسرات",
+        "qatayef",
+        "katayef"
+      ],
+      "preparation": "cooked",
+      "note": "عجينة دقيق وسميد وماء وخميرة، محشية عين جمل، مع شربات سكر، ومتحمّرة في زيت.",
+      "ingredients": [
+        {
+          "food": "usda-168894",
+          "grams": 250,
+          "role": "white flour"
+        },
+        {
+          "food": "usda-168933",
+          "grams": 100,
+          "role": "semolina"
+        },
+        {
+          "food": "usda-173647",
+          "grams": 450,
+          "role": "water"
+        },
+        {
+          "food": "usda-175043",
+          "grams": 4,
+          "role": "yeast"
+        },
+        {
+          "food": "usda-169655",
+          "grams": 120,
+          "role": "sugar for syrup"
+        },
+        {
+          "food": "usda-170187",
+          "grams": 100,
+          "role": "walnuts"
+        },
+        {
+          "food": "usda-171017",
+          "grams": 60,
+          "role": "sunflower oil"
+        },
+        {
+          "food": "usda-173468",
+          "grams": 2,
+          "role": "salt"
+        }
+      ]
+    },
+    {
+      "id": "eg-luqmet-el-qadi",
+      "en": "Luqmet el qadi (estimated recipe)",
+      "ar": "لقمة القاضي (وصفة تقديرية)",
+      "aliases": [
+        "لقمة القاضي",
+        "لقمة القاضى",
+        "luqmet el qadi",
+        "awameh"
+      ],
+      "preparation": "cooked",
+      "note": "عجينة دقيق وماء وخميرة، مقلية في زيت، ومغموسة في شربات سكر. الزيت المحسوب هو كل زيت التحمير، فالسعرات أعلى من اللي على الطبق.",
+      "ingredients": [
+        {
+          "food": "usda-168894",
+          "grams": 300,
+          "role": "white flour"
+        },
+        {
+          "food": "usda-173647",
+          "grams": 260,
+          "role": "water"
+        },
+        {
+          "food": "usda-175043",
+          "grams": 5,
+          "role": "yeast"
+        },
+        {
+          "food": "usda-169655",
+          "grams": 150,
+          "role": "sugar for syrup"
+        },
+        {
+          "food": "usda-171017",
+          "grams": 200,
+          "role": "sunflower oil for frying"
+        },
+        {
+          "food": "usda-173468",
+          "grams": 2,
+          "role": "salt"
+        }
+      ]
+    },
+    {
+      "id": "eg-feteer-meat",
+      "en": "Meat feteer (estimated recipe)",
+      "ar": "فطيرة باللحمة (وصفة تقديرية)",
+      "aliases": [
+        "فطيرة باللحمة",
+        "فطيرة لحمة",
+        "meat feteer",
+        "meat pie"
+      ],
+      "preparation": "cooked",
+      "note": "فطير مشلتت محشي لحمة مفرومة وبصل. الفطير نفسه وصفة محسوبة في نفس الكتالوج، فالرقم هنا تقدير فوق تقدير.",
+      "ingredients": [
+        {
+          "food": "eg-feteer-meshaltet",
+          "grams": 400,
+          "role": "feteer pastry"
+        },
+        {
+          "food": "usda-171796",
+          "grams": 250,
+          "role": "minced beef, raw"
+        },
+        {
+          "food": "usda-170000",
+          "grams": 100,
+          "role": "onion"
+        },
+        {
+          "food": "usda-171017",
+          "grams": 20,
+          "role": "sunflower oil"
+        },
+        {
+          "food": "usda-173468",
+          "grams": 3,
+          "role": "salt"
+        }
+      ]
+    },
+    {
+      "id": "eg-mahshi-mixed",
+      "en": "Mixed mahshi (estimated recipe)",
+      "ar": "محشي مشكّل (وصفة تقديرية)",
+      "aliases": [
+        "محشي مشكل",
+        "محشي",
+        "محشي مشكّل",
+        "mixed mahshi",
+        "stuffed vegetables"
+      ],
+      "preparation": "cooked",
+      "note": "كوسة وورق عنب وفلفل محشيين رز ولحمة مفرومة وطماطم وبصل. الوزن للخضار النيء والحشو قبل الطهي.",
+      "ingredients": [
+        {
+          "food": "usda-169291",
+          "grams": 400,
+          "role": "zucchini, raw"
+        },
+        {
+          "food": "usda-168575",
+          "grams": 100,
+          "role": "grape leaves, raw"
+        },
+        {
+          "food": "usda-168878",
+          "grams": 300,
+          "role": "rice, cooked"
+        },
+        {
+          "food": "usda-171796",
+          "grams": 200,
+          "role": "minced beef, raw"
+        },
+        {
+          "food": "usda-170000",
+          "grams": 100,
+          "role": "onion"
+        },
+        {
+          "food": "usda-170457",
+          "grams": 150,
+          "role": "tomato"
+        },
+        {
+          "food": "usda-171017",
+          "grams": 45,
+          "role": "sunflower oil"
+        },
+        {
+          "food": "usda-173468",
+          "grams": 5,
+          "role": "salt"
         }
       ]
     }

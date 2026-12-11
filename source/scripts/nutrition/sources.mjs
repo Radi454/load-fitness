@@ -80,13 +80,13 @@ export const SOURCE_BY_PROVIDER = Object.fromEntries(SOURCES.map((source) => [so
    the reader's cache key changes with it. builtAt is a constant, never a clock
    reading: two runs must produce byte-identical files. */
 export const RELEASE = {
-    releaseId: '2026.12.6',
+    releaseId: '2026.12.7',
     catalogVersion: 1,
     builtAt: '2026-12-11T00:00:00.000Z',
     reviewedAt: '2026-12-11',
     recipeBook: {
         id: 'eg-recipes',
-        version: '2',
+        version: '3',
         reviewedAt: '2026-12-11',
         license: 'CC0-1.0',
         basis:

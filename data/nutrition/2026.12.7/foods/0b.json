@@ -1,0 +1,729 @@
+{
+  "releaseId": "2026.12.7",
+  "foods": {
+    "eg-kofta": {
+      "foodId": "eg-kofta",
+      "revision": 1,
+      "names": {
+        "en": "Grilled kofta (estimated recipe)",
+        "ar": "كفتة مشوية (وصفة تقديرية)",
+        "aliases": [
+          "كفتة",
+          "كفتة مشوية",
+          "kofta"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "recipe_estimate",
+        "datasetVersion": "eg-recipes/3",
+        "recordId": "eg-kofta",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "recipe_estimate",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 197.60555555555555,
+        "protein_g": 19.71353703703704,
+        "carb_g": 2.563925925925926,
+        "fat_g": 11.613018518518519,
+        "fiber_g": 0.6501851851851852,
+        "sugar_g": 0.8472777777777779,
+        "satfat_g": 4.3954611111111115,
+        "vitamin_a_rae": 26.066666666666666,
+        "vitamin_c": 8.802037037037037,
+        "vitamin_d": 0,
+        "vitamin_e": 0.15661111111111112,
+        "vitamin_k": 92.71037037037037,
+        "thiamin_b1": 0.05125925925925926,
+        "riboflavin_b2": 0.14329814814814815,
+        "niacin_b3": 4.1078018518518515,
+        "vitamin_b6": 0.31367962962962964,
+        "folate_dfe": 18.748148148148147,
+        "vitamin_b12": 1.9555555555555555,
+        "calcium": 32.294444444444444,
+        "iron": 2.7169444444444446,
+        "magnesium": 22.861111111111114,
+        "potassium": 308.3,
+        "sodium": 417.062962962963,
+        "zinc": 4.797,
+        "phosphorus": 158.61666666666667,
+        "selenium": 16.07203703703704
+      },
+      "portions": [],
+      "reviewedAt": "2026-12-11"
+    },
+    "eg-mesaqaa": {
+      "foodId": "eg-mesaqaa",
+      "revision": 1,
+      "names": {
+        "en": "Moussaka, Egyptian style (estimated recipe)",
+        "ar": "مسقعة (وصفة تقديرية)",
+        "aliases": [
+          "مسقعة",
+          "باذنجان بالصلصة",
+          "moussaka"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "recipe_estimate",
+        "datasetVersion": "eg-recipes/3",
+        "recordId": "eg-mesaqaa",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "recipe_estimate",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 82.8082901554404,
+        "protein_g": 1.1061139896373056,
+        "carb_g": 6.431088082901554,
+        "fat_g": 6.3925388601036275,
+        "fiber_g": 2.2590673575129534,
+        "sugar_g": 3.5483937823834197,
+        "satfat_g": 0.6629948186528498,
+        "vitamin_a_rae": 12.373056994818652,
+        "vitamin_c": 6.360621761658031,
+        "vitamin_d": 0,
+        "vitamin_e": 3.003730569948186,
+        "vitamin_k": 4.338860103626944,
+        "thiamin_b1": 0.03958549222797928,
+        "riboflavin_b2": 0.03478756476683938,
+        "niacin_b3": 0.6121658031088084,
+        "vitamin_b6": 0.10050777202072539,
+        "folate_dfe": 17.989637305699485,
+        "vitamin_b12": 0,
+        "calcium": 13.803108808290155,
+        "iron": 0.3524870466321244,
+        "magnesium": 13.093264248704662,
+        "potassium": 236.6943005181347,
+        "sodium": 206.13471502590676,
+        "zinc": 0.18321243523316064,
+        "phosphorus": 26.94300518134715,
+        "selenium": 0.6005181347150259
+      },
+      "portions": [],
+      "reviewedAt": "2026-12-11"
+    },
+    "usda-167587": {
+      "foodId": "usda-167587",
+      "revision": 1,
+      "names": {
+        "en": "Candies, milk chocolate",
+        "ar": "شوكولاتة باللبن",
+        "aliases": [
+          "شوكولاتة",
+          "شوكولاته",
+          "chocolate",
+          "milk chocolate"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "167587",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 535,
+        "protein_g": 7.65,
+        "carb_g": 59.4,
+        "fat_g": 29.66,
+        "fiber_g": 3.4,
+        "sugar_g": 51.5,
+        "satfat_g": 18.509,
+        "vitamin_a_rae": 59,
+        "vitamin_c": 0,
+        "vitamin_d": 0,
+        "vitamin_e": 0.51,
+        "vitamin_k": 5.7,
+        "thiamin_b1": 0.112,
+        "riboflavin_b2": 0.298,
+        "niacin_b3": 0.386,
+        "vitamin_b6": 0.036,
+        "folate_dfe": 11,
+        "vitamin_b12": 0.75,
+        "calcium": 189,
+        "iron": 2.35,
+        "magnesium": 63,
+        "potassium": 372,
+        "sodium": 79,
+        "zinc": 2.3,
+        "phosphorus": 208,
+        "selenium": 4.5
+      },
+      "portions": [
+        {
+          "id": "usda-167587-p1",
+          "label": {
+            "en": "1 bar, miniature",
+            "ar": null
+          },
+          "amount": 7,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-167587-p2",
+          "label": {
+            "en": "1 bar (1.55 oz)",
+            "ar": null
+          },
+          "amount": 44,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-167587-p3",
+          "label": {
+            "en": "1 cup chips",
+            "ar": null
+          },
+          "amount": 168,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-168191": {
+      "foodId": "usda-168191",
+      "revision": 1,
+      "names": {
+        "en": "Dates, medjool",
+        "ar": "بلح",
+        "aliases": [
+          "بلح",
+          "تمر",
+          "dates"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "168191",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 277,
+        "protein_g": 1.81,
+        "carb_g": 74.97,
+        "fat_g": 0.15,
+        "fiber_g": 6.7,
+        "sugar_g": 66.47,
+        "satfat_g": null,
+        "vitamin_a_rae": 7,
+        "vitamin_c": 0,
+        "vitamin_d": 0,
+        "vitamin_e": null,
+        "vitamin_k": 2.7,
+        "thiamin_b1": 0.05,
+        "riboflavin_b2": 0.06,
+        "niacin_b3": 1.61,
+        "vitamin_b6": 0.249,
+        "folate_dfe": 15,
+        "vitamin_b12": null,
+        "calcium": 64,
+        "iron": 0.9,
+        "magnesium": 54,
+        "potassium": 696,
+        "sodium": 1,
+        "zinc": 0.44,
+        "phosphorus": 62,
+        "selenium": null
+      },
+      "portions": [
+        {
+          "id": "usda-168191-p1",
+          "label": {
+            "en": "1 date, pitted",
+            "ar": null
+          },
+          "amount": 24,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-168894": {
+      "foodId": "usda-168894",
+      "revision": 1,
+      "names": {
+        "en": "Wheat flour, white, all-purpose, enriched, bleached",
+        "ar": "دقيق أبيض",
+        "aliases": [
+          "دقيق",
+          "طحين",
+          "flour",
+          "Wheat flour, white, all-purpose"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "168894",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 364,
+        "protein_g": 10.33,
+        "carb_g": 76.31,
+        "fat_g": 0.98,
+        "fiber_g": 2.7,
+        "sugar_g": 0.27,
+        "satfat_g": 0.155,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 0,
+        "vitamin_d": 0,
+        "vitamin_e": 0.06,
+        "vitamin_k": 0.3,
+        "thiamin_b1": 0.785,
+        "riboflavin_b2": 0.494,
+        "niacin_b3": 5.904,
+        "vitamin_b6": 0.044,
+        "folate_dfe": 291,
+        "vitamin_b12": 0,
+        "calcium": 15,
+        "iron": 4.64,
+        "magnesium": 22,
+        "potassium": 107,
+        "sodium": 2,
+        "zinc": 0.7,
+        "phosphorus": 108,
+        "selenium": 33.9
+      },
+      "portions": [
+        {
+          "id": "usda-168894-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "1 كوب"
+          },
+          "amount": 125,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-169655": {
+      "foodId": "usda-169655",
+      "revision": 1,
+      "names": {
+        "en": "Sugars, granulated",
+        "ar": "سكر",
+        "aliases": [
+          "سكر",
+          "sugar"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "169655",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 387,
+        "protein_g": 0,
+        "carb_g": 99.98,
+        "fat_g": 0,
+        "fiber_g": 0,
+        "sugar_g": 99.8,
+        "satfat_g": 0,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 0,
+        "vitamin_d": 0,
+        "vitamin_e": 0,
+        "vitamin_k": 0,
+        "thiamin_b1": 0,
+        "riboflavin_b2": 0.019,
+        "niacin_b3": 0,
+        "vitamin_b6": 0,
+        "folate_dfe": 0,
+        "vitamin_b12": 0,
+        "calcium": 1,
+        "iron": 0.05,
+        "magnesium": 0,
+        "potassium": 2,
+        "sodium": 1,
+        "zinc": 0.01,
+        "phosphorus": 0,
+        "selenium": 0.6
+      },
+      "portions": [
+        {
+          "id": "usda-169655-p1",
+          "label": {
+            "en": "1 serving packet",
+            "ar": null
+          },
+          "amount": 2.8,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169655-p2",
+          "label": {
+            "en": "1 tsp",
+            "ar": "1 ملعقة صغيرة"
+          },
+          "amount": 4.2,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169655-p3",
+          "label": {
+            "en": "1 cup",
+            "ar": "1 كوب"
+          },
+          "amount": 200,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169655-p4",
+          "label": {
+            "en": "1 serving 1 cube",
+            "ar": null
+          },
+          "amount": 2.3,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-171319": {
+      "foodId": "usda-171319",
+      "revision": 1,
+      "names": {
+        "en": "Spices, chili powder",
+        "ar": "شطة",
+        "aliases": [
+          "شطة",
+          "فلفل حار",
+          "chili powder"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "171319",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 282,
+        "protein_g": 13.46,
+        "carb_g": 49.7,
+        "fat_g": 14.28,
+        "fiber_g": 34.8,
+        "sugar_g": 7.19,
+        "satfat_g": 2.462,
+        "vitamin_a_rae": 1483,
+        "vitamin_c": 0.7,
+        "vitamin_d": 0,
+        "vitamin_e": 38.14,
+        "vitamin_k": 105.7,
+        "thiamin_b1": 0.25,
+        "riboflavin_b2": 0.94,
+        "niacin_b3": 11.6,
+        "vitamin_b6": 2.094,
+        "folate_dfe": 28,
+        "vitamin_b12": 0,
+        "calcium": 330,
+        "iron": 17.3,
+        "magnesium": 149,
+        "potassium": 1950,
+        "sodium": 2867,
+        "zinc": 4.3,
+        "phosphorus": 300,
+        "selenium": 20.4
+      },
+      "portions": [
+        {
+          "id": "usda-171319-p1",
+          "label": {
+            "en": "1 tsp",
+            "ar": "1 ملعقة صغيرة"
+          },
+          "amount": 2.7,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-171319-p2",
+          "label": {
+            "en": "1 tbsp",
+            "ar": "1 ملعقة كبيرة"
+          },
+          "amount": 8,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-171320": {
+      "foodId": "usda-171320",
+      "revision": 1,
+      "names": {
+        "en": "Spices, cinnamon, ground",
+        "ar": "قرفة",
+        "aliases": [
+          "قرفة",
+          "cinnamon"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "171320",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 247,
+        "protein_g": 3.99,
+        "carb_g": 80.59,
+        "fat_g": 1.24,
+        "fiber_g": 53.1,
+        "sugar_g": 2.17,
+        "satfat_g": 0.345,
+        "vitamin_a_rae": 15,
+        "vitamin_c": 3.8,
+        "vitamin_d": 0,
+        "vitamin_e": 2.32,
+        "vitamin_k": 31.2,
+        "thiamin_b1": 0.022,
+        "riboflavin_b2": 0.041,
+        "niacin_b3": 1.332,
+        "vitamin_b6": 0.158,
+        "folate_dfe": 6,
+        "vitamin_b12": 0,
+        "calcium": 1002,
+        "iron": 8.32,
+        "magnesium": 60,
+        "potassium": 431,
+        "sodium": 10,
+        "zinc": 1.83,
+        "phosphorus": 64,
+        "selenium": 3.1
+      },
+      "portions": [
+        {
+          "id": "usda-171320-p1",
+          "label": {
+            "en": "1 tsp",
+            "ar": "1 ملعقة صغيرة"
+          },
+          "amount": 2.6,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-171320-p2",
+          "label": {
+            "en": "1 tbsp",
+            "ar": "1 ملعقة كبيرة"
+          },
+          "amount": 7.8,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-172237": {
+      "foodId": "usda-172237",
+      "revision": 1,
+      "names": {
+        "en": "Vinegar, distilled",
+        "ar": "خل",
+        "aliases": [
+          "خل",
+          "vinegar"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "172237",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_ml"
+      },
+      "nutrients": {
+        "energy_kcal": 18.107406,
+        "protein_g": 0,
+        "carb_g": 0.040238680000000006,
+        "fat_g": 0,
+        "fiber_g": 0,
+        "sugar_g": 0.040238680000000006,
+        "satfat_g": 0,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 0,
+        "vitamin_d": 0,
+        "vitamin_e": 0,
+        "vitamin_k": 0,
+        "thiamin_b1": 0,
+        "riboflavin_b2": 0,
+        "niacin_b3": 0,
+        "vitamin_b6": 0,
+        "folate_dfe": 0,
+        "vitamin_b12": 0,
+        "calcium": 6.035802,
+        "iron": 0.03017901,
+        "magnesium": 1.005967,
+        "potassium": 2.011934,
+        "sodium": 2.011934,
+        "zinc": 0.010059670000000001,
+        "phosphorus": 4.023868,
+        "selenium": 0.5029835
+      },
+      "density": {
+        "gramsPerMl": 1.005967,
+        "source": "USDA FoodData Central - SR Legacy 2018-04, FDC 172237 (Vinegar, distilled): 1 cup = 238 g"
+      },
+      "portions": [
+        {
+          "id": "usda-172237-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "كوب"
+          },
+          "amount": 236.6,
+          "unit": "ml",
+          "source": "usda"
+        },
+        {
+          "id": "usda-172237-p2",
+          "label": {
+            "en": "1 tbsp",
+            "ar": "ملعقة كبيرة"
+          },
+          "amount": 14.8,
+          "unit": "ml",
+          "source": "usda"
+        },
+        {
+          "id": "usda-172237-p3",
+          "label": {
+            "en": "1 tsp",
+            "ar": "ملعقة صغيرة"
+          },
+          "amount": 4.9,
+          "unit": "ml",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-173753": {
+      "foodId": "usda-173753",
+      "revision": 1,
+      "names": {
+        "en": "Broadbeans (fava beans), mature seeds, cooked, boiled, without salt",
+        "ar": "فول مسلوق",
+        "aliases": [
+          "فول",
+          "فول حبوب",
+          "fava beans",
+          "broad beans",
+          "ful",
+          "Broadbeans (fava beans), cooked"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "173753",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 110,
+        "protein_g": 7.6,
+        "carb_g": 19.65,
+        "fat_g": 0.4,
+        "fiber_g": 5.4,
+        "sugar_g": 1.82,
+        "satfat_g": 0.066,
+        "vitamin_a_rae": 1,
+        "vitamin_c": 0.3,
+        "vitamin_d": 0,
+        "vitamin_e": 0.02,
+        "vitamin_k": 2.9,
+        "thiamin_b1": 0.097,
+        "riboflavin_b2": 0.089,
+        "niacin_b3": 0.711,
+        "vitamin_b6": 0.072,
+        "folate_dfe": 104,
+        "vitamin_b12": 0,
+        "calcium": 36,
+        "iron": 1.5,
+        "magnesium": 43,
+        "potassium": 268,
+        "sodium": 5,
+        "zinc": 1.01,
+        "phosphorus": 125,
+        "selenium": 2.6
+      },
+      "portions": [
+        {
+          "id": "usda-173753-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "1 كوب"
+          },
+          "amount": 170,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    }
+  }
+}

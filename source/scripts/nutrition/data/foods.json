@@ -1806,6 +1806,32 @@
         "cookies"
       ],
       "preparation": "unspecified"
+    },
+    {
+      "fdcId": 171079,
+      "dataset": "usda_sr_legacy",
+      "en": "Squab, (pigeon), meat only, raw",
+      "ar": "حمام (لحم) نيء",
+      "aliases": [
+        "حمام",
+        "لحم حمام",
+        "squab",
+        "pigeon"
+      ],
+      "preparation": "raw"
+    },
+    {
+      "fdcId": 172791,
+      "dataset": "usda_sr_legacy",
+      "en": "Phyllo dough",
+      "ar": "عجين فيلو",
+      "aliases": [
+        "فيلو",
+        "عجين فيلو",
+        "phyllo",
+        "filo"
+      ],
+      "preparation": "raw"
     }
   ]
 }

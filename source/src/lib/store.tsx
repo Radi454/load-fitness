@@ -14,6 +14,7 @@ import { BACKUP_VERSION } from './storage';
 import { DB_SUFFIX, NUTRITION } from './features';
 import { nutritionStore } from './nutrition-bridge';
 import { mergePulled, SyncClient, syncConfigFromSession } from './sync/app';
+import { closeSessionStep } from './sync/close';
 import { setSyncConfig } from './sync/config';
 import type { SyncAuth, SyncErrorKind } from './sync/app';
 import {
@@ -528,7 +529,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         savingRef.current += 1;
         setSaving(savingRef.current);
         try {
-            const res = await queue.commit((cur) => {
+            /* The intent to upload is written before the state, so a crash between
+               the two leaves work for the next pass rather than a session that looks
+               saved and can never leave this device. */
+            let step;
+            try {
+                step = await closeSessionStep({
+                    client: syncClient.current,
+                    snapshot: queue.current() || emptySnapshot(),
+                    end,
+                    commit: () => queue.commit((cur) => {
                 const base = cur || emptySnapshot();
                 const a = safeActive(base.active);
                 if (!a) return base;
@@ -548,7 +558,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                     }
                 }
                 return { ...base, sessions, settings, active: null };
-            });
+                    }),
+                });
+            } catch (err) {
+                /* The intent could not be written. The session stays open, which is
+                   recoverable, instead of being saved with no way to ever reach the
+                   account. */
+                setWriteError((cur) => (cur === 'set' ? 'set' : 'close'));
+                return false;
+            }
+            const res = step.result;
             setSnap(queue.current() || res.state);
             if (!res.ok) {
                 /* The session is still open: say so, and keep a refused set's own
@@ -557,18 +576,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                 return false;
             }
             setWriteError((cur) => (cur === 'set' ? 'set' : null));
-            /* The closed session is what the account gets: it is queued in the
-               outbox only now, after its write is on the device, so the op the
-               server receives is a session that really exists here. This is the
-               call the sync branch had on the finish path; the save fix moved the
-               close onto the queue and it went with the old path. */
-            const closed = queue.current()?.sessions.find((x) => x.end === end);
-            const client = syncClient.current;
-            if (closed && client) {
-                client.enqueueSession(closed)
-                    .then((queued) => { if (queued) return syncOnce(client); })
-                    .catch((err) => setSync((cur) => ({ ...cur, state: 'error', pending: 0, error: err instanceof Error ? err.message : String(err) })));
-            }
+            /* The intent is already on the queue; the pass only has to send it. */
+            if (step.intent && syncClient.current) void syncOnce(syncClient.current);
             return true;
         } finally {
             savingRef.current -= 1;

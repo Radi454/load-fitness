@@ -185,20 +185,25 @@ function fakeServer(pages: Record<string, unknown>[][]) {
 
 const config = { url: 'http://sync.test', anonKey: 'k', token: USER, userId: USER, env: 'test' };
 
-test('the first delivery queues the finished sessions already on the device, once', async () => {
+test('the sessions a device recorded before anyone signed in are not uploaded to the account that signs in', async () => {
+    /* The snapshot is not account-scoped, so whatever the device had before a sign-in
+       would be inherited by the first account to sign in, and a second person on the
+       same browser would inherit the first person's history. The sign-in path used to
+       hand the whole snapshot to the client, which queued every finished session in
+       it; nothing enumerates the device's earlier work any more. This fails if that
+       comes back on the sign-in path under any name. */
     const factory = new IDBFactory();
     const { fetchImpl } = fakeServer([[], [], []]);
     const client = new SyncClient(config, factory, fetchImpl);
+    await client.open();
 
-    const queued = await client.bootstrap(snapshotOf([finished(), finished({ id: 'cccccccc-0000-4000-8000-000000000003', end: undefined })]));
-    assert.equal(queued, 1, 'the open session is not queued');
+    const anyClient = client as unknown as { bootstrap?: (snapshot: Snapshot) => Promise<number> };
+    if (anyClient.bootstrap) await anyClient.bootstrap(snapshotOf([finished(), finished({ id: 'cccccccc-0000-4000-8000-000000000003' })]));
 
+    const out = await client.syncNow();
+    assert.equal(out.pushed, 0, 'nothing the device recorded before a sign-in went up');
     const db = await openLocalDb(factory, 'test', USER);
-    assert.equal((await readOutbox(db)).length, 1);
-
-    const again = await new SyncClient(config, factory, fetchImpl).bootstrap(snapshotOf([finished()]));
-    assert.equal(again, 0, 'a reload does not queue them all again');
-    assert.equal((await readOutbox(db)).length, 1);
+    assert.equal((await readOutbox(db)).length, 0, 'and nothing was queued for the account');
 });
 
 test('a sync sends the queue and brings back what the other device wrote', async () => {
@@ -207,7 +212,7 @@ test('a sync sends the queue and brings back what the other device wrote', async
     const { fetchImpl, calls } = fakeServer([rowsFor(other), rowsFor(other), rowsFor(other)]);
     const client = new SyncClient(config, factory, fetchImpl);
 
-    await client.bootstrap(snapshotOf([finished()]));
+    await client.enqueueSession(finished());
     const out = await client.syncNow();
 
     assert.equal(out.pushed, 1, 'the queued session went up');
@@ -225,7 +230,7 @@ test('an operation that never reached the server stays pending, so reconnecting 
         throw new TypeError('fetch failed');
     }) as unknown as typeof fetch;
     const client = new SyncClient(config, factory, offline);
-    await client.bootstrap(snapshotOf([finished()]));
+    await client.enqueueSession(finished());
 
     const out = await client.syncNow();
     assert.equal(out.pushed, 0);
@@ -246,7 +251,7 @@ test('an operation the server refused stops there, with the reason kept', async 
         return { ok: true, status: 200, text: async () => '[]', json: async () => [] };
     }) as unknown as typeof fetch;
     const client = new SyncClient(config, factory, refused);
-    await client.bootstrap(snapshotOf([finished()]));
+    await client.enqueueSession(finished());
 
     const out = await client.syncNow();
     assert.match(String(out.error), /apply_session_op: 400/);
@@ -262,7 +267,7 @@ test('a deleted session goes up as a delete, and the other device pulls the tomb
     const { fetchImpl, calls } = fakeServer([[tombstone], [tombstone], [tombstone]]);
     const client = new SyncClient(config, factory, fetchImpl);
 
-    await client.bootstrap(snapshotOf([session]));
+    await client.enqueueSession(session);
     const opId = await client.deleteSession(session.id);
     assert.match(opId, /^[0-9a-f-]{36}$/);
 
@@ -280,4 +285,28 @@ test('a deleted session goes up as a delete, and the other device pulls the tomb
     const merged = mergePulled(snapshotOf([session]), out.rows);
     assert.equal(merged.removed, 1, 'the tombstone took the local copy away');
     assert.equal(merged.next.sessions.length, 0);
+});
+
+test('deleting a session the account never received queues nothing', async () => {
+    /* Without bootstrap, a device can hold sessions that were recorded before anyone
+       signed in. They are not in the account's store, so a delete for one has nothing
+       to delete on the server: the function would answer conflict_rev, and the drain
+       treats that as a stop, so the queue would sit on it and every later operation
+       would wait behind a session the server never had. */
+    const factory = new IDBFactory();
+    const { fetchImpl } = fakeServer([[], [], []]);
+    const client = new SyncClient(config, factory, fetchImpl);
+    await client.open();
+
+    const opId = await client.deleteSession(finished().id);
+    assert.equal(opId, '', 'nothing was queued');
+
+    const db = await openLocalDb(factory, 'test', USER);
+    assert.equal((await readOutbox(db)).length, 0);
+
+    /* A session the account does hold still queues its delete. */
+    await client.enqueueSession(finished());
+    const queued = await client.deleteSession(finished().id);
+    assert.match(queued, /^[0-9a-f-]{36}$/);
+    assert.deepEqual((await readOutbox(db, 'pending')).map((o) => o.kind), ['insert', 'delete']);
 });

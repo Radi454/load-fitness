@@ -367,7 +367,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         syncClient.current = client;
         (async () => {
             await client.open();
-            await client.bootstrap(snapRef.current || emptySnapshot());
             await syncOnce(client);
         })().catch((err) => {
             setSync((cur) => ({ ...cur, state: 'error', pending: 0, error: err instanceof Error ? err.message : String(err) }));

@@ -29,7 +29,7 @@ import { SessionExpiredError } from './auth';
 import type { AuthEndpoint, SyncSession, TokenSource } from './auth';
 import { drainOutbox, pullOnce, requeueFailed } from './engine';
 import type { Transport } from './engine';
-import { commitUnit, openLocalDb, readMeta, readOutbox, readRows, writeMeta } from './local';
+import { commitUnit, openLocalDb, readOutbox, readRows } from './local';
 import type { OutboxOp, Row } from './local';
 import { migrateSnapshot, sessionRowId } from './migrate';
 import { HttpError, postgrestTransport } from './postgrest';
@@ -37,7 +37,6 @@ import { HttpError, postgrestTransport } from './postgrest';
 /** The tables the app pulls. The order does not matter; the id of each row does. */
 export const PULL_TABLES = ['workout_sessions', 'workout_entries', 'workout_sets'];
 
-const BOOTSTRAP_KEY = 'bootstrap_at';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type SyncConfig = {
@@ -377,24 +376,6 @@ export class SyncClient {
         return this.db;
     }
 
-    /**
-     * The first delivery (§6): every finished session already on this device goes
-     * up once. A marker keeps a reload from queueing them all again.
-     */
-    async bootstrap(snapshot: Snapshot): Promise<number> {
-        await this.open();
-        const db = this.need();
-        if (await readMeta<number>(db, BOOTSTRAP_KEY)) return 0;
-        const units = snapshot.sessions
-            .map((s) => sessionUnit(s))
-            .filter((u): u is SessionUnit => !!u);
-        if (units.length) {
-            await commitUnit(db, { rows: units.flatMap((u) => u.rows), ops: units.map((u) => u.op) });
-        }
-        await writeMeta(db, BOOTSTRAP_KEY, Date.now());
-        return units.length;
-    }
-
     /** A session the person just finished: on the queue before the UI says it is saved. */
     async enqueueSession(session: Session): Promise<boolean> {
         await this.open();
@@ -410,8 +391,17 @@ export class SyncClient {
      */
     async deleteSession(sessionId: string): Promise<string> {
         await this.open();
+        const db = this.need();
+        /* A session this device recorded before anyone signed in has no row in the
+           account's own store, because it was never uploaded. Queueing a delete for a
+           row the account does not hold would be answered conflict_rev, which the
+           drain treats as a stop: the queue would sit on it and every later operation
+           would wait behind a session the server never had. Nothing to delete here
+           means nothing to queue. */
+        const rows = await readRows(db, 'workout_sessions');
+        if (!rows.some((row) => row.id === sessionId)) return '';
         const unit = deleteUnit(sessionId);
-        await commitUnit(this.need(), { rows: unit.rows, ops: [unit.op] });
+        await commitUnit(db, { rows: unit.rows, ops: [unit.op] });
         return unit.op.op_id;
     }
 

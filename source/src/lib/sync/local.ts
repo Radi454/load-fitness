@@ -165,11 +165,39 @@ function readAll<T>(db: IDBDatabase, store: string): Promise<T[]> {
 }
 
 /** The outbox in the order the operations were made, optionally only one state. */
+/** Which of two operations in the same millisecond comes first when neither carries a
+ *  counter: a row is created before it is changed and changed before it is removed, the
+ *  only order that cannot send a delete for a row the server does not have. It is read
+ *  only after `created_at` and `seq`, so it never reorders operations that have a counter.
+ *  A legacy pair that deletes a row and then re-creates that same row id inside the same
+ *  millisecond would resolve create first, so the delete would win. The app cannot produce
+ *  that pair: a re-log derives a new row id from its started_at, so it is unreachable
+ *  rather than rare. */
+const KIND_RANK: Record<OpKind, number> = { insert: 0, update: 1, delete: 2 };
+
+/**
+ * The order operations go out in, and the only place that order is defined: the store
+ * keys the outbox by op id, so reading it back gives key order, which is random. Both
+ * the read and the drain sort with this, so a caller that reads the queue directly sees
+ * the same order the server receives.
+ *
+ * `created_at` is when the operation was made. `seq`, stamped when it was written, breaks
+ * ties between two made in the same millisecond, and a missing one reads as 0, which puts
+ * a queue written before the counter existed ahead of anything stamped since: that is
+ * their real order, because the counter did not exist when they were written.
+ */
+export function orderOps(a: OutboxOp, b: OutboxOp): number {
+    return (
+        a.created_at - b.created_at ||
+        (a.seq ?? 0) - (b.seq ?? 0) ||
+        KIND_RANK[a.kind] - KIND_RANK[b.kind] ||
+        (a.op_id < b.op_id ? -1 : a.op_id > b.op_id ? 1 : 0)
+    );
+}
+
 export async function readOutbox(db: IDBDatabase, state?: OpState): Promise<OutboxOp[]> {
     const all = await readAll<OutboxOp>(db, STORES.outbox);
-    return all
-        .filter((op) => !state || op.state === state)
-        .sort((a, b) => a.created_at - b.created_at);
+    return all.filter((op) => !state || op.state === state).sort(orderOps);
 }
 
 export async function readRows(db: IDBDatabase, table: string): Promise<Row[]> {

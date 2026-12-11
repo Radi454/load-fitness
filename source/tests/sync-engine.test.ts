@@ -211,6 +211,26 @@ test('the queue drains in the order the operations were made, not the order they
     );
 });
 
+test('the queue reads back in the order it was made, even when the store holds it the other way round', async () => {
+    /* The pair that reached the server as ['delete', 'insert']: written delete first, in
+       the same millisecond, with ids that sort delete first too, so nothing but the
+       queue's own order can put the insert in front. Reading the outbox directly has to
+       give the same order the drain sends. */
+    const db = await openLocalDb(fresh(), 'prod', 'acct-a');
+    const at = 7000;
+    await putRaw(db, [
+        op('aaaa-delete', { kind: 'delete', created_at: at }),
+        op('zzzz-insert', { kind: 'insert', created_at: at }),
+    ]);
+
+    const queued = await readOutbox(db, 'pending');
+    assert.deepEqual(queued.map((o) => o.op_id), ['zzzz-insert', 'aaaa-delete'], 'the read gave the store key order');
+
+    const { transport, pushed } = scripted(['applied', 'applied']);
+    await drainOutbox(db, transport);
+    assert.deepEqual(pushed, ['zzzz-insert', 'aaaa-delete'], 'the delete drained before the insert it depends on');
+});
+
 /** An operation written straight into the store, the way the outbox held it before the
  *  counter existed: no `seq` field at all. */
 function putRaw(db: IDBDatabase, ops: OutboxOp[]): Promise<void> {

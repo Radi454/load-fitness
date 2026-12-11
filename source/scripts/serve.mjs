@@ -50,7 +50,14 @@ export function startServer({ root: rootDir, port = 0, gate = null }) {
                does: the app is also served from a subpath (…/load-fitness-preview/),
                and that request must not fall back to the parent's page. */
             if (info && info.isDirectory()) file = path.join(file, 'index.html');
-            else if (!info) file = path.join(root, 'index.html');
+            /* An unknown path is a 404, the way a real host answers it. Answering
+               it with the root page and a 200 would let a case depend on a
+               document no real host would serve. */
+            else if (!info) {
+                res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' });
+                res.end('not found');
+                return;
+            }
             const body = await readFile(file);
             res.writeHead(200, {
                 'content-type': TYPES[path.extname(file)] || 'application/octet-stream',

@@ -691,7 +691,11 @@ async function runSavedCopyCases({ site, root, base, tag, copy }) {
     /* What the site is serving right now, as opposed to what the page is running. */
     const servedScript = async () => {
         const html = await readFile(path.join(root, 'index.html'), 'utf8');
-        return (html.match(/assets\/app\.[0-9a-f]+\.js/) || ['no script named'])[0];
+        const found = html.match(/assets\/app\.[0-9a-f]+\.js/);
+        /* A miss used to come back as a sentence, which made the assertion below
+           impossible to satisfy and so quietly stopped checking anything. */
+        if (!found) throw new Error('the served index.html names no app script');
+        return found[0];
     };
     /* A control, not a product change: with SABOTAGE=no-mark the served worker
        script never marks a cached document, and with SABOTAGE=no-retry the page
@@ -749,16 +753,25 @@ async function runSavedCopyCases({ site, root, base, tag, copy }) {
         /* --- the document is slower than the navigation wait --------------- */
         const slow = await deploy('aaaaaaaaaaaa', 'eeeeeeeeeeee');
         const served = await servedScript();
-        gate.delayMs = 6500;
+        const beforeDoc = documentReads();
+        /* Held for three times the worker's 5s navigation wait, so the assertion
+           below is "the page was up before the host released the document" with
+           10s of room rather than a wall-clock ceiling 1.4s above the timeout:
+           a loaded box must not be able to fail this as though the host answered. */
+        gate.delayMs = 15000;
         tab = await browser.openTab();
-        const startedAt = Date.now();
         await tab.goto(base);
-        const opened = Date.now() - startedAt;
+        const openedAt = Date.now();
+        const held = server.requests.filter((r) => r.path === documentPath && r.delayedMs).pop();
+        const releasedAt = held ? held.at + held.delayedMs : 0;
+        const opened = openedAt - (held ? held.at : openedAt);
         const line = await poll(() => savedCopyLine(tab.evaluate), 15000, 'the saved-copy line');
         const shown = await runningScript(tab.evaluate);
-        gate.delayMs = 0;
         await check('slow document (6.5s): the app opens, and the page says it is a saved copy', async () => {
-            if (opened > 6400) throw new Error(`the navigation waited ${opened}ms for a document the host was still holding. document requests: ${documentLog()}`);
+            if (!releasedAt || openedAt >= releasedAt) {
+                throw new Error(`the page was not up before the host released the held document (up ${openedAt}, released ${releasedAt}). document requests: ${documentLog()}`);
+            }
+            if (documentReads() <= beforeDoc) throw new Error(`the document was never asked for. document requests: ${documentLog()}`);
             if (!shown || !shown.includes(warm.split('/').pop())) {
                 /* The sensitivity of this case: the site is serving a different
                    build, so a page that is not the one the cache holds means the
@@ -768,12 +781,15 @@ async function runSavedCopyCases({ site, root, base, tag, copy }) {
             if (served.includes(shown.split('/').pop())) {
                 throw new Error(`the page runs the build the site serves (${served}), so this case is not exercising the cache. document requests: ${documentLog()}`);
             }
-            return `opened in ${opened}ms on ${shown.split('/').pop()} while the site served ${served.split('/').pop()}; on screen: "${line}"`;
+            return `up ${Math.round((releasedAt - openedAt) / 100) / 10}s before the host released the document (${opened}ms into a ${held.delayedMs}ms hold), on ${shown.split('/').pop()} while the site served ${served.split('/').pop()}; on screen: "${line}"`;
         });
         /* While the line is on screen, not after it has gone: a shot of the page
            the fix is about is the evidence, and a shot of the page afterwards is
-           the same picture a broken build would produce. */
+           the same picture a broken build would produce. The hold stays armed
+           until the pixels are read, so the background retry cannot land a reload
+           under the shot: that is by construction, not by a 1.4s margin. */
         await tab.shot(`${tag}-offline-6-slow-document`);
+        gate.delayMs = 0;
 
         await check('slow document: the page retries the document and reloads into the deployed build', async () => {
             const before = documentReads();

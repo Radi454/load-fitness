@@ -7,6 +7,7 @@ import { sampleData } from '../lib/sample';
 import { NUTRITION } from '../lib/features';
 import { nutritionPorts } from '../lib/nutrition-ports';
 import { NutritionSettingsRow } from '../features/nutrition/ui';
+import { GymDefaultsCard } from '../features/workout/ui';
 import { EQUIPMENT, LEVELS } from '../lib/types';
 import type { Lang, Level, Place, Settings, ThemeMode, Unit } from '../lib/types';
 import type { ShellProps } from '../App';
@@ -158,6 +159,15 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
             <Toggle on={s.sound} onChange={(v) => set({ sound: v })} label={t('sound')} />
             <Toggle on={s.vibrate} onChange={(v) => set({ vibrate: v })} label={t('vibration')} />
         </Card>
+
+        <GymDefaultsCard
+            lang={lang}
+            unit={s.unit}
+            weight={s.defaultWeight}
+            reps={s.defaultReps}
+            timer={s.measureSetTime}
+            onChange={(patch) => db.patchSettings(patch)}
+        />
 
         <Card>
             <div className="ld-card-h">{t('data')}</div>

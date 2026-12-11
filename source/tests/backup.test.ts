@@ -73,3 +73,34 @@ test('the workout half is refused field by field, not only by its outer shape', 
     const good = parseBackup(JSON.stringify({ app: 'load', version: 2, data: { sessions: [session('s1')] } }));
     assert.equal(good.ok, true);
 });
+
+/* ---------------- the settings gym mode adds ---------------- */
+
+test('a file may not put a number that is not a number in the gym-mode settings', () => {
+    const file = (settings: Record<string, unknown>) => JSON.stringify({
+        app: 'load',
+        version: 2,
+        exportedAt: '2026-12-11T00:00:00.000Z',
+        data: { settings, sessions: [], templates: [], body: [], checkins: [], cardio: [] },
+    });
+
+    /* The three fields are new, and a restore is the only way a foreign value can
+       reach them: the settings screen cannot type a string into a number. */
+    const bad = parseBackup(file({ lang: 'ar', defaultWeight: 'heavy', defaultReps: 10, measureSetTime: 'yes' }));
+    assert.equal(bad.ok, false);
+    if (bad.ok) return;
+    assert.deepEqual(bad.refusals.map((r) => r.path).sort(), ['settings.defaultWeight', 'settings.measureSetTime']);
+
+    const good = parseBackup(file({ lang: 'ar', defaultWeight: 20, defaultReps: 10, measureSetTime: true }));
+    assert.equal(good.ok, true);
+    if (!good.ok) return;
+    assert.equal(good.snapshot.settings.defaultWeight, 20);
+    assert.equal(good.snapshot.settings.measureSetTime, true);
+
+    /* A file from before gym mode carries none of them, and the defaults fill in. */
+    const older = parseBackup(file({ lang: 'ar' }));
+    assert.equal(older.ok, true);
+    if (!older.ok) return;
+    assert.equal(older.snapshot.settings.defaultWeight, DEFAULT_SETTINGS.defaultWeight);
+    assert.equal(older.snapshot.settings.measureSetTime, false);
+});

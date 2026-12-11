@@ -143,7 +143,9 @@ function Shell() {
         beginSession(entries, name, plan);
     };
 
-    const beginSession = (entries: TemplateEntry[], name: string, plan?: { id: string; day: number }) => {
+    /* Writes the session to the device before the screen that shows it, so a
+       session started and closed again within the debounce window is not lost. */
+    const beginSession = async (entries: TemplateEntry[], name: string, plan?: { id: string; day: number }) => {
         const built: SessionEntry[] = entries.map((e) => {
             const ex = EX_BY_ID[e.exId];
             const sets: SetLog[] = [];
@@ -163,7 +165,7 @@ function Shell() {
         });
         const session: Session = { id: uid('s'), at: Date.now(), name, entries: built, planId: plan?.id, planDay: plan?.day };
         const active: Active = { session, ex: 0, set: 0, phase: 'ready', endsAt: null, pausedLeft: null, startedAt: Date.now() };
-        db.setActive(active);
+        await db.setActive(active);
         go('session');
     };
 

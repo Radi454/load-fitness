@@ -1,0 +1,326 @@
+/* The LOAD service worker.
+ *
+ * What it does, in the order the code below does it:
+ *   1. install: read index.html, keep the page and the two hashed files it names
+ *      in a cache named after that build; then keep the nutrition catalog.
+ *   2. activate: drop every earlier build's cache and take over the open pages.
+ *   3. fetch: answer the app shell, the catalog and the app's own files from the
+ *      cache when the network is gone, and step out of the way of everything
+ *      else. Account requests and API calls are never intercepted, so they are
+ *      never stored: see src/lib/sw/policy.ts, which owns that rule.
+ *
+ * The page never waits on this file: without a worker the app runs exactly as it
+ * did before. The worker only adds the offline case, and a way to land a new
+ * build: a new worker installs beside the running one and waits, the app shows a
+ * banner, and the user's tap swaps it in (LOAD_SKIP_WAITING) and reloads.
+ *
+ * Built by scripts/build.mjs into ../sw.js. Edit this file, not that one.
+ */
+
+import {
+    buildIdOf,
+    catalogFiles,
+    catalogRelease,
+    classifyRequest,
+    mayStore,
+    parseShellAssets,
+    type CacheRole,
+    type RequestFacts,
+} from '../lib/sw/policy';
+
+/* Bump only when the caching rules themselves change; the build id in the cache
+ * name already changes whenever the app's files do. */
+const RULES = 'v1';
+
+/* How long a navigation may wait for the network before the cache answers. A
+ * phone in a gym basement has a connection that does not refuse: it hangs. */
+const NAVIGATION_TIMEOUT_MS = 5000;
+
+type ServiceWorkerLike = {
+    addEventListener(type: string, listener: (event: any) => void): void;
+    skipWaiting(): Promise<void>;
+    clients: { claim(): Promise<void> };
+    registration: { scope: string; active: unknown };
+};
+
+const sw = self as unknown as ServiceWorkerLike;
+
+/* Everything below is relative to the scope the worker was registered with, not
+   to the root of the domain: the published site is served from
+   /load-fitness/ and the preview from /load-fitness-preview/, and neither is
+   the origin root. `new URL(path, SCOPE)` is the only way a path is built here. */
+const SCOPE = new URL(sw.registration.scope);
+const INDEX_URL = new URL('index.html', SCOPE).href;
+
+/* The scope is part of every cache name. Two registrations can share one origin
+   (root and a subpath), and one must never delete the other's cache when it
+   activates. */
+const SCOPE_KEY = SCOPE.pathname.replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '') || 'root';
+const SHELL_PREFIX = `load-shell-${RULES}-${SCOPE_KEY}-`;
+const RUNTIME_CACHE = `load-runtime-${SCOPE_KEY}`;
+const CATALOG_CACHE = `load-catalog-${SCOPE_KEY}`;
+
+/* The cache this build precached into, known from install onwards. A worker that
+ * was restarted by the browser remembers nothing, so `currentBuildId` falls back
+ * to what the cache names say. */
+let shellCache: string | null = null;
+let buildId: string | null = null;
+
+const absolute = (path: string) => new URL(path, SCOPE).href;
+
+async function currentBuildId(): Promise<string> {
+    if (buildId) return buildId;
+    const names = (await caches.keys()).filter((name) => name.startsWith(SHELL_PREFIX));
+    return names.length ? names[0].slice(SHELL_PREFIX.length) : 'unknown';
+}
+
+/* ---- install --------------------------------------------------------------- */
+
+/** How long a background refresh may take before it gives up. The page waits 20s
+ *  for an answer, so the worker's own attempt has to end before that, or every
+ *  retry would leave another fetch hanging on a network that never answers. */
+const REFRESH_DEADLINE_MS = 15000;
+
+/** Keep index.html and the two files it names. Throws when the shell cannot be
+ *  read, so a worker that would not survive offline never becomes active. */
+async function precacheShell(deadlineMs = 0): Promise<string> {
+    const signal = deadlineMs ? AbortSignal.timeout(deadlineMs) : undefined;
+    const page = await fetch(new Request(SCOPE.href, { cache: 'reload', credentials: 'same-origin', signal }));
+    if (!mayStore(page)) throw new Error(`the app shell answered ${page.status}`);
+    const html = await page.clone().text();
+    const assets = parseShellAssets(html);
+    buildId = buildIdOf(assets);
+    const cacheName = SHELL_PREFIX + buildId;
+    const cache = await caches.open(cacheName);
+
+    await cache.put(INDEX_URL, page.clone());
+    /* The directory URL as well: a navigation to the site root asks for the
+       scope, not for index.html, and both must find the same page. */
+    await cache.put(SCOPE.href, page);
+
+    const files = [assets.js, assets.css].filter((path): path is string => !!path);
+    await Promise.all(files.map(async (path) => {
+        const url = absolute(path);
+        const res = await fetch(new Request(url, { cache: 'reload', credentials: 'same-origin', signal }));
+        if (!mayStore(res)) throw new Error(`${path} answered ${res.status}`);
+        await cache.put(url, res);
+    }));
+
+    return cacheName;
+}
+
+/** Keep the catalog: the manifest, the release index, and the shards the index
+ *  names. A build with no catalog yet (or an unreachable one) is not an error:
+ *  the shell is what offline has to have. */
+async function precacheCatalog(): Promise<number> {
+    const manifestUrl = absolute('data/nutrition/manifest.json');
+    const manifestRes = await fetch(new Request(manifestUrl, { cache: 'reload', credentials: 'same-origin' }));
+    if (!mayStore(manifestRes)) return 0;
+    const release = catalogRelease(await manifestRes.clone().json());
+    if (!release) return 0;
+
+    const cache = await caches.open(CATALOG_CACHE);
+    await cache.put(manifestUrl, manifestRes);
+
+    const indexPath = `data/nutrition/${release}/index.json`;
+    const indexRes = await fetch(new Request(absolute(indexPath), { cache: 'reload', credentials: 'same-origin' }));
+    if (!mayStore(indexRes)) return 0;
+    const index = await indexRes.clone().json();
+    await cache.put(absolute(indexPath), indexRes);
+
+    let kept = 1;
+    for (const path of catalogFiles(release, index)) {
+        if (path === indexPath) continue;
+        const res = await fetch(new Request(absolute(path), { cache: 'reload', credentials: 'same-origin' }));
+        if (!mayStore(res)) continue;
+        await cache.put(absolute(path), res);
+        kept += 1;
+    }
+
+    /* One release at a time: a phone that updated the catalog should not also
+       carry the one before it. */
+    for (const key of await cache.keys()) {
+        if (new URL(key.url).pathname === new URL(manifestUrl).pathname) continue;
+        if (!new URL(key.url).pathname.includes(`/data/nutrition/${release}/`)) await cache.delete(key);
+    }
+    return kept;
+}
+
+sw.addEventListener('install', (event) => {
+    event.waitUntil((async () => {
+        shellCache = await precacheShell();
+        await precacheCatalog().catch(() => 0);
+        /* Take over at once, first install and update alike. A new build never
+           sits waiting behind an old one: its files are in the cache the moment
+           it installs, so the next opening is already the new build. The page
+           that is open keeps running the code it loaded, and says so with a
+           banner; the user's tap is what reloads. Not awaited: this promise
+           settles only once the worker is active, and waiting on it here would
+           hold up the activation it is asking for. */
+        sw.skipWaiting();
+    })());
+});
+
+/* ---- activate -------------------------------------------------------------- */
+
+/** The build files an older page pulled into the runtime cache after the shell
+ *  cache had moved on. The build that is now in place carries its own in its
+ *  shell cache, so these are dead weight that would otherwise pile up one deploy
+ *  at a time. Only the build's own hashed names go: anything else in there is a
+ *  file the shell cache does not carry, and offline may still need it. */
+const BUILT_FILE = /\/assets\/app\.[0-9a-f]{6,}\.(?:js|css)$/;
+
+async function pruneRuntimeCache(): Promise<void> {
+    if (!(await caches.has(RUNTIME_CACHE))) return;
+    const cache = await caches.open(RUNTIME_CACHE);
+    for (const request of await cache.keys()) {
+        if (BUILT_FILE.test(new URL(request.url).pathname)) await cache.delete(request);
+    }
+}
+
+sw.addEventListener('activate', (event) => {
+    event.waitUntil((async () => {
+        if (shellCache) {
+            for (const name of await caches.keys()) {
+                if (name.startsWith(SHELL_PREFIX) && name !== shellCache) await caches.delete(name);
+            }
+        }
+        await pruneRuntimeCache();
+        await sw.clients.claim();
+    })());
+});
+
+/* ---- fetch ----------------------------------------------------------------- */
+
+function factsOf(request: Request): RequestFacts {
+    const headers = request.headers;
+    return {
+        url: request.url,
+        method: request.method,
+        mode: request.mode,
+        destination: (request as Request & { destination?: string }).destination,
+        credentialsHeader: headers.has('authorization') || headers.has('apikey') || headers.has('x-client-info'),
+    };
+}
+
+async function fetchWithTimeout(url: string, ms: number): Promise<Response> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), ms);
+    try {
+        return await fetch(new Request(url, { cache: 'no-cache', credentials: 'same-origin', signal: controller.signal }));
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+/** The shell: the newest page the network will give, the cached build when it
+ *  will give none. The cached copy is never overwritten at runtime, so the page
+ *  and its files always come from the same build. */
+async function serveShell(request: Request): Promise<Response> {
+    const cached = (await caches.match(request)) || (await caches.match(INDEX_URL)) || (await caches.match(SCOPE.href));
+    if (request.mode !== 'navigate' && cached) return cached;
+    try {
+        const fresh = await fetchWithTimeout(SCOPE.href, NAVIGATION_TIMEOUT_MS);
+        if (fresh.ok) return fresh;
+    } catch {
+        /* offline, or slower than the wait: the cache answers below */
+    }
+    if (!cached) return Response.error();
+    /* A navigation answered from the cache is a saved copy, and the page says so
+       out loud: a slow network or a deploy in flight must never look like a
+       current build. The marker rides in the document itself, so it survives a
+       worker restart and needs no message that could arrive before the page can
+       hear it. */
+    return request.mode === 'navigate' ? markCached(cached) : cached;
+}
+
+async function markCached(response: Response): Promise<Response> {
+    const html = await response.text();
+    const marked = html.includes('<html') ? html.replace('<html', '<html data-load-shell="cache"') : html;
+    return new Response(marked, {
+        status: 200,
+        statusText: 'OK',
+        headers: { 'content-type': 'text/html; charset=utf-8' },
+    });
+}
+
+/** Read through the cache first, then the network; store what is safe to store. */
+async function serveFromCacheFirst(request: Request, cacheName: string): Promise<Response> {
+    const hit = await caches.match(request);
+    if (hit) return hit;
+    const res = await fetch(new Request(request.url, { credentials: 'same-origin' }));
+    if (mayStore(res)) {
+        const cache = await caches.open(cacheName);
+        await cache.put(request.url, res.clone());
+    }
+    return res;
+}
+
+/** The network first, the cache when it fails: used for the one catalog file
+ *  whose name does not change when its contents do. */
+async function serveFromNetworkFirst(request: Request, cacheName: string): Promise<Response> {
+    try {
+        const res = await fetch(new Request(request.url, { cache: 'no-cache', credentials: 'same-origin' }));
+        if (mayStore(res)) {
+            const cache = await caches.open(cacheName);
+            await cache.put(request.url, res.clone());
+            return res;
+        }
+    } catch {
+        /* offline: the cached manifest answers below */
+    }
+    const hit = await caches.match(request);
+    return hit || Response.error();
+}
+
+async function respond(role: CacheRole, request: Request): Promise<Response> {
+    switch (role.kind) {
+        case 'shell': return serveShell(request);
+        case 'catalog-manifest': return serveFromNetworkFirst(request, CATALOG_CACHE);
+        case 'catalog': return serveFromCacheFirst(request, CATALOG_CACHE);
+        case 'asset': return serveFromCacheFirst(request, RUNTIME_CACHE);
+        default: return fetch(request);
+    }
+}
+
+sw.addEventListener('fetch', (event) => {
+    const request = event.request as Request;
+    const role = classifyRequest(factsOf(request), sw.registration.scope);
+    /* Not intercepted: the browser answers it and nothing is stored. This is the
+       branch every Supabase read and write leaves through. */
+    if (role.kind === 'pass') return;
+    event.respondWith(respond(role, request).catch(() => Response.error()));
+});
+
+/* ---- messages from the page ------------------------------------------------ */
+
+/** Look at the network now, without the navigation wait: keep what is deployed
+ *  and report whether it is a different build from the one in hand. */
+async function refreshShell(): Promise<{ buildId: string; changed: boolean }> {
+    const before = (await caches.keys()).filter((name) => name.startsWith(SHELL_PREFIX));
+    const cacheName = await precacheShell(REFRESH_DEADLINE_MS);
+    shellCache = cacheName;
+    for (const name of before) {
+        if (name !== cacheName) await caches.delete(name);
+    }
+    return { buildId: buildId || 'unknown', changed: !before.includes(cacheName) };
+}
+
+sw.addEventListener('message', (event) => {
+    const data = event.data as { type?: unknown } | null;
+    if (!data || typeof data !== 'object') return;
+    const reply = (message: unknown) => {
+        const port = event.ports && event.ports[0];
+        if (port) port.postMessage(message);
+        else if (event.source) event.source.postMessage(message);
+    };
+    if (data.type === 'LOAD_REFRESH_SHELL') {
+        event.waitUntil(refreshShell()
+            .then((answer) => reply({ type: 'LOAD_REFRESH_SHELL', ...answer }))
+            .catch((error) => reply({ type: 'LOAD_REFRESH_SHELL', error: String((error && error.message) || error) })));
+        return;
+    }
+    if (data.type === 'LOAD_BUILD') {
+        event.waitUntil(currentBuildId().then((id) => reply({ type: 'LOAD_BUILD', buildId: id, rules: RULES, shellCache })));
+    }
+});

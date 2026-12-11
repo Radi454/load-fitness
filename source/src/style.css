@@ -69,3 +69,7 @@ html,body,#root{margin:0;min-height:100%}:root{--ld-bg: #f3efe9;--ld-surface: #f
 }
 [dir=rtl] .ld-brand-sub { font-size: 10px; }
 .ld-mast-txt { min-width: 0; }
+
+/* A new build waiting behind the running one: one line, one tap, no interruption. */
+.ld-update { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ld-update > div { min-width: 0; }

@@ -16,15 +16,34 @@ const TYPES = {
     '.svg': 'image/svg+xml',
 };
 
-export function startServer({ root: rootDir, port = 0 }) {
+/* `gate` lets a test stand in for the network: it is asked about every request
+   before it is answered and may hold it (`delayMs`) or refuse it (`status`). The
+   offline run uses it to reproduce a document that is slower than the worker's
+   navigation wait, and a host that answers 503. Every request is recorded, so a
+   test can prove a retry happened instead of assuming it. */
+export function startServer({ root: rootDir, port = 0, gate = null }) {
     const root = path.resolve(rootDir);
+    const requests = [];
     const server = http.createServer(async (req, res) => {
         try {
             const url = new URL(req.url, 'http://localhost');
+            requests.push({ method: req.method, path: url.pathname, mode: req.headers['sec-fetch-mode'] || '', at: Date.now() });
+            const plan = gate ? await gate(req, url) : null;
+            if (plan && plan.delayMs) await new Promise((done) => setTimeout(done, plan.delayMs));
+            if (res.destroyed || res.writableEnded) return;
+            if (plan && plan.status) {
+                res.writeHead(plan.status, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' });
+                res.end('unavailable');
+                return;
+            }
             let file = path.join(root, decodeURIComponent(url.pathname));
             if (!file.startsWith(root)) { res.writeHead(403).end('forbidden'); return; }
             const info = await stat(file).catch(() => null);
-            if (!info || info.isDirectory()) file = path.join(root, 'index.html');
+            /* A directory answers with its own index.html, the way a static host
+               does: the app is also served from a subpath (…/load-fitness-preview/),
+               and that request must not fall back to the parent's page. */
+            if (info && info.isDirectory()) file = path.join(file, 'index.html');
+            else if (!info) file = path.join(root, 'index.html');
             const body = await readFile(file);
             res.writeHead(200, {
                 'content-type': TYPES[path.extname(file)] || 'application/octet-stream',
@@ -32,7 +51,8 @@ export function startServer({ root: rootDir, port = 0 }) {
             });
             res.end(body);
         } catch (err) {
-            res.writeHead(500).end(String(err && err.message));
+            /* The client may have gone away while the gate held the request. */
+            try { res.writeHead(500).end(String(err && err.message)); } catch { /* nothing left to answer */ }
         }
     });
     return new Promise((resolve) => {
@@ -40,7 +60,11 @@ export function startServer({ root: rootDir, port = 0 }) {
             const { port: actual } = server.address();
             resolve({
                 url: `http://127.0.0.1:${actual}/`,
-                close: () => new Promise((done) => server.close(done)),
+                requests,
+                close: () => new Promise((done) => {
+                    server.closeAllConnections?.();
+                    server.close(() => done());
+                }),
             });
         });
     });

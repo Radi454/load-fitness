@@ -9,6 +9,7 @@ import { PROGRAM_BY_ID } from './data/programs';
 import { uid } from './lib/logic';
 import { sampleData } from './lib/sample';
 import { applyDevParams, devSkipsOnboarding, installDevHooks } from './lib/devtools';
+import { applyOfflineUpdate, retryStaleShell, useOfflineUpdate } from './lib/sw/client';
 import type { Active, Lang, Session, SessionEntry, SetLog, Settings, TemplateEntry, ThemeMode } from './lib/types';
 import { Today } from './screens/Today';
 import { Plans } from './screens/Plans';
@@ -79,6 +80,8 @@ function Shell() {
     const [tab, setTab] = useState(initialTab);
     const [sessionFrom, setSessionFrom] = useState('today');
     const [askSetup, setAskSetup] = useState(false);
+    /* 'ready' once a new build has installed and is waiting for a tap. */
+    const offlineUpdate = useOfflineUpdate();
 
     const go: Go = (next) => {
         if (next === 'session') setSessionFrom(tab === 'session' ? 'today' : tab);
@@ -222,6 +225,18 @@ function Shell() {
                 </button>;
             })}
         </nav>
+        {/* The network was slow or the host was not answering, so this page came
+            out of the cache. Say it, and keep asking for the real one. */}
+        {offlineUpdate === 'stale' ? <div className="ld-banner ld-update" role="status">
+            <div>{t('shellSaved')}</div>
+            <Btn size="sm" onClick={retryStaleShell}>{t('shellCheckNow')}</Btn>
+        </div> : null}
+        {/* A new build is installed and waiting: the running one keeps working
+            until the user taps, so a session in progress is never interrupted. */}
+        {offlineUpdate === 'ready' ? <div className="ld-banner ld-update" role="status">
+            <div>{t('updateReady')}</div>
+            <Btn size="sm" variant="primary" onClick={applyOfflineUpdate}>{t('updateNow')}</Btn>
+        </div> : null}
         {/* One notice, on every screen: a refused set is reported where the user
             is, not only on the screen that happened to start the write. */}
         {db.writeError && (db.writeError !== 'close' || db.active) ? <div className="ld-banner" role="alert">

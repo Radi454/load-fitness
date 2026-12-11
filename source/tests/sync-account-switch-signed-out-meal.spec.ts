@@ -3,7 +3,13 @@ import { emptySnapshot, seed } from './load-helpers';
 import { addFromLabel, nutritionCountsIn, nutritionDbNames } from './nutrition-helpers';
 import { BASE_URL, SKIP, account, apiRows, deviceDbFor, emptyAccount, serverMeals, signIn, signInHere, signOut, withDb } from './sync-helpers';
 
-/* Temporary measurement, not committed: the signed-out meal path as a person hits it. */
+/* A meal logged before anyone signs in, as a person hits it.
+ *
+ * A fresh install has no session, so the meal is written into the signed-out scope
+ * and queues nothing. Signing in as A uploads nothing and leaves the meal where it
+ * is; A signing out and B signing in shows B none of it and claims it for nobody.
+ * The signed-out scope is its own database, so this is a check that the scopes stay
+ * apart, not that a filter hides a row. */
 
 test.skip(SKIP, 'needs the local stack');
 test.describe.configure({ mode: 'serial' });

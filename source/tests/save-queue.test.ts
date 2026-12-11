@@ -389,3 +389,34 @@ test('a write that started before the queue was replaced never puts the previous
     await r.tick();
     assert.deepEqual(r.writes[r.writes.length - 1], { set: 100, theme: 'b' });
 });
+
+test('a failed write from the previous state does not raise the save notice on the new one', async () => {
+    /* The notice is one value the screens render as "not saved". A write that was
+       carrying the previous state when the queue was replaced fails afterwards: its
+       failure is that state's, and telling the new state about it puts a statement
+       about the wrong account in front of the person. */
+    const r = rig({ set: 0, theme: 'a' });
+    const flushed = r.queue.flush();
+    await r.tick();
+    r.queue.replace({ set: 100, theme: 'b' });
+    await r.finish(false);
+    await flushed;
+    assert.deepEqual(r.settled, [], 'no notice was raised for the state the queue is no longer on');
+});
+
+test('a successful write from the previous state does not clear the new state\'s notice', async () => {
+    const r = rig({ set: 0, theme: 'a' });
+    const flushed = r.queue.flush();
+    await r.tick();
+    r.queue.replace({ set: 100, theme: 'b' });
+    await r.finish();
+    await flushed;
+    assert.deepEqual(r.settled, [], 'the new state\'s notice was not cleared by a write that carried the old one');
+
+    /* The current state's own write still reports, both ways: that is what clears a
+       routine notice and what raises a real one. */
+    const refused = r.queue.commit((c) => ({ ...c!, set: 101 }));
+    await r.finish(false);
+    await refused;
+    assert.deepEqual(r.settled, [false]);
+});

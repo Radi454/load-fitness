@@ -127,14 +127,20 @@ export function createSaveQueue<T>(options: SaveQueueOptions<T>): SaveQueue<T> {
                 await options.write(carrying);
             } catch {
                 onRefused?.();
-                options.onSettled?.(false);
+                /* The notice is a statement to the person about the account whose
+                   screens are up. A write that belonged to the previous state has no
+                   business raising it: its failure is that account's, and it is not
+                   on screen any more. */
+                if (gen === generation) options.onSettled?.(false);
                 return false;
             }
             /* The queue moved to another state while this write was running: what
                it carried is the previous state, so it says nothing about what is on
                disk now and must not be recorded as if it did. */
             if (gen !== generation) {
-                options.onSettled?.(true);
+                /* Nothing to record, and nothing to tell the screens: a routine
+                   notice that belongs to this state is cleared by the write that
+                   carries this state, not by one that carried the previous one. */
                 return true;
             }
             writtenVersion = Math.max(writtenVersion, at);

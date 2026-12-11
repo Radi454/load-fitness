@@ -242,7 +242,10 @@ test.describe('meal logging: five items, offline, repeated, and a recipe', () =>
         await page.getByRole('button', { name: 'Save these as a home recipe' }).click();
         await page.getByLabel('Dish name').fill('Rice bowl');
         await page.getByLabel(/What the dish weighed/).fill('600');
-        await page.getByLabel('Servings').fill('3');
+        /* Exact: the cooked-weight field's hint ("the servings are cut from") is part of
+           its own accessible name, because Field renders the hint inside the label. So a
+           substring match for "Servings" finds two inputs as soon as that hint appears. */
+        await page.getByLabel('Servings', { exact: true }).fill('3');
         await expect(page.locator('.ld-sheet .ld-nt-preview')).toBeVisible({ timeout: 15_000 });
         /* One serving, and the whole dish, both path B's numbers. */
         await expect(page.locator('.ld-sheet .ld-nt-preview-kcal .ld-nt-num').first()).toHaveText('700');

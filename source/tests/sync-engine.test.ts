@@ -181,3 +181,103 @@ test('an answer the server refused is not retried, even with a retry test in pla
     assert.equal((await readOutbox(db, 'failed')).length, 1, 'a refusal stays failed with its reason');
     assert.equal((await readOutbox(db, 'pending')).length, 0);
 });
+
+test('the queue drains in the order the operations were made, not the order they read back', async () => {
+    const db = await openLocalDb(fresh(), 'prod', 'acct-a');
+    /* Written out of order and with ids that do not sort like the clock: the store keys
+       the outbox by op id, so only the queue's own order can put them back in order. */
+    await commitUnit(db, {
+        ops: [
+            op('aaa', { created_at: 3000 }),
+            op('zzz', { created_at: 1000 }),
+            op('mmm', { created_at: 2000 }),
+        ],
+    });
+    /* Two operations made in the same millisecond: the counter decides, not the op id,
+       which sorts the other way round. This is the case that reached the server as
+       ['delete', 'insert'] and left a delete ahead of the upload it depends on. */
+    await commitUnit(db, {
+        ops: [
+            op('tie-b', { created_at: 2000 }),
+            op('tie-a', { created_at: 2000 }),
+        ],
+    });
+    const { transport, pushed } = scripted(['applied', 'applied', 'applied', 'applied', 'applied']);
+    await drainOutbox(db, transport);
+    assert.deepEqual(
+        pushed,
+        ['zzz', 'mmm', 'tie-b', 'tie-a', 'aaa'],
+        'an operation overtook one made before it',
+    );
+});
+
+/** An operation written straight into the store, the way the outbox held it before the
+ *  counter existed: no `seq` field at all. */
+function putRaw(db: IDBDatabase, ops: OutboxOp[]): Promise<void> {
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction('outbox', 'readwrite');
+        for (const o of ops) tx.objectStore('outbox').put(o);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error || new Error('raw-write-failed'));
+    });
+}
+
+test('an insert and a delete queued in the same millisecond go out insert first, whatever their ids sort like', async () => {
+    const db = await openLocalDb(fresh(), 'prod', 'acct-a');
+    const at = 5000;
+    /* The ids sort the wrong way round on purpose: a session logged and deleted in the
+       same millisecond, where the delete would be refused for a row that is not there yet
+       if it drained first. Without the counter this drains in id order, delete first, and
+       the check fails; with it, the counter decides. */
+    await commitUnit(db, {
+        ops: [
+            op('zzzz-insert', { kind: 'insert', created_at: at }),
+            op('aaaa-delete', { kind: 'delete', created_at: at }),
+        ],
+    });
+    const { transport, pushed } = scripted(['applied', 'applied']);
+    await drainOutbox(db, transport);
+    assert.deepEqual(pushed, ['zzzz-insert', 'aaaa-delete'], 'the delete drained before the insert it depends on');
+});
+
+/* The case that decides whether the ordering covers a device that already had a queue.
+ * Before the kind settled it, this drained in id order, delete first (aaaa-delete,
+ * zzzz-insert); the check is what makes that regression visible. */
+test('operations written before the counter existed go out insert first too, not in id order', async () => {
+    const db = await openLocalDb(fresh(), 'prod', 'acct-a');
+    const at = 6000;
+    /* The residual case, not the general one: two operations created in the same
+       millisecond by a build that had no counter, so neither carries one. An operation
+       that is merely old is safe - `commitUnit` stamps `seq: op.seq ?? next`, so it keeps
+       its created_at order and drains as it did before the counter existed. Only a pair
+       made inside one millisecond by that build still tie-breaks on the op id, and it
+       decides whether the fix protects what is already on a device or only what comes
+       after it. These fixtures are engine rows rather than sessions, so the id-spelling
+       asymmetry between a session's app id and its derived row id does not apply here. */
+    const insert = op('zzzz-insert', { kind: 'insert', created_at: at });
+    const del = op('aaaa-delete', { kind: 'delete', created_at: at });
+    await putRaw(db, [insert, del]);
+    const { transport, pushed } = scripted(['applied', 'applied']);
+    await drainOutbox(db, transport);
+    assert.deepEqual(
+        pushed,
+        ['zzzz-insert', 'aaaa-delete'],
+        'operations with no counter still drain in id order, so a delete can overtake its insert',
+    );
+
+    /* All three kinds in one legacy millisecond, ids sorting the wrong way round: create,
+       then change, then remove. */
+    const db2 = await openLocalDb(fresh(), 'prod', 'acct-a');
+    await putRaw(db2, [
+        op('zzzz-insert', { kind: 'insert', created_at: at }),
+        op('mmmm-update', { kind: 'update', created_at: at }),
+        op('aaaa-delete', { kind: 'delete', created_at: at }),
+    ]);
+    const second = scripted(['applied', 'applied', 'applied']);
+    await drainOutbox(db2, second.transport);
+    assert.deepEqual(
+        second.pushed,
+        ['zzzz-insert', 'mmmm-update', 'aaaa-delete'],
+        'the kinds are not ordered create, change, remove inside one legacy millisecond',
+    );
+});

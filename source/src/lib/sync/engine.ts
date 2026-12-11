@@ -14,7 +14,7 @@
  */
 
 import { applyPull, fail, keepPending, readCursor, readOutbox, settle } from './local';
-import type { OutboxOp, Row } from './local';
+import type { OpKind, OutboxOp, Row } from './local';
 
 export type OpResult = 'applied' | 'duplicate' | 'conflict_rev' | 'conflict_deleted';
 
@@ -38,9 +38,39 @@ export type DrainReport = {
  */
 export type DrainOptions = { retryable?: (err: unknown) => boolean };
 
+/** Which of two operations in the same millisecond comes first when neither carries a
+ *  counter: a row is created before it is changed and changed before it is removed, the
+ *  only order that cannot send a delete for a row the server does not have. It is read
+ *  only after `created_at` and `seq`, so it never reorders operations that have a counter.
+ *  Known limit: a legacy pair that deletes a row and re-creates that same row id inside
+ *  the same millisecond resolves create first, so the delete wins; without a counter the
+ *  two are indistinguishable, and a re-log takes a new row id anyway. */
+const KIND_RANK: Record<OpKind, number> = { insert: 0, update: 1, delete: 2 };
+
 /** Pushes what is pending, in order, and stops at the first thing a person has to look at. */
 export async function drainOutbox(db: IDBDatabase, transport: Transport, options: DrainOptions = {}): Promise<DrainReport> {
-    const pending = await readOutbox(db, 'pending');
+    /* The store keys the outbox by op id, so reading it back does not give the order the
+       operations were made in. `created_at` is when the operation was made; `seq`, stamped
+       when it was written, breaks ties between two made in the same millisecond. Sorting
+       here is what makes the rule above true: an operation never overtakes one made before
+       it. Without it, two operations written in the same millisecond go out in op-id
+       order, which is random, and a delete can reach the server before the insert it
+       depends on.
+
+       A queue written by a build that had no counter has no `seq` to read, and its
+       operations would fall through to the op id, which is random. `seq ?? 0` puts those
+       ahead of anything stamped since, which is their real order: the counter did not
+       exist when they were written. The kind then settles the pair that matters inside
+       one of their milliseconds, create before update before delete, so a delete is never
+       sent for a row that has not arrived yet. Anything carrying a counter is ordered by
+       it before the kind is consulted, so this decides only a legacy pair. */
+    const pending = (await readOutbox(db, 'pending')).sort(
+        (a, b) =>
+            a.created_at - b.created_at ||
+            (a.seq ?? 0) - (b.seq ?? 0) ||
+            KIND_RANK[a.kind] - KIND_RANK[b.kind] ||
+            (a.op_id < b.op_id ? -1 : a.op_id > b.op_id ? 1 : 0),
+    );
     let sent = 0;
 
     for (const op of pending) {

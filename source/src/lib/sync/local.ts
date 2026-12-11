@@ -29,6 +29,9 @@ export type OutboxOp = {
     payload: Record<string, unknown>;
     base_rev: number | null;
     created_at: number;
+    /** Where the operation sits in the queue, stamped when it is written. Two operations
+     *  made in the same millisecond still have an order, and the drain follows it. */
+    seq?: number;
     attempts: number;
     state: OpState;
     last_error: string | null;
@@ -70,7 +73,7 @@ export function openLocalDb(factory: IDBFactory, env: string, accountId: string)
  */
 export function commitUnit(db: IDBDatabase, unit: Unit): Promise<void> {
     return new Promise((resolve, reject) => {
-        const tx = db.transaction([STORES.records, STORES.outbox], 'readwrite');
+        const tx = db.transaction([STORES.records, STORES.outbox, STORES.meta], 'readwrite');
         let failure: Error | null = null;
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(failure || tx.error || new Error('local-write-failed'));
@@ -78,8 +81,21 @@ export function commitUnit(db: IDBDatabase, unit: Unit): Promise<void> {
         try {
             const records = tx.objectStore(STORES.records);
             for (const row of unit.rows || []) records.put(row);
+
+            /* The queue's own order: a counter in the same transaction, so two operations
+               written in the same millisecond still know which came first. */
             const outbox = tx.objectStore(STORES.outbox);
-            for (const op of unit.ops || []) outbox.put(op);
+            const meta = tx.objectStore(STORES.meta);
+            const ops = unit.ops || [];
+            const counter = meta.get(SEQ_KEY);
+            counter.onsuccess = () => {
+                let next = Number(counter.result) || 0;
+                for (const op of ops) {
+                    next += 1;
+                    outbox.put({ ...op, seq: op.seq ?? next });
+                }
+                if (ops.length) meta.put(next, SEQ_KEY);
+            };
         } catch (err) {
             failure = err instanceof Error ? err : new Error(String(err));
             tx.abort();
@@ -172,6 +188,9 @@ export async function getRow(db: IDBDatabase, table: string, id: string): Promis
 
 /** Where the next pull starts. Stored with the rows it came with, never before them. */
 export const CURSOR_KEY = 'pull_cursor';
+
+/** The queue's counter: which operation was written before which. */
+export const SEQ_KEY = 'outbox_seq';
 
 /**
  * Writes a page of the pull and the cursor that follows it in one transaction, so

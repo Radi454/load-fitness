@@ -437,12 +437,26 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             setAccountLock({ expected: current.userId, found: live?.userId ?? null });
         };
         window.addEventListener('storage', onStorage);
+        /* The tick is the second trigger, and the one the browser cannot drop: a tab
+           restored from the back/forward cache gets no storage event, and a frozen tab
+           can miss one, which would leave this screen showing A's work with B signed
+           in. Every visible tick compares the session in storage with the account this
+           client was built for, and locks on a difference the same way the event does. */
+        const checkAccount = () => {
+            const live = readSession(window.localStorage);
+            if (live && live.userId === current.userId) return;
+            onStorage({ key: SESSION_KEY } as StorageEvent);
+        };
         const timer = window.setInterval(() => {
-            if (document.visibilityState === 'visible') kick();
+            if (document.visibilityState !== 'visible') return;
+            checkAccount();
+            kick();
         }, SYNC_POLL_MS);
+        document.addEventListener('visibilitychange', checkAccount);
         return () => {
             window.removeEventListener('online', kick);
             window.removeEventListener('storage', onStorage);
+            document.removeEventListener('visibilitychange', checkAccount);
             window.clearInterval(timer);
             inFlight.abort();
         };

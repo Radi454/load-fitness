@@ -455,8 +455,8 @@ const T: Dict = {
     syncSignOutAnyway: ['Sign out anyway', 'سجّل الخروج على أي حال'],
     accountLockTitle: ['This tab is on another account now', 'التبويب ده بقى على حساب تاني'],
     accountLockBody: [
-        'Another tab signed out and signed in as someone else, so this screen belongs to an account that is no longer signed in here. Reload to open the account that is.',
-        'تبويب تاني سجّل خروج ودخل بحساب تاني، فالشاشة دي بقت لحساب مش مسجّل هنا خلاص. اعمل تحديث عشان تفتح الحساب اللي موجود.',
+        'The account signed in on this device changed in another tab, by signing out or by signing in as someone else. This screen belongs to an account that is no longer signed in here. Reload to open the account that is.',
+        'الحساب المسجّل على الجهاز اتغيّر من تبويب تاني، إما بخروج أو بدخول بحساب تاني. الشاشة دي بقت لحساب مش مسجّل هنا خلاص. اعمل تحديث عشان تفتح الحساب اللي موجود.',
     ],
     accountLockReload: ['Reload', 'حدّث الصفحة'],
     syncSignedInAs: ['Signed in as', 'مسجّل الدخول باسم'],

@@ -8,8 +8,8 @@
  * A's session as a row, and the pull brought B's rows back into A's database.
  *
  * What this asserts, beyond a row count:
- *   - the row is named: A's session id is absent from the server and absent under
- *     B's own token;
+ *   - the row is named and owned: for A's session id the server row is absent or
+ *     owned by A, never by B, and no op_ids row says B executed A's operation;
  *   - A's database holds none of B's session ids, and A's screen shows no B row;
  *   - the old tab locks instead of acting, and the session in storage is still B's
  *     after the old tab's next pass: unread and unmodified.
@@ -18,6 +18,7 @@
  * the scenario, as the other two-account specs do.
  */
 import { test, expect } from '@playwright/test';
+import { sessionRowId } from '../src/lib/sync/migrate';
 import {
     BASE_URL,
     SKIP,
@@ -47,8 +48,11 @@ test('a second tab that signs out and signs in as B never carries A\'s queued se
     await logOneWorkout(page);
     const dbA = await deviceDbFor(page, userA);
     expect(dbA, 'A must have opened its own database').not.toBeNull();
-    const aSessions = (await snapshotIn(page, dbA as string))?.sessions.map((s) => s.id) ?? [];
-    expect(aSessions.length, 'A finished exactly one session').toBe(1);
+    const aLocal = (await snapshotIn(page, dbA as string))?.sessions ?? [];
+    expect(aLocal.length, 'A finished exactly one session').toBe(1);
+    const aSessions = aLocal.map((s) => s.id);
+    /* The server derives its own row id; the device's id is not it. */
+    const aServerId = sessionRowId(aLocal[0]);
     await expect.poll(async () => (await outboxOf(page, userA)).pending, { timeout: 20_000 })
         .toBeGreaterThan(0);
 
@@ -64,24 +68,39 @@ test('a second tab that signs out and signs in as B never carries A\'s queued se
     await page.bringToFront();
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 
-    /* The old tab locks rather than acting on an account it no longer is. */
-    await expect(page.locator('[data-load-account-lock]')).toBeVisible({ timeout: 30_000 });
+    /* The row assertions come first, so a tree without a lock screen still proves or
+       disproves the write: this spec's subject is what reached the server, and the
+       lock is a second, later property.
 
-    /* The server holds none of A's sessions, under the owner's own read. */
-    const onServer = await serverSessions();
-    for (const id of aSessions) {
-        expect(onServer.map((row) => row.id), `A's session ${id} reached the server`).not.toContain(id);
-    }
+       Whose row it is, not how many: serverSessions() reads as the owner, so the
+       owner column says exactly which account the row landed under. */
+    const owner = await withDb(async (client) => {
+        const rows = await client.query('select user_id from public.workout_sessions where id = $1', [aServerId]);
+        return rows.rows[0]?.user_id ?? null;
+    });
+    expect(owner === null || owner === userA, `A's session is owned by ${owner}, not by A`).toBe(true);
+
+    /* The sharpest row available: apply_session_op records the op id under the
+       caller's uid, so an op_ids row names the account that executed A's operation. */
+    const executedBy = await withDb(async (client) => {
+        const rows = await client.query('select op_id, user_id from public.op_ids');
+        return rows.rows as { op_id: string; user_id: string }[];
+    });
+    expect(executedBy.filter((row) => row.user_id === userB), "B executed A's operation").toEqual([]);
 
     /* And B's own token sees no row of A's: 200 with zero rows. */
     const asB = await apiRows(second, '/rest/v1/workout_sessions?select=id');
     expect(asB.status).toBe(200);
     expect(asB.rows, "B's account answered with rows of A's work").toBe(0);
 
-    /* A's database holds none of B's session ids, and its screen shows no B row. */
-    const bIds = onServer.map((row) => row.id);
+    /* A's database holds none of B's session ids. */
+    const onServer = await serverSessions();
+    const bIds = onServer.filter((row) => row.id !== aServerId).map((row) => row.id);
     const aDbSessions = (await snapshotIn(page, dbA as string))?.sessions.map((s) => s.id) ?? [];
     for (const id of bIds) expect(aDbSessions).not.toContain(id);
+
+    /* Then the lock: the old tab stops rather than acting on an account it is not. */
+    await expect(page.locator('[data-load-account-lock]')).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('.ld-app')).toHaveCount(0);
 
     /* The session in storage is still B's, read from the old tab too: untouched. */

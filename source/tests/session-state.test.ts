@@ -10,10 +10,11 @@ import assert from 'node:assert/strict';
 
 import {
     confirmSet, currentSet, draftFromLastSession, extendRest, finishSet, isLastSet, logSetFast, positionAfter,
-    DUPLICATE_TAP_MS, restTakenMs, seedDraft, settleExpiredRest, skipRest, startSet, summaryOf, undoLastSet, viewOf,
+    DUPLICATE_TAP_MS, repsRefusal, restTakenMs, seedDraft, settleExpiredRest, skipRest, startSet, summaryOf, undoLastSet, viewOf,
 } from '../src/lib/session-state';
 import type { Active, Session, SetLog } from '../src/lib/types';
 import { emptySnapshot, normalizeSnapshot } from '../src/lib/storage';
+import { lastPerformance } from '../src/lib/plan';
 
 const T0 = 1_000_000;
 
@@ -421,4 +422,56 @@ test('the draft and the settings are kilograms, and the log keeps what the draft
 
     const written = logSetFast(fixture(), T0, { weightKg: draft.weight, reps: draft.reps });
     assert.equal(written.set?.weight, 20.4, '45 lb is logged as 20.4 kg, and reads back as 45 lb');
+});
+
+/* ---------------- reps are whole ---------------- */
+
+test('a fractional rep count is refused, not rounded, and nothing is written', () => {
+    const before = fixture();
+    const refused = logSetFast(before, T0, { weightKg: 40, reps: 13.5 });
+    assert.equal(refused.refused, 'fractional_reps');
+    assert.equal(refused.set, null);
+    assert.equal(refused.duplicate, false);
+    assert.equal(refused.active, before, 'the state does not move');
+    assert.equal(refused.active.session.entries[0].sets.filter((s) => s.done).length, 0, 'and no set is recorded');
+
+    /* The same on the measured path, where the confirmation is the write. */
+    const finished = finishSet(startSet(fixture(), T0), T0 + 30_000);
+    const measured = confirmSet(finished, T0 + 31_000, { weightKg: 60, reps: 13.5 });
+    assert.equal(measured.refused, 'fractional_reps');
+    assert.equal(measured.active.session.entries[0].sets.filter((s) => s.done).length, 0);
+});
+
+test('whole reps are written, and what the refusal lets through is a number the person typed', () => {
+    assert.equal(repsRefusal(13.5), 'fractional_reps');
+    assert.equal(repsRefusal(13), null);
+    assert.equal(repsRefusal(0), null, 'a set of zero reps is a number a person can mean');
+    assert.equal(repsRefusal(-1), 'invalid_reps');
+    assert.equal(repsRefusal(Number.NaN), 'invalid_reps');
+    assert.equal(repsRefusal(undefined), null, 'no rep count in the patch leaves the draft its own count');
+
+    const written = logSetFast(fixture(), T0, { weightKg: 40, reps: 13 });
+    assert.equal(written.refused, null);
+    assert.equal(written.set?.reps, 13, 'the number that was typed, not a rounded one');
+});
+
+/* ---------------- the old log feeds last time ---------------- */
+
+test('a session logged before gym mode still answers «آخر مرة» for its exercise', () => {
+    /* What the screen reads: lastPerformance over the stored sessions, matched by
+       the exercise on the set the person is on. A pre-gym session carries no
+       timing, and that has nothing to do with whether it answers. */
+    const old: Session = {
+        id: 'old-log',
+        at: T0 - 86_400_000,
+        end: T0 - 86_400_000 + 2_700_000,
+        name: 'Old session',
+        entries: [
+            { exId: 'bench-press', target: [8, 10], rest: 120, active: 40, sets: [{ reps: 8, weight: 60, rir: 2, at: T0 - 86_000_000, done: true, kind: 'work' }] },
+        ],
+    };
+    const last = lastPerformance([old], 'bench-press', 'work', 0);
+    assert.equal(last?.weight, 60);
+    assert.equal(last?.reps, 8);
+    assert.equal(lastPerformance([old], 'barbell-row', 'work', 0), null, 'an exercise the old log never trained has no last time');
 });

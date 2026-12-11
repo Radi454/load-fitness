@@ -86,7 +86,14 @@ export default async function run({ q, as, asAnon, check, eq, ok, rejects }) {
     await check('A re-logging a meal it deleted revives the row, and the retry is a duplicate', async () => {
         const tombstone = await food();
         eq(tombstone.deleted_at === null, false, 'the row this check starts from');
-        const body = JSON.stringify({ id: ENTRY, date: '2026-12-11', createdAt: '2026-12-11T08:00:00Z', meal: 'lunch', foodId: 'koshari', foodRevision: 1, quantity: {}, resolved: { kcal: 620 }, snapshot: {} });
+        /* The undo carries the tombstone's own revision, baseRev = tombstone.rev. That is
+           what the app now records on a delete, and it is the only base the gate lets
+           through: an insert that knows less than the tombstone is a stale retry. */
+        const stale = JSON.stringify({ id: ENTRY, baseRev: 0, date: '2026-12-11', createdAt: '2026-12-11T08:00:00Z', meal: 'lunch', foodId: 'koshari', foodRevision: 1, quantity: {}, resolved: { kcal: 620 }, snapshot: {} });
+        eq(one(await as(A, `select public.apply_food_op('aaaaaaaa-0000-4000-8000-00000000000a', 'insert', $1::jsonb) as r`, [stale])).r,
+            'duplicate', 'an insert that knows nothing about the tombstone');
+        eq(await food(), tombstone, 'the tombstone after that refusal, unbumped');
+        const body = JSON.stringify({ id: ENTRY, baseRev: tombstone.rev, date: '2026-12-11', createdAt: '2026-12-11T08:00:00Z', meal: 'lunch', foodId: 'koshari', foodRevision: 1, quantity: {}, resolved: { kcal: 620 }, snapshot: {} });
         eq(one(await as(A, `select public.apply_food_op('aaaaaaaa-0000-4000-8000-000000000006', 'insert', $1::jsonb) as r`, [body])).r,
             'applied', 'logging the deleted meal again');
         const live = await food();
@@ -100,7 +107,10 @@ export default async function run({ q, as, asAnon, check, eq, ok, rejects }) {
     await check('a delete of a row that is already gone answers duplicate, not applied', async () => {
         /* The row the check before this one revived, so there is something to delete:
            the first delete is a real tombstone and the second is the one that changed
-           nothing, which is the answer this check is about. */
+           nothing, which is the answer this check is about. That revive carried the
+           tombstone's revision (baseRev = tombstone.rev); it is why there is a live row
+           here at all, and the earlier version of this check failed because its insert
+           sent baseRev 0 and the gate refused it. */
         eq(one(await as(A, `select public.apply_food_op('aaaaaaaa-0000-4000-8000-000000000009', 'delete', $1::jsonb) as r`, [
             JSON.stringify({ id: ENTRY }),
         ])).r, 'applied', 'the first delete');

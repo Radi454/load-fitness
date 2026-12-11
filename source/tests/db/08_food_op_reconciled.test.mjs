@@ -51,8 +51,17 @@ export default async function run({ as, check, eq }) {
         eq(await apply(A, op('1001'), 'delete', { id }), 'applied', 'deleting it');
         eq((await stored(A, id)).deleted_at === null, false, 'the row is a tombstone');
 
-        /* The undo: the same entry id, the same record, a new operation. */
-        eq(await apply(A, op('1002'), 'insert', entry(id, { quantity: { amount: 300, unit: 'g' } })), 'applied', 'logging it again');
+        /* A stale insert first: baseRev 0 against a tombstone at revision 2 is a retry
+           that knows nothing about the delete, and the gate refuses it without moving
+           the tombstone. This is the pair to the undo below, in one place. */
+        eq(await apply(A, op('1003'), 'insert', entry(id, { baseRev: 0 })), 'duplicate', 'an insert that knows nothing about the tombstone');
+        const stillGone = await stored(A, id);
+        eq(stillGone.deleted_at === null, false, 'still a tombstone after the refusal');
+        eq(stillGone.rev, 2, 'and its revision did not move');
+
+        /* The undo: the same entry id, the same record, a new operation, carrying the
+           tombstone's revision (baseRev 2), which is what the device records on a delete. */
+        eq(await apply(A, op('1002'), 'insert', entry(id, { baseRev: 2, quantity: { amount: 300, unit: 'g' } })), 'applied', 'logging it again');
         const back = await stored(A, id);
         eq(back.deleted_at, null, 'the row is live again');
         eq(back.quantity.amount, 300, 'with the amount the person just logged');
@@ -88,7 +97,11 @@ export default async function run({ as, check, eq }) {
         eq(await apply(B, op('1023'), 'update', entry(id, { baseRev: 1 })), 'conflict_rev', 'an edit to a row they cannot see');
     });
 
-    await check('a tombstone written before this function existed is revived, not copied', async () => {
+    /* A device that deleted this meal before this change never learned the tombstone's
+       revision, so its undo arrives at baseRev 0 and the gate refuses it: the meal stays
+       deleted. That is the accepted behaviour, not a fixture to align, and it is a named
+       limit in the preview guide. */
+    await check('an undo from a device that deleted before this change is refused, and the meal stays deleted', async () => {
         const id = 'aaaaaaaa-1111-4000-8000-000000000004';
         /* The state a device leaves behind: a row written by the earlier definition and
            tombstoned there, sitting in the table before this function ever runs. */
@@ -99,10 +112,10 @@ export default async function run({ as, check, eq }) {
                              '{"name":{"en":"Ful","ar":null},"basis":"per100g"}'::jsonb, now(), 2)`, [id, A]);
         eq((await stored(A, id)).deleted_at === null, false, 'the pre-existing tombstone');
 
-        eq(await apply(A, op('1030'), 'insert', entry(id)), 'applied', 'logging it again after the migration');
+        eq(await apply(A, op('1030'), 'insert', entry(id)), 'duplicate', 'an undo that carries no revision, refused');
         const back = await stored(A, id);
-        eq(back.deleted_at, null, 'revived in place');
-        eq(back.rev, 3, 'one revision for the revive');
-        eq(await rows(A, id), 1, 'still one row');
+        eq(back.deleted_at === null, false, 'still a tombstone');
+        eq(back.rev, 2, 'and its revision did not move');
+        eq(await rows(A, id), 1, 'still one row, not copied');
     });
 }

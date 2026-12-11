@@ -118,4 +118,27 @@ export default async function run({ as, check, eq }) {
         eq(back.rev, 2, 'and its revision did not move');
         eq(await rows(A, id), 1, 'still one row, not copied');
     });
+
+    /* The gate lets an insert through when it is at least as new as the tombstone, so a
+       base newer than the stored revision is reachable. The revive then has to land on
+       the revision the device will record (baseRev + 1) rather than stored + 1, or the
+       device is ahead of the server and its very next edit is refused for no reason the
+       person can see. Proven by the edit that follows the undo. */
+    await check('a revive from a base newer than the tombstone lands where the device will record', async () => {
+        const id = 'aaaaaaaa-1111-4000-8000-000000000005';
+        eq(await apply(A, op('1040'), 'insert', entry(id)), 'applied', 'the meal at rev 1');
+        eq(await apply(A, op('1041'), 'update', entry(id, { baseRev: 1, quantity: { amount: 300, unit: 'g' } })), 'applied', 'an edit to rev 2');
+        eq(await apply(A, op('1042'), 'update', entry(id, { baseRev: 2, quantity: { amount: 400, unit: 'g' } })), 'applied', 'an edit to rev 3');
+        eq(await apply(A, op('1043'), 'update', entry(id, { baseRev: 3, quantity: { amount: 500, unit: 'g' } })), 'applied', 'an edit to rev 4');
+        eq(await apply(A, op('1044'), 'delete', { id }), 'applied', 'deleting it leaves a tombstone at rev 5');
+        eq((await stored(A, id)).rev, 5, 'the tombstone is at 5');
+
+        eq(await apply(A, op('1045'), 'insert', entry(id, { baseRev: 9 })), 'applied', 'an undo from a base newer than the tombstone');
+        const live = await stored(A, id);
+        eq(live.deleted_at, null, 'live again');
+        eq(live.rev, 10, 'greatest(5, 9) + 1: the revision the device records, not stored + 1');
+
+        eq(await apply(A, op('1046'), 'update', entry(id, { baseRev: 10, quantity: { amount: 600, unit: 'g' } })), 'applied', 'the edit the device sends next');
+        eq((await stored(A, id)).rev, 11, 'and it lands at 11 rather than being refused');
+    });
 }

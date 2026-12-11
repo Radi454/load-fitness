@@ -1,8 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { finishedSession } from './load-helpers';
 import {
-  action,
+  chooseBodyweight,
   customValue,
+  customValueAttempt,
   doneCount,
   firstDone,
   openGym,
@@ -85,13 +86,28 @@ test('a rep count the list does not offer can be typed', async ({ page }) => {
 test('bodyweight is a choice on a bodyweight exercise and logs no external load', async ({ page }) => {
   await openGym(page, { exercise: 'push-up', defaultWeight: 0, defaultReps: 10 });
 
-  const bodyweight = action(page, 'en', 'bodyweight');
-  await expect(bodyweight, 'a push-up offers bodyweight').toBeVisible();
-  await bodyweight.click();
+  /* The choice lives in the weight list on this screen; chooseBodyweight finds it
+     there or on the screen, whichever the screen does. */
+  await chooseBodyweight(page, 'en');
 
   await tap(page, 'en', 'logSet');
   await expect.poll(async () => (await firstDone(page))?.done ?? false).toBe(true);
   expect((await firstDone(page))?.weight, 'bodyweight carries no added load').toBe(0);
+});
+
+test('a rep count is a whole number, and a fraction is refused rather than rounded', async ({ page }) => {
+  await openGym(page, { defaultWeight: 20, defaultReps: 10 });
+
+  const attempt = await customValueAttempt(page, 'en', 'reps', '13.5');
+  /* Either the field refuses the fraction or the confirm refuses it; what must not
+     happen is a half rep reaching the set, silently rounded. */
+  const shownReps = await shown(page, 'reps');
+  expect(Number.isInteger(shownReps), `the set carries whole reps, got ${shownReps} (entry accepted: ${attempt.accepted}, field "${attempt.fieldValue}")`).toBe(true);
+
+  await tap(page, 'en', 'logSet');
+  await expect.poll(async () => (await firstDone(page))?.done ?? false).toBe(true);
+  const logged = (await firstDone(page))!.reps;
+  expect(Number.isInteger(logged), `a fraction reached the log as ${logged}`).toBe(true);
 });
 
 test('a weight picked in pounds is stored as the same load in kilograms', async ({ page }) => {

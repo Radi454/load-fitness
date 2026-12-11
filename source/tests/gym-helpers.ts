@@ -109,26 +109,99 @@ export async function shown(page: Page, what: Readout): Promise<number> {
   return Number(found[0]);
 }
 
+/**
+ * Opens the list behind the weight or reps control. The custom entry and, on an
+ * exercise that takes one, the bodyweight choice live inside that list, so every
+ * choice starts here.
+ */
+export async function openList(page: Page, lang: Lang, which: 'weight' | 'reps') {
+  await action(page, lang, which).click();
+  const sheet = page.locator('.ld-sheet').last();
+  await expect(sheet, `the ${which} list is open`).toBeVisible();
+  return sheet;
+}
+
 /** Picks a number from the list the weight or reps control opens. */
 export async function pick(page: Page, lang: Lang, which: 'weight' | 'reps', value: string): Promise<void> {
-  await action(page, lang, which).click();
+  const sheet = await openList(page, lang, which);
   const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const exact = new RegExp(`^\\s*${escaped}\\s*(kg|lb|كجم|رطل)?\\s*$`, 'i');
-  const option = page.getByRole('option', { name: exact }).or(page.getByRole('button', { name: exact })).first();
-  await expect(option, `${which} ${value} is offered`).toBeVisible();
+  const option = sheet
+    .getByRole('option', { name: exact })
+    .or(sheet.getByRole('button', { name: exact }))
+    .or(page.getByRole('option', { name: exact }))
+    .first();
+  await expect(option, `${which} ${value} is offered in the list`).toBeVisible();
   await option.click();
 }
 
-/** Types a value the list does not offer: 17.5 kg, or a rep count of 13. */
-export async function customValue(page: Page, lang: Lang, which: 'weight' | 'reps', value: string): Promise<void> {
-  await tap(page, lang, which === 'weight' ? 'customWeight' : 'customReps');
-  const field = page
+/** Closes whatever sheet is open, without choosing anything. */
+export async function closeSheet(page: Page): Promise<void> {
+  const scrim = page.locator('.ld-sheet-scrim').first();
+  if (await scrim.isVisible().catch(() => false)) await scrim.click({ force: true });
+}
+
+/** The custom entry inside the open list, which is a button the lane added for it. */
+function customEntry(page: Page, lang: Lang, which: 'weight' | 'reps') {
+  const sheet = page.locator('.ld-sheet').last();
+  return sheet.getByRole('button', { name: L[which === 'weight' ? 'customWeight' : 'customReps'][lang] }).first();
+}
+
+function customField(page: Page) {
+  return page
     .locator('[data-gym="custom-input"]')
     .or(page.locator('.ld-sheet input[type="number"], dialog input[type="number"]'))
     .first();
+}
+
+/**
+ * Types a value the list does not offer: 17.5 kg, or a rep count of 13. The custom
+ * entry is inside the weight or reps list, so this opens the list first and then the
+ * entry, which is one more press than choosing a number that is already offered.
+ */
+export async function customValue(page: Page, lang: Lang, which: 'weight' | 'reps', value: string): Promise<void> {
+  await openList(page, lang, which);
+  const entry = customEntry(page, lang, which);
+  await expect(entry, 'the list offers a custom entry').toBeVisible();
+  await entry.click();
+  const field = customField(page);
   await expect(field, 'the custom field is open').toBeVisible();
   await field.fill(value);
   await tap(page, lang, 'customOk');
+}
+
+/**
+ * The same path, but it does not require the entry to be accepted: it fills the
+ * field, presses confirm only if confirm is enabled, and reports what happened. Used
+ * where the point of the test is that the value is refused.
+ */
+export async function customValueAttempt(page: Page, lang: Lang, which: 'weight' | 'reps', value: string): Promise<{ accepted: boolean; fieldValue: string }> {
+  await openList(page, lang, which);
+  const entry = customEntry(page, lang, which);
+  await expect(entry, 'the list offers a custom entry').toBeVisible();
+  await entry.click();
+  const field = customField(page);
+  await expect(field, 'the custom field is open').toBeVisible();
+  await field.fill(value);
+  const fieldValue = await field.inputValue();
+  const ok = action(page, lang, 'customOk');
+  const accepted = await ok.isEnabled().catch(() => false);
+  if (accepted) await ok.click();
+  else await closeSheet(page);
+  return { accepted, fieldValue };
+}
+
+/** Bodyweight, when the exercise takes it: on the screen, or inside the weight list. */
+export async function chooseBodyweight(page: Page, lang: Lang): Promise<void> {
+  const onScreen = action(page, lang, 'bodyweight');
+  if (await onScreen.count() && (await onScreen.isVisible().catch(() => false))) {
+    await onScreen.click();
+    return;
+  }
+  const sheet = await openList(page, lang, 'weight');
+  const option = sheet.getByRole('button', { name: L.bodyweight[lang] }).first();
+  await expect(option, 'the weight list offers bodyweight').toBeVisible();
+  await option.click();
 }
 
 /* ---------------- the fixture ---------------- */

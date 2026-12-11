@@ -233,26 +233,6 @@ export function failOp(db: IDBDatabase, op: FoodOp, error: string): Promise<void
 
 /** Claims the operations made before this device signed in, so they are sent as
  *  the account that is signed in now and never as one that comes later. */
-export function adoptUnownedOps(db: IDBDatabase, owner: string): Promise<number> {
-    return new Promise((resolve, reject) => {
-        const tx = db.transaction(OUTBOX_STORE, 'readwrite');
-        let claimed = 0;
-        tx.oncomplete = () => resolve(claimed);
-        tx.onerror = () => reject(tx.error || new Error('outbox-adopt-failed'));
-        tx.onabort = () => reject(tx.error || new Error('outbox-adopt-aborted'));
-        const store = tx.objectStore(OUTBOX_STORE);
-        const req = store.getAll();
-        req.onsuccess = () => {
-            for (const op of req.result as FoodOp[]) {
-                if (op.owner === null || op.owner === undefined) {
-                    store.put({ ...op, owner });
-                    claimed += 1;
-                }
-            }
-        };
-    });
-}
-
 /** The revision this device last knew a logged entry to be at, or null. */
 export async function entryRev(tx: IDBTransaction, id: string): Promise<number | null> {
     const row = (await requestResult(tx.objectStore(REVISIONS_STORE).get(id))) as { rev?: number } | undefined;

@@ -22,15 +22,16 @@ export async function nutritionDbNames(page: Page): Promise<string[]> {
 }
 
 export async function nutritionCounts(page: Page): Promise<NutritionCounts | null> {
-    return page.evaluate(async () => {
-        const list = indexedDB.databases ? await indexedDB.databases() : [];
-        const names = list
-            .map((d) => d.name || '')
-            .filter((n) => n.indexOf('load-nutrition') === 0)
-            .sort((a, b) => b.length - a.length);
-        if (!names.length) return null;
+    const [name] = await nutritionDbNames(page);
+    return name ? nutritionCountsIn(page, name) : null;
+}
+
+/** The counts in one named nutrition database, so a check can name whose log it is
+ *  instead of taking whichever name sorts longest. */
+export async function nutritionCountsIn(page: Page, dbName: string): Promise<NutritionCounts | null> {
+    return page.evaluate(async (name) => {
         const db: IDBDatabase = await new Promise((resolve, reject) => {
-            const req = indexedDB.open(names[0]);
+            const req = indexedDB.open(name);
             req.onsuccess = () => resolve(req.result);
             req.onerror = () => reject(req.error);
         });
@@ -48,7 +49,7 @@ export async function nutritionCounts(page: Page): Promise<NutritionCounts | nul
         const out = { entries: await count('entries'), meals: await count('savedMeals'), foods: await count('foods'), meta: await count('meta') };
         db.close();
         return out;
-    });
+    }, dbName);
 }
 
 /** Logs one food through the real screen: day log -> add -> from a label. */

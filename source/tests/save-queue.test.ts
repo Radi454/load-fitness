@@ -325,3 +325,33 @@ test('a restore that lands after a pull keeps the pulled rows and does not write
     await r.finish();
     assert.deepEqual(r.disk.value, { set: 7, theme: 'dark', unit: 'kg' }, 'the later save composed on the restore, not on the state it replaced');
 });
+
+test('flush writes what the debounce is still holding, and resolves once it is on disk', async () => {
+    /* Switching the account's database is the case this exists for: a debounced
+       write left pending opens its database by whatever scope is current when it
+       finally runs, so a switch has to be able to say "write it now, under the
+       database that is still open, and tell me when it landed". */
+    const r = rig();
+    r.queue.change((c) => ({ ...c!, theme: 'dark' }));
+    assert.equal(r.timers.length, 1, 'the write is waiting on the debounce');
+    assert.equal(r.writes.length, 0);
+
+    const flushed = r.queue.flush();
+    await r.tick();
+    assert.equal(r.timers.length, 0, 'the debounce is not left armed behind it');
+    assert.equal(r.writes.length, 1, 'the pending state went to disk without waiting');
+    assert.deepEqual(r.writes[0], { set: 0, theme: 'dark' });
+
+    let done = false;
+    void flushed.then(() => { done = true; });
+    await r.tick();
+    assert.equal(done, false, 'it resolves when the write lands, not when it starts');
+
+    await r.finish();
+    await flushed;
+    assert.deepEqual(r.disk.value, { set: 0, theme: 'dark' });
+
+    /* Nothing pending: flush is a no-op that still resolves. */
+    await r.queue.flush();
+    assert.equal(r.writes.length, 1);
+});

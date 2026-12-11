@@ -13,6 +13,7 @@ import { Btn, Card } from '../../../ui';
 import { Amount, Failure, TargetBar, Toast } from './parts';
 import { MacroCells, macroLabel } from './QuantityPicker';
 import { AddFoodSheet } from './AddFoodSheet';
+import { NUTRITION_SCOPE_EVENT } from '../../../lib/nutrition-bridge';
 import { DetailsSheet } from './DetailsSheet';
 import { RepeatSheet } from './RepeatSheet';
 import { MoveSheet, QuantitySheet } from './EntrySheets';
@@ -93,7 +94,13 @@ export function NutritionPage({ lang, ports, initialDate, openAddOnMount, onBack
     useEffect(() => {
         const onSynced = () => setTick((n) => n + 1);
         window.addEventListener('load:food-synced', onSynced);
-        return () => window.removeEventListener('load:food-synced', onSynced);
+        /* And when the account behind the storage changes: until this re-read the
+           log on screen is the previous account's. */
+        window.addEventListener(NUTRITION_SCOPE_EVENT, onSynced);
+        return () => {
+            window.removeEventListener('load:food-synced', onSynced);
+            window.removeEventListener(NUTRITION_SCOPE_EVENT, onSynced);
+        };
     }, []);
 
     const run = async (action: () => Promise<void>, after?: () => void) => {

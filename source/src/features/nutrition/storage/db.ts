@@ -116,7 +116,10 @@ export function toStorageError(error: unknown, fallback: StorageErrorCode): Stor
     return new StorageError(fallback, message, { cause: error });
 }
 
-const openCache = new WeakMap<IDBFactory, Promise<IDBDatabase>>();
+/* One open connection per factory, remembered with the database name it belongs to:
+   the name carries the account, so a connection to one account's database must never
+   be handed to a read meant for another's. */
+const openCache = new WeakMap<IDBFactory, { name: string; db: Promise<IDBDatabase> }>();
 
 function upgrade(db: IDBDatabase): void {
     if (!db.objectStoreNames.contains(ENTRIES_STORE)) {
@@ -168,17 +171,28 @@ function openOnce(env: IdbEnv): Promise<IDBDatabase> {
     });
 }
 
-/** Opens (once per factory) and returns the nutrition database. */
+/** Opens (once per factory and database name) and returns the nutrition database.
+ *
+ *  The name is part of the key because it carries the account: when the account
+ *  behind the storage changes, the connection to the previous account's database is
+ *  closed here and the next read opens the new one. Closing it from the caller
+ *  instead raced with the sync client that was still holding it. */
 export function openNutritionDb(env: IdbEnv = defaultIdbEnv()): Promise<IDBDatabase> {
+    const name = nutritionDbName();
     const cached = openCache.get(env.indexedDB);
-    if (cached) return cached;
+    if (cached && cached.name === name) return cached.db;
+    if (cached) {
+        openCache.delete(env.indexedDB);
+        void cached.db.then((db) => db.close()).catch(() => { /* never opened */ });
+    }
     const opened = openOnce(env);
-    openCache.set(env.indexedDB, opened);
+    openCache.set(env.indexedDB, { name, db: opened });
     opened.catch(() => openCache.delete(env.indexedDB));
     return opened;
 }
 
-/** Forgets the cached connection. Used when the environment goes away (tests). */
+/** Forgets the cached connection. Used when the environment goes away (tests), and by
+ *  a store that is closing: the next read opens the database again. */
 export function forgetNutritionDb(env: IdbEnv): void {
     openCache.delete(env.indexedDB);
 }

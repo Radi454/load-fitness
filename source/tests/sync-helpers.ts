@@ -42,8 +42,15 @@ export function account(who: AccountName): Account {
 
 /** Settings, then the Sync card: the server, then the email and the password. */
 export async function signIn(page: Page, who: AccountName): Promise<string> {
-    const { email, password, userId } = account(who);
     await page.goto(BASE_URL);
+    return signInHere(page, who);
+}
+
+/** The same sign-in on the page as it stands, with no navigation. That is how a
+ *  person switches accounts, and a reload would cancel whatever is still in the air,
+ *  which is exactly what the account-switch checks are about. */
+export async function signInHere(page: Page, who: AccountName): Promise<string> {
+    const { email, password, userId } = account(who);
     await page.locator('button.ld-mast-settings').click();
     const card = page.locator('.ld-card', { has: page.locator('.ld-card-h', { hasText: 'Sync' }) });
     await expect(card).toBeVisible();
@@ -98,6 +105,38 @@ export async function withDb<T>(run: (client: Client) => Promise<T>): Promise<T>
     }
 }
 
+/** The meals the server holds, read as the database owner: the whole table, every
+ *  account's rows, so "one row" means one row and not one row this device can see. */
+export async function serverMeals(): Promise<{ id: string; day: string; deleted_at: string | null }[]> {
+    return withDb(async (client) => {
+        const rows = await client.query(`
+            select id, to_char(log_date, 'YYYY-MM-DD') as day, deleted_at
+              from public.nutrition_entries
+             order by created_at`);
+        return rows.rows as { id: string; day: string; deleted_at: string | null }[];
+    });
+}
+
+/** The access token the app itself stored for the account signed in on this page. */
+export async function sessionToken(page: Page): Promise<string> {
+    const token = await page.evaluate(() => JSON.parse(localStorage.getItem('load.sync.session') || '{}').accessToken);
+    if (!token) throw new Error('this page has no session: sign in first');
+    return token;
+}
+
+/** Ask the API as the account signed in on this page, with the token that account's
+ *  own session carries, and count the rows it answers with. A 200 with zero rows is
+ *  row level security refusing under a token the server issued; an error body is
+ *  reported as -1 so it cannot pass as zero rows. */
+export async function apiRows(page: Page, path: string): Promise<{ status: number; rows: number }> {
+    const token = await sessionToken(page);
+    return page.evaluate(async ({ url, key, token: bearer, path: query }) => {
+        const res = await fetch(`${url}${query}`, { headers: { apikey: key as string, authorization: `Bearer ${bearer}` } });
+        const body = await res.json();
+        return { status: res.status, rows: Array.isArray(body) ? body.length : -1 };
+    }, { url: STACK_URL as string, key: STACK_ANON_KEY, token, path });
+}
+
 /** The rows are read as the database owner, so this is what the server holds, not what one device can see. */
 export async function serverSessions(): Promise<{ id: string; name: string; sets: number }[]> {
     return withDb(async (client) => {
@@ -139,10 +178,14 @@ export async function outboxName(page: Page, userId: string): Promise<string> {
     return name;
 }
 
-/** What is still waiting in this device's outbox, read from the app's own database. */
-export async function outbox(d: Device): Promise<{ pending: number; failed: number }> {
-    const page = d.page;
-    const name = await outboxName(page, d.userId);
+/** What is still waiting in the queue database of one account, found by the account id
+ *  the app wrote. Works whoever is signed in now, which is what makes "A's queue did
+ *  not drain while B was signed in" checkable. */
+export async function outboxOf(page: Page, userId: string): Promise<{ pending: number; failed: number }> {
+    return countOutbox(page, await outboxName(page, userId));
+}
+
+async function countOutbox(page: Page, dbName: string): Promise<{ pending: number; failed: number }> {
     return page.evaluate(async (dbName) => {
         const db: IDBDatabase = await new Promise((resolve, reject) => {
             const req = indexedDB.open(dbName);
@@ -157,7 +200,12 @@ export async function outbox(d: Device): Promise<{ pending: number; failed: numb
         });
         db.close();
         return { pending: ops.filter((o) => o.state === 'pending').length, failed: ops.filter((o) => o.state === 'failed').length };
-    }, name);
+    }, dbName);
+}
+
+/** What is still waiting in this device's outbox, read from the app's own database. */
+export async function outbox(d: Device): Promise<{ pending: number; failed: number }> {
+    return outboxOf(d.page, d.userId);
 }
 
 /** The database the app is reading from right now: the device's own before anyone
@@ -165,6 +213,17 @@ export async function outbox(d: Device): Promise<{ pending: number; failed: numb
  *  it means instead of guessing which database the app has open. */
 export async function deviceDbName(page: Page): Promise<string> {
     return resolveDbName(page);
+}
+
+/** The device database of one account on this profile, if the app has opened it.
+ *  Two accounts' database names are the same length, so the longest-name rule cannot
+ *  tell them apart: a check that means one account has to name it. */
+export async function deviceDbFor(page: Page, userId: string): Promise<string | null> {
+    const names = await page.evaluate(async () => {
+        const list = indexedDB.databases ? await indexedDB.databases() : [];
+        return list.map((d) => d.name || '').filter((name) => name.indexOf('load-db') === 0);
+    });
+    return names.find((name) => name.endsWith(`-${userId}`)) ?? null;
 }
 
 /** The snapshot in one named database, for reading a screen's data while the app is

@@ -4,7 +4,7 @@ import { DEFAULT_SETTINGS } from './types';
 import type { Active, BodyEntry, CardioEntry, Checkin, Session, Settings, Snapshot, Template } from './types';
 import {
     commitRestore, emptySnapshot, finishRestore, idbJournalClear, idbJournalRead, idbJournalWrite,
-    idbLoad, idbSave, isNutritionOnlyFile, makeBackup, mergeSnapshot, migrateLegacy, normalizeSnapshot, setDeviceScope,
+    idbLoad, idbLoadFor, idbSave, isNutritionOnlyFile, makeBackup, mergeSnapshot, migrateLegacy, normalizeSnapshot, setDeviceScope,
     parseBackup, restoreSnapshot, withDefaults, RestoreError,
 } from './storage';
 import type { ImportMode, RestoreIo, RestoreJournal } from './storage';
@@ -12,7 +12,7 @@ import { isFreshDevice } from '../features/nutrition/contracts/backup';
 import type { BackupNutritionSlice, MergeSummary } from './storage';
 import { BACKUP_VERSION } from './storage';
 import { DB_SUFFIX, NUTRITION } from './features';
-import { nutritionStore } from './nutrition-bridge';
+import { nutritionStore, setNutritionScope } from './nutrition-bridge';
 import { mergePulled, SyncClient, syncConfigFromSession } from './sync/app';
 import { closeSessionStep } from './sync/close';
 import { setSyncConfig } from './sync/config';
@@ -283,10 +283,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
     /* One pass: send what is queued, take what is new, and let the snapshot show it. */
     const syncOnce = useCallback(async (client: SyncClient) => {
+        /* A pass belongs to the client that started it. Signing out clears
+           syncClient.current, and a pass already in the air would otherwise land its
+           answer on whatever screen is current by then - another account's, or the
+           signed-out one. A result that arrives for a client this app no longer
+           holds is dropped, not merged. */
+        if (syncClient.current !== client) return;
         const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
         setSync((cur) => ({ ...cur, state: offline ? 'offline' : 'syncing' }));
         try {
             const out = await client.syncNow();
+            if (syncClient.current !== client) return;
             if (out.rows.length) {
                 /* A pulled row is a change to the device like any other, so it is
                    applied through the queue: the next write composes on it, and it
@@ -327,6 +334,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                 }
             }
         } catch (err) {
+            /* A pass that was cancelled because the account changed says nothing: the
+               card is about the account that is signed in now, not that one. */
+            if (syncClient.current !== client) return;
             setSync((cur) => ({
                 ...cur,
                 state: offline ? 'offline' : 'error',
@@ -349,6 +359,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
            to clear the holder and a device that signs in later has to publish, and
            neither of those rebuilds the client, so a publish placed after the
            syncStarted guard would run once and never again. */
+        /* Food storage follows the same session as the sync config, and is switched
+           first: the config is what starts a food drain, and that drain has to open
+           the account's own database, not the one that was open a moment ago. */
+        setNutritionScope(session?.userId ?? null);
         setSyncConfig(endpoint && session ? syncConfigFromSession(endpoint, session) : null);
         if (!ready || syncStarted.current) return;
         if (!endpoint) {
@@ -369,7 +383,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
            device that was set up before this branch; nothing writes one any more. */
         const cfg = syncConfigFromSession(endpoint, current);
         syncStarted.current = true;
-        const client = new SyncClient(cfg, window.indexedDB, undefined, tokens);
+        /* One controller per session: signing out aborts what is still in the air
+           instead of letting it answer into the next account's screen. */
+        const inFlight = new AbortController();
+        const client = new SyncClient(
+            cfg,
+            window.indexedDB,
+            (input: RequestInfo | URL, init?: RequestInit) => fetch(input, { ...init, signal: inFlight.signal }),
+            tokens,
+        );
         syncClient.current = client;
         (async () => {
             await client.open();
@@ -385,6 +407,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         return () => {
             window.removeEventListener('online', kick);
             window.clearInterval(timer);
+            inFlight.abort();
         };
     }, [ready, syncOnce, endpoint, session]);
 
@@ -402,15 +425,25 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setEndpoint(clean);
     }, []);
 
-    /* Switching account switches which device database the screens read. The
-       previous scope's writes are settled first, so nothing composed under one
-       account can land in another's store. */
+    /* Switching account switches which device database the screens read.
+     *
+     *  A write lands in whatever database the scope names when the write runs, and it
+     *  carries the snapshot the queue composed. So a write still waiting when the
+     *  scope changes would put one account's records in another account's database.
+     *  This closes that: write what is pending and wait for it (flush writes now and
+     *  resolves when it is on disk, idle waits for anything already queued behind
+     *  it), then read the next scope's data by its own name - all before the flip.
+     *  The flip and the replace then run in one synchronous block with no await
+     *  between them, so no debounce timer and no queued job can start in the gap.
+     *  queue.settled() was used here before, and it is a value rather than a wait,
+     *  which is why the ordering looked safe when it was not. */
     const reloadFor = useCallback(async (accountId: string | null) => {
-        await queue.settled();
+        await queue.flush();
+        await queue.idle();
+        const next = await idbLoadFor(accountId).catch(() => null);
         if (!setDeviceScope(accountId)) return;
         backendRef.current = 'device';
         setBackend('device');
-        const next = await idbLoad().catch(() => null);
         hydrated.current = true;
         setSnap(queue.replace(next || emptySnapshot()));
     }, [queue]);

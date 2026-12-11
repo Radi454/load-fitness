@@ -137,7 +137,10 @@ async function typedRows(
 }
 
 export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPorts {
-    const store = deps.store ?? nutritionStore();
+    /* Resolved per call, never captured: the store behind this changes when the
+       account behind food storage changes, and a captured one would keep reading
+       the previous account's database. */
+    const store = () => deps.store ?? nutritionStore();
     const cat = () => deps.catalog ?? nutritionCatalog();
     const now = () => new Date();
 
@@ -154,16 +157,16 @@ export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPor
         },
 
         settings: {
-            get: () => store.getSettings(),
+            get: () => store().getSettings(),
             /* The goal is the one setting that travels: it is dated to the
                person's own local day, and setting or clearing it is an operation
                in the same write. */
             async setTarget(kcal) {
-                await store.setTarget(kcal, todayKey());
+                await store().setTarget(kcal, todayKey());
             },
             async setShowCard(show) {
-                const current = await store.getSettings();
-                await store.saveSettings({ ...current, showCard: show });
+                const current = await store().getSettings();
+                await store().saveSettings({ ...current, showCard: show });
             },
         },
 
@@ -174,7 +177,7 @@ export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPor
             async search(query, limit) {
                 const catalog = cat();
                 const catalogHits = await catalog.searchWithScores(query, limit).catch(() => []);
-                const typed = await typedRows(store, query, limit);
+                const typed = await typedRows(store(), query, limit);
                 const merged: { row: FoodRow; score: number }[] = [];
                 for (const hit of catalogHits) {
                     const food = await catalog.get(hit.row.foodId, hit.row.revision).catch(() => null);
@@ -188,13 +191,13 @@ export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPor
             async get(foodId, revision) {
                 const fromCatalog = await cat().get(foodId, revision).catch(() => null);
                 if (fromCatalog) return fromCatalog;
-                return store.getManualFood(foodId, revision).catch(() => null);
+                return store().getManualFood(foodId, revision).catch(() => null);
             },
             async recent(limit) {
                 /* Real calendar days only: the storage layer refuses a bound it
                    cannot read as a date, and that throw used to empty the saved
                    meals beside it in the same Promise.all. */
-                const entries = await store.listBetween('1970-01-01', '2999-12-31');
+                const entries = await store().listBetween('1970-01-01', '2999-12-31');
                 const seen: string[] = [];
                 const out: FoodRow[] = [];
                 for (let i = entries.length - 1; i >= 0 && out.length < limit; i -= 1) {
@@ -202,7 +205,7 @@ export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPor
                     if (seen.includes(e.foodId)) continue;
                     seen.push(e.foodId);
                     const food = (await cat().get(e.foodId, e.foodRevision).catch(() => null))
-                        ?? (await store.getManualFood(e.foodId, e.foodRevision).catch(() => null));
+                        ?? (await store().getManualFood(e.foodId, e.foodRevision).catch(() => null));
                     if (food) {
                         out.push(rowOf({
                             foodId: food.foodId, revision: food.revision, name: { en: food.names.en, ar: food.names.ar },
@@ -216,7 +219,7 @@ export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPor
 
         log: {
             async day(date): Promise<DayView> {
-                const entries = await store.listByDate(date);
+                const entries = await store().listByDate(date);
                 const logged: LoggedEntry[] = [];
                 for (const entry of entries) logged.push({ entry, amounts: await amountsOf(entry) });
                 const meals: MealView[] = MEALS.map((meal) => {
@@ -240,10 +243,10 @@ export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPor
                     resolved: amounts.resolved,
                     snapshot: snapshotOf(food),
                 };
-                await store.addEntry(entry);
+                await store().addEntry(entry);
             },
             async update(id, change) {
-                const entry = await store.getEntry(id);
+                const entry = await store().getEntry(id);
                 if (!entry) return;
                 let next = { ...entry };
                 if (change.date) next.date = change.date;
@@ -261,15 +264,15 @@ export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPor
                     next.quantity = change.quantity;
                     next.resolved = amounts.resolved;
                 }
-                await store.updateEntry(next);
+                await store().updateEntry(next);
             },
-            remove: (id) => store.deleteEntry(id).then(() => undefined),
+            remove: (id) => store().deleteEntry(id).then(() => undefined),
             /* Undo is the same entry id coming back, not a copy: a re-added copy
                would be a second record of one meal. Do not "fix" this into a new id. */
-            restore: (entry) => store.addEntry(entry).then(() => undefined),
+            restore: (entry) => store().addEntry(entry).then(() => undefined),
             async repeat(entries, target) {
                 for (const entry of entries) {
-                    await store.addEntry({
+                    await store().addEntry({
                         ...entry,
                         id: newId(),
                         date: target.date,
@@ -282,7 +285,7 @@ export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPor
 
         saved: {
             async list(): Promise<SavedMealView[]> {
-                const meals = await store.listSavedMeals();
+                const meals = await store().listSavedMeals();
                 return meals.map((meal) => {
                     const known = meal.items.map((i) => {
                         const n = scaleNutrients(i.snapshot.nutrients, 100, i.resolved.amount);
@@ -296,7 +299,7 @@ export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPor
                 });
             },
             async save({ name, entries }) {
-                await store.saveMeal({
+                await store().saveMeal({
                     id: newId(),
                     name,
                     createdAt: now().toISOString(),
@@ -310,7 +313,7 @@ export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPor
                 });
             },
             async review(mealId): Promise<SavedMealReview> {
-                const meal = await store.getSavedMeal(mealId);
+                const meal = await store().getSavedMeal(mealId);
                 if (!meal) return { items: [], kcal: 0 };
                 const items = [];
                 for (const item of meal.items) {
@@ -324,7 +327,7 @@ export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPor
                 return { items, kcal: items.length === 0 ? 0 : known.length === items.length ? known.reduce((a, b) => a + b, 0) : null };
             },
             async log({ mealId, date, meal, quantities }) {
-                const saved = await store.getSavedMeal(mealId);
+                const saved = await store().getSavedMeal(mealId);
                 if (!saved) return;
                 const items = [];
                 for (let i = 0; i < saved.items.length; i += 1) {
@@ -336,9 +339,9 @@ export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPor
                         : previewFromSnapshot(item.snapshot, item.resolved, quantity);
                     items.push({ ...item, quantity, resolved: amounts.resolved });
                 }
-                await store.replayMeal({ ...saved, items }, { date, meal });
+                await store().replayMeal({ ...saved, items }, { date, meal });
             },
-            remove: (mealId) => store.deleteSavedMeal(mealId).then(() => undefined),
+            remove: (mealId) => store().deleteSavedMeal(mealId).then(() => undefined),
         },
 
         /* Exposed for the search path: typed-in foods scored with the catalog's
@@ -356,7 +359,7 @@ export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPor
                nutrition store accepts the slice shape as well as the app
                envelope, and the shell's import takes a nutrition-only file. */
             async export() {
-                const slice = await store.exportBackupSlice({ version: BACKUP_VERSION });
+                const slice = await store().exportBackupSlice({ version: BACKUP_VERSION });
                 const json = JSON.stringify({
                     app: 'load',
                     version: BACKUP_VERSION,
@@ -369,7 +372,7 @@ export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPor
                settings key in one readwrite transaction, in the nutrition
                database only, and resolves when that transaction completes. */
             async wipe() {
-                await store.clearNutrition();
+                await store().clearNutrition();
             },
         },
 
@@ -390,7 +393,7 @@ export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPor
                 const labelAmount = input.servingAmount && input.servingAmount > 0
                     ? { amount: input.servingAmount, unit: basisUnit(input.basis) }
                     : undefined;
-                const result = await store.createManualFood({
+                const result = await store().createManualFood({
                     names: { en: input.name, ar: input.name },
                     basis: input.basis,
                     labelAmount,

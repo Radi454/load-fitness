@@ -44,6 +44,10 @@ export type SaveQueue<T> = {
     busy(): number;
     /** Resolves once every write already queued has settled. */
     idle(): Promise<void>;
+    /** Write what is waiting now, without waiting for the debounce, and resolve once
+     *  it is on disk. The one way to be sure nothing composed under the current
+     *  database is still going to be written after it changes. */
+    flush(): Promise<void>;
     /** Take a state from storage (boot) and write it after the debounce. */
     replace(state: T): T;
     /** Apply an edit now and write it after the debounce. */
@@ -129,6 +133,7 @@ export function createSaveQueue<T>(options: SaveQueueOptions<T>): SaveQueue<T> {
         settled,
         busy: () => inflight,
         idle: () => tail.then(() => undefined),
+        flush: () => { disarm(); return enqueue().then(() => undefined); },
 
         replace(next) {
             durable = next;

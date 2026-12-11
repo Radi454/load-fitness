@@ -14,7 +14,8 @@
  *   5. a pull adds the other device's meal once, keeps its day and its amount,
  *      removes what the account deleted, and never overwrites a change this
  *      device still has waiting;
- *   6. an operation made under one account is never sent under another;
+ *   6. an operation made under one account is never sent under another, and a
+ *      write made under no account queues nothing to send;
  *   7. the goal travels dated to the local day, including clearing it.
  */
 import test from 'node:test';
@@ -301,25 +302,39 @@ test('one account never sends another account\'s meal', async () => {
     assert.equal(still.owner, OWNER, 'and the operation still belongs to the account that made it');
 });
 
-test('an operation made before anyone signed in goes up as the account that signs in', async () => {
-    const { fake, store } = makeStore(undefined, false);
-    await store.addEntry(entryOf('e-unowned'));
+test('a meal logged before anyone signed in is local only, and never goes up as the account that signs in', async () => {
+    /* A device with no session writes the meal alone: the stamp is null, so no
+       operation is queued at all. That is what this file and the bridge both say a
+       signed-out write is, and it is why such a record cannot be adopted by whichever
+       account signs in first. */
+    const fake: FakeIndexedDb = createFakeIndexedDb({});
+    const signedOut = createNutritionStore({
+        indexedDB: fake.factory,
+        keyRange: fake.keyRange,
+        now: () => NOW,
+        makeId: () => `id-${(counter += 1)}`,
+        sync: { owner: () => null },
+    });
+    await signedOut.addEntry(entryOf('e-unowned'));
+    assert.deepEqual(await signedOut.pendingOps(), [], 'a signed-out write queues no operation');
 
-    /* Signed in for the first time: the meal the person logged while signed out
-       is theirs, and it is adopted once. */
+    /* Signed in for the first time: only the write made now is queued, and it is the
+       only thing that can go up. */
     const signedIn = createNutritionStore({
         indexedDB: fake.factory,
         keyRange: fake.keyRange,
         now: () => NOW,
+        makeId: () => `id-${(counter += 1)}`,
         sync: { owner: () => OWNER },
     });
     await signedIn.addEntry(entryOf('e-owned'));
     const ops = await signedIn.pendingOps();
-    assert.equal(ops.length, 1, 'only the write made while signed in queued an operation');
+    assert.deepEqual(ops.map((op) => op.owner), [OWNER], 'only the write made while signed in queued one');
 
     const server = fakeServer();
     const food = new FoodSync(configFor(), { indexedDB: fake.factory, keyRange: fake.keyRange }, server.fetchImpl);
-    await food.drain();
+    const out = await food.drain();
+    assert.equal(out.pushed, 1, 'only the write made while signed in went out');
     assert.equal(server.calls.filter((call) => call.fn === 'apply_food_op').length, 1);
 });
 

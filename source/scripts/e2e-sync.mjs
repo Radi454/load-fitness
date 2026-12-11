@@ -40,6 +40,7 @@ const specs = [
     'tests/sync-outbox-reopen.spec.ts',
     'tests/sync-two-device-food.spec.ts',
     'tests/sync-open-workout-screen.spec.ts',
+    'tests/sync-account-switch-isolation.spec.ts',
 ];
 
 /* Playwright drops a path that matches no test without a word as long as some other

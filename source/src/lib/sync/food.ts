@@ -9,9 +9,10 @@
  *   the change, so a retry after a lost answer is a `duplicate` and never a second
  *   meal. `postgrest.ts` owns that mapping; this file owns what goes in it.
  * - Which operations may be sent as this account: only the ones stamped with the
- *   account this device is signed in as, plus the ones made before anyone signed
- *   in (adopted on the first drain). A meal logged on one account is never
- *   uploaded under another's token.
+ *   account this device is signed in as, and nothing else. A record with no owner
+ *   is not this account's to send: a meal logged before anyone signed in stays in
+ *   the signed-out scope and never uploads on its own. It moves only by an
+ *   explicit transfer, which is not built yet.
  * - What a pull is worth to the screen: rows are added or replaced, tombstones
  *   remove, and the goal on screen follows the newest effective day. A row this
  *   device still has an operation for is left alone until that operation lands.
@@ -22,7 +23,7 @@
 import { localDateKey } from '../../features/nutrition/contracts/log';
 import { defaultIdbEnv, openNutritionDb } from '../../features/nutrition/storage/db';
 import type { IdbEnv } from '../../features/nutrition/storage/db';
-import { adoptUnownedOps, failOp, keepPendingOp, readOps, settleOp } from '../../features/nutrition/storage/outbox';
+import { failOp, keepPendingOp, readOps, settleOp } from '../../features/nutrition/storage/outbox';
 import type { FoodOp } from '../../features/nutrition/storage/outbox';
 import { applyFoodPull, readFoodCursor } from '../../features/nutrition/storage/pull';
 import type { PullApplied } from '../../features/nutrition/storage/pull';
@@ -71,6 +72,15 @@ export class FoodSync {
         if (!this.db) this.db = await openNutritionDb(this.env ?? defaultIdbEnv());
     }
 
+    /** Let go of the database this client opened. Called when the account behind it
+     *  changes, so the previous account's database is not held open by a client that
+     *  no longer speaks for it. */
+    async close(): Promise<void> {
+        const db = this.db;
+        this.db = null;
+        try { db?.close(); } catch { /* already closed */ }
+    }
+
     private need(): IDBDatabase {
         if (!this.db) throw new Error('food sync is not open');
         return this.db;
@@ -80,7 +90,9 @@ export class FoodSync {
     private queue(): OutboxQueue<FoodOp> {
         const db = this.need();
         const owner = this.config.userId;
-        const mine = (op: FoodOp) => op.owner === owner || op.owner === null;
+        /* Exactly this account's, never "or nobody's": a record with no owner must
+           not go up under whichever account signs in first. */
+        const mine = (op: FoodOp) => op.owner === owner;
         return {
             pending: async () => (await readOps(db, 'pending')).filter(mine),
             settle: (op, result) => settleOp(db, op, result),
@@ -93,8 +105,6 @@ export class FoodSync {
     /** Sends what is waiting, in the order it was made. */
     async drain(): Promise<FoodDrain> {
         await this.open();
-        const db = this.need();
-        await adoptUnownedOps(db, this.config.userId);
         let unreachable = false;
         const report = await drainQueue(this.queue(), this.transport, {
             retryable: (err) => {

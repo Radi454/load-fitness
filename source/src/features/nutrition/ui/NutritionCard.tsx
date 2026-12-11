@@ -13,6 +13,7 @@ import { MacroCells } from './QuantityPicker';
 import { countWord, nt } from './i18n';
 import { keyOf } from './format';
 import { failureKind } from './errors';
+import { NUTRITION_SCOPE_EVENT } from '../../../lib/nutrition-bridge';
 
 export function NutritionCard({ lang, ports, onOpen, onAdd }: {
     lang: Lang; ports: NutritionPorts; onOpen: () => void; onAdd: () => void;
@@ -37,6 +38,14 @@ export function NutritionCard({ lang, ports, onOpen, onAdd }: {
     }, [ports]);
 
     useEffect(() => { void load(); }, [load, tick]);
+
+    /* A different account behind the storage is a different day: re-read rather
+       than leave the previous account's numbers on the card. */
+    useEffect(() => {
+        const onScope = () => setTick((n) => n + 1);
+        window.addEventListener(NUTRITION_SCOPE_EVENT, onScope);
+        return () => window.removeEventListener(NUTRITION_SCOPE_EVENT, onScope);
+    }, []);
 
     if (!show) return null;
 

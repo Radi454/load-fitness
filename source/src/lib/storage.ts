@@ -76,11 +76,11 @@ export function normalizeSnapshot(raw: unknown): Snapshot {
 
 /* ---------------- IndexedDB ---------------- */
 
-function openDb(): Promise<IDBDatabase> {
+function openDb(name = deviceDbName(deviceScope)): Promise<IDBDatabase> {
     return new Promise((resolve, reject) => {
         const w = window as unknown as { indexedDB?: IDBFactory };
         if (!w.indexedDB) { reject(new Error('no-indexeddb')); return; }
-        const req = w.indexedDB.open(deviceDbName(deviceScope), 1);
+        const req = w.indexedDB.open(name, 1);
         req.onupgradeneeded = () => {
             const db = req.result;
             if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE);
@@ -92,7 +92,18 @@ function openDb(): Promise<IDBDatabase> {
 }
 
 export async function idbLoad(): Promise<Snapshot | null> {
-    const db = await openDb();
+    return readSnapshotFrom(await openDb());
+}
+
+/** The same read from the database of a named account, or from the signed-out one
+ *  when the id is null, without changing which scope the device is on. A switch reads
+ *  its data before it flips, so nothing can be written into the new scope's database
+ *  in between. */
+export async function idbLoadFor(accountId: string | null): Promise<Snapshot | null> {
+    return readSnapshotFrom(await openDb(deviceDbName(accountId)));
+}
+
+function readSnapshotFrom(db: IDBDatabase): Promise<Snapshot | null> {
     return new Promise((resolve, reject) => {
         const tx = db.transaction(DB_STORE, 'readonly');
         const req = tx.objectStore(DB_STORE).get(DB_KEY);

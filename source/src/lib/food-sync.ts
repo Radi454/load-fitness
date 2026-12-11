@@ -32,6 +32,9 @@ const POLL_MS = 5000;
 let client: FoodSync | null = null;
 let running = false;
 let started = false;
+/* Which account's turn it is. A pass that started under the previous one is dropped
+   when it answers, so a meal pulled for one account cannot land on the next. */
+let generation = 0;
 let last: FoodOutcome | null = null;
 /* The config the store handed over. Null until it does, and null again if it
    takes it away: no config is a real state, not something to fall back from. */
@@ -69,13 +72,18 @@ function notify(): void {
 export function kickFoodSync(): void {
     const food = clientFor();
     if (!food || running) return;
+    const mine = generation;
     running = true;
     food.syncNow()
         .then((out) => {
+            if (mine !== generation) return;
             last = out;
             if (out.entries || out.removed || out.targets || out.targetChanged) notify();
         })
         .catch((err) => {
+            /* A pass for an account that is no longer signed in says nothing: the
+               outbox it could not reach belongs to someone else now. */
+            if (mine !== generation) return;
             /* Nothing to say here: the operation stays in the outbox with the
                reason, and the next pass tries again. */
             last = {
@@ -84,7 +92,12 @@ export function kickFoodSync(): void {
                 entries: 0, removed: 0, targets: 0, refused: [], targetChanged: false, skipped: null,
             };
         })
-        .finally(() => { running = false; });
+        .finally(() => {
+            running = false;
+            /* The pass that just ended belonged to the previous account, and its
+               own kick was dropped while it ran: start the new account's pass now. */
+            if (mine !== generation && config) kickFoodSync();
+        });
 }
 
 /** Take the config the store built. Another account or another server is another
@@ -96,8 +109,11 @@ function adopt(next: SyncConfig | null): void {
         return;
     }
     config = next;
+    const previous = client;
     client = null;
     last = null;
+    generation += 1;
+    if (previous) void previous.close();
     if (next) kickFoodSync();
 }
 

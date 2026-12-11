@@ -9,6 +9,7 @@ import type { NutritionPorts } from './ports';
 import { Field, Sheet } from './parts';
 import { latin } from './format';
 import { nt, ntFill } from './i18n';
+import { NUTRITION_SCOPE_EVENT } from '../../../lib/nutrition-bridge';
 
 export function NutritionSettingsRow({ lang, ports, onErased }: {
     lang: Lang; ports: NutritionPorts;
@@ -36,6 +37,14 @@ export function NutritionSettingsRow({ lang, ports, onErased }: {
     }, [ports, lang]);
 
     useEffect(() => { void load(); }, [load]);
+
+    /* Another account behind the storage has its own target and card setting, so
+       the row re-reads instead of showing the previous account's. */
+    useEffect(() => {
+        const onScope = () => { void load(); };
+        window.addEventListener(NUTRITION_SCOPE_EVENT, onScope);
+        return () => window.removeEventListener(NUTRITION_SCOPE_EVENT, onScope);
+    }, [load]);
 
     const toggle = async () => {
         const next = !show;

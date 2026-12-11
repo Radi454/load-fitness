@@ -114,11 +114,15 @@ export function createNutritionStore(options: NutritionStoreOptions = {}): Nutri
     const makeId = options.makeId ?? newId;
     const sync = options.sync;
 
-    /* The stamp a write carries when this device is signed in. Null when it is
-       not: the write is local only, which is what the app did before sync. */
+    /* The stamp a write carries when this device is signed in. Null when it is not,
+       and a null stamp means no operation is written at all: a signed-out write is
+       local only, as this file and the bridge both say. A record with no owner is
+       never queued, so it cannot go up under whichever account signs in first. */
     function stamp(): OpStamp | null {
         if (!sync) return null;
-        return { owner: sync.owner(), now: () => now().getTime(), makeId };
+        const owner = sync.owner();
+        if (!owner) return null;
+        return { owner, now: () => now().getTime(), makeId };
     }
 
     function queued(): void {

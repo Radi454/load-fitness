@@ -8,6 +8,7 @@ import {
   openGym,
   readout,
   shown,
+  shownClock,
   tap,
   tapSheet,
 } from './gym-helpers';
@@ -68,12 +69,12 @@ test('a rest of 30 counts down, and +30 adds half a minute to it', async ({ page
   await openGym(page, { rest: 30 });
 
   await tap(page, 'en', 'logSet');
-  const first = await shown(page, 'rest');
+  const first = await shownClock(page, 'rest');
   expect(first, 'the rest starts at its full length').toBeGreaterThan(25);
   expect(first).toBeLessThanOrEqual(30);
 
   await tap(page, 'en', 'add30');
-  const extended = await shown(page, 'rest');
+  const extended = await shownClock(page, 'rest');
   expect(extended, 'thirty seconds were added to what was left').toBeGreaterThan(first + 20);
 });
 
@@ -123,7 +124,7 @@ test('closing during a measured set comes back to the same set with the clock st
   const active = (await readSnapshot(page))?.active;
   expect(active?.set, 'still on the same set').toBe(0);
   expect(active?.phase, 'the set is still running').toBe('work');
-  const left = await shown(page, 'timer');
+  const left = await shownClock(page, 'timer');
   expect(left, 'the clock came back with time left on it').toBeGreaterThan(0);
 });
 
@@ -137,7 +138,7 @@ test('closing during the rest comes back to the rest that is still running', asy
 
   const active = (await readSnapshot(page))?.active;
   expect(active?.phase, 'still resting').toBe('rest');
-  const left = await shown(page, 'rest');
+  const left = await shownClock(page, 'rest');
   expect(left, 'the rest did not restart from the top').toBeLessThanOrEqual(30);
   expect(left, 'and it did not end while the app was closed').toBeGreaterThan(0);
 });

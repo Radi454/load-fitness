@@ -89,6 +89,10 @@ test('offline after the app loaded, then the network returns: nothing is lost or
   for (let i = 0; i < 2; i += 1) {
     await tap(page, 'en', 'logSet');
     await expect.poll(async () => (await doneCount(page))).toBe(i + 1);
+    /* Spaced by more than the double-tap guard's window: two identical sets a few
+       milliseconds apart are the same sequence as one press reported twice, and no
+       guard can tell them apart. The sync assertion below is what this test is for. */
+    if (i === 0) await page.waitForTimeout(1_200);
   }
   expect(await doneCount(page), 'both sets are on the device while offline').toBe(2);
 

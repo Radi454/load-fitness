@@ -121,6 +121,25 @@ export async function openList(page: Page, lang: Lang, which: 'weight' | 'reps')
   return sheet;
 }
 
+/**
+ * A clock readout as a number of seconds. fmtClock renders m:ss, so "0:01" is one
+ * second and its first number is zero: reading a clock with the plain number reader
+ * reports every clock under a minute as zero, which is a bug in the reader and not in
+ * the screen.
+ */
+export async function shownClock(page: Page, what: 'timer' | 'rest'): Promise<number> {
+  const loc = readout(page, what);
+  if (!(await loc.count())) {
+    throw new Error(`the screen has no [data-gym="${what}"] readout: the contract in tests/gym-helpers.ts names it`);
+  }
+  const text = (await loc.innerText()).trim();
+  const clock = text.match(/^(\d+):(\d{1,2})$/);
+  if (clock) return Number(clock[1]) * 60 + Number(clock[2]);
+  const plain = text.match(/\d+(?:\.\d+)?/);
+  if (!plain) throw new Error(`no number in the ${what} readout: "${text}"`);
+  return Number(plain[0]);
+}
+
 /** Picks a number from the list the weight or reps control opens. */
 export async function pick(page: Page, lang: Lang, which: 'weight' | 'reps', value: string): Promise<void> {
   const sheet = await openList(page, lang, which);

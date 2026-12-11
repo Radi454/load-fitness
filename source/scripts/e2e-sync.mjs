@@ -29,6 +29,45 @@ if (existsSync(accountsFile)) {
     await rm(accountsFile);
 }
 
+const playwright = path.join(sourceDir, 'node_modules', '.bin', 'playwright');
+
+/* The files this suite is. The set-undo and session-edit specs are the set-loss PR's
+ * and are not in this tree yet: naming them here while they were absent is how the
+ * suite came to read as coverage it did not have. The commit that lands them names
+ * them again, and the check below is what makes a name here mean something. */
+const specs = [
+    'tests/sync-two-device.spec.ts',
+    'tests/sync-outbox-reopen.spec.ts',
+    'tests/sync-two-device-food.spec.ts',
+    'tests/sync-open-workout-screen.spec.ts',
+];
+
+/* Playwright drops a path that matches no test without a word as long as some other
+ * path matches, so a file that was renamed, never landed, or lost its last test would
+ * leave this suite quietly smaller while its name still read as coverage. Ask
+ * Playwright what each named file yields, and refuse to start if a named file yields
+ * nothing. */
+const listing = spawnSync(playwright, ['test', '--list', ...specs], {
+    cwd: sourceDir,
+    encoding: 'utf8',
+    env: { ...process.env, LOAD_SYNC_SPECS: '1' },
+});
+const listed = `${listing.stdout ?? ''}${listing.stderr ?? ''}`;
+if (listing.status !== 0) {
+    console.error(`# could not list the named specs (exit ${listing.status}):`);
+    console.error(listed.trim());
+    process.exit(listing.status ?? 1);
+}
+/* Playwright prints each listed test as `<path from testDir>:<line>:<column> › name`,
+ * so the file is matched by its own name, not by the path this script typed. */
+const silent = specs.filter((file) => !listed.includes(`${path.basename(file)}:`));
+if (silent.length) {
+    console.error(`# named spec files that yield no tests: ${silent.join(', ')}`);
+    console.error('# Playwright drops a named path that matches nothing without a word, so this run refuses to start.');
+    process.exit(1);
+}
+console.log(`# named specs: ${specs.length} files, every one yields at least one test`);
+
 const build = spawnSync(process.execPath, ['scripts/build.mjs'], { cwd: sourceDir, stdio: 'inherit' });
 if (build.status !== 0) process.exit(build.status ?? 1);
 
@@ -69,17 +108,9 @@ console.log(`# stack ${fixture.url}, accounts a and b created by the Auth server
 const site = await startServer({ root: repoRoot });
 console.log(`# site ${site.url}`);
 
-const playwright = path.join(sourceDir, 'node_modules', '.bin', 'playwright');
 /* Spawned, not run to completion in this process: the stack and the site live here,
    and a blocking call would leave them unable to answer while the browser loads. */
-const run = spawn(playwright, [
-    'test',
-    'tests/sync-two-device.spec.ts',
-    'tests/sync-outbox-reopen.spec.ts',
-    'tests/sync-two-device-food.spec.ts',
-    'tests/lane-l-set-undo-two-device.spec.ts',
-    'tests/lane-l-edit-two-device.spec.ts',
-], {
+const run = spawn(playwright, ['test', ...specs], {
     cwd: sourceDir,
     stdio: 'inherit',
     env: {

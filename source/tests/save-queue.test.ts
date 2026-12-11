@@ -267,3 +267,54 @@ test('an edit made while a write is in flight survives a later refused commit', 
     await r.finish();
     assert.deepEqual(r.disk.value, { set: 0, unit: 'kg', theme: 'dark' });
 });
+
+/* The floor this branch sits on has a restore path, and the sync pull is a write
+   to the same snapshot. These two cases are the seam between them: a pull that
+   arrives while a restore's whole-snapshot write is in flight must compose on the
+   restored state (not on what the device held before), and it must still reach
+   the disk once the restore's write has landed. The pull path in store.tsx is
+   queue.change, the restore path is queue.commit, so this is the order they run
+   in. */
+test('a pull that lands while a restore is writing composes on the restore and is not lost', async () => {
+    const r = rig({ set: 0 });
+
+    /* The restore: the whole snapshot, written now. */
+    const restore = r.queue.commit(() => ({ set: 7, theme: 'dark' }));
+
+    /* The pull arrives before that write is durable. */
+    const afterPull = r.queue.change((c) => ({ ...c!, unit: 'lb' }));
+    assert.equal(afterPull.set, 7, 'the pull composes on the restored snapshot, not the pre-restore one');
+    assert.equal(afterPull.unit, 'lb');
+
+    await r.finish();
+    assert.equal((await restore).ok, true);
+    /* A write reads the newest state when it starts, so this write may carry the
+       pull as well; what it must never do is land the pre-restore snapshot. */
+    assert.equal(r.disk.value?.set, 7, 'the disk holds the restore, not the pre-restore state');
+    assert.equal(r.disk.value?.unit, 'lb', 'the pulled change is not lost to the restore write');
+
+    r.fireTimers();
+    await r.queue.idle();
+    await r.tick();
+    if (r.pending.length) await r.finish();
+    assert.deepEqual(r.disk.value, { set: 7, theme: 'dark', unit: 'lb' }, 'the pulled change is on disk, on top of the restore');
+});
+
+test('a restore that lands after a pull keeps the pulled rows and does not write them back over', async () => {
+    const r = rig({ set: 0 });
+
+    /* A pull merges into the queue and its write runs. */
+    r.queue.change((c) => ({ ...c!, theme: 'dark' }));
+    r.fireTimers();
+    await r.finish();
+    assert.deepEqual(r.disk.value, { set: 0, theme: 'dark' });
+
+    /* Then the user restores a backup over it, and a later routine save runs. */
+    const restore = r.queue.commit(() => ({ set: 7, theme: 'dark' }));
+    await r.finish();
+    assert.equal((await restore).ok, true);
+    r.queue.change((c) => ({ ...c!, unit: 'kg' }));
+    r.fireTimers();
+    await r.finish();
+    assert.deepEqual(r.disk.value, { set: 7, theme: 'dark', unit: 'kg' }, 'the save composed on the restore, not on the pulled-then-restored old state');
+});

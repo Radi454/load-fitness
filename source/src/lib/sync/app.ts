@@ -25,6 +25,8 @@
 
 import { emptySnapshot } from '../storage';
 import type { Session, Snapshot } from '../types';
+import { SessionExpiredError } from './auth';
+import type { AuthEndpoint, SyncSession, TokenSource } from './auth';
 import { drainOutbox, pullOnce } from './engine';
 import type { Transport } from './engine';
 import { commitUnit, openLocalDb, readMeta, readOutbox, readRows, writeMeta } from './local';
@@ -53,6 +55,22 @@ export type SyncConfig = {
     /** Which environment this device is set up for: `local`, `staging`, `prod`. */
     env: string;
 };
+
+/**
+ * The sync settings for a signed-in device: where the server is, and which account
+ * the local database belongs to. The token in it is the one the session carries
+ * now; the client renews through `tokens`, so a long session does not depend on
+ * this value still being valid when the next request goes out.
+ */
+export function syncConfigFromSession(endpoint: AuthEndpoint, session: SyncSession): SyncConfig {
+    return {
+        url: endpoint.url,
+        anonKey: endpoint.anonKey,
+        token: session.accessToken,
+        userId: session.userId,
+        env: endpoint.env,
+    };
+}
 
 /** Reads the server settings, or null when this device has not been set up to sync. */
 export function readSyncConfig(storage: { getItem(key: string): string | null } | null | undefined): SyncConfig | null {
@@ -288,6 +306,9 @@ export function mergePulled(
     };
 }
 
+/** What a sync pass could say about the session it ran on. */
+export type SyncAuth = 'ok' | 'signed-out' | 'expired';
+
 export type SyncOutcome = {
     /** Operations the server took. */
     pushed: number;
@@ -297,6 +318,12 @@ export type SyncOutcome = {
     rows: Row[];
     /** The reason the last operation stopped, when it was the server that refused it. */
     error: string | null;
+    /**
+     * Whether the pass had a session to run on. `expired` and `signed-out` are not
+     * errors: nothing was sent, the queue kept its place, and the app asks the
+     * person to sign in rather than telling them sync is broken.
+     */
+    auth: SyncAuth;
 };
 
 /**
@@ -307,17 +334,30 @@ export class SyncClient {
     private db: IDBDatabase | null = null;
     private readonly transport: Transport;
 
+    /**
+     * `tokens` is the session, when there is one. With it, every request carries a
+     * token that is valid at that moment, a token that expired between two passes
+     * is renewed and the request retried once, and a session the server ended stops
+     * the pass instead of failing every operation in the queue.
+     */
     constructor(
         readonly config: SyncConfig,
         private readonly factory: IDBFactory,
         fetchImpl?: typeof fetch,
+        private readonly tokens?: TokenSource,
     ) {
         this.transport = postgrestTransport({
             url: config.url,
             anonKey: config.anonKey,
-            accessToken: config.token,
+            accessToken: tokens ? () => tokens.accessToken() : config.token,
+            refreshAccessToken: tokens ? () => tokens.refresh() : undefined,
             fetchImpl,
         });
+    }
+
+    /** The session this client is signed in with, for the screen that shows it. */
+    session(): SyncSession | null {
+        return this.tokens ? this.tokens.peek() : null;
     }
 
     async open(): Promise<void> {
@@ -374,30 +414,52 @@ export class SyncClient {
     async syncNow(): Promise<SyncOutcome> {
         await this.open();
         const db = this.need();
+        const pendingNow = async () => (await readOutbox(db, 'pending')).length;
         if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-            return { pushed: 0, pending: (await readOutbox(db, 'pending')).length, rows: [], error: null };
+            return { pushed: 0, pending: await pendingNow(), rows: [], error: null, auth: 'ok' };
+        }
+        if (this.tokens && !this.tokens.peek()) {
+            /* Nothing to send under: the queue keeps its place until someone signs in. */
+            return { pushed: 0, pending: await pendingNow(), rows: [], error: null, auth: 'signed-out' };
         }
 
         /* An operation the server never answered means the network is not there:
            the queue keeps it, and asking for a page would only fail the same way. */
         let unreachable = false;
+        /* A session the server ended mid-drain: the operation stays queued, and the
+           pass reports the session rather than a broken device. */
+        let sessionGone: SyncAuth | null = null;
         const drained = await drainOutbox(db, this.transport, {
             retryable: (err) => {
+                if (err instanceof SessionExpiredError) {
+                    sessionGone = err.reason;
+                    return true;
+                }
                 const retry = !(err instanceof HttpError);
                 if (retry) unreachable = true;
                 return retry;
             },
         });
         const error = drained.stopped && drained.stopped.result === 'error' ? drained.stopped.error : null;
-        const pending = (await readOutbox(db, 'pending')).length;
-        if (unreachable) return { pushed: drained.sent, pending, rows: [], error: null };
+        const pending = await pendingNow();
+        if (sessionGone) return { pushed: drained.sent, pending, rows: [], error: null, auth: sessionGone };
+        if (unreachable) return { pushed: drained.sent, pending, rows: [], error: null, auth: 'ok' };
 
-        await pullOnce(db, this.transport, PULL_TABLES);
+        try {
+            await pullOnce(db, this.transport, PULL_TABLES);
+        } catch (err) {
+            /* A session the server ended is not a broken device: say so, keep the
+               queue, and let the next pass run after the person signs in again. */
+            if (err instanceof SessionExpiredError) {
+                return { pushed: drained.sent, pending, rows: [], error: null, auth: err.reason };
+            }
+            throw err;
+        }
         const rows = [
             ...(await readRows(db, 'workout_sessions')),
             ...(await readRows(db, 'workout_entries')),
             ...(await readRows(db, 'workout_sets')),
         ];
-        return { pushed: drained.sent, pending, rows, error };
+        return { pushed: drained.sent, pending, rows, error, auth: 'ok' };
     }
 }

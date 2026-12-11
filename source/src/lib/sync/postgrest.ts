@@ -5,6 +5,12 @@
  * with an error that says so, instead of being dropped. And how a row is
  * identified locally: `id` for the tables that have one, `user_id` for the account
  * row, and `user_id:effective_date` for a calorie goal, which is keyed by day.
+ *
+ * The token is the third: it comes from the session (sync/auth.ts), which means it
+ * can be a function rather than a string, it can be renewed, and a request that
+ * comes back 401 is retried once with a renewed one. That single retry is what
+ * makes an hour-long session and a token renewed at minute 59 the same thing to
+ * everything above this line.
  */
 
 import type { OutboxOp, Row } from './local';
@@ -15,8 +21,10 @@ export type SupabaseConfig = {
     url: string;
     /** The publishable (anon) key. Never a service key: RLS is the boundary. */
     anonKey: string;
-    /** The signed-in user's access token. */
-    accessToken: string;
+    /** The signed-in user's access token, or a function that returns one that is valid now. */
+    accessToken: string | (() => Promise<string>);
+    /** Renews the session and returns the new token. Called once, after a 401. */
+    refreshAccessToken?: () => Promise<string>;
     fetchImpl?: typeof fetch;
 };
 
@@ -57,19 +65,26 @@ const RESULTS: OpResult[] = ['applied', 'duplicate', 'conflict_rev', 'conflict_d
 
 export function postgrestTransport(config: SupabaseConfig): Transport {
     const doFetch = config.fetchImpl || fetch;
-    const headers: Record<string, string> = {
-        apikey: config.anonKey,
-        Authorization: `Bearer ${config.accessToken}`,
-        'Content-Type': 'application/json',
-    };
     const root = config.url.replace(/\/+$/, '');
+    const token = typeof config.accessToken === 'string' ? async () => config.accessToken as string : config.accessToken;
+
+    async function send(path: string, init: { method: string; body?: string; query?: string }): Promise<Response> {
+        const headers = (bearer: string): Record<string, string> => ({
+            apikey: config.anonKey,
+            Authorization: `Bearer ${bearer}`,
+            'Content-Type': 'application/json',
+        });
+        const url = `${root}/rest/v1/${path}${init.query ? `?${init.query}` : ''}`;
+        const res = await doFetch(url, { method: init.method, headers: headers(await token()), body: init.body });
+        if (res.status !== 401 || !config.refreshAccessToken) return res;
+        /* The token was refused. One renewal, one retry: a second 401 is the
+           server's verdict and is reported as one. */
+        const renewed = await config.refreshAccessToken();
+        return doFetch(url, { method: init.method, headers: headers(renewed), body: init.body });
+    }
 
     async function call(functionName: string, body: unknown): Promise<unknown> {
-        const res = await doFetch(`${root}/rest/v1/rpc/${functionName}`, {
-            method: 'POST',
-            headers,
-            body: JSON.stringify(body),
-        });
+        const res = await send(`rpc/${functionName}`, { method: 'POST', body: JSON.stringify(body) });
         const text = await res.text();
         if (!res.ok) throw new HttpError(res.status, `${functionName}: ${res.status} ${text.slice(0, 200)}`);
         try {
@@ -113,7 +128,7 @@ export function postgrestTransport(config: SupabaseConfig): Transport {
                 query.append('sync_xid', `gte.${cursor}`);
                 query.append('sync_xid', `lt.${next}`);
                 query.set('order', 'sync_xid.asc');
-                const res = await doFetch(`${root}/rest/v1/${table}?${query.toString()}`, { headers });
+                const res = await send(table, { method: 'GET', query: query.toString() });
                 if (!res.ok) {
                     const text = await res.text();
                     throw new HttpError(res.status, `pull ${table}: ${res.status} ${text.slice(0, 200)}`);

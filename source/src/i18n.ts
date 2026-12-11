@@ -434,6 +434,19 @@ const T: Dict = {
     planRest: ['Rest day', 'يوم راحة'],
     planToday: ['Today', 'النهارده'],
     dayNames: ['Sun Mon Tue Wed Thu Fri Sat', 'الأحد الاثنين الثلاثاء الأربعاء الخميس الجمعة السبت'],
+    syncTitle: ['Sync', 'المزامنة'],
+    syncLocalOnly: ['Everything on this device stays on it. Add a server to keep two devices in step.', 'كل شيء على هذا الجهاز يبقى عليه. أضف خادمًا لتتزامن الأجهزة.'],
+    syncServerUrl: ['Project URL', 'رابط المشروع'],
+    syncAnonKey: ['Publishable key', 'المفتاح العام'],
+    syncServerNote: ['Neither one is a secret: the publishable key is public, and your password is never stored.', 'لا شيء منهما سرّي: المفتاح العام منشور، وكلمة المرور لا تُحفظ أبدًا.'],
+    syncSaveServer: ['Use this server', 'استخدم هذا الخادم'],
+    syncEmail: ['Email', 'البريد الإلكتروني'],
+    syncPassword: ['Password', 'كلمة المرور'],
+    syncSignIn: ['Sign in', 'تسجيل الدخول'],
+    syncSignOut: ['Sign out', 'تسجيل الخروج'],
+    syncSignedInAs: ['Signed in as', 'مسجّل الدخول باسم'],
+    syncExpiredNote: ['Your session ended. Sign in again to keep syncing; everything is still saved on this device.', 'انتهت الجلسة. سجّل الدخول من جديد لمتابعة المزامنة؛ كل شيء ما زال محفوظًا على هذا الجهاز.'],
+    syncPending: ['waiting to sync', 'بانتظار المزامنة'],
 };
 
 export function tr(lang: Lang, key: string): string {

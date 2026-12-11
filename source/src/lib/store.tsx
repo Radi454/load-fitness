@@ -298,13 +298,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                            device holds is what is shown, not the file's target. */
                         setWriteError('save');
                     }
-                    if (!alive) return;
+                    /* The restore wrote through the queue, and the account can have
+                       changed while it did. A finished restore is not a licence to
+                       carry on: the same identity check the rest of the load uses runs
+                       here too, and a lock stops the load rather than letting it finish
+                       into another account's session. */
+                    if (!alive || lockedRef.current || switchedDuringLoad()) return;
                     /* Whatever happened, the queue starts from what is on disk: the
                        restored snapshot when the recovery wrote it, the device's own
                        state when it did not. Reading it back rather than trusting
                        the journal is what keeps a later edit from composing on a
                        state that never landed. */
                     const onDisk = recovered ? await idbLoad() : null;
+                    if (!alive || lockedRef.current || switchedDuringLoad()) return;
                     const start = onDisk || (recovered ? journal.snapshot : null) || fromIdb || emptySnapshot();
                     setBackend('device');
                     hydrated.current = true;
@@ -431,6 +437,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         const locked = lockedRef.current;
         setNutritionScope(locked ? null : session?.userId ?? null);
         setSyncConfig(!locked && endpoint && session ? syncConfigFromSession(endpoint, session) : null);
+        /* A locked tab starts nothing: the account it would start for is not the one
+           in storage, and a client started here writes the new account's work into the
+           old account's database. */
+        if (lockedRef.current) return;
         if (!ready || syncStarted.current) return;
         if (!endpoint) {
             setSync((cur) => ({ ...cur, state: 'off', auth: 'ok', email: null }));

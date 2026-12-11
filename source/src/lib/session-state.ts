@@ -366,7 +366,14 @@ export function logSetFast(a: Active, now: number, patch: SetPatch = {}): SetWri
         restingEx: settled.ex,
         restingSet: settled.set,
     };
-    return writeSet(withRest, now, patch, { startedAt: null, finishedAt: null });
+    /* The write path the screen happens to choose must not be what decides
+       whether a set can be measured. A set the person started and finished carries
+       both stamps on the running session, so the one-tap write keeps them; a set
+       nobody started carries none, and stays «غير مقاس» as before. */
+    return writeSet(withRest, now, patch, {
+        startedAt: withRest.setStartedAt ?? null,
+        finishedAt: withRest.setFinishedAt ?? null,
+    });
 }
 
 /** The rest is over, or the person skipped it: the rest taken is written onto

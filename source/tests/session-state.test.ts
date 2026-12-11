@@ -455,6 +455,30 @@ test('whole reps are written, and what the refusal lets through is a number the 
     assert.equal(written.set?.reps, 13, 'the number that was typed, not a rounded one');
 });
 
+test('a set the person started and finished keeps its duration when the write is the one-tap one', () => {
+    /* The screen picks the write path, and the summary must not be able to tell:
+       a set that was started and finished was measured, whether the numbers came
+       through the confirm or through the one-tap log. */
+    const started = startSet(fixture(), T0);
+    const finished = finishSet(started, T0 + 1_500);
+    const written = logSetFast(finished, T0 + 1_600, { weightKg: 20, reps: 10 });
+
+    const closed: Session = { ...written.active.session, end: T0 + 5_000 };
+    const summary = summaryOf(closed, T0 + 5_000);
+    assert.equal(summary.measuredSets, 1, 'the set was measured');
+    assert.equal(summary.unmeasuredSets, 0);
+    assert.equal(summary.measuredSetMs, 1_500, 'the duration the two stamps carry');
+    assert.equal(summary.restMs, 100, 'the rest began at the finish and was settled by the log');
+    assert.equal(summary.totalMs, 5_000, 'from the session stamp to the end');
+
+    /* And a set nobody started still carries no duration at all. */
+    const untouched = logSetFast(fixture(), T0, { weight: 40, reps: 10 });
+    const plain = summaryOf({ ...untouched.active.session, end: T0 + 5_000 }, T0 + 5_000);
+    assert.equal(plain.measuredSets, 0);
+    assert.equal(plain.unmeasuredSets, 1);
+    assert.equal(plain.measuredSetMs, 0);
+});
+
 /* ---------------- the old log feeds last time ---------------- */
 
 test('a session logged before gym mode still answers «آخر مرة» for its exercise', () => {

@@ -118,7 +118,9 @@ jobs:
   # secrets, which a pull request from a fork never gets.
   hosted-qa:
     name: hosted QA, two accounts on the LOAD project, API mode only
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feat/load-rc'
+    if: >
+      github.event_name == 'workflow_dispatch' &&
+      (github.ref == 'refs/heads/feat/load-rc' || github.ref == 'refs/heads/feat/google-signin')
     runs-on: ubuntu-latest
     environment: load-hosted-qa
     defaults:

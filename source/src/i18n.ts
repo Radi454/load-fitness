@@ -217,6 +217,7 @@ export const T: Dict = {
     addEntry: ['Add entry', 'أضف قياس'],
     date: ['Date', 'التاريخ'],
     cardioPerf: ['Cardio performance', 'أداء الكارديو'],
+    cardioTitle: ['Cardio session', 'حصة كارديو'],
     thisWeek: ['This week', 'هذا الأسبوع'],
     prevWeek: ['Previous week', 'الأسبوع السابق'],
     vsPrev: ['vs previous', 'مقارنة بالسابق'],

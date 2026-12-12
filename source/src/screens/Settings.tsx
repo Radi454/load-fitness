@@ -132,7 +132,7 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
 
         <Card>
             <div className="ld-card-h">{t('myEquipment')}</div>
-            <div className="ld-chips">
+            <div className="ld-chips ld-chipgrid">
                 {EQUIPMENT.map((eq) => (
                     <Chip key={eq} active={s.equipment.includes(eq)} onClick={() => set({ equipment: s.equipment.includes(eq) ? s.equipment.filter((x) => x !== eq) : [...s.equipment, eq] })}>{eqLabel(eq, lang)}</Chip>
                 ))}

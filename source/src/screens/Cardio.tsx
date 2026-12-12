@@ -28,8 +28,22 @@ export function Cardio({ t, lang }: ShellProps) {
     };
 
     return <>
+        {/* The screen had no header at all, so it opened on a form with nothing
+            saying where you were; the week's minutes ride on the header line the
+            way the session count does on Progress. */}
+        <section className="ld-section">
+            <div className="ld-section-k">{t('tabCardio')}</div>
+            <div className="ld-section-t">
+                <span>{t('cardioTitle')}</span>
+                <span className="ld-section-m">{fmtMinutes(thisWeek.min, lang)}</span>
+            </div>
+        </section>
+
         <Card>
-            <div className="ld-chips">{kinds.map((k) => <Chip key={k.id} active={kind === k.id} onClick={() => setKind(k.id)}>{k.name[lang]}</Chip>)}</div>
+            {/* No card title here: the primary button already says what the card
+                does, and two controls with one name was a defect this screen
+                already had once. */}
+            <div className="ld-chips ld-chipgrid">{kinds.map((k) => <Chip key={k.id} active={kind === k.id} onClick={() => setKind(k.id)}>{k.name[lang]}</Chip>)}</div>
             <div className="ld-editgrid">
                 <label><span>{t('minutes')}</span><Num value={min} onChange={setMin} min={1} max={300} label={t('minutes')} /></label>
                 <label><span>{t('distance')}</span><Num value={km} onChange={setKm} step={0.5} min={0} max={100} label={t('distance')} /></label>
@@ -44,7 +58,7 @@ export function Cardio({ t, lang }: ShellProps) {
             <div className="ld-card-h">{t('zone2')}</div>
             <p className="ld-p">{t('zone2Body')}</p>
             <div className="ld-zone">
-                <div className="ld-zone-row"><span>RPE 4-6 / 10</span><b dir="ltr">60-70% HRmax</b></div>
+                <div className="ld-zone-row"><span dir="ltr">RPE 4-6 / 10</span><b dir="ltr">60-70% HRmax</b></div>
                 <div className="ld-zone-row"><span>{t('thisWeek')}</span><b>{fmtMinutes(thisWeek.min, lang)}</b></div>
             </div>
         </Card>

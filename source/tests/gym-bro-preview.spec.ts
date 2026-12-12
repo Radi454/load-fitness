@@ -95,7 +95,12 @@ test('a saved set gets a reaction, and the reaction takes no taps', async ({ pag
     const coach = page.locator('.gb-coach');
     await expect(coach, 'the set-saved reaction answers the write').toBeVisible();
     await expect(coach).toHaveAttribute('data-coach', 'set-saved');
-    await expect(coach, 'the reaction cannot swallow a tap').toHaveCSS('pointer-events', 'none');
+    /* A strip in the page, not a layer over it: it must sit above the session card
+       so it can never land on a line of the session. */
+    const card = page.locator('.gb-gym').first();
+    const coachBox = await coach.boundingBox();
+    const cardBox = await card.boundingBox();
+    expect(coachBox && cardBox && coachBox.y + coachBox.height <= cardBox.y + 1, 'the reaction sits above the card').toBe(true);
     await expect(coach.locator('[data-gym="coach-clip"]'), 'the reaction is the batch art').toBeVisible();
     await expect(coach.locator('.gb-coach-draft'), 'the reaction says it is a draft').toHaveText(/draft/i);
 });

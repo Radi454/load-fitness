@@ -392,6 +392,8 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
     const swapList = entry ? swapOptions(entry.exId, db.settings.equipment, db.settings.level) : [];
 
     return <>
+        <CoachReaction moment={coach} lang={lang} />
+
         <GymSession
             view={view}
             summaryOpen={summary}
@@ -430,8 +432,6 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
                 onHistory: () => { setSummary(false); go('progress'); },
             }}
         />
-
-        <CoachReaction moment={coach} lang={lang} />
 
         <Sheet open={swapOpen} onClose={() => setSwapOpen(false)} title={t('swapTitle')}>
             <p className="ld-note-fine">{t('swapKeeps')}</p>

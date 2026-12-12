@@ -10,14 +10,15 @@
  * - It holds no session state and calls nothing on the store. Every reaction is
  *   announced by the screen after the thing already happened, so nothing here
  *   can delay a write, refuse a set, or move the clock.
- * - It sits above the fixed action bar and takes no pointer events, so a tap
- *   that lands on it lands on the button underneath.
+ * - It is a strip in the page above the session card, never a floating layer:
+ *   an overlay here landed on the «first time» line, and a message about the
+ *   session may not sit on top of a line about the session.
  * - A reaction holds the screen for 2.6 s. A second one arriving inside 1.6 s
  *   waits its turn instead of cutting the first one off, which is what keeps a
  *   set's confirmation and the rest that follows it from cancelling each other.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { COACH, COACH_AVATAR } from '../../../data/gym-bro';
+import { COACH } from '../../../data/gym-bro';
 import type { CoachEvent } from '../../../data/gym-bro';
 import type { Lang } from '../../../lib/types';
 import { gt } from './i18n';
@@ -78,12 +79,12 @@ export function useCoach(): [CoachMoment | null, (event: CoachEvent) => void] {
 export function CoachReaction({ moment, lang }: { moment: CoachMoment | null; lang: Lang }) {
     if (!moment) return null;
     const art = COACH[moment.event];
-    return <div className="gb-coach" data-coach={moment.event} key={moment.at}>
-        <img className="gb-coach-av" src={COACH_AVATAR} alt="" loading="lazy" decoding="async" />
-        <div className="gb-coach-bub">
-            <img className="gb-coach-clip" src={art.demo} alt="" data-gym="coach-clip" />
-            <span className="gb-coach-txt">{gt(lang, KEY[moment.event])}</span>
-            <span className="gb-coach-draft">{gt(lang, 'draftBadge')}</span>
-        </div>
+    /* A strip in the page, above the session card, the same way the app's own
+       «تم حفظ المجموعة» confirmation is a strip: a reaction that floats over the
+       screen lands on a line of text, and this one has to land on nothing. */
+    return <div className="gb-coach" data-coach={moment.event} key={moment.at} role="status">
+        <img className="gb-coach-clip" src={art.demo} alt="" data-gym="coach-clip" />
+        <span className="gb-coach-txt">{gt(lang, KEY[moment.event])}</span>
+        <span className="gb-coach-draft">{gt(lang, 'draftBadge')}</span>
     </div>;
 }

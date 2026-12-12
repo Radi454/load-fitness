@@ -89,53 +89,78 @@ if (!sw) {
     }
     console.log(`check-bundle: sw.js clean (${(sw.length / 1024).toFixed(0)} KB)`);
 }
-/* The stylesheet is bundled only from what style.css reaches: build.mjs points
- * esbuild at style.css alone. So a feature stylesheet that nothing imports is
- * absent from the artifact while its markup still ships, which is how the gym
- * session screen went out unstyled with 32 green specs looking at it: every one
- * of them found its control by role and accessible name, and none could see
- * that the rules were not in the file.
- *
- * Two checks, because they fail differently. The first is structural: every
- * stylesheet under src/features must be imported by style.css, so a new feature
- * cannot repeat this. The second is on the artifact that was wrong: the built
- * CSS must carry the gym screen's structural classes. */
-const styleCss = await readFile(path.join(srcDir, 'style.css'), 'utf8');
-const imported = new Set([...styleCss.matchAll(/@import\s+['"]([^'"]+)['"]/g)]
-    .map((m) => path.posix.normalize(m[1].replace(/^\.\//, ''))));
+/* ---------------------------------------------------------------------------
+   Every stylesheet in the source tree has to reach the artefact.
 
-async function* walkCss(dir) {
+   The gym screen shipped unstyled in a release candidate: gym.css was in the
+   tree with its rules, nothing imported it, and the build only bundles CSS that
+   is reachable from style.css. Every DOM test passed, because they look for
+   roles and names, so the one thing that was wrong was the one thing no test
+   read. This reads the CSS that is actually in assets/.
+
+   No list of files or of class names is kept here on purpose: the markers are
+   derived from each stylesheet, so a stylesheet added tomorrow is covered the
+   day it lands, and the failure names the file that stopped reaching the build.
+   --------------------------------------------------------------------------- */
+const stylesRoot = path.join(repoDir, 'source', 'src');
+const styleEntry = path.join(stylesRoot, 'style.css');
+
+async function cssFiles(dir, out = []) {
     for (const entry of await readdir(dir, { withFileTypes: true })) {
         const full = path.join(dir, entry.name);
-        if (entry.isDirectory()) yield* walkCss(full);
-        else if (entry.name.endsWith('.css')) yield full;
+        if (entry.isDirectory()) await cssFiles(full, out);
+        else if (entry.name.endsWith('.css')) out.push(path.resolve(full));
     }
+    return out;
 }
 
-let featureSheets = 0;
-for await (const file of walkCss(path.join(srcDir, 'features'))) {
-    const rel = path.relative(srcDir, file).split(path.sep).join('/');
-    featureSheets += 1;
-    if (!imported.has(rel)) {
-        console.error(`check-bundle: ${rel} is not imported by style.css, so none of it reaches the bundle`);
-        bad += 1;
+/** Every stylesheet reachable from the entry by following @import. */
+async function reachable(from, seen = new Set()) {
+    seen.add(path.resolve(from));
+    const text = await readFile(from, 'utf8').catch(() => '');
+    for (const m of text.matchAll(/@import\s+(?:url\()?['"]([^'"]+)['"]/g)) {
+        const next = path.resolve(path.dirname(from), m[1]);
+        if (!seen.has(next)) await reachable(next, seen);
     }
+    return seen;
 }
-console.log(`check-bundle: ${featureSheets} feature stylesheet(s) reachable from style.css`);
 
-const cssFiles = (await readdir(assetsDir)).filter((f) => f.endsWith('.css'));
-if (!cssFiles.length) {
-    console.error('check-bundle: no built stylesheet in assets/ - run npm run build first');
+/* Comments are stripped first: a sentence that says "style.css" is not a class,
+   and a gate that cries wolf is a gate that gets ignored. */
+const classNames = (text) => new Set([...text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\.([a-zA-Z][\w-]*)/g)].map((m) => m[1]));
+
+const allCss = await cssFiles(stylesRoot);
+const reached = await reachable(styleEntry);
+const orphaned = allCss.filter((f) => !reached.has(f));
+for (const file of orphaned) {
+    console.error(`check-bundle: ${path.relative(repoDir, file)} is in the tree but nothing imports it, so the build never emits it`);
     bad += 1;
 }
-for (const file of cssFiles) {
-    const css = await readFile(path.join(assetsDir, file), 'utf8');
-    const missing = ['ld-gm-primary', 'ld-gm-bar', 'ld-gm-picks'].filter((cls) => !css.includes(`.${cls}`));
-    if (missing.length) {
-        console.error(`check-bundle: assets/${file} has no rule for ${missing.join(', ')} - a feature stylesheet is not reaching the bundle`);
-        bad += 1;
-    } else {
-        console.log(`check-bundle: assets/${file} carries the gym screen's rules`);
+
+const builtCssName = (await readdir(assetsDir)).find((f) => /^app\..*\.css$/.test(f));
+if (!builtCssName) {
+    console.error('check-bundle: no built CSS in assets/ - run npm run build first');
+    bad += 1;
+} else {
+    const builtCss = await readFile(path.join(assetsDir, builtCssName), 'utf8');
+    let checked = 0;
+    for (const file of allCss) {
+        if (file === path.resolve(styleEntry) || !reached.has(file)) continue;
+        const own = classNames(await readFile(file, 'utf8'));
+        if (!own.size) continue;
+        const present = [...own].filter((c) => builtCss.includes(`.${c}`));
+        const rel = path.relative(repoDir, file);
+        if (!present.length) {
+            console.error(`check-bundle: ${rel} defines ${own.size} classes and none of them are in assets/${builtCssName}`);
+            bad += 1;
+        } else if (present.length < own.size) {
+            console.error(`check-bundle: ${rel} defines ${own.size} classes and ${own.size - present.length} of them are missing from assets/${builtCssName}`);
+            bad += 1;
+        } else {
+            checked += 1;
+        }
     }
+    console.log(`check-bundle: assets/${builtCssName} carries every class of ${checked} stylesheet${checked === 1 ? '' : 's'} (${(builtCss.length / 1024).toFixed(0)} KB)`);
 }
+
 process.exit(bad ? 1 : 0);

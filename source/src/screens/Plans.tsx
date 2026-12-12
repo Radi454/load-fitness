@@ -90,7 +90,6 @@ export function Plans({ t, lang, go, startSession, previewNext }: ShellProps) {
             kicker={t('planNext')}
             title={nextTitle}
             meta={nextMeta}
-            figure={prepared.entries[0] ? prepared.entries[0].exId : undefined}
             action={<>
                 <Cta onClick={startNext} ariaLabel={t('startNext')}>{t('startNext')}<Icon name="chevron" size={16} /></Cta>
                 {previewNext ? <Cta quiet onClick={previewNext}>{t('nextPreview')}</Cta> : null}

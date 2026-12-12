@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import type { Exercise } from './lib/types';
 import { EX_IMG } from './data/media';
-import { EX_BY_ID } from './data/exercises';
 
 export function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
     return <div className={`ld-card ${className}`}>{children}</div>;
@@ -316,15 +315,15 @@ export function PageTitle({ title, sub, backLabel, onBack }: { title: string; su
 /** The one card a destination leads with: what the session is, how long it
  *  takes, and the single press that starts or continues it. The photo sits on a
  *  calm panel so the card stays light and the words keep their contrast. */
-export function SessionCard({ kicker, title, meta, figure, action, live }: {
+export function SessionCard({ kicker, title, meta, action, live }: {
     kicker?: string; title: string; meta?: React.ReactNode;
-    /* The exercise the card is about, drawn from the licensed art the app
-       already carries and attributes in Settings. No photograph is used here:
-       the screen shows the movement, not a model. */
-    figure?: string; action?: React.ReactNode; live?: boolean;
+    /* No picture on this card. The exercise plates the app carries are cropped
+       at the source (0130, the goblet squat, is a torso with no head or legs),
+       and a drawing that is not the movement reads as carelessness; the name
+       and the numbers are the honest content until there is art worth showing. */
+    action?: React.ReactNode; live?: boolean;
 }) {
-    const art = figure && EX_BY_ID[figure] ? EX_BY_ID[figure] : null;
-    return <section className={`gb-session${live ? ' is-live' : ''}${art ? '' : ' no-art'}`}>
+    return <section className={`gb-session no-art${live ? ' is-live' : ''}`}>
         <div className="gb-session-txt">
             {kicker ? <div className="gb-session-k">
                 {live ? <span className="gb-live" aria-hidden="true" /> : null}
@@ -334,7 +333,7 @@ export function SessionCard({ kicker, title, meta, figure, action, live }: {
             {meta ? <div className="gb-session-m">{meta}</div> : null}
             {action ? <div className="gb-session-a">{action}</div> : null}
         </div>
-        {art ? <div className="gb-session-art"><Figure ex={art} height={150} playing={false} /></div> : null}
+
     </section>;
 }
 

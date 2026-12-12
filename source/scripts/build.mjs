@@ -99,14 +99,10 @@ const cssStub = {
 
 const hash = (text) => createHash('sha256').update(text).digest('hex').slice(0, 12);
 
-/* Today's hero photo ships as its own file, never as base64 inside the bundle:
-   the measurement that started the redesign found 89% of the JS was inlined
-   art. The name carries the content hash, so a new photo is a new URL and the
-   service worker's runtime cache cannot answer with the old one. */
-const heroSource = path.join(src, 'photos/hero-athlete.webp');
-const heroBytes = await readFile(heroSource);
-const heroName = `hero.${hash(heroBytes)}.webp`;
-const heroUrl = `./assets/${heroName}`;
+/* The hero photo used to ship here as its own file. It was a photograph whose
+   provenance nobody could establish from this repository, so it is no longer
+   emitted and nothing references it: a file that ships is a file that ships,
+   whether or not a screen happens to point at it. */
 
 const devMode = process.argv.includes('--dev');
 const devOutDir = path.join(sourceDir, '.tmp/devdist');
@@ -121,7 +117,7 @@ async function buildDev() {
     await build({
         ...shared, minify: false, outdir: devOutDir, entryPoints: [path.join(src, 'main.tsx')],
         format: 'iife', jsx: 'automatic', sourcemap: false,
-        define: { 'process.env.NODE_ENV': '"development"', __DEV__: 'true', __HERO_URL__: JSON.stringify(heroUrl) },
+        define: { 'process.env.NODE_ENV': '"development"', __DEV__: 'true' },
         loader: { '.webp': 'dataurl', '.ttf': 'dataurl', '.png': 'dataurl', '.svg': 'dataurl' },
         plugins,
         entryNames: 'assets/app', assetNames: 'assets/app',
@@ -135,7 +131,6 @@ async function buildDev() {
         logLevel: 'warning',
     });
     await mkdir(path.join(devOutDir, 'assets'), { recursive: true });
-    await writeFile(path.join(devOutDir, 'assets', heroName), heroBytes);
     const template = await readFile(path.join(sourceDir, 'index.template.html'), 'utf8');
     await writeFile(path.join(devOutDir, 'index.html'), template
         .replace('app.__CSS_HASH__.css', 'app.css')
@@ -151,7 +146,7 @@ async function main() {
         entryPoints: [path.join(src, 'main.tsx')],
         format: 'iife',
         jsx: 'automatic',
-        define: { 'process.env.NODE_ENV': '"production"', __DEV__: 'false', __HERO_URL__: JSON.stringify(heroUrl) },
+        define: { 'process.env.NODE_ENV': '"production"', __DEV__: 'false' },
         loader: { '.webp': 'dataurl', '.ttf': 'dataurl', '.png': 'dataurl', '.svg': 'dataurl' },
         plugins,
         write: false,
@@ -194,13 +189,12 @@ async function main() {
         if (/^app\.[0-9a-f]{12}\.(js|css)$/.test(file) && file !== jsName && file !== cssName) {
             await rm(path.join(assetsDir, file));
         }
-        if (/^hero\.[0-9a-f]{12}\.webp$/.test(file) && file !== heroName) {
+        if (/^hero\.[0-9a-f]{12}\.webp$/.test(file)) {
             await rm(path.join(assetsDir, file));
         }
     }
     await writeFile(path.join(assetsDir, jsName), js);
     await writeFile(path.join(assetsDir, cssName), css);
-    await writeFile(path.join(assetsDir, heroName), heroBytes);
 
     const template = await readFile(path.join(sourceDir, 'index.template.html'), 'utf8');
     const html = template
@@ -227,7 +221,6 @@ async function main() {
         ? `flavour: preview (DB_SUFFIX = ${PREVIEW_SUFFIX}) - never publish this one to the public path`
         : 'flavour: production (DB_SUFFIX empty: load-db, load-nutrition)');
     console.log(`built assets/${cssName} (${kb(css)})`);
-    console.log(`built assets/${heroName} (${kb(heroBytes)}) — separate asset, not in the bundle`);
     console.log('wrote index.html');
 
     /* The service worker, at the repository root so its scope is the whole app.

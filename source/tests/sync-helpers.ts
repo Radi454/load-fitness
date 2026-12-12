@@ -80,13 +80,25 @@ export async function signInHere(page: Page, who: AccountName): Promise<string> 
     const card = page.locator('.ld-card', { has: page.locator('.ld-card-h', { hasText: 'Sync' }) });
     await expect(card).toBeVisible();
 
+    /* The device has to point at the stack before anything is signed in, and from
+       3118c74 a fresh device ships with the default public endpoint: the card opens
+       ready to sign in and there is no "Use this server" button until the form is
+       opened. So pressing "Change server" is the first step, not a fallback, and
+       whether the button is there is not something to branch on. The old branch did
+       branch on it, which is how a spec ended up signing the stack's throwaway
+       accounts in against the public project and waiting 45 s for a session that
+       could never arrive. */
+    const changeServer = card.getByRole('button', { name: 'Change server' });
+    if (await changeServer.count()) await changeServer.click();
+
     const saveServer = card.getByRole('button', { name: 'Use this server' });
-    if (await saveServer.count()) {
-        const inputs = card.locator('input.ld-input');
-        await inputs.nth(0).fill(STACK_URL as string);
-        await inputs.nth(1).fill(STACK_ANON_KEY as string);
-        await saveServer.click();
-    }
+    await expect(saveServer, 'the server form is open').toBeVisible();
+    const serverInputs = card.locator('label.ld-inline input');
+    await expect(serverInputs, 'the form has the URL and the key').toHaveCount(2);
+    await serverInputs.nth(0).fill(STACK_URL as string);
+    await serverInputs.nth(1).fill(STACK_ANON_KEY as string);
+    await expect(saveServer, 'a URL is enough to save the server').toBeEnabled();
+    await saveServer.click();
 
     await card.locator('input[type="email"]').fill(email);
     await card.locator('input[type="password"]').fill(password);

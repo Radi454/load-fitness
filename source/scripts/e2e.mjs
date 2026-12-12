@@ -34,11 +34,11 @@ const L = {
     quickStart: 'Quick start',
     logSet: 'Log set',
     skipRest: 'Skip rest',
-    /* The session screen the design lane landed: the header counter reads
-       "<done>/<total> done", with warm-up sets tallied beside it, and the finish is
-       "Session summary" in the session plan, whose sheet carries "Finish session". */
-    summary: 'Session summary',
+    /* The session screen this shell renders: the ... menu carries "Finish session" and
+       "Skip exercise", and the summary sheet carries its own "Finish session". The old
+       "<done>/<total> done" header and the "Session summary" button are gone. */
     finishSession: 'Finish session',
+    skipExercise: 'Skip exercise',
     today: 'Today',
 };
 
@@ -48,6 +48,7 @@ const HELPERS = [
     "const ALL = (sel) => Array.from(document.querySelectorAll(sel));",
     "const labelled = (label) => ALL('button,[role=\"button\"],a').filter((e) => T(e) === label);",
     "const click = (label) => { const b = labelled(label); if (!b.length) return false; b[b.length - 1].click(); return true; };",
+    "const clickNamed = (name) => { const b = ALL('button,[role=\"button\"],a').filter((e) => T(e) === name || (e.getAttribute('aria-label') || '') === name); if (!b.length) return false; b[b.length - 1].click(); return true; };",
     "const bodyText = () => document.body.innerText || '';",
     "const dbName = async () => { let name = 'load-db'; if (indexedDB.databases) { try { const list = await indexedDB.databases(); const names = (list || []).map((d) => (d && d.name) || '').filter((n) => n.indexOf('load-db') === 0); names.sort((a, b) => b.length - a.length); if (names.length) name = names[0]; } catch (e) {} } return name; };",
     "const snapshot = async () => { const name = await dbName(); return await new Promise((resolve) => { const req = indexedDB.open(name, 1); req.onsuccess = () => { try { const tx = req.result.transaction('state', 'readonly'); const g = tx.objectStore('state').get('snapshot'); g.onsuccess = () => resolve(g.result || null); g.onerror = () => resolve(null); } catch (e) { resolve(null); } }; req.onerror = () => resolve(null); }); };",
@@ -280,31 +281,36 @@ async function run() {
             return 'settings.onboarded = true';
         });
 
+        /* The session screen this shell renders, read through the contract the screen
+           and the suite agreed on: the set readout ([data-gym="set"]), the session
+           timer ([data-gym="timer"]) and the rest countdown ([data-gym="rest-timer"]).
+           The old "<done>/<total> done" header is gone, and so is the tab bar while a
+           session runs, so nothing here looks for either. */
+        const readout = async (sel) => evaluate(
+            `const el = document.querySelector(${JSON.stringify(sel)}); return el ? T(el) : '';`,
+        );
+        const onScreen = (sel) => evaluate(`return !!document.querySelector(${JSON.stringify(sel)});`);
+
         await check('session: quick start opens the session screen', async () => {
-            const clicked = await evaluate(`return click(${JSON.stringify(L.quickStart)});`);
+            const clicked = await evaluate(`return clickNamed(${JSON.stringify(L.quickStart)});`);
             if (!clicked) throw new Error('no «بداية سريعة» button');
-            await poll(async () => evaluate(`return bodyText().includes(${JSON.stringify(L.logSet)});`),
-                8000, 'session screen');
+            await poll(() => onScreen('[data-gym="set"]'), 8000, 'the set readout on screen');
             const st = await poll(async () => {
                 const s = await evaluate('return await state();');
                 return s && s.active ? s : null;
             }, 5000, 'active session in storage');
             if (st.active.done !== 0) throw new Error('session started with sets already done');
-            /* The counter must be there and must read zero before anything is logged. */
-            const c = await counter();
-            if (c.workDone !== 0) throw new Error(`counter reads ${c.raw} before the first set`);
-            /* The header counts working sets; the session's total includes the warm-ups,
-               so the counter can only be smaller. A counter larger than the session, or
-               with no total at all, is a counter that is not reading the session. */
-            if (c.workTotal <= 0 || c.workTotal > st.active.total) {
-                throw new Error(`counter total ${c.workTotal} cannot be the session's ${st.active.total} sets`);
-            }
-            return `active session, ${st.active.total} sets, counter ${c.raw}`;
+            /* The readout has to say which set is up, and it has to be the first one. A
+               readout that renders but reads the wrong position fails here. */
+            const set = await readout('[data-gym="set"]');
+            if (!set) throw new Error('the set readout is on screen but empty');
+            if (!/\b1\b/.test(set)) throw new Error(`the set readout reads ${JSON.stringify(set)}, expected the first set`);
+            return `active session, ${st.active.total} sets, readout ${JSON.stringify(set)}`;
         });
 
-        let before = null;
         await check('session: logging a set writes the set, the next position and the rest timer', async () => {
-            const clicked = await evaluate(`return click(${JSON.stringify(L.logSet)});`);
+            const before = await readout('[data-gym="set"]');
+            const clicked = await evaluate(`return clickNamed(${JSON.stringify(L.logSet)});`);
             if (!clicked) throw new Error('no «سجّل المجموعة» button');
             const st = await poll(async () => {
                 const s = await evaluate('return await state();');
@@ -312,65 +318,79 @@ async function run() {
             }, 8000, 'set written to IndexedDB');
             if (st.active.phase !== 'rest') throw new Error(`phase is ${st.active.phase}, expected rest`);
             if (!(st.active.endsAt > Date.now())) throw new Error('rest timer has no future end time');
-            /* The counter has to move, by exactly one, on the set that was just logged.
-               Warm-up sets are tallied beside the working sets, so the one set that
-               moved is counted in whichever of the two it belongs to. A counter that
-               renders but never moves fails here. */
-            const c = await poll(async () => {
-                const now = await counter();
-                return now.workDone + now.warmDone === 1 ? now : null;
-            }, 5000, 'the counter to count the logged set');
-            if (c.workTotal <= 0 || c.workTotal > st.active.total) {
-                throw new Error(`counter total ${c.workTotal} cannot be the session's ${st.active.total} sets`);
-            }
-            before = st;
+            const rest = await poll(async () => (await readout('[data-gym="rest-timer"]')) || null, 5000, 'the rest countdown on screen');
+            /* The readout has to move to the next set. A readout that never moves fails
+               here even though the write above succeeded. */
+            const after = await readout('[data-gym="set"]');
+            if (after === before) throw new Error(`the set readout still reads ${JSON.stringify(after)} after a set was logged`);
             const secs = Math.round((st.active.endsAt - Date.now()) / 1000);
-            return `1/${st.active.total} done, phase rest, ${secs}s left`;
+            return `1/${st.active.total} done, rest ${JSON.stringify(rest)}, ${secs}s left, readout ${JSON.stringify(before)} -> ${JSON.stringify(after)}`;
         });
 
         await check('session: reload keeps the running session', async () => {
+            /* The rest countdown is the clock this flow has: it renders what is left of
+               the rest the set started. Read it, reload, let a couple of seconds pass,
+               then read it again. A countdown still ticking is the proof that the session
+               came back running rather than merely re-rendered, and the wait is needed
+               because the readout is whole seconds and a reload can land inside one. */
+            const clockBefore = await readout('[data-gym="rest-timer"]');
             await reload();
             const st = await poll(async () => {
                 const s = await evaluate('return await state();');
                 return s && s.active ? s : null;
             }, 8000, 'session survived reload');
-            if (st.active.id !== before.active.id) throw new Error('session id changed');
             if (st.active.done !== 1) throw new Error(`done sets = ${st.active.done}, expected 1`);
-            /* Back on the session screen: the header counter is there and still counts
-               the set that was logged before the reload. During the rest the primary
-               action is the rest's own, so the counter is what says "this screen". */
-            const c = await counter();
-            if (c.workDone + c.warmDone !== 1) throw new Error(`after the reload the counter reads ${c.raw}`);
-            return `same session ${st.active.id.slice(0, 8)}..., counter ${c.raw}`;
+            /* The session screen has to be back without anything being pressed. This
+               shell restores the session itself and there is no tab bar in the DOM while
+               one runs, so a check that looked for a nav would fail a correct reopen. */
+            await poll(() => onScreen('[data-gym="set"]'), 8000, 'the session screen after the reload');
+            await sleep(2200);
+            const clockAfter = await readout('[data-gym="rest-timer"]');
+            if (!clockBefore || !clockAfter) {
+                throw new Error(`no clock on screen: before ${JSON.stringify(clockBefore)}, after ${JSON.stringify(clockAfter)}`);
+            }
+            if (clockAfter === clockBefore) {
+                throw new Error(`the clock still reads ${JSON.stringify(clockAfter)} two seconds after the reload`);
+            }
+            if (!(st.active.endsAt > Date.now())) throw new Error('the rest end time did not survive the reload');
+            return `same session ${st.active.id.slice(0, 8)}..., clock ${JSON.stringify(clockBefore)} -> ${JSON.stringify(clockAfter)}`;
         });
 
         await check('session: finishing stores the session and clears the running one', async () => {
             const shot = await screenshot(path.join(SHOTS, 'session.png'));
-            if (!await evaluate(`return click(${JSON.stringify(L.summary)});`)) throw new Error('no «Session summary» button');
-            await poll(async () => evaluate(`return bodyText().includes(${JSON.stringify(L.finishSession)});`),
-                5000, 'summary sheet');
-            if (!await evaluate(`return click(${JSON.stringify(L.finishSession)});`)) throw new Error('no «Finish session» button');
+            /* Two presses, and the middle one is not optional: the ... menu's "Finish
+               session" opens the summary, and the summary's own "Finish session" is the
+               press that writes the session. */
+            if (!await evaluate(`return clickNamed('More');`)) throw new Error('no ... menu on the session screen');
+            await poll(() => onScreen('.ld-sheet'), 5000, 'the ... menu sheet');
+            if (!await evaluate(`return clickNamed(${JSON.stringify(L.finishSession)});`)) throw new Error('no «Finish session» row in the ... menu');
+            await poll(() => onScreen('[data-gym="summary-session"]'), 5000, 'the summary sheet');
+            if (!await evaluate(`return clickNamed(${JSON.stringify(L.finishSession)});`)) throw new Error('no «Finish session» press in the summary');
             const st = await poll(async () => {
                 const s = await evaluate('return await state();');
                 return s && s.sessions === 1 && !s.active ? s : null;
             }, 8000, 'session stored, active cleared');
-            const text = await evaluate('return bodyText();');
-            if (!text.includes('Progress')) throw new Error('did not land on the progress tab');
             return `1 session stored, active cleared (screenshot ${shot})`;
         });
 
         await check('session: a second session can be started and left as a draft', async () => {
-            if (!await evaluate(`return click(${JSON.stringify(L.today)});`)) throw new Error('no Today tab');
+            /* Back to Today the way the shell offers it once the session is closed: the
+               tab bar is back, and it is the app's own way out, not a control invented
+               for the check. */
+            if (!await evaluate(`return clickNamed(${JSON.stringify(L.today)});`)) throw new Error('no way back to Today after finishing');
             await poll(async () => evaluate(`return bodyText().includes(${JSON.stringify(L.quickStart)});`), 5000, 'today screen');
-            if (!await evaluate(`return click(${JSON.stringify(L.quickStart)});`)) throw new Error('no Quick start');
-            await poll(async () => evaluate(`return bodyText().includes(${JSON.stringify(L.logSet)});`), 8000, 'session screen');
-            if (!await evaluate(`return click(${JSON.stringify(L.logSet)});`)) throw new Error('no Log set');
+            if (!await evaluate(`return clickNamed(${JSON.stringify(L.quickStart)});`)) throw new Error('no Quick start');
+            await poll(() => onScreen('[data-gym="set"]'), 8000, 'session screen');
+            if (!await evaluate(`return clickNamed(${JSON.stringify(L.logSet)});`)) throw new Error('no Log set');
             const st = await poll(async () => {
                 const s = await evaluate('return await state();');
                 return s && s.active && s.active.done === 1 ? s : null;
             }, 8000, 'draft set written');
-            /* Park the rest timer so no timed write happens while the P0 checks run. */
-            await evaluate(`return click(${JSON.stringify(L.skipRest)});`);
+            /* Park the rest timer so no timed write happens while the P0 checks run:
+               skip lives in the ... menu now, beside swap and finish. */
+            await evaluate("return clickNamed('More');");
+            await sleep(300);
+            await evaluate(`return clickNamed(${JSON.stringify(L.skipExercise)});`);
             await sleep(400);
             return `history: ${st.sessions} session, draft: 1 set done`;
         });

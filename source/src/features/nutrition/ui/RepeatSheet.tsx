@@ -13,7 +13,7 @@
  * - Every ingredient is reviewable before the copy is written: the amount starts
  *   at what was logged and can be changed, and the number beside it is path B's
  *   own preview of that amount, never this screen's arithmetic. */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { Lang } from '../../../lib/types';
 import type { MealSlot, Quantity } from '../contracts';
 import { basisUnit } from '../contracts';
@@ -36,6 +36,9 @@ export function RepeatSheet({ open, onClose, lang, ports, todayKey, targetDate, 
     /* The amount each ingredient is copied at, by entry id. Absent means the
        amount it was logged at. */
     const [amounts, setAmounts] = useState<Record<string, number>>({});
+    /* The same amounts, readable at the instant the confirm is pressed: the copy
+       must use what the person last confirmed, not what the previous render saw. */
+    const amountsNow = useRef<Record<string, number>>({});
     const [previews, setPreviews] = useState<Record<string, PortionPreview>>({});
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -47,6 +50,7 @@ export function RepeatSheet({ open, onClose, lang, ports, todayKey, targetDate, 
         setError(null);
         setAmounts({});
         setPreviews({});
+        amountsNow.current = {};
     }, [open, todayKey]);
 
     useEffect(() => {
@@ -56,6 +60,7 @@ export function RepeatSheet({ open, onClose, lang, ports, todayKey, targetDate, 
         setFailed(false);
         setAmounts({});
         setPreviews({});
+        amountsNow.current = {};
         ports.log.day(source)
             .then((v) => { if (alive) { setView(v); setLoading(false); } })
             .catch(() => { if (alive) { setView(null); setLoading(false); setFailed(true); } });
@@ -63,7 +68,7 @@ export function RepeatSheet({ open, onClose, lang, ports, todayKey, targetDate, 
     }, [open, source, ports]);
 
     const amountOf = (row: LoggedEntry): number => {
-        const edited = amounts[row.entry.id];
+        const edited = amountsNow.current[row.entry.id];
         return typeof edited === 'number' ? edited : row.entry.resolved.amount;
     };
 
@@ -74,7 +79,8 @@ export function RepeatSheet({ open, onClose, lang, ports, todayKey, targetDate, 
     };
 
     const setAmount = async (row: LoggedEntry, amount: number) => {
-        setAmounts((prev) => ({ ...prev, [row.entry.id]: amount }));
+        amountsNow.current = { ...amountsNow.current, [row.entry.id]: amount };
+        setAmounts(amountsNow.current);
         const unit = basisUnit(row.entry.snapshot.basis);
         try {
             const preview = await ports.portion.scaleFromSnapshot(row.entry.snapshot, { amount, unit });
@@ -171,7 +177,7 @@ export function RepeatSheet({ open, onClose, lang, ports, todayKey, targetDate, 
 
         {edited ? <p className="ld-note-fine" role="status">
             <bdi className="ld-nt-num">{edited}</bdi> {nt(lang, 'repeatChanged')}
-            <button type="button" className="ld-nt-act" onClick={() => { setAmounts({}); setPreviews({}); }}>{nt(lang, 'undo')}</button>
+            <button type="button" className="ld-nt-act" onClick={() => { amountsNow.current = {}; setAmounts({}); setPreviews({}); }}>{nt(lang, 'undo')}</button>
         </p> : null}
 
         {error ? <p className="ld-nt-err" role="alert">{error}</p> : null}

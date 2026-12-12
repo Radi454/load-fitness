@@ -17,6 +17,7 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { startServer } from './serve.mjs';
+import { SYNC_SPECS } from './sync-specs.mjs';
 
 const sourceDir = path.resolve(import.meta.dirname, '..');
 const repoRoot = path.resolve(sourceDir, '..');
@@ -35,19 +36,10 @@ const playwright = path.join(sourceDir, 'node_modules', '.bin', 'playwright');
  * and are not in this tree yet: naming them here while they were absent is how the
  * suite came to read as coverage it did not have. The commit that lands them names
  * them again, and the check below is what makes a name here mean something. */
-const specs = [
-    'tests/sync-two-device.spec.ts',
-    'tests/sync-outbox-reopen.spec.ts',
-    'tests/sync-two-device-food.spec.ts',
-    'tests/sync-open-workout-screen.spec.ts',
-    'tests/sync-account-switch-isolation.spec.ts',
-    'tests/sync-account-switch-signed-out-meal.spec.ts',
-    'tests/sync-account-switch-sessions-pull.spec.ts',
-    'tests/sync-account-switch-signout-flush.spec.ts',
-    'tests/sync-two-tabs-one-profile.spec.ts',
-    'tests/sync-hydration-account-switch.spec.ts',
-    'tests/sync-restore-account-switch.spec.ts',
-];
+/* The suite this job runs, from the one place it is written down:
+   scripts/sync-specs.mjs. The collection step in CI reads the same list, so what
+   is counted and what is run cannot drift apart. */
+const specs = SYNC_SPECS;
 
 const build = spawnSync(process.execPath, ['scripts/build.mjs'], { cwd: sourceDir, stdio: 'inherit' });
 if (build.status !== 0) process.exit(build.status ?? 1);

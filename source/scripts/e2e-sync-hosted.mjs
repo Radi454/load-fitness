@@ -24,6 +24,7 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { rmSync } from 'node:fs';
 import path from 'node:path';
 import { startServer } from './serve.mjs';
+import { SYNC_SPECS } from './sync-specs.mjs';
 
 const sourceDir = path.resolve(import.meta.dirname, '..');
 const repoRoot = path.resolve(sourceDir, '..');
@@ -108,19 +109,10 @@ const site = await startServer({ root: repoRoot });
 console.log(`# site ${site.url}`);
 
 const playwright = path.join(sourceDir, 'node_modules', '.bin', 'playwright');
-const specs = [
-    'tests/sync-two-device.spec.ts',
-    'tests/sync-outbox-reopen.spec.ts',
-    'tests/sync-two-device-food.spec.ts',
-    'tests/sync-open-workout-screen.spec.ts',
-    'tests/sync-account-switch-isolation.spec.ts',
-    'tests/sync-account-switch-signed-out-meal.spec.ts',
-    'tests/sync-account-switch-sessions-pull.spec.ts',
-    'tests/sync-account-switch-signout-flush.spec.ts',
-    'tests/sync-two-tabs-one-profile.spec.ts',
-    'tests/sync-hydration-account-switch.spec.ts',
-    'tests/sync-restore-account-switch.spec.ts',
-];
+/* The suite this job runs, from the one place it is written down:
+   scripts/sync-specs.mjs. The collection step in CI reads the same list, so what
+   is counted and what is run cannot drift apart. */
+const specs = SYNC_SPECS;
 
 /* A named file that yields no test is a hole in this suite, not a detail: Playwright
    drops an unmatched path without a word as long as another path matches. */

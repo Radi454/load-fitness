@@ -36,13 +36,18 @@ export function GymSession({ view: v, actions: a, figure, flash, error, summaryO
 
     const words = { bw: t('bodyweight'), sec: t('secWord') };
     const seconds = v.exUnit === 'sec';
-    const editing = v.phase === 'ready' || v.phase === 'work' || v.phase === 'confirm';
     const restLeft = v.clock && v.clock.mode === 'down' ? v.clock.value : 0;
     /* A rest is shown whenever its deadline is live, not only when the phase says
        'rest': if the two ever disagree, hiding the countdown would hide a rest
        that is actually running. */
     const resting = v.phase === 'rest' || (!!v.clock && v.clock.mode === 'down');
     const restOver = v.phase === 'rest' && !!v.clock && v.clock.expired;
+    /* Fast path, rest over, session not finished. There is no set to start here:
+       the next action is the set itself, so the person belongs back in ready, with
+       the values they are about to record already on screen and one press left.
+       Measured mode is untouched: there the rest ending does start the next set. */
+    const fastRestDone = !v.measured && restOver && !v.isLastSet;
+    const editing = v.phase === 'ready' || v.phase === 'work' || v.phase === 'confirm' || fastRestDone;
 
     const sourceLabel = v.draft.source === 'draft' ? 'fromDraft'
         : v.draft.source === 'lastSet' ? 'fromSession'
@@ -72,6 +77,9 @@ export function GymSession({ view: v, actions: a, figure, flash, error, summaryO
             return { label: v.saving ? t('saving') : t('confirmSet'), onClick: a.onConfirmSet, disabled: v.saving };
         }
         if (!restOver) return null;
+        /* Fast: the rest is over and the session is not finished, so the next
+           action is the set, not a way out of the rest. */
+        if (fastRestDone) return { label: v.saving ? t('saving') : t('logSet'), onClick: a.onLogSet, disabled: v.saving };
         return v.isLastSet
             ? { label: t('finishSession'), onClick: a.onFinishSession }
             : { label: t('startNext'), onClick: v.measured ? a.onStartSet : a.onSkipRest };
@@ -173,7 +181,7 @@ export function GymSession({ view: v, actions: a, figure, flash, error, summaryO
                 that name. */}
             {primary && !summaryOpen ? <div className="ld-gm-bar">
                 <button type="button" className="ld-gm-primary" onClick={primary.onClick} disabled={primary.disabled}
-                    data-gym={allDone ? 'finish' : v.phase}>
+                    data-gym={allDone ? 'finish' : fastRestDone ? 'ready' : v.phase}>
                     {primary.label}
                 </button>
             </div> : null}

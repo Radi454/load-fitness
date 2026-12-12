@@ -197,6 +197,34 @@ function waitForPort(port, timeoutMs = 30_000) {
     });
 }
 
+/* Postgres opens its port before it will answer a query: while it is starting it
+ * accepts the connection and answers "the database system is starting up", then
+ * closes it. Waiting for the port alone let the suite connect into that window,
+ * which is how a CI run failed in test:stack before the Google test ran. This waits
+ * for a real query, with a bound, and fails with the last thing Postgres said. */
+async function waitForPostgres(connectionString, logPath, timeoutMs = 60_000) {
+    const deadline = Date.now() + timeoutMs;
+    let last = '';
+    for (;;) {
+        const probe = new Client({ connectionString });
+        try {
+            await probe.connect();
+            await probe.query('select 1');
+            await probe.end();
+            return;
+        } catch (err) {
+            last = err instanceof Error ? err.message : String(err);
+            try { await probe.end(); } catch { /* the connection never opened */ }
+            if (Date.now() > deadline) {
+                throw new Error(
+                    `Postgres did not answer a query within ${timeoutMs}ms: ${last} (its log is ${logPath})`,
+                );
+            }
+            await new Promise((r) => setTimeout(r, 250));
+        }
+    }
+}
+
 async function start(name, command, args, env, port, logName) {
     const logPath = join(stackDir, `${logName}.log`);
     const out = await import('node:fs').then((fs) => fs.openSync(logPath, 'w'));
@@ -291,6 +319,9 @@ async function main() {
     const pgEnv = { LD_LIBRARY_PATH: join(bin.pg, '..', 'lib') };
     await sh(join(bin.pg, 'initdb'), ['-D', dataDir, '-U', 'postgres', '--auth=trust', '-E', 'UTF8'], { env: { ...process.env, ...pgEnv } });
     await start('postgres', join(bin.pg, 'postgres'), ['-D', dataDir, '-p', String(pgPort), '-c', 'listen_addresses=127.0.0.1', '-k', '/tmp'], pgEnv, pgPort, 'postgres');
+
+    /* The port is open before the server will answer: wait for a query, not a socket. */
+    await waitForPostgres(`postgres://postgres@127.0.0.1:${pgPort}/postgres`, join(stackDir, 'postgres.log'));
 
     pg = new Client({ connectionString: `postgres://postgres@127.0.0.1:${pgPort}/postgres` });
     await pg.connect();

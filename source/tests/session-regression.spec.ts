@@ -1,10 +1,23 @@
 import { test, expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { appReady, emptySnapshot, readSnapshot, seed } from './load-helpers';
+import { tap, tapSheet } from './gym-helpers';
 
 /* Regression: a workout session survives closing and reopening the app and comes
  * back on the same set. This is the behaviour the plan asks to pin before any
  * nutrition work lands (M0: "add a test that passes on the current workout
- * share"). It passes on the build at 24b9a58. */
+ * share"). It passes on the build at 24b9a58.
+ *
+ * The session screen keeps the container the assertions below name. What moved is
+ * the close: the running screen opens the summary sheet and the sheet's own
+ * 'Finish session' closes the session and writes it, so the close is two presses
+ * and neither of them is the old Finish / Finish workout pair. */
+
+/** Opens the summary sheet, then presses the sheet's own Finish session. */
+async function closeSession(page: Page): Promise<void> {
+  await tap(page, 'en', 'openSummary');
+  await tapSheet(page, 'en', 'finishSession');
+}
 
 test.describe('Workout session regression', () => {
   test('start a session, log a set, reopen, land on the same set', async ({ page }) => {
@@ -44,6 +57,11 @@ test.describe('Workout session regression', () => {
     await expect(page.locator('.ld-session-exname')).toHaveText(exercise);
     await expect(page.locator('.ld-session-meta')).toContainText('Set 2');
 
+    /* The first set started its rest, and a rest is not a set: the screen offers
+       the rest's own control and no set action until it is over. Ending it is how
+       the user gets to the next set, and it is the only step this path gained. */
+    await tap(page, 'en', 'skipRest');
+
     // A second set still logs after the reopen, and lands on disk too.
     const logSecond = page.getByRole('button', { name: 'Log set' });
     await expect(logSecond).toBeEnabled();
@@ -61,8 +79,7 @@ test.describe('Workout session regression', () => {
     await page.getByRole('button', { name: 'Log set' }).click();
     await expect.poll(async () => (await readSnapshot(page))?.active?.set ?? -1, { timeout: 10_000 }).toBe(1);
 
-    await page.getByRole('button', { name: 'Finish', exact: true }).first().click();
-    await page.getByRole('button', { name: 'Finish workout' }).click();
+    await closeSession(page);
 
     await expect.poll(async () => (await readSnapshot(page))?.sessions.length ?? -1, { timeout: 10_000 }).toBe(1);
     const after = await readSnapshot(page);

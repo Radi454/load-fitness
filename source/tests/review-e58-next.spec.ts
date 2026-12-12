@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { appReady, emptySnapshot, finishedSession, readSnapshot, runningSession, seed } from './load-helpers';
+import { enterSession, tap, tapSheet } from './gym-helpers';
 import { holdNextWrite, installWriteProbe, readProbe, refuseWriteCarrying, releaseHeldWrite, writesSettled } from './write-probe';
 
 /* Reviewer D's checks for the close path, ordered on e58dbef.
@@ -15,6 +16,11 @@ import { holdNextWrite, installWriteProbe, readProbe, refuseWriteCarrying, relea
  *    retry must close it exactly once.
  *
  * No fixed delays: the clock is paused and writes are caught by the probe.
+ *
+ * The close is two presses now: the screen's own «ملخص الحصة» / 'Session summary'
+ * opens the summary sheet, and the sheet's 'Finish session' is what closes the
+ * session and writes it. The screen no longer opens anything by itself, so every
+ * close below goes through closeSession().
  */
 
 async function fixture(page: Page): Promise<void> {
@@ -28,15 +34,10 @@ async function fixture(page: Page): Promise<void> {
   await writesSettled(page);
 }
 
-async function resume(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Today' }).first().click();
-  await page.getByRole('button', { name: 'Continue your workout' }).click();
-  await expect(page.locator('.ld-session-main')).toBeVisible();
-}
-
-async function finish(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Finish', exact: true }).click();
-  await page.getByRole('button', { name: 'Finish workout', exact: true }).click();
+/** Opens the summary sheet, then presses the sheet's own Finish session. */
+async function closeSession(page: Page): Promise<void> {
+  await tap(page, 'en', 'openSummary');
+  await tapSheet(page, 'en', 'finishSession');
 }
 
 type Snap = Awaited<ReturnType<typeof readSnapshot>>;
@@ -51,9 +52,9 @@ const carriesClose = (snap: any): boolean => snap?.active === null && (snap?.ses
 test('Finish is on the device before Progress is shown: a reload without advancing the clock keeps the session closed', async ({ page }) => {
   await installWriteProbe(page);
   await fixture(page);
-  await resume(page);
+  await enterSession(page, 'en');
 
-  await finish(page);
+  await closeSession(page);
   await expect(page.locator('.ld-session-main'), 'Finish lands on Progress').toHaveCount(0);
 
   /* Nothing advances the clock and nothing waits: what the user is shown must
@@ -72,17 +73,26 @@ test('Finish is on the device before Progress is shown: a reload without advanci
 test('a refused-set notice is not cleared by a close write that succeeds', async ({ page }) => {
   await installWriteProbe(page);
   await fixture(page);
-  await resume(page);
+  await enterSession(page, 'en');
 
   await holdNextWrite(page);
   await page.getByRole('button', { name: 'Log set' }).click();
   await expect(page.getByRole('button', { name: /saving/i })).toBeDisabled();
-  await finish(page);
+
+  /* The set's write is in flight, so the close cannot be pressed yet: the sheet's
+     own Finish session is held while a write is unresolved. Open the summary, refuse
+     the set's write, and let the close run once that write has settled. */
+  await tap(page, 'en', 'openSummary');
   await refuseWriteCarrying(page, carriesLoggedSet);
   await releaseHeldWrite(page);
 
+  /* The session is still open, so the notice says the set is not recorded yet: it
+     can still be logged. Once the close lands the same notice has to say the set
+     is not in the log, because by then it never will be. */
   await expect(page.locator('.ld-banner'), 'the set is reported as not recorded')
-    .toContainText('That set is not in the log');
+    .toContainText('Your set is not recorded yet');
+
+  await tapSheet(page, 'en', 'finishSession');
   await page.clock.runFor(5_000);
   await writesSettled(page);
 
@@ -97,11 +107,11 @@ test('a refused-set notice is not cleared by a close write that succeeds', async
 test('a refused close write keeps the user on the session with a message, and a retry closes it exactly once', async ({ page }) => {
   await installWriteProbe(page);
   await fixture(page);
-  await resume(page);
+  await enterSession(page, 'en');
 
   const failedBefore = (await readProbe(page)).failed;
   await refuseWriteCarrying(page, carriesClose);
-  await finish(page);
+  await closeSession(page);
   await page.clock.runFor(5_000);
   await writesSettled(page);
 
@@ -110,7 +120,8 @@ test('a refused close write keeps the user on the session with a message, and a 
   await expect(page.locator('.ld-banner'), 'and is told the close did not save').toBeVisible();
   expect((await readSnapshot(page))?.active, 'the session is still open on the device').not.toBeNull();
 
-  await finish(page);
+  /* The refused close leaves the sheet closed, so the retry is the same two presses. */
+  await closeSession(page);
   await page.clock.runFor(5_000);
   await writesSettled(page);
   await expect(page.locator('.ld-session-main'), 'the retry closes it').toHaveCount(0);

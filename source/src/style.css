@@ -801,3 +801,11 @@ body { background: var(--ld-bg); }
    licensed art, on the same calm panel the photo used to sit on. */
 .gb-session-art { display: flex; align-items: center; justify-content: center; padding: 12px 10px; }
 .gb-session-art .ld-fig { color: var(--ld-ink); }
+
+/* A card with no picture fills its own width instead of hugging one edge: the
+   press grows, the quiet press keeps its size, and the eye does not read a gap
+   where a picture used to be. */
+.gb-session.no-art .gb-session-a { width: 100%; padding-top: 16px; }
+.gb-session.no-art .gb-cta { flex: 1 1 auto; }
+.gb-session.no-art .gb-cta-quiet { flex: 0 0 auto; }
+.gb-session.no-art .gb-session-t { font-size: 24px; }

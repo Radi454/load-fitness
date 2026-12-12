@@ -48,7 +48,8 @@ from `source/index.template.html` and points at the current hashed filenames.
 | `npm test` | Unit tests: nutrition contracts, invariants, the plan's reference arithmetic |
 | `npm run test:e2e` | P0 acceptance and workout-session regression in Playwright, against `LOAD_BASE_URL` (default: the published site) |
 | `npm run test:e2e:nodeps` | The same gates plus the dev-build negative control, in plain headless Chrome with no extra packages |
-| `npm run check:bundle` | Greps the built assets for development-only code |
+| `npm run check:bundle` | Greps the built assets for development-only code, and checks `sw.js` still refuses account paths |
+| `npm run test:offline` | Every tab closed and the server stopped: the shell and the catalog open from the cache, account calls do not |
 
 Against a local build:
 
@@ -97,6 +98,25 @@ cd source && LOAD_BASE_URL=https://radi454.github.io/load-fitness/ npm run test:
 Rollback: the tag `live-2026-12-10` marks the last build the user reviewed before
 this work; `git checkout <tag> -- index.html assets` restores it. Keep the tag
 current on each deploy that the user has accepted.
+
+## Offline
+
+A first visit stores the app shell and the nutrition catalog on the device, so
+the app opens with the network off, even after every tab was closed. The rule:
+**app files and the catalog may be cached; account requests and API calls never
+may** (a cached account answer could serve one account's data to another).
+
+- `sw.js` (built from `source/src/sw/service-worker.ts`) is the worker;
+  `source/src/lib/sw/policy.ts` is the rule it applies.
+- A new build installs, takes over at once and is offered to the open page as a
+  one-tap **Update** banner. Nothing waits behind an old build, and the page that
+  is open keeps working until the tap.
+- `npm run test:offline` closes every tab, stops the server and checks the app
+  still opens, the catalog still answers, and the account calls are refused
+  rather than served from the cache.
+
+`docs/offline/cache-policy.md` lists exactly what is cached, what is never
+cached, and how a new build lands.
 
 ## Nutrition (in progress)
 

@@ -64,9 +64,40 @@ export type BackupEnvelope = {
     };
 };
 
-/** True when the device has nothing worth keeping: no log and setup not done. */
-export function isFreshDevice(state: { sessions: number; foodEntries: number; onboarded: boolean }): boolean {
-    return !state.onboarded && state.sessions === 0 && state.foodEntries === 0;
+/** True when the device has nothing worth keeping: no workout history and no
+ *  food log. The onboarding flag is deliberately not part of this: someone who
+ *  set up a new phone and then goes looking for their old data has completed
+ *  setup and still has nothing to lose, and refusing them the restore is the
+ *  case that matters most. `onboarded` stays in the type so callers that have it
+ *  can pass it; it is ignored. */
+/** A device with nothing to lose, in any of the places a person can have put
+ *  something: the finished sessions, an open session, templates, cardio, body
+ *  measurements, check-ins, food entries, saved meals and typed foods. `onboarded`
+ *  is deliberately not consulted: a device that finished quick setup and holds no
+ *  data is still a fresh device, which is the new-phone case. */
+export type FreshDeviceState = {
+    sessions: number;
+    foodEntries: number;
+    templates?: number;
+    cardio?: number;
+    body?: number;
+    checkins?: number;
+    active?: number;
+    savedMeals?: number;
+    typedFoods?: number;
+    onboarded?: boolean;
+};
+
+export function isFreshDevice(state: FreshDeviceState): boolean {
+    return (state.sessions ?? 0) === 0
+        && (state.foodEntries ?? 0) === 0
+        && (state.templates ?? 0) === 0
+        && (state.cardio ?? 0) === 0
+        && (state.body ?? 0) === 0
+        && (state.checkins ?? 0) === 0
+        && (state.active ?? 0) === 0
+        && (state.savedMeals ?? 0) === 0
+        && (state.typedFoods ?? 0) === 0;
 }
 
 /** The settings a completed operation leaves behind.

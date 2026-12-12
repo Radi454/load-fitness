@@ -1,0 +1,756 @@
+{
+  "releaseId": "2026.12.4",
+  "foods": {
+    "usda-169228": {
+      "foodId": "usda-169228",
+      "revision": 1,
+      "names": {
+        "en": "Eggplant, raw",
+        "ar": "باذنجان",
+        "aliases": [
+          "باذنجان",
+          "بتنجان",
+          "eggplant",
+          "aubergine"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "169228",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 25,
+        "protein_g": 0.98,
+        "carb_g": 5.88,
+        "fat_g": 0.18,
+        "fiber_g": 3,
+        "sugar_g": 3.53,
+        "satfat_g": 0.034,
+        "vitamin_a_rae": 1,
+        "vitamin_c": 2.2,
+        "vitamin_d": 0,
+        "vitamin_e": 0.3,
+        "vitamin_k": 3.5,
+        "thiamin_b1": 0.039,
+        "riboflavin_b2": 0.037,
+        "niacin_b3": 0.649,
+        "vitamin_b6": 0.084,
+        "folate_dfe": 22,
+        "vitamin_b12": 0,
+        "calcium": 9,
+        "iron": 0.23,
+        "magnesium": 14,
+        "potassium": 229,
+        "sodium": 2,
+        "zinc": 0.16,
+        "phosphorus": 24,
+        "selenium": 0.3
+      },
+      "portions": [
+        {
+          "id": "usda-169228-p1",
+          "label": {
+            "en": "1 cup, cubes",
+            "ar": null
+          },
+          "amount": 82,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169228-p2",
+          "label": {
+            "en": "1 eggplant, peeled (yield from 1-1/4 lb)",
+            "ar": null
+          },
+          "amount": 458,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169228-p3",
+          "label": {
+            "en": "1 eggplant, unpeeled (approx 1-1/4 lb)",
+            "ar": null
+          },
+          "amount": 548,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-169264": {
+      "foodId": "usda-169264",
+      "revision": 1,
+      "names": {
+        "en": "Potatoes, french fried, all types, salt added in processing, frozen, home-prepared, oven heated",
+        "ar": "بطاطس مقلية",
+        "aliases": [
+          "بطاطس مقلية",
+          "بطاطس محمرة",
+          "فرايز",
+          "french fries",
+          "fried potatoes",
+          "fries"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "169264",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 158,
+        "protein_g": 2.75,
+        "carb_g": 25.55,
+        "fat_g": 5.48,
+        "fiber_g": 2,
+        "sugar_g": 0.37,
+        "satfat_g": 0.848,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 8.6,
+        "vitamin_d": 0,
+        "vitamin_e": 0.39,
+        "vitamin_k": 7.4,
+        "thiamin_b1": 0.13,
+        "riboflavin_b2": 0.032,
+        "niacin_b3": 2.077,
+        "vitamin_b6": 0.261,
+        "folate_dfe": 23,
+        "vitamin_b12": 0,
+        "calcium": 12,
+        "iron": 0.57,
+        "magnesium": 24,
+        "potassium": 478,
+        "sodium": 324,
+        "zinc": 0.35,
+        "phosphorus": 87,
+        "selenium": 0.4
+      },
+      "portions": [
+        {
+          "id": "usda-169264-p1",
+          "label": {
+            "en": "10 fries",
+            "ar": null
+          },
+          "amount": 76,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169264-p2",
+          "label": {
+            "en": "1 package (9 oz), yields",
+            "ar": null
+          },
+          "amount": 198,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-169677": {
+      "foodId": "usda-169677",
+      "revision": 1,
+      "names": {
+        "en": "Snacks, potato chips, plain, salted",
+        "ar": "رقائق بطاطس (شيبسي)",
+        "aliases": [
+          "شيبسي",
+          "شيبس",
+          "رقائق بطاطس",
+          "بطاطس شيبس",
+          "chips",
+          "potato chips",
+          "crisps"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "169677",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 532,
+        "protein_g": 6.39,
+        "carb_g": 53.83,
+        "fat_g": 33.98,
+        "fiber_g": 3.1,
+        "sugar_g": 0.33,
+        "satfat_g": 3.4,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 21.6,
+        "vitamin_d": 0,
+        "vitamin_e": 10.45,
+        "vitamin_k": 22.1,
+        "thiamin_b1": 0.213,
+        "riboflavin_b2": 0.088,
+        "niacin_b3": 4.762,
+        "vitamin_b6": 0.531,
+        "folate_dfe": 29,
+        "vitamin_b12": 0,
+        "calcium": 21,
+        "iron": 1.28,
+        "magnesium": 63,
+        "potassium": 1196,
+        "sodium": 527,
+        "zinc": 1.09,
+        "phosphorus": 153,
+        "selenium": 2.5
+      },
+      "portions": [
+        {
+          "id": "usda-169677-p1",
+          "label": {
+            "en": "1 oz",
+            "ar": "1 أونصة"
+          },
+          "amount": 28,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169677-p2",
+          "label": {
+            "en": "22 chips",
+            "ar": null
+          },
+          "amount": 28,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169677-p3",
+          "label": {
+            "en": "1 oz",
+            "ar": "1 أونصة"
+          },
+          "amount": 28.35,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169677-p4",
+          "label": {
+            "en": "1 bag (8 oz)",
+            "ar": null
+          },
+          "amount": 227,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-170187": {
+      "foodId": "usda-170187",
+      "revision": 1,
+      "names": {
+        "en": "Nuts, walnuts, english",
+        "ar": "عين جمل",
+        "aliases": [
+          "عين جمل",
+          "جوز",
+          "walnut"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "170187",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 654,
+        "protein_g": 15.23,
+        "carb_g": 13.71,
+        "fat_g": 65.21,
+        "fiber_g": 6.7,
+        "sugar_g": 2.61,
+        "satfat_g": 6.126,
+        "vitamin_a_rae": 1,
+        "vitamin_c": 1.3,
+        "vitamin_d": 0,
+        "vitamin_e": 0.7,
+        "vitamin_k": 2.7,
+        "thiamin_b1": 0.341,
+        "riboflavin_b2": 0.15,
+        "niacin_b3": 1.125,
+        "vitamin_b6": 0.537,
+        "folate_dfe": 98,
+        "vitamin_b12": 0,
+        "calcium": 98,
+        "iron": 2.91,
+        "magnesium": 158,
+        "potassium": 441,
+        "sodium": 2,
+        "zinc": 3.09,
+        "phosphorus": 346,
+        "selenium": 4.9
+      },
+      "portions": [
+        {
+          "id": "usda-170187-p1",
+          "label": {
+            "en": "1 cup, chopped",
+            "ar": null
+          },
+          "amount": 117,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170187-p2",
+          "label": {
+            "en": "1 cup, ground",
+            "ar": null
+          },
+          "amount": 80,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170187-p3",
+          "label": {
+            "en": "1 cup, in shell, edible yield (7 nuts)",
+            "ar": null
+          },
+          "amount": 28,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170187-p4",
+          "label": {
+            "en": "1 cup shelled (50 halves)",
+            "ar": null
+          },
+          "amount": 100,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170187-p5",
+          "label": {
+            "en": "1 cup pieces or chips",
+            "ar": null
+          },
+          "amount": 120,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170187-p6",
+          "label": {
+            "en": "1 oz (14 halves)",
+            "ar": null
+          },
+          "amount": 28.35,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-170886": {
+      "foodId": "usda-170886",
+      "revision": 1,
+      "names": {
+        "en": "Yogurt, plain, low fat",
+        "ar": "زبادي قليل الدسم",
+        "aliases": [
+          "زبادي خفيف",
+          "low fat yogurt"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "170886",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 63,
+        "protein_g": 5.25,
+        "carb_g": 7.04,
+        "fat_g": 1.55,
+        "fiber_g": 0,
+        "sugar_g": 7.04,
+        "satfat_g": 1,
+        "vitamin_a_rae": 14,
+        "vitamin_c": 0.8,
+        "vitamin_d": 0,
+        "vitamin_e": 0.03,
+        "vitamin_k": 0.2,
+        "thiamin_b1": 0.044,
+        "riboflavin_b2": 0.214,
+        "niacin_b3": 0.114,
+        "vitamin_b6": 0.049,
+        "folate_dfe": 11,
+        "vitamin_b12": 0.56,
+        "calcium": 183,
+        "iron": 0.08,
+        "magnesium": 17,
+        "potassium": 234,
+        "sodium": 70,
+        "zinc": 0.89,
+        "phosphorus": 144,
+        "selenium": 3.3
+      },
+      "portions": [
+        {
+          "id": "usda-170886-p1",
+          "label": {
+            "en": "1 container (6 oz)",
+            "ar": null
+          },
+          "amount": 170,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170886-p2",
+          "label": {
+            "en": "1 container (8 oz)",
+            "ar": null
+          },
+          "amount": 227,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170886-p3",
+          "label": {
+            "en": "0.5 container (4 oz)",
+            "ar": null
+          },
+          "amount": 113,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170886-p4",
+          "label": {
+            "en": "1 cup (8 fl oz)",
+            "ar": null
+          },
+          "amount": 245,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-171287": {
+      "foodId": "usda-171287",
+      "revision": 1,
+      "names": {
+        "en": "Egg, whole, raw, fresh",
+        "ar": "بيض نيء",
+        "aliases": [
+          "بيض",
+          "egg"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "171287",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 143,
+        "protein_g": 12.56,
+        "carb_g": 0.72,
+        "fat_g": 9.51,
+        "fiber_g": 0,
+        "sugar_g": 0.37,
+        "satfat_g": 3.126,
+        "vitamin_a_rae": 160,
+        "vitamin_c": 0,
+        "vitamin_d": 2,
+        "vitamin_e": 1.05,
+        "vitamin_k": 0.3,
+        "thiamin_b1": 0.04,
+        "riboflavin_b2": 0.457,
+        "niacin_b3": 0.075,
+        "vitamin_b6": 0.17,
+        "folate_dfe": 47,
+        "vitamin_b12": 0.89,
+        "calcium": 56,
+        "iron": 1.75,
+        "magnesium": 12,
+        "potassium": 138,
+        "sodium": 142,
+        "zinc": 1.29,
+        "phosphorus": 198,
+        "selenium": 30.7
+      },
+      "portions": [
+        {
+          "id": "usda-171287-p1",
+          "label": {
+            "en": "1 large",
+            "ar": "1 كبيرة"
+          },
+          "amount": 50,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-171287-p2",
+          "label": {
+            "en": "1 extra large",
+            "ar": null
+          },
+          "amount": 56,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-171287-p3",
+          "label": {
+            "en": "1 jumbo",
+            "ar": null
+          },
+          "amount": 63,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-171287-p4",
+          "label": {
+            "en": "1 cup (4.86 large eggs)",
+            "ar": null
+          },
+          "amount": 243,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-171287-p5",
+          "label": {
+            "en": "1 medium",
+            "ar": "1 وسط"
+          },
+          "amount": 44,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-171287-p6",
+          "label": {
+            "en": "1 small",
+            "ar": "1 صغيرة"
+          },
+          "amount": 38,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-173227": {
+      "foodId": "usda-173227",
+      "revision": 1,
+      "names": {
+        "en": "Beverages, tea, black, brewed, prepared with tap water",
+        "ar": "شاي",
+        "aliases": [
+          "شاي",
+          "tea",
+          "Beverages, tea, black, brewed"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "173227",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_ml"
+      },
+      "nutrients": {
+        "energy_kcal": 1.000895,
+        "protein_g": 0,
+        "carb_g": 0.3002685,
+        "fat_g": 0,
+        "fiber_g": 0,
+        "sugar_g": 0,
+        "satfat_g": 0.0020017900000000003,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 0,
+        "vitamin_d": 0,
+        "vitamin_e": 0,
+        "vitamin_k": 0,
+        "thiamin_b1": 0,
+        "riboflavin_b2": 0.014012530000000002,
+        "niacin_b3": 0,
+        "vitamin_b6": 0,
+        "folate_dfe": 5.004475,
+        "vitamin_b12": 0,
+        "calcium": 0,
+        "iron": 0.0200179,
+        "magnesium": 3.0026850000000005,
+        "potassium": 37.033115,
+        "sodium": 3.0026850000000005,
+        "zinc": 0.0200179,
+        "phosphorus": 1.000895,
+        "selenium": 0
+      },
+      "density": {
+        "gramsPerMl": 1.000895,
+        "source": "USDA FoodData Central - SR Legacy 2018-04, FDC 173227 (Beverages, tea, black, brewed, prepared with tap water): 1 fl oz = 29.6 g"
+      },
+      "portions": [
+        {
+          "id": "usda-173227-p1",
+          "label": {
+            "en": "1 cup (8 fl oz)",
+            "ar": "كوب"
+          },
+          "amount": 236.6,
+          "unit": "ml",
+          "source": "usda"
+        },
+        {
+          "id": "usda-173227-p2",
+          "label": {
+            "en": "6 fl oz",
+            "ar": "أونصة سائلة"
+          },
+          "amount": 177.4,
+          "unit": "ml",
+          "source": "usda"
+        },
+        {
+          "id": "usda-173227-p3",
+          "label": {
+            "en": "1 fl oz",
+            "ar": "أونصة سائلة"
+          },
+          "amount": 29.6,
+          "unit": "ml",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-175203": {
+      "foodId": "usda-175203",
+      "revision": 1,
+      "names": {
+        "en": "Beans, white, mature seeds, cooked, boiled, without salt",
+        "ar": "فاصوليا بيضاء مسلوقة",
+        "aliases": [
+          "فاصوليا بيضاء",
+          "فاصوليا ناشفة",
+          "white beans",
+          "Beans, white, cooked"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "175203",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 139,
+        "protein_g": 9.73,
+        "carb_g": 25.09,
+        "fat_g": 0.35,
+        "fiber_g": 6.3,
+        "sugar_g": 0.34,
+        "satfat_g": 0.091,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 0,
+        "vitamin_d": 0,
+        "vitamin_e": 0.94,
+        "vitamin_k": 3.5,
+        "thiamin_b1": 0.118,
+        "riboflavin_b2": 0.046,
+        "niacin_b3": 0.14,
+        "vitamin_b6": 0.093,
+        "folate_dfe": 81,
+        "vitamin_b12": 0,
+        "calcium": 90,
+        "iron": 3.7,
+        "magnesium": 63,
+        "potassium": 561,
+        "sodium": 6,
+        "zinc": 1.38,
+        "phosphorus": 113,
+        "selenium": 1.3
+      },
+      "portions": [
+        {
+          "id": "usda-175203-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "1 كوب"
+          },
+          "amount": 179,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-175203-p2",
+          "label": {
+            "en": "1 tbsp",
+            "ar": "1 ملعقة كبيرة"
+          },
+          "amount": 11.2,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    }
+  }
+}

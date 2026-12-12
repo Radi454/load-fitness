@@ -1,0 +1,892 @@
+{
+  "schemaVersion": 1,
+  "releaseId": "2026.12.2",
+  "catalogVersion": 1,
+  "builtAt": "2026-12-10T00:00:00.000Z",
+  "builder": {
+    "name": "scripts/nutrition/build.mjs",
+    "node": "22.23.5",
+    "command": "node scripts/nutrition/build.mjs"
+  },
+  "sources": [
+    {
+      "provider": "usda_foundation",
+      "title": "USDA FoodData Central - Foundation Foods",
+      "datasetVersion": "2026-10-29",
+      "releasedAt": "2026-10-29",
+      "url": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_json_2026-10-29.zip",
+      "downloadFile": "FoodData_Central_foundation_food_json_2026-10-29.zip",
+      "format": "json",
+      "sha256": "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579",
+      "bytes": 696866,
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "U.S. Department of Agriculture, Agricultural Research Service. FoodData Central, Foundation Foods, 2026-10-29. https://fdc.nal.usda.gov/",
+      "nutrientFields": [
+        {
+          "nutrientId": "energy_kcal",
+          "usdaNumber": "208",
+          "usdaFdcId": 1008,
+          "usdaName": "Energy",
+          "unit": "kcal",
+          "present": true
+        },
+        {
+          "nutrientId": "protein_g",
+          "usdaNumber": "203",
+          "usdaFdcId": 1003,
+          "usdaName": "Protein",
+          "unit": "g",
+          "present": true
+        },
+        {
+          "nutrientId": "carb_g",
+          "usdaNumber": "205",
+          "usdaFdcId": 1005,
+          "usdaName": "Carbohydrate, by difference",
+          "unit": "g",
+          "present": true
+        },
+        {
+          "nutrientId": "fat_g",
+          "usdaNumber": "204",
+          "usdaFdcId": 1004,
+          "usdaName": "Total lipid (fat)",
+          "unit": "g",
+          "present": true
+        },
+        {
+          "nutrientId": "fiber_g",
+          "usdaNumber": "291",
+          "usdaFdcId": 1079,
+          "usdaName": "Fiber, total dietary",
+          "unit": "g",
+          "present": true
+        },
+        {
+          "nutrientId": "sugar_g",
+          "usdaNumber": "269",
+          "usdaFdcId": 2000,
+          "usdaName": "Sugars, total including NLEA",
+          "unit": "g",
+          "present": false
+        },
+        {
+          "nutrientId": "satfat_g",
+          "usdaNumber": "606",
+          "usdaFdcId": 1258,
+          "usdaName": "Fatty acids, total saturated",
+          "unit": "g",
+          "present": true
+        },
+        {
+          "nutrientId": "vitamin_a_rae",
+          "usdaNumber": "320",
+          "usdaFdcId": 1106,
+          "usdaName": "Vitamin A, RAE",
+          "unit": "µg",
+          "present": true
+        },
+        {
+          "nutrientId": "vitamin_c",
+          "usdaNumber": "401",
+          "usdaFdcId": 1162,
+          "usdaName": "Vitamin C, total ascorbic acid",
+          "unit": "mg",
+          "present": true
+        },
+        {
+          "nutrientId": "vitamin_d",
+          "usdaNumber": "328",
+          "usdaFdcId": 1114,
+          "usdaName": "Vitamin D (D2 + D3)",
+          "unit": "µg",
+          "present": true
+        },
+        {
+          "nutrientId": "vitamin_e",
+          "usdaNumber": "323",
+          "usdaFdcId": 1109,
+          "usdaName": "Vitamin E (alpha-tocopherol)",
+          "unit": "mg",
+          "present": true
+        },
+        {
+          "nutrientId": "vitamin_k",
+          "usdaNumber": "430",
+          "usdaFdcId": 1185,
+          "usdaName": "Vitamin K (phylloquinone)",
+          "unit": "µg",
+          "present": true
+        },
+        {
+          "nutrientId": "thiamin_b1",
+          "usdaNumber": "404",
+          "usdaFdcId": 1165,
+          "usdaName": "Thiamin",
+          "unit": "mg",
+          "present": true
+        },
+        {
+          "nutrientId": "riboflavin_b2",
+          "usdaNumber": "405",
+          "usdaFdcId": 1166,
+          "usdaName": "Riboflavin",
+          "unit": "mg",
+          "present": true
+        },
+        {
+          "nutrientId": "niacin_b3",
+          "usdaNumber": "406",
+          "usdaFdcId": 1167,
+          "usdaName": "Niacin",
+          "unit": "mg",
+          "present": true
+        },
+        {
+          "nutrientId": "vitamin_b6",
+          "usdaNumber": "415",
+          "usdaFdcId": 1175,
+          "usdaName": "Vitamin B-6",
+          "unit": "mg",
+          "present": true
+        },
+        {
+          "nutrientId": "folate_dfe",
+          "usdaNumber": "435",
+          "usdaFdcId": 1190,
+          "usdaName": "Folate, DFE",
+          "unit": "µg",
+          "present": false
+        },
+        {
+          "nutrientId": "vitamin_b12",
+          "usdaNumber": "418",
+          "usdaFdcId": 1178,
+          "usdaName": "Vitamin B-12",
+          "unit": "µg",
+          "present": true
+        },
+        {
+          "nutrientId": "calcium",
+          "usdaNumber": "301",
+          "usdaFdcId": 1087,
+          "usdaName": "Calcium, Ca",
+          "unit": "mg",
+          "present": true
+        },
+        {
+          "nutrientId": "iron",
+          "usdaNumber": "303",
+          "usdaFdcId": 1089,
+          "usdaName": "Iron, Fe",
+          "unit": "mg",
+          "present": true
+        },
+        {
+          "nutrientId": "magnesium",
+          "usdaNumber": "304",
+          "usdaFdcId": 1090,
+          "usdaName": "Magnesium, Mg",
+          "unit": "mg",
+          "present": true
+        },
+        {
+          "nutrientId": "potassium",
+          "usdaNumber": "306",
+          "usdaFdcId": 1092,
+          "usdaName": "Potassium, K",
+          "unit": "mg",
+          "present": true
+        },
+        {
+          "nutrientId": "sodium",
+          "usdaNumber": "307",
+          "usdaFdcId": 1093,
+          "usdaName": "Sodium, Na",
+          "unit": "mg",
+          "present": true
+        },
+        {
+          "nutrientId": "zinc",
+          "usdaNumber": "309",
+          "usdaFdcId": 1095,
+          "usdaName": "Zinc, Zn",
+          "unit": "mg",
+          "present": true
+        },
+        {
+          "nutrientId": "phosphorus",
+          "usdaNumber": "305",
+          "usdaFdcId": 1091,
+          "usdaName": "Phosphorus, P",
+          "unit": "mg",
+          "present": true
+        },
+        {
+          "nutrientId": "selenium",
+          "usdaNumber": "317",
+          "usdaFdcId": 1103,
+          "usdaName": "Selenium, Se",
+          "unit": "µg",
+          "present": true
+        }
+      ],
+      "foodCount": 9,
+      "reviewedAt": "2026-12-10",
+      "reconciliation": {
+        "absent": [
+          "sugar_g",
+          "folate_dfe"
+        ],
+        "renamed": []
+      }
+    },
+    {
+      "provider": "usda_sr_legacy",
+      "title": "USDA FoodData Central - SR Legacy",
+      "datasetVersion": "2018-04",
+      "releasedAt": "2018-04-01",
+      "url": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "downloadFile": "FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+      "format": "csv",
+      "sha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "bytes": 6074592,
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "U.S. Department of Agriculture, Agricultural Research Service. FoodData Central, SR Legacy, 2018-04. https://fdc.nal.usda.gov/",
+      "nutrientFields": [
+        {
+          "nutrientId": "energy_kcal",
+          "usdaNumber": "208",
+          "usdaFdcId": 1008,
+          "usdaName": "Energy",
+          "unit": "KCAL",
+          "present": true
+        },
+        {
+          "nutrientId": "protein_g",
+          "usdaNumber": "203",
+          "usdaFdcId": 1003,
+          "usdaName": "Protein",
+          "unit": "G",
+          "present": true
+        },
+        {
+          "nutrientId": "carb_g",
+          "usdaNumber": "205",
+          "usdaFdcId": 1005,
+          "usdaName": "Carbohydrate, by difference",
+          "unit": "G",
+          "present": true
+        },
+        {
+          "nutrientId": "fat_g",
+          "usdaNumber": "204",
+          "usdaFdcId": 1004,
+          "usdaName": "Total lipid (fat)",
+          "unit": "G",
+          "present": true
+        },
+        {
+          "nutrientId": "fiber_g",
+          "usdaNumber": "291",
+          "usdaFdcId": 1079,
+          "usdaName": "Fiber, total dietary",
+          "unit": "G",
+          "present": true
+        },
+        {
+          "nutrientId": "sugar_g",
+          "usdaNumber": "269",
+          "usdaFdcId": 2000,
+          "usdaName": "Sugars, Total",
+          "unit": "G",
+          "present": true
+        },
+        {
+          "nutrientId": "satfat_g",
+          "usdaNumber": "606",
+          "usdaFdcId": 1258,
+          "usdaName": "Fatty acids, total saturated",
+          "unit": "G",
+          "present": true
+        },
+        {
+          "nutrientId": "vitamin_a_rae",
+          "usdaNumber": "320",
+          "usdaFdcId": 1106,
+          "usdaName": "Vitamin A, RAE",
+          "unit": "UG",
+          "present": true
+        },
+        {
+          "nutrientId": "vitamin_c",
+          "usdaNumber": "401",
+          "usdaFdcId": 1162,
+          "usdaName": "Vitamin C, total ascorbic acid",
+          "unit": "MG",
+          "present": true
+        },
+        {
+          "nutrientId": "vitamin_d",
+          "usdaNumber": "328",
+          "usdaFdcId": 1114,
+          "usdaName": "Vitamin D (D2 + D3)",
+          "unit": "UG",
+          "present": true
+        },
+        {
+          "nutrientId": "vitamin_e",
+          "usdaNumber": "323",
+          "usdaFdcId": 1109,
+          "usdaName": "Vitamin E (alpha-tocopherol)",
+          "unit": "MG",
+          "present": true
+        },
+        {
+          "nutrientId": "vitamin_k",
+          "usdaNumber": "430",
+          "usdaFdcId": 1185,
+          "usdaName": "Vitamin K (phylloquinone)",
+          "unit": "UG",
+          "present": true
+        },
+        {
+          "nutrientId": "thiamin_b1",
+          "usdaNumber": "404",
+          "usdaFdcId": 1165,
+          "usdaName": "Thiamin",
+          "unit": "MG",
+          "present": true
+        },
+        {
+          "nutrientId": "riboflavin_b2",
+          "usdaNumber": "405",
+          "usdaFdcId": 1166,
+          "usdaName": "Riboflavin",
+          "unit": "MG",
+          "present": true
+        },
+        {
+          "nutrientId": "niacin_b3",
+          "usdaNumber": "406",
+          "usdaFdcId": 1167,
+          "usdaName": "Niacin",
+          "unit": "MG",
+          "present": true
+        },
+        {
+          "nutrientId": "vitamin_b6",
+          "usdaNumber": "415",
+          "usdaFdcId": 1175,
+          "usdaName": "Vitamin B-6",
+          "unit": "MG",
+          "present": true
+        },
+        {
+          "nutrientId": "folate_dfe",
+          "usdaNumber": "435",
+          "usdaFdcId": 1190,
+          "usdaName": "Folate, DFE",
+          "unit": "UG",
+          "present": true
+        },
+        {
+          "nutrientId": "vitamin_b12",
+          "usdaNumber": "418",
+          "usdaFdcId": 1178,
+          "usdaName": "Vitamin B-12",
+          "unit": "UG",
+          "present": true
+        },
+        {
+          "nutrientId": "calcium",
+          "usdaNumber": "301",
+          "usdaFdcId": 1087,
+          "usdaName": "Calcium, Ca",
+          "unit": "MG",
+          "present": true
+        },
+        {
+          "nutrientId": "iron",
+          "usdaNumber": "303",
+          "usdaFdcId": 1089,
+          "usdaName": "Iron, Fe",
+          "unit": "MG",
+          "present": true
+        },
+        {
+          "nutrientId": "magnesium",
+          "usdaNumber": "304",
+          "usdaFdcId": 1090,
+          "usdaName": "Magnesium, Mg",
+          "unit": "MG",
+          "present": true
+        },
+        {
+          "nutrientId": "potassium",
+          "usdaNumber": "306",
+          "usdaFdcId": 1092,
+          "usdaName": "Potassium, K",
+          "unit": "MG",
+          "present": true
+        },
+        {
+          "nutrientId": "sodium",
+          "usdaNumber": "307",
+          "usdaFdcId": 1093,
+          "usdaName": "Sodium, Na",
+          "unit": "MG",
+          "present": true
+        },
+        {
+          "nutrientId": "zinc",
+          "usdaNumber": "309",
+          "usdaFdcId": 1095,
+          "usdaName": "Zinc, Zn",
+          "unit": "MG",
+          "present": true
+        },
+        {
+          "nutrientId": "phosphorus",
+          "usdaNumber": "305",
+          "usdaFdcId": 1091,
+          "usdaName": "Phosphorus, P",
+          "unit": "MG",
+          "present": true
+        },
+        {
+          "nutrientId": "selenium",
+          "usdaNumber": "317",
+          "usdaFdcId": 1103,
+          "usdaName": "Selenium, Se",
+          "unit": "UG",
+          "present": true
+        }
+      ],
+      "foodCount": 112,
+      "reviewedAt": "2026-12-10",
+      "reconciliation": {
+        "absent": [],
+        "renamed": [
+          {
+            "nutrientId": "sugar_g",
+            "provider": "usda_sr_legacy",
+            "contract": "Sugars, total including NLEA",
+            "dataset": "Sugars, Total"
+          }
+        ]
+      }
+    },
+    {
+      "provider": "usda_fndds",
+      "title": "USDA FoodData Central - FNDDS (survey foods)",
+      "datasetVersion": "2024-10-31",
+      "releasedAt": "2024-10-31",
+      "url": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_survey_food_csv_2024-10-31.zip",
+      "downloadFile": "FoodData_Central_survey_food_csv_2024-10-31.zip",
+      "format": "csv",
+      "sha256": "5ccc25ec2777a8982fbb61378a42f415316173eb11e48c9a8ba4cb19f5a4f29c",
+      "bytes": 3325692,
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "U.S. Department of Agriculture, Agricultural Research Service. FoodData Central, FNDDS 2021-2023, 2024-10-31. https://fdc.nal.usda.gov/",
+      "nutrientFields": [
+        {
+          "nutrientId": "energy_kcal",
+          "usdaNumber": "208",
+          "usdaFdcId": 1008,
+          "usdaName": "Energy",
+          "unit": "KCAL",
+          "present": true
+        },
+        {
+          "nutrientId": "protein_g",
+          "usdaNumber": "203",
+          "usdaFdcId": 1003,
+          "usdaName": "Protein",
+          "unit": "G",
+          "present": true
+        },
+        {
+          "nutrientId": "carb_g",
+          "usdaNumber": "205",
+          "usdaFdcId": 1005,
+          "usdaName": "Carbohydrate, by difference",
+          "unit": "G",
+          "present": true
+        },
+        {
+          "nutrientId": "fat_g",
+          "usdaNumber": "204",
+          "usdaFdcId": 1004,
+          "usdaName": "Total lipid (fat)",
+          "unit": "G",
+          "present": true
+        },
+        {
+          "nutrientId": "fiber_g",
+          "usdaNumber": "291",
+          "usdaFdcId": 1079,
+          "usdaName": "Fiber, total dietary",
+          "unit": "G",
+          "present": true
+        },
+        {
+          "nutrientId": "sugar_g",
+          "usdaNumber": "269",
+          "usdaFdcId": 2000,
+          "usdaName": "Total Sugars",
+          "unit": "G",
+          "present": true
+        },
+        {
+          "nutrientId": "satfat_g",
+          "usdaNumber": "606",
+          "usdaFdcId": 1258,
+          "usdaName": "Fatty acids, total saturated",
+          "unit": "G",
+          "present": true
+        },
+        {
+          "nutrientId": "vitamin_a_rae",
+          "usdaNumber": "320",
+          "usdaFdcId": 1106,
+          "usdaName": "Vitamin A, RAE",
+          "unit": "UG",
+          "present": true
+        },
+        {
+          "nutrientId": "vitamin_c",
+          "usdaNumber": "401",
+          "usdaFdcId": 1162,
+          "usdaName": "Vitamin C, total ascorbic acid",
+          "unit": "MG",
+          "present": true
+        },
+        {
+          "nutrientId": "vitamin_d",
+          "usdaNumber": "328",
+          "usdaFdcId": 1114,
+          "usdaName": "Vitamin D (D2 + D3)",
+          "unit": "UG",
+          "present": true
+        },
+        {
+          "nutrientId": "vitamin_e",
+          "usdaNumber": "323",
+          "usdaFdcId": 1109,
+          "usdaName": "Vitamin E (alpha-tocopherol)",
+          "unit": "MG",
+          "present": true
+        },
+        {
+          "nutrientId": "vitamin_k",
+          "usdaNumber": "430",
+          "usdaFdcId": 1185,
+          "usdaName": "Vitamin K (phylloquinone)",
+          "unit": "UG",
+          "present": true
+        },
+        {
+          "nutrientId": "thiamin_b1",
+          "usdaNumber": "404",
+          "usdaFdcId": 1165,
+          "usdaName": "Thiamin",
+          "unit": "MG",
+          "present": true
+        },
+        {
+          "nutrientId": "riboflavin_b2",
+          "usdaNumber": "405",
+          "usdaFdcId": 1166,
+          "usdaName": "Riboflavin",
+          "unit": "MG",
+          "present": true
+        },
+        {
+          "nutrientId": "niacin_b3",
+          "usdaNumber": "406",
+          "usdaFdcId": 1167,
+          "usdaName": "Niacin",
+          "unit": "MG",
+          "present": true
+        },
+        {
+          "nutrientId": "vitamin_b6",
+          "usdaNumber": "415",
+          "usdaFdcId": 1175,
+          "usdaName": "Vitamin B-6",
+          "unit": "MG",
+          "present": true
+        },
+        {
+          "nutrientId": "folate_dfe",
+          "usdaNumber": "435",
+          "usdaFdcId": 1190,
+          "usdaName": "Folate, DFE",
+          "unit": "UG",
+          "present": true
+        },
+        {
+          "nutrientId": "vitamin_b12",
+          "usdaNumber": "418",
+          "usdaFdcId": 1178,
+          "usdaName": "Vitamin B-12",
+          "unit": "UG",
+          "present": true
+        },
+        {
+          "nutrientId": "calcium",
+          "usdaNumber": "301",
+          "usdaFdcId": 1087,
+          "usdaName": "Calcium, Ca",
+          "unit": "MG",
+          "present": true
+        },
+        {
+          "nutrientId": "iron",
+          "usdaNumber": "303",
+          "usdaFdcId": 1089,
+          "usdaName": "Iron, Fe",
+          "unit": "MG",
+          "present": true
+        },
+        {
+          "nutrientId": "magnesium",
+          "usdaNumber": "304",
+          "usdaFdcId": 1090,
+          "usdaName": "Magnesium, Mg",
+          "unit": "MG",
+          "present": true
+        },
+        {
+          "nutrientId": "potassium",
+          "usdaNumber": "306",
+          "usdaFdcId": 1092,
+          "usdaName": "Potassium, K",
+          "unit": "MG",
+          "present": true
+        },
+        {
+          "nutrientId": "sodium",
+          "usdaNumber": "307",
+          "usdaFdcId": 1093,
+          "usdaName": "Sodium, Na",
+          "unit": "MG",
+          "present": true
+        },
+        {
+          "nutrientId": "zinc",
+          "usdaNumber": "309",
+          "usdaFdcId": 1095,
+          "usdaName": "Zinc, Zn",
+          "unit": "MG",
+          "present": true
+        },
+        {
+          "nutrientId": "phosphorus",
+          "usdaNumber": "305",
+          "usdaFdcId": 1091,
+          "usdaName": "Phosphorus, P",
+          "unit": "MG",
+          "present": true
+        },
+        {
+          "nutrientId": "selenium",
+          "usdaNumber": "317",
+          "usdaFdcId": 1103,
+          "usdaName": "Selenium, Se",
+          "unit": "UG",
+          "present": true
+        }
+      ],
+      "foodCount": 1,
+      "reviewedAt": "2026-12-10",
+      "reconciliation": {
+        "absent": [],
+        "renamed": [
+          {
+            "nutrientId": "sugar_g",
+            "provider": "usda_fndds",
+            "contract": "Sugars, total including NLEA",
+            "dataset": "Total Sugars"
+          }
+        ]
+      }
+    }
+  ],
+  "recipeBook": {
+    "id": "eg-recipes",
+    "version": "1",
+    "reviewedAt": "2026-12-10",
+    "license": "CC0-1.0",
+    "basis": "Every Egyptian dish is computed from the USDA foods listed in its recipe, by weight. The per-100 g numbers are the sum of each ingredient's contribution divided by the sum of the listed weights, so they describe that one recipe and not every version of the dish. A nutrient that none of the ingredients reports is stored as unknown; a nutrient that only some ingredients report is a lower bound, and the manifest lists which nutrients are incomplete for each recipe.",
+    "count": 20
+  },
+  "counts": {
+    "foods": 142,
+    "byProvider": {
+      "recipe_estimate": 20,
+      "usda_sr_legacy": 112,
+      "usda_foundation": 9,
+      "usda_fndds": 1
+    },
+    "byPreparation": {
+      "cooked": 57,
+      "raw": 53,
+      "unspecified": 32
+    },
+    "byValueStatus": {
+      "recipe_estimate": 21,
+      "analyzed": 121
+    },
+    "withPortionWeight": 121,
+    "gramsOnly": 21
+  },
+  "reconciliation": {
+    "checked": 78,
+    "absent": [
+      {
+        "nutrientId": "sugar_g",
+        "provider": "usda_foundation",
+        "usdaNumber": "269"
+      },
+      {
+        "nutrientId": "folate_dfe",
+        "provider": "usda_foundation",
+        "usdaNumber": "435"
+      }
+    ],
+    "conflicts": [],
+    "renamed": [
+      {
+        "nutrientId": "sugar_g",
+        "provider": "usda_sr_legacy",
+        "contract": "Sugars, total including NLEA",
+        "dataset": "Sugars, Total"
+      },
+      {
+        "nutrientId": "sugar_g",
+        "provider": "usda_fndds",
+        "contract": "Sugars, total including NLEA",
+        "dataset": "Total Sugars"
+      }
+    ]
+  },
+  "coverage": {
+    "sampleSize": 100,
+    "top5HitRate": 0.95,
+    "anyHitRate": 0.95,
+    "missing": [
+      "جبنة رومي",
+      "لبن رايب",
+      "سحلب",
+      "فسيخ",
+      "كنافة"
+    ]
+  },
+  "files": [
+    {
+      "path": "foods/00.json",
+      "sha256": "ec0f8fc6715b3fcd54a1a7498823b66d0436264bb4946df587216b34903f49fb",
+      "bytes": 21626
+    },
+    {
+      "path": "foods/01.json",
+      "sha256": "018969eb6c28b8193bb8bc1a04f402db3b723b8a93c73fbf2dca72aa6b58d607",
+      "bytes": 17957
+    },
+    {
+      "path": "foods/02.json",
+      "sha256": "6901a90e083412c3c99cb3d11fd7b52d18514f91739fb6b8decb86ee1f8fc88e",
+      "bytes": 8793
+    },
+    {
+      "path": "foods/03.json",
+      "sha256": "a740e1517e4ffd2f331088e852d77bd8565473597c9c945c8e8b59f0a3c1d342",
+      "bytes": 16499
+    },
+    {
+      "path": "foods/04.json",
+      "sha256": "d3c1e55384e639f73dcd3cb0380c2a9eea2dfe9257fec8ce1888178be5ff7b2e",
+      "bytes": 16377
+    },
+    {
+      "path": "foods/05.json",
+      "sha256": "90601e7d7c51932a285e7bf74fb66864183411893c7b38090b73211e85e4bb22",
+      "bytes": 12895
+    },
+    {
+      "path": "foods/06.json",
+      "sha256": "0c4076c8817ef23e92c54024d6184078e7e9a2eb777c792990feb068291848f8",
+      "bytes": 15056
+    },
+    {
+      "path": "foods/07.json",
+      "sha256": "763a9675b7a8650bae64e3278c6285958027f01b5e533de63a5b3c4069287194",
+      "bytes": 26467
+    },
+    {
+      "path": "foods/08.json",
+      "sha256": "029ef9f01606ad1ca89df13d06c403494d01463f578f8f350bbc86b414e71dfc",
+      "bytes": 16584
+    },
+    {
+      "path": "foods/09.json",
+      "sha256": "398dff18bd78ead0a9be5e5902f91cb3fad8e2f9c8fb98e5d61e47416472cad5",
+      "bytes": 9518
+    },
+    {
+      "path": "foods/0a.json",
+      "sha256": "496a9fed3eb454c7d94641c2ae84dacc3e37e0adfaf9f212e81168a551e8177f",
+      "bytes": 26552
+    },
+    {
+      "path": "foods/0b.json",
+      "sha256": "49ee80ebb3fb4d3624ad0e9ac6972601eccf64bd6374686030b00cc50cef6bb2",
+      "bytes": 15902
+    },
+    {
+      "path": "foods/0c.json",
+      "sha256": "7b9754b53caff04b8f64894b67a1f4838ef64b1e493a964190da685a4157b453",
+      "bytes": 13555
+    },
+    {
+      "path": "foods/0d.json",
+      "sha256": "71af5a3e213f33018b9261cb061a972788537944835b157c9fd8c434134ea537",
+      "bytes": 19200
+    },
+    {
+      "path": "foods/0e.json",
+      "sha256": "25ffa040c6dfad9cc022ddced7166771c30901bf4ca07047650cb3480ea4e8d5",
+      "bytes": 23915
+    },
+    {
+      "path": "foods/0f.json",
+      "sha256": "53fe007ae54c601d0b13ef0b3849d7e32c3977ae96d2844e3f8935051efe092e",
+      "bytes": 13511
+    },
+    {
+      "path": "index.json",
+      "sha256": "5e1314a392165c43ab2165a9c2fc59c9cc58f43498ec1d27e59d80bd0ca35b7f",
+      "bytes": 52859
+    },
+    {
+      "path": "reports/coverage.json",
+      "sha256": "1b6c27debf983ba99e4ba73bce6a3fdafb980991a527126c0960e78ce89d8f49",
+      "bytes": 559
+    },
+    {
+      "path": "reports/coverage.md",
+      "sha256": "39515fa7169fda406c2de23c03e0b518849d0bc3358e98efc5a82ddf48394b9e",
+      "bytes": 683
+    },
+    {
+      "path": "reports/recipes.json",
+      "sha256": "b3beb2f223195821622605b8800b691d1f37ec313bf5f28884f3fdbf9e9f6c8d",
+      "bytes": 22593
+    }
+  ]
+}

@@ -11,7 +11,7 @@ function e(exId: string, sets: number, lo: number, hi: number, rest: number, alt
 export const PROGRAMS: Program[] = [
     {
         id: 'full-body-3',
-        name: { en: 'Full body · 3 days', ar: 'جسم كامل · ٣ أيام' },
+        name: { en: 'Full body · 3 days', ar: 'جسم كامل · 3 أيام' },
         desc: {
             en: 'Three full-body sessions a week (A, B, C) for anyone training three days. Every session covers a squat, a push, a pull and the trunk, so a missed day costs less than in a split.',
             ar: 'ثلاث حصص جسم كامل أسبوعياً (A، B، C) لمن يتدرب ثلاثة أيام. كل حصة فيها سكوات ودفع وسحب وجذع، فتفويت يوم أقل تأثيراً من التقسيم.',
@@ -54,7 +54,7 @@ export const PROGRAMS: Program[] = [
     },
     {
         id: 'upper-lower-4',
-        name: { en: 'Upper / lower · 4 days', ar: 'علوي/سفلي · ٤ أيام' },
+        name: { en: 'Upper / lower · 4 days', ar: 'علوي/سفلي · 4 أيام' },
         desc: {
             en: 'Four days split into upper and lower sessions (upper A, lower A, upper B, lower B). Each muscle is trained twice a week with one heavy and one moderate session.',
             ar: 'أربعة أيام مقسمة إلى حصص علوي وسفلي (علوي A، سفلي A، علوي B، سفلي B). كل عضلة تُدرَّب مرتين أسبوعياً، مرة ثقيلة ومرة متوسطة.',

@@ -20,8 +20,8 @@ export function FirstRun({ open, onClose, t, lang }: { open: boolean; onClose: (
     if (!open) return null;
 
     const finish = (save: boolean) => {
-        if (save) db.setSettings({ ...db.settings, place, equipment, timeMin, level, onboarded: true });
-        else db.setSettings({ ...db.settings, onboarded: true });
+        if (save) db.patchSettings({ place, equipment, timeMin, level, onboarded: true });
+        else db.patchSettings({ onboarded: true });
         onClose();
     };
 

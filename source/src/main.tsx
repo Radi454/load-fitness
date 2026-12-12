@@ -2,6 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { FileRouter } from '@instinct/files';
 import { App } from './App';
+import { registerOffline } from './lib/sw/client';
 import './style.css';
 
 /* The hosted File preview runs inside the viewer's frame: show the app in a phone-sized
@@ -32,3 +33,8 @@ const Preview = (
 );
 
 createRoot(document.getElementById('root')!).render(<FileRouter>{embedded ? Preview : <App />}</FileRouter>);
+
+/* Keep the app and the nutrition catalog on the device, so the next opening
+   works with the network off. The preview inside the hosted File frame is not a
+   site of ours: it runs without a worker. */
+if (!embedded) registerOffline();

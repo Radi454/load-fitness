@@ -1,0 +1,2888 @@
+{
+  "releaseId": "2026.12.7",
+  "count": 177,
+  "foods": [
+    {
+      "foodId": "eg-baladi",
+      "revision": 1,
+      "name": {
+        "en": "Baladi bread, whole wheat (estimated recipe)",
+        "ar": "عيش بلدي (وصفة تقديرية)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "عيش بلدي",
+        "خبز بلدي",
+        "عيش بلدي سادة",
+        "بلدي",
+        "baladi",
+        "baladi bread",
+        "baladi bread whole wheat"
+      ],
+      "searchText": "baladi bread whole wheat estimated recipe عيش بلدي وصفه تقديريه عيش بلدي خبز بلدي عيش بلدي ساده بلدي baladi baladi bread baladi bread whole wheat"
+    },
+    {
+      "foodId": "eg-bamia",
+      "revision": 1,
+      "name": {
+        "en": "Okra stew with beef (estimated recipe)",
+        "ar": "بامية باللحمة (وصفة تقديرية)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "بامية",
+        "بامية باللحمة",
+        "okra stew"
+      ],
+      "searchText": "okra stew with beef estimated recipe باميه باللحمه وصفه تقديريه باميه باميه باللحمه okra stew"
+    },
+    {
+      "foodId": "eg-basbousa",
+      "revision": 1,
+      "name": {
+        "en": "Basbousa (estimated recipe)",
+        "ar": "بسبوسة (وصفة تقديرية)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "بسبوسة",
+        "basbousa"
+      ],
+      "searchText": "basbousa estimated recipe بسبوسه وصفه تقديريه بسبوسه basbousa"
+    },
+    {
+      "foodId": "eg-fasolia-beda",
+      "revision": 1,
+      "name": {
+        "en": "White bean stew (estimated recipe)",
+        "ar": "فاصوليا بيضاء بالصلصة (وصفة تقديرية)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "فاصوليا بيضاء",
+        "فاصوليا بالصلصة",
+        "white bean stew"
+      ],
+      "searchText": "white bean stew estimated recipe فاصوليا بيضاء بالصلصه وصفه تقديريه فاصوليا بيضاء فاصوليا بالصلصه white bean stew"
+    },
+    {
+      "foodId": "eg-fatta",
+      "revision": 1,
+      "name": {
+        "en": "Fatta (estimated recipe)",
+        "ar": "فتة (وصفة تقديرية)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "فتة",
+        "fatta"
+      ],
+      "searchText": "fatta estimated recipe فته وصفه تقديريه فته fatta"
+    },
+    {
+      "foodId": "eg-feteer-meat",
+      "revision": 1,
+      "name": {
+        "en": "Meat feteer (estimated recipe)",
+        "ar": "فطيرة باللحمة (وصفة تقديرية)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "فطيرة باللحمة",
+        "فطيرة لحمة",
+        "meat feteer",
+        "meat pie"
+      ],
+      "searchText": "meat feteer estimated recipe فطيره باللحمه وصفه تقديريه فطيره باللحمه فطيره لحمه meat feteer meat pie"
+    },
+    {
+      "foodId": "eg-feteer-meshaltet",
+      "revision": 1,
+      "name": {
+        "en": "Feteer meshaltet (estimated recipe)",
+        "ar": "فطير مشلتت (وصفة تقديرية)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "فطير",
+        "فطير مشلتت",
+        "feteer",
+        "feteer meshaltet"
+      ],
+      "searchText": "feteer meshaltet estimated recipe فطير مشلتت وصفه تقديريه فطير فطير مشلتت feteer feteer meshaltet"
+    },
+    {
+      "foodId": "eg-fino",
+      "revision": 1,
+      "name": {
+        "en": "Fino bread, plain (estimated recipe)",
+        "ar": "عيش فينو سادة (وصفة تقديرية)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "فينو",
+        "عيش فينو",
+        "رغيف فينو",
+        "خبز فينو",
+        "فينو سادة",
+        "عيش فينو سادة",
+        "fino",
+        "fino bread",
+        "fino bread plain"
+      ],
+      "searchText": "fino bread plain estimated recipe عيش فينو ساده وصفه تقديريه فينو عيش فينو رغيف فينو خبز فينو فينو ساده عيش فينو ساده fino fino bread fino bread plain"
+    },
+    {
+      "foodId": "eg-ful-medames",
+      "revision": 1,
+      "name": {
+        "en": "Ful medames (estimated recipe)",
+        "ar": "فول مدمس (وصفة تقديرية)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "فول مدمس",
+        "فول بالزيت",
+        "ful medames",
+        "فول بزيت",
+        "فول بالزيت الحار"
+      ],
+      "searchText": "ful medames estimated recipe فول مدمس وصفه تقديريه فول مدمس فول بالزيت ful medames فول بزيت فول بالزيت الحار"
+    },
+    {
+      "foodId": "eg-hamam-mahshi",
+      "revision": 1,
+      "name": {
+        "en": "Stuffed pigeon (estimated recipe)",
+        "ar": "حمام محشي (وصفة تقديرية)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "حمام محشي",
+        "حمام محشى",
+        "stuffed pigeon"
+      ],
+      "searchText": "stuffed pigeon estimated recipe حمام محشي وصفه تقديريه حمام محشي حمام محشي stuffed pigeon"
+    },
+    {
+      "foodId": "eg-hawawshi",
+      "revision": 1,
+      "name": {
+        "en": "Hawawshi (estimated recipe)",
+        "ar": "حواوشي (وصفة تقديرية)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "حواوشي",
+        "hawawshi"
+      ],
+      "searchText": "hawawshi estimated recipe حواوشي وصفه تقديريه حواوشي hawawshi"
+    },
+    {
+      "foodId": "eg-kebda-iskandarani",
+      "revision": 1,
+      "name": {
+        "en": "Iskandarani liver (estimated recipe)",
+        "ar": "كبدة اسكندراني (وصفة تقديرية)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "كبدة",
+        "كبدة اسكندراني",
+        "liver"
+      ],
+      "searchText": "iskandarani liver estimated recipe كبده اسكندراني وصفه تقديريه كبده كبده اسكندراني liver"
+    },
+    {
+      "foodId": "eg-kofta",
+      "revision": 1,
+      "name": {
+        "en": "Grilled kofta (estimated recipe)",
+        "ar": "كفتة مشوية (وصفة تقديرية)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "كفتة",
+        "كفتة مشوية",
+        "kofta"
+      ],
+      "searchText": "grilled kofta estimated recipe كفته مشويه وصفه تقديريه كفته كفته مشويه kofta"
+    },
+    {
+      "foodId": "eg-koshari",
+      "revision": 1,
+      "name": {
+        "en": "Koshari (estimated recipe)",
+        "ar": "كشري (وصفة تقديرية)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "كشري",
+        "كوشري",
+        "koshari",
+        "koshary",
+        "كشري بالحمص"
+      ],
+      "searchText": "koshari estimated recipe كشري وصفه تقديريه كشري كوشري koshari koshary كشري بالحمص"
+    },
+    {
+      "foodId": "eg-luqmet-el-qadi",
+      "revision": 1,
+      "name": {
+        "en": "Luqmet el qadi (estimated recipe)",
+        "ar": "لقمة القاضي (وصفة تقديرية)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "لقمة القاضي",
+        "لقمة القاضى",
+        "luqmet el qadi",
+        "awameh"
+      ],
+      "searchText": "luqmet el qadi estimated recipe لقمه القاضي وصفه تقديريه لقمه القاضي لقمه القاضي luqmet el qadi awameh"
+    },
+    {
+      "foodId": "eg-macarona-bechamel",
+      "revision": 1,
+      "name": {
+        "en": "Macaroni bechamel (estimated recipe)",
+        "ar": "مكرونة بالبشاميل (وصفة تقديرية)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "مكرونة بالبشاميل",
+        "بشاميل",
+        "macaroni bechamel"
+      ],
+      "searchText": "macaroni bechamel estimated recipe مكرونه بالبشاميل وصفه تقديريه مكرونه بالبشاميل بشاميل macaroni bechamel"
+    },
+    {
+      "foodId": "eg-mahshi-kousa",
+      "revision": 1,
+      "name": {
+        "en": "Stuffed zucchini (estimated recipe)",
+        "ar": "محشي كوسة (وصفة تقديرية)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "محشي كوسة",
+        "كوسة محشي",
+        "stuffed zucchini"
+      ],
+      "searchText": "stuffed zucchini estimated recipe محشي كوسه وصفه تقديريه محشي كوسه كوسه محشي stuffed zucchini"
+    },
+    {
+      "foodId": "eg-mahshi-mixed",
+      "revision": 1,
+      "name": {
+        "en": "Mixed mahshi (estimated recipe)",
+        "ar": "محشي مشكّل (وصفة تقديرية)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "محشي مشكل",
+        "محشي",
+        "محشي مشكّل",
+        "mixed mahshi",
+        "stuffed vegetables"
+      ],
+      "searchText": "mixed mahshi estimated recipe محشي مشكل وصفه تقديريه محشي مشكل محشي محشي مشكل mixed mahshi stuffed vegetables"
+    },
+    {
+      "foodId": "eg-mahshi-waraq-enab",
+      "revision": 1,
+      "name": {
+        "en": "Stuffed vine leaves (estimated recipe)",
+        "ar": "محشي ورق عنب (وصفة تقديرية)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "ورق عنب",
+        "محشي ورق عنب",
+        "stuffed vine leaves"
+      ],
+      "searchText": "stuffed vine leaves estimated recipe محشي ورق عنب وصفه تقديريه ورق عنب محشي ورق عنب stuffed vine leaves"
+    },
+    {
+      "foodId": "eg-mesaqaa",
+      "revision": 1,
+      "name": {
+        "en": "Moussaka, Egyptian style (estimated recipe)",
+        "ar": "مسقعة (وصفة تقديرية)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "مسقعة",
+        "باذنجان بالصلصة",
+        "moussaka"
+      ],
+      "searchText": "moussaka egyptian style estimated recipe مسقعه وصفه تقديريه مسقعه باذنجان بالصلصه moussaka"
+    },
+    {
+      "foodId": "eg-molokhia",
+      "revision": 1,
+      "name": {
+        "en": "Molokhia with chicken (estimated recipe)",
+        "ar": "ملوخية بالفراخ (وصفة تقديرية)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "ملوخية",
+        "ملوخية بالفراخ",
+        "molokhia"
+      ],
+      "searchText": "molokhia with chicken estimated recipe ملوخيه بالفراخ وصفه تقديريه ملوخيه ملوخيه بالفراخ molokhia"
+    },
+    {
+      "foodId": "eg-om-ali",
+      "revision": 1,
+      "name": {
+        "en": "Om Ali (estimated recipe)",
+        "ar": "أم علي (وصفة تقديرية)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "أم علي",
+        "ام علي",
+        "om ali",
+        "omm ali"
+      ],
+      "searchText": "om ali estimated recipe ام علي وصفه تقديريه ام علي ام علي om ali omm ali"
+    },
+    {
+      "foodId": "eg-qatayef",
+      "revision": 1,
+      "name": {
+        "en": "Qatayef (estimated recipe)",
+        "ar": "قطايف (وصفة تقديرية)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "قطايف",
+        "قطايف بالمكسرات",
+        "qatayef",
+        "katayef"
+      ],
+      "searchText": "qatayef estimated recipe قطايف وصفه تقديريه قطايف قطايف بالمكسرات qatayef katayef"
+    },
+    {
+      "foodId": "eg-rice-vermicelli",
+      "revision": 1,
+      "name": {
+        "en": "Rice with vermicelli (estimated recipe)",
+        "ar": "رز بالشعرية (وصفة تقديرية)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "رز بالشعرية",
+        "رز بشعرية",
+        "رز مع شعرية",
+        "rice with vermicelli"
+      ],
+      "searchText": "rice with vermicelli estimated recipe رز بالشعريه وصفه تقديريه رز بالشعريه رز بشعريه رز مع شعريه rice with vermicelli"
+    },
+    {
+      "foodId": "eg-roz-bel-laban",
+      "revision": 1,
+      "name": {
+        "en": "Rice pudding (estimated recipe)",
+        "ar": "رز بلبن (وصفة تقديرية)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "رز بلبن",
+        "رز باللبن",
+        "rice pudding"
+      ],
+      "searchText": "rice pudding estimated recipe رز بلبن وصفه تقديريه رز بلبن رز باللبن rice pudding"
+    },
+    {
+      "foodId": "eg-salata-baladi",
+      "revision": 1,
+      "name": {
+        "en": "Baladi salad (estimated recipe)",
+        "ar": "سلطة بلدي (وصفة تقديرية)"
+      },
+      "preparation": "raw",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "سلطة",
+        "سلطة بلدي",
+        "salad"
+      ],
+      "searchText": "baladi salad estimated recipe سلطه بلدي وصفه تقديريه سلطه سلطه بلدي salad"
+    },
+    {
+      "foodId": "eg-salata-tahina",
+      "revision": 1,
+      "name": {
+        "en": "Tahini salad (estimated recipe)",
+        "ar": "سلطة طحينة (وصفة تقديرية)"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "سلطة طحينة",
+        "طحينة بالليمون",
+        "tahini sauce"
+      ],
+      "searchText": "tahini salad estimated recipe سلطه طحينه وصفه تقديريه سلطه طحينه طحينه بالليمون tahini sauce"
+    },
+    {
+      "foodId": "eg-sayadiya",
+      "revision": 1,
+      "name": {
+        "en": "Sayadiya rice with fish (estimated recipe)",
+        "ar": "صيادية (وصفة تقديرية)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "صيادية",
+        "صيادية سمك",
+        "sayadiya",
+        "sayadieh"
+      ],
+      "searchText": "sayadiya rice with fish estimated recipe صياديه وصفه تقديريه صياديه صياديه سمك sayadiya sayadieh"
+    },
+    {
+      "foodId": "eg-shami",
+      "revision": 1,
+      "name": {
+        "en": "Shami bread (estimated recipe)",
+        "ar": "عيش شامي (وصفة تقديرية)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "عيش شامي",
+        "خبز شامي",
+        "شامي",
+        "shami",
+        "shami bread",
+        "levantine bread"
+      ],
+      "searchText": "shami bread estimated recipe عيش شامي وصفه تقديريه عيش شامي خبز شامي شامي shami shami bread levantine bread"
+    },
+    {
+      "foodId": "eg-shorbet-ads",
+      "revision": 1,
+      "name": {
+        "en": "Lentil soup (estimated recipe)",
+        "ar": "شوربة عدس (وصفة تقديرية)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "شوربة عدس",
+        "عدس شوربة",
+        "lentil soup"
+      ],
+      "searchText": "lentil soup estimated recipe شوربه عدس وصفه تقديريه شوربه عدس عدس شوربه lentil soup"
+    },
+    {
+      "foodId": "eg-taameya",
+      "revision": 1,
+      "name": {
+        "en": "Taameya (fava falafel (estimated recipe)",
+        "ar": "طعمية (وصفة تقديرية)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "طعمية",
+        "فلافل",
+        "فلافل بالفول",
+        "taameya",
+        "ta'meya",
+        "egyptian falafel"
+      ],
+      "searchText": "taameya fava falafel estimated recipe طعميه وصفه تقديريه طعميه فلافل فلافل بالفول taameya ta meya egyptian falafel"
+    },
+    {
+      "foodId": "usda-167575",
+      "revision": 1,
+      "name": {
+        "en": "Ice creams, vanilla",
+        "ar": "آيس كريم فانيليا"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "آيس كريم",
+        "ice cream"
+      ],
+      "searchText": "ice creams vanilla ايس كريم فانيليا ايس كريم ice cream"
+    },
+    {
+      "foodId": "usda-167587",
+      "revision": 1,
+      "name": {
+        "en": "Candies, milk chocolate",
+        "ar": "شوكولاتة باللبن"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "شوكولاتة",
+        "شوكولاته",
+        "chocolate",
+        "milk chocolate"
+      ],
+      "searchText": "candies milk chocolate شوكولاته باللبن شوكولاته شوكولاته chocolate milk chocolate"
+    },
+    {
+      "foodId": "usda-167746",
+      "revision": 1,
+      "name": {
+        "en": "Lemons, raw, without peel",
+        "ar": "ليمون"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "ليمون",
+        "lemon"
+      ],
+      "searchText": "lemons raw without peel ليمون ليمون lemon"
+    },
+    {
+      "foodId": "usda-167747",
+      "revision": 1,
+      "name": {
+        "en": "Lemon juice, raw",
+        "ar": "عصير ليمون"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "عصير ليمون",
+        "ليمون معصور",
+        "lemon juice"
+      ],
+      "searchText": "lemon juice raw عصير ليمون عصير ليمون ليمون معصور lemon juice"
+    },
+    {
+      "foodId": "usda-167762",
+      "revision": 1,
+      "name": {
+        "en": "Strawberries, raw",
+        "ar": "فراولة"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "فراولة",
+        "strawberry"
+      ],
+      "searchText": "strawberries raw فراوله فراوله strawberry"
+    },
+    {
+      "foodId": "usda-167763",
+      "revision": 1,
+      "name": {
+        "en": "Tamarinds, raw",
+        "ar": "تمر هندي"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "تمر هندي",
+        "tamarind"
+      ],
+      "searchText": "tamarinds raw تمر هندي تمر هندي tamarind"
+    },
+    {
+      "foodId": "usda-167765",
+      "revision": 1,
+      "name": {
+        "en": "Watermelon, raw",
+        "ar": "بطيخ"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "بطيخ",
+        "watermelon"
+      ],
+      "searchText": "watermelon raw بطيخ بطيخ watermelon"
+    },
+    {
+      "foodId": "usda-167959",
+      "revision": 1,
+      "name": {
+        "en": "Snacks, popcorn, air-popped",
+        "ar": "فشار"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "فشار",
+        "بوشار",
+        "popcorn"
+      ],
+      "searchText": "snacks popcorn air popped فشار فشار بوشار popcorn"
+    },
+    {
+      "foodId": "usda-167996",
+      "revision": 1,
+      "name": {
+        "en": "Candies, halavah, plain",
+        "ar": "حلاوة طحينية سادة"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "حلاوة طحينية",
+        "حلاوه طحينيه",
+        "حلاوة طحينية سادة",
+        "حلاوة",
+        "حلاوه",
+        "halawa",
+        "halva",
+        "halvah",
+        "halawah",
+        "tahini halva"
+      ],
+      "searchText": "candies halavah plain حلاوه طحينيه ساده حلاوه طحينيه حلاوه طحينيه حلاوه طحينيه ساده حلاوه حلاوه halawa halva halvah halawah tahini halva"
+    },
+    {
+      "foodId": "usda-168170",
+      "revision": 1,
+      "name": {
+        "en": "Roselle, raw",
+        "ar": "كركديه"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "كركديه",
+        "karkade",
+        "hibiscus"
+      ],
+      "searchText": "roselle raw كركديه كركديه karkade hibiscus"
+    },
+    {
+      "foodId": "usda-168191",
+      "revision": 1,
+      "name": {
+        "en": "Dates, medjool",
+        "ar": "بلح"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "بلح",
+        "تمر",
+        "dates"
+      ],
+      "searchText": "dates medjool بلح بلح تمر dates"
+    },
+    {
+      "foodId": "usda-168409",
+      "revision": 1,
+      "name": {
+        "en": "Cucumber, with peel, raw",
+        "ar": "خيار"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "خيار",
+        "قثاء",
+        "cucumber"
+      ],
+      "searchText": "cucumber with peel raw خيار خيار قثاء cucumber"
+    },
+    {
+      "foodId": "usda-168419",
+      "revision": 1,
+      "name": {
+        "en": "Jute, potherb, raw",
+        "ar": "ملوخية ورق نيء"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "ملوخية",
+        "jute leaves",
+        "molokhia leaves"
+      ],
+      "searchText": "jute potherb raw ملوخيه ورق نيء ملوخيه jute leaves molokhia leaves"
+    },
+    {
+      "foodId": "usda-168420",
+      "revision": 1,
+      "name": {
+        "en": "Jute, potherb, cooked, boiled, drained, without salt",
+        "ar": "ملوخية ورق مسلوق"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "ملوخية مسلوقة",
+        "cooked jute leaves",
+        "Jute, potherb, cooked, boiled"
+      ],
+      "searchText": "jute potherb cooked boiled drained without salt ملوخيه ورق مسلوق ملوخيه مسلوقه cooked jute leaves jute potherb cooked boiled"
+    },
+    {
+      "foodId": "usda-168442",
+      "revision": 1,
+      "name": {
+        "en": "Potatoes, french fried, all types, salt added in processing, frozen, unprepared",
+        "ar": "بطاطس مقلية مجمدة"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "french fries",
+        "Potatoes, french fried, frozen, unprepared"
+      ],
+      "searchText": "potatoes french fried all types salt added in processing frozen unprepared بطاطس مقليه مجمده french fries potatoes french fried frozen unprepared"
+    },
+    {
+      "foodId": "usda-168462",
+      "revision": 1,
+      "name": {
+        "en": "Spinach, raw",
+        "ar": "سبانخ"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "سبانخ",
+        "spinach"
+      ],
+      "searchText": "spinach raw سبانخ سبانخ spinach"
+    },
+    {
+      "foodId": "usda-168575",
+      "revision": 1,
+      "name": {
+        "en": "Grape leaves, raw",
+        "ar": "ورق عنب"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "ورق عنب",
+        "grape leaves",
+        "vine leaves"
+      ],
+      "searchText": "grape leaves raw ورق عنب ورق عنب grape leaves vine leaves"
+    },
+    {
+      "foodId": "usda-168626",
+      "revision": 1,
+      "name": {
+        "en": "Beef, variety meats and by-products, liver, cooked, braised",
+        "ar": "كبدة بقري مطبوخة"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "كبدة",
+        "liver",
+        "Beef, liver, cooked, braised"
+      ],
+      "searchText": "beef variety meats and by products liver cooked braised كبده بقري مطبوخه كبده liver beef liver cooked braised"
+    },
+    {
+      "foodId": "usda-168820",
+      "revision": 1,
+      "name": {
+        "en": "Molasses",
+        "ar": "عسل أسود"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "عسل أسود",
+        "دبس",
+        "molasses"
+      ],
+      "searchText": "molasses عسل اسود عسل اسود دبس molasses"
+    },
+    {
+      "foodId": "usda-168878",
+      "revision": 1,
+      "name": {
+        "en": "Rice, white, long-grain, regular, enriched, cooked",
+        "ar": "رز أبيض مطبوخ"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "رز",
+        "أرز",
+        "ارز",
+        "rice",
+        "Rice, white, long-grain, cooked"
+      ],
+      "searchText": "rice white long grain regular enriched cooked رز ابيض مطبوخ رز ارز ارز rice rice white long grain cooked"
+    },
+    {
+      "foodId": "usda-168893",
+      "revision": 1,
+      "name": {
+        "en": "Wheat flour, whole-grain (Includes foods for USDA's Food Distribution Program)",
+        "ar": "دقيق قمح كامل"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "دقيق بلدي",
+        "whole wheat flour",
+        "Wheat flour, whole-grain"
+      ],
+      "searchText": "wheat flour whole grain includes foods for usda s food distribution program دقيق قمح كامل دقيق بلدي whole wheat flour wheat flour whole grain"
+    },
+    {
+      "foodId": "usda-168894",
+      "revision": 1,
+      "name": {
+        "en": "Wheat flour, white, all-purpose, enriched, bleached",
+        "ar": "دقيق أبيض"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "دقيق",
+        "طحين",
+        "flour",
+        "Wheat flour, white, all-purpose"
+      ],
+      "searchText": "wheat flour white all purpose enriched bleached دقيق ابيض دقيق طحين flour wheat flour white all purpose"
+    },
+    {
+      "foodId": "usda-168933",
+      "revision": 1,
+      "name": {
+        "en": "Semolina, unenriched",
+        "ar": "سميد"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "سميد",
+        "semolina"
+      ],
+      "searchText": "semolina unenriched سميد سميد semolina"
+    },
+    {
+      "foodId": "usda-169097",
+      "revision": 1,
+      "name": {
+        "en": "Oranges, raw, all commercial varieties",
+        "ar": "برتقال"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "برتقال",
+        "برتقان",
+        "orange",
+        "Oranges, raw"
+      ],
+      "searchText": "oranges raw all commercial varieties برتقال برتقال برتقان orange oranges raw"
+    },
+    {
+      "foodId": "usda-169098",
+      "revision": 1,
+      "name": {
+        "en": "Orange juice, raw (Includes foods for USDA's Food Distribution Program)",
+        "ar": "عصير برتقال"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "عصير برتقال",
+        "orange juice",
+        "Orange juice, raw"
+      ],
+      "searchText": "orange juice raw includes foods for usda s food distribution program عصير برتقال عصير برتقال orange juice orange juice raw"
+    },
+    {
+      "foodId": "usda-169141",
+      "revision": 1,
+      "name": {
+        "en": "Beans, snap, green, cooked, boiled, drained, without salt",
+        "ar": "فاصوليا خضراء مطبوخة"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "فاصوليا خضراء مطبوخة",
+        "cooked green beans",
+        "Beans, snap, green, cooked"
+      ],
+      "searchText": "beans snap green cooked boiled drained without salt فاصوليا خضراء مطبوخه فاصوليا خضراء مطبوخه cooked green beans beans snap green cooked"
+    },
+    {
+      "foodId": "usda-169228",
+      "revision": 1,
+      "name": {
+        "en": "Eggplant, raw",
+        "ar": "باذنجان"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "باذنجان",
+        "بتنجان",
+        "eggplant",
+        "aubergine"
+      ],
+      "searchText": "eggplant raw باذنجان باذنجان بتنجان eggplant aubergine"
+    },
+    {
+      "foodId": "usda-169229",
+      "revision": 1,
+      "name": {
+        "en": "Eggplant, cooked, boiled, drained, without salt",
+        "ar": "باذنجان مسلوق"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "باذنجان مطبوخ",
+        "cooked eggplant",
+        "Eggplant, cooked, boiled"
+      ],
+      "searchText": "eggplant cooked boiled drained without salt باذنجان مسلوق باذنجان مطبوخ cooked eggplant eggplant cooked boiled"
+    },
+    {
+      "foodId": "usda-169230",
+      "revision": 1,
+      "name": {
+        "en": "Garlic, raw",
+        "ar": "توم"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "توم",
+        "ثوم",
+        "garlic"
+      ],
+      "searchText": "garlic raw توم توم ثوم garlic"
+    },
+    {
+      "foodId": "usda-169260",
+      "revision": 1,
+      "name": {
+        "en": "Okra, raw",
+        "ar": "بامية"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "بامية",
+        "okra"
+      ],
+      "searchText": "okra raw باميه باميه okra"
+    },
+    {
+      "foodId": "usda-169261",
+      "revision": 1,
+      "name": {
+        "en": "Okra, cooked, boiled, drained, without salt",
+        "ar": "بامية مطبوخة"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "بامية مطبوخة",
+        "cooked okra",
+        "Okra, cooked, boiled"
+      ],
+      "searchText": "okra cooked boiled drained without salt باميه مطبوخه باميه مطبوخه cooked okra okra cooked boiled"
+    },
+    {
+      "foodId": "usda-169264",
+      "revision": 1,
+      "name": {
+        "en": "Potatoes, french fried, all types, salt added in processing, frozen, home-prepared, oven heated",
+        "ar": "بطاطس مقلية"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "بطاطس مقلية",
+        "بطاطس محمرة",
+        "فرايز",
+        "french fries",
+        "fried potatoes",
+        "fries"
+      ],
+      "searchText": "potatoes french fried all types salt added in processing frozen home prepared oven heated بطاطس مقليه بطاطس مقليه بطاطس محمره فرايز french fries fried potatoes fries"
+    },
+    {
+      "foodId": "usda-169291",
+      "revision": 1,
+      "name": {
+        "en": "Squash, summer, zucchini, includes skin, raw",
+        "ar": "كوسة"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "كوسة",
+        "كوسا",
+        "zucchini",
+        "Zucchini, includes skin, raw"
+      ],
+      "searchText": "squash summer zucchini includes skin raw كوسه كوسه كوسا zucchini zucchini includes skin raw"
+    },
+    {
+      "foodId": "usda-169292",
+      "revision": 1,
+      "name": {
+        "en": "Squash, summer, zucchini, includes skin, cooked, boiled, drained, without salt",
+        "ar": "كوسة مطبوخة"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "كوسة مطبوخة",
+        "cooked zucchini",
+        "Zucchini, includes skin, cooked"
+      ],
+      "searchText": "squash summer zucchini includes skin cooked boiled drained without salt كوسه مطبوخه كوسه مطبوخه cooked zucchini zucchini includes skin cooked"
+    },
+    {
+      "foodId": "usda-169640",
+      "revision": 1,
+      "name": {
+        "en": "Honey",
+        "ar": "عسل نحل"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "عسل",
+        "honey"
+      ],
+      "searchText": "honey عسل نحل عسل honey"
+    },
+    {
+      "foodId": "usda-169641",
+      "revision": 1,
+      "name": {
+        "en": "Jams and preserves",
+        "ar": "مربى (أي نكهة)"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "مربى",
+        "مربى مشمش",
+        "مربى فراولة",
+        "jam",
+        "jams",
+        "preserves"
+      ],
+      "searchText": "jams and preserves مربي اي نكهه مربي مربي مشمش مربي فراوله jam jams preserves"
+    },
+    {
+      "foodId": "usda-169655",
+      "revision": 1,
+      "name": {
+        "en": "Sugars, granulated",
+        "ar": "سكر"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "سكر",
+        "sugar"
+      ],
+      "searchText": "sugars granulated سكر سكر sugar"
+    },
+    {
+      "foodId": "usda-169677",
+      "revision": 1,
+      "name": {
+        "en": "Snacks, potato chips, plain, salted",
+        "ar": "رقائق بطاطس (شيبسي)"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "شيبسي",
+        "شيبس",
+        "رقائق بطاطس",
+        "بطاطس شيبس",
+        "chips",
+        "potato chips",
+        "crisps"
+      ],
+      "searchText": "snacks potato chips plain salted رقايق بطاطس شيبسي شيبسي شيبس رقايق بطاطس بطاطس شيبس chips potato chips crisps"
+    },
+    {
+      "foodId": "usda-169704",
+      "revision": 1,
+      "name": {
+        "en": "Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)",
+        "ar": "رز بني مطبوخ"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "رز بني",
+        "brown rice",
+        "Rice, brown, long-grain, cooked"
+      ],
+      "searchText": "rice brown long grain cooked includes foods for usda s food distribution program رز بني مطبوخ رز بني brown rice rice brown long grain cooked"
+    },
+    {
+      "foodId": "usda-169736",
+      "revision": 1,
+      "name": {
+        "en": "Pasta, dry, enriched",
+        "ar": "مكرونة جافة"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "مكرونة ناشفة",
+        "pasta dry"
+      ],
+      "searchText": "pasta dry enriched مكرونه جافه مكرونه ناشفه pasta dry"
+    },
+    {
+      "foodId": "usda-169737",
+      "revision": 1,
+      "name": {
+        "en": "Pasta, cooked, enriched, without added salt",
+        "ar": "مكرونة مسلوقة"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "مكرونة",
+        "معكرونة",
+        "باستا",
+        "pasta",
+        "macaroni",
+        "Pasta, cooked, enriched"
+      ],
+      "searchText": "pasta cooked enriched without added salt مكرونه مسلوقه مكرونه معكرونه باستا pasta macaroni pasta cooked enriched"
+    },
+    {
+      "foodId": "usda-169910",
+      "revision": 1,
+      "name": {
+        "en": "Mangos, raw",
+        "ar": "مانجو"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "مانجو",
+        "مانجا",
+        "mango"
+      ],
+      "searchText": "mangos raw مانجو مانجو مانجا mango"
+    },
+    {
+      "foodId": "usda-169975",
+      "revision": 1,
+      "name": {
+        "en": "Cabbage, raw",
+        "ar": "كرنب"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "كرنب",
+        "ملفوف",
+        "cabbage"
+      ],
+      "searchText": "cabbage raw كرنب كرنب ملفوف cabbage"
+    },
+    {
+      "foodId": "usda-169997",
+      "revision": 1,
+      "name": {
+        "en": "Coriander (cilantro) leaves, raw",
+        "ar": "كزبرة خضراء"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "كزبرة",
+        "كزبرة خضراء",
+        "cilantro",
+        "coriander leaves"
+      ],
+      "searchText": "coriander cilantro leaves raw كزبره خضراء كزبره كزبره خضراء cilantro coriander leaves"
+    },
+    {
+      "foodId": "usda-170000",
+      "revision": 1,
+      "name": {
+        "en": "Onions, raw",
+        "ar": "بصل"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "بصل",
+        "onion"
+      ],
+      "searchText": "onions raw بصل بصل onion"
+    },
+    {
+      "foodId": "usda-170005",
+      "revision": 1,
+      "name": {
+        "en": "Onions, spring or scallions (includes tops and bulb), raw",
+        "ar": "بصل أخضر"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "بصل أخضر",
+        "scallions",
+        "green onion",
+        "Onions, spring or scallions, raw"
+      ],
+      "searchText": "onions spring or scallions includes tops and bulb raw بصل اخضر بصل اخضر scallions green onion onions spring or scallions raw"
+    },
+    {
+      "foodId": "usda-170050",
+      "revision": 1,
+      "name": {
+        "en": "Tomatoes, red, ripe, cooked",
+        "ar": "طماطم مطبوخة"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "طماطم مطبوخة",
+        "cooked tomato"
+      ],
+      "searchText": "tomatoes red ripe cooked طماطم مطبوخه طماطم مطبوخه cooked tomato"
+    },
+    {
+      "foodId": "usda-170150",
+      "revision": 1,
+      "name": {
+        "en": "Seeds, sesame seeds, whole, dried",
+        "ar": "سمسم"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "سمسم",
+        "sesame"
+      ],
+      "searchText": "seeds sesame seeds whole dried سمسم سمسم sesame"
+    },
+    {
+      "foodId": "usda-170187",
+      "revision": 1,
+      "name": {
+        "en": "Nuts, walnuts, english",
+        "ar": "عين جمل"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "عين جمل",
+        "جوز",
+        "walnut"
+      ],
+      "searchText": "nuts walnuts english عين جمل عين جمل جوز walnut"
+    },
+    {
+      "foodId": "usda-170189",
+      "revision": 1,
+      "name": {
+        "en": "Seeds, sesame butter, tahini, from roasted and toasted kernels (most common type)",
+        "ar": "طحينة"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "طحينة",
+        "طحينه",
+        "tahini",
+        "Seeds, sesame butter, tahini, roasted"
+      ],
+      "searchText": "seeds sesame butter tahini from roasted and toasted kernels most common type طحينه طحينه طحينه tahini seeds sesame butter tahini roasted"
+    },
+    {
+      "foodId": "usda-170287",
+      "revision": 1,
+      "name": {
+        "en": "Bulgur, cooked",
+        "ar": "برغل مطبوخ"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "برغل",
+        "bulgur"
+      ],
+      "searchText": "bulgur cooked برغل مطبوخ برغل bulgur"
+    },
+    {
+      "foodId": "usda-170393",
+      "revision": 1,
+      "name": {
+        "en": "Carrots, raw",
+        "ar": "جزر"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "جزر",
+        "carrot"
+      ],
+      "searchText": "carrots raw جزر جزر carrot"
+    },
+    {
+      "foodId": "usda-170416",
+      "revision": 1,
+      "name": {
+        "en": "Parsley, fresh",
+        "ar": "بقدونس"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "بقدونس",
+        "parsley"
+      ],
+      "searchText": "parsley fresh بقدونس بقدونس parsley"
+    },
+    {
+      "foodId": "usda-170427",
+      "revision": 1,
+      "name": {
+        "en": "Peppers, sweet, green, raw",
+        "ar": "فلفل أخضر"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "فلفل",
+        "فلفل أخضر",
+        "green pepper"
+      ],
+      "searchText": "peppers sweet green raw فلفل اخضر فلفل فلفل اخضر green pepper"
+    },
+    {
+      "foodId": "usda-170440",
+      "revision": 1,
+      "name": {
+        "en": "Potatoes, boiled, cooked without skin, flesh, without salt",
+        "ar": "بطاطس مسلوقة"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "بطاطس",
+        "بطاطا",
+        "potato",
+        "Potatoes, boiled, flesh, without salt"
+      ],
+      "searchText": "potatoes boiled cooked without skin flesh without salt بطاطس مسلوقه بطاطس بطاطا potato potatoes boiled flesh without salt"
+    },
+    {
+      "foodId": "usda-170457",
+      "revision": 1,
+      "name": {
+        "en": "Tomatoes, red, ripe, raw, year round average",
+        "ar": "طماطم"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "طماطم",
+        "بندورة",
+        "tomato",
+        "Tomatoes, red, ripe, raw"
+      ],
+      "searchText": "tomatoes red ripe raw year round average طماطم طماطم بندوره tomato tomatoes red ripe raw"
+    },
+    {
+      "foodId": "usda-170459",
+      "revision": 1,
+      "name": {
+        "en": "Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program)",
+        "ar": "صلصة طماطم مركزة"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "صلصة",
+        "معجون طماطم",
+        "tomato paste",
+        "Tomato products, canned, paste, without salt"
+      ],
+      "searchText": "tomato products canned paste without salt added includes foods for usda s food distribution program صلصه طماطم مركزه صلصه معجون طماطم tomato paste tomato products canned paste without salt"
+    },
+    {
+      "foodId": "usda-170714",
+      "revision": 1,
+      "name": {
+        "en": "Pizza, cheese topping, rising crust, frozen, cooked",
+        "ar": "بيتزا بالجبن"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "بيتزا",
+        "pizza"
+      ],
+      "searchText": "pizza cheese topping rising crust frozen cooked بيتزا بالجبن بيتزا pizza"
+    },
+    {
+      "foodId": "usda-170845",
+      "revision": 1,
+      "name": {
+        "en": "Cheese, mozzarella, whole milk",
+        "ar": "جبنة موتزاريلا"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "موتزاريلا",
+        "mozzarella"
+      ],
+      "searchText": "cheese mozzarella whole milk جبنه موتزاريلا موتزاريلا mozzarella"
+    },
+    {
+      "foodId": "usda-170859",
+      "revision": 1,
+      "name": {
+        "en": "Cream, fluid, heavy whipping",
+        "ar": "كريمة خفق"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "كريمة",
+        "cream"
+      ],
+      "searchText": "cream fluid heavy whipping كريمه خفق كريمه cream"
+    },
+    {
+      "foodId": "usda-170874",
+      "revision": 1,
+      "name": {
+        "en": "Milk, buttermilk, fluid, cultured, lowfat",
+        "ar": "لبن خض (مخيض)"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "لبن مخيض",
+        "لبن خض",
+        "buttermilk"
+      ],
+      "searchText": "milk buttermilk fluid cultured lowfat لبن خض مخيض لبن مخيض لبن خض buttermilk"
+    },
+    {
+      "foodId": "usda-170886",
+      "revision": 1,
+      "name": {
+        "en": "Yogurt, plain, low fat",
+        "ar": "زبادي قليل الدسم"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "زبادي خفيف",
+        "low fat yogurt"
+      ],
+      "searchText": "yogurt plain low fat زبادي قليل الدسم زبادي خفيف low fat yogurt"
+    },
+    {
+      "foodId": "usda-170922",
+      "revision": 1,
+      "name": {
+        "en": "Spices, coriander seed",
+        "ar": "كزبرة جافة"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "كزبرة ناشفة",
+        "coriander seed"
+      ],
+      "searchText": "spices coriander seed كزبره جافه كزبره ناشفه coriander seed"
+    },
+    {
+      "foodId": "usda-170923",
+      "revision": 1,
+      "name": {
+        "en": "Spices, cumin seed",
+        "ar": "كمون"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "كمون",
+        "cumin"
+      ],
+      "searchText": "spices cumin seed كمون كمون cumin"
+    },
+    {
+      "foodId": "usda-170931",
+      "revision": 1,
+      "name": {
+        "en": "Spices, pepper, black",
+        "ar": "فلفل أسود"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "فلفل أسود",
+        "black pepper"
+      ],
+      "searchText": "spices pepper black فلفل اسود فلفل اسود black pepper"
+    },
+    {
+      "foodId": "usda-171017",
+      "revision": 1,
+      "name": {
+        "en": "Oil, sunflower, linoleic (less than 60%)",
+        "ar": "زيت عباد الشمس"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "زيت",
+        "زيت طبخ",
+        "sunflower oil",
+        "cooking oil",
+        "Oil, sunflower, linoleic"
+      ],
+      "searchText": "oil sunflower linoleic less than 60 زيت عباد الشمس زيت زيت طبخ sunflower oil cooking oil oil sunflower linoleic"
+    },
+    {
+      "foodId": "usda-171029",
+      "revision": 1,
+      "name": {
+        "en": "Oil, corn, industrial and retail, all purpose salad or cooking",
+        "ar": "زيت ذرة"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "زيت ذره",
+        "corn oil"
+      ],
+      "searchText": "oil corn industrial and retail all purpose salad or cooking زيت ذره زيت ذره corn oil"
+    },
+    {
+      "foodId": "usda-171079",
+      "revision": 1,
+      "name": {
+        "en": "Squab, (pigeon), meat only, raw",
+        "ar": "حمام (لحم) نيء"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "حمام",
+        "لحم حمام",
+        "squab",
+        "pigeon"
+      ],
+      "searchText": "squab pigeon meat only raw حمام لحم نيء حمام لحم حمام squab pigeon"
+    },
+    {
+      "foodId": "usda-171267",
+      "revision": 1,
+      "name": {
+        "en": "Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D",
+        "ar": "لبن قليل الدسم"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "لبن ٢٪",
+        "لبن خفيف",
+        "low fat milk",
+        "Milk, reduced fat, 2% milkfat"
+      ],
+      "searchText": "milk reduced fat fluid 2 milkfat with added vitamin a and vitamin d لبن قليل الدسم لبن 2 لبن خفيف low fat milk milk reduced fat 2 milkfat"
+    },
+    {
+      "foodId": "usda-171269",
+      "revision": 1,
+      "name": {
+        "en": "Milk, nonfat, fluid, with added vitamin A and vitamin D (fat free or skim)",
+        "ar": "لبن منزوع الدسم"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "لبن خالي الدسم",
+        "حليب منزوع الدسم",
+        "skim milk",
+        "milk"
+      ],
+      "searchText": "milk nonfat fluid with added vitamin a and vitamin d fat free or skim لبن منزوع الدسم لبن خالي الدسم حليب منزوع الدسم skim milk milk"
+    },
+    {
+      "foodId": "usda-171284",
+      "revision": 1,
+      "name": {
+        "en": "Yogurt, plain, whole milk",
+        "ar": "زبادي"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "زبادي",
+        "يوجرت",
+        "yogurt",
+        "زبادي بلدي",
+        "زبادي طبيعي"
+      ],
+      "searchText": "yogurt plain whole milk زبادي زبادي يوجرت yogurt زبادي بلدي زبادي طبيعي"
+    },
+    {
+      "foodId": "usda-171287",
+      "revision": 1,
+      "name": {
+        "en": "Egg, whole, raw, fresh",
+        "ar": "بيض نيء"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "بيض",
+        "egg"
+      ],
+      "searchText": "egg whole raw fresh بيض نيء بيض egg"
+    },
+    {
+      "foodId": "usda-171314",
+      "revision": 1,
+      "name": {
+        "en": "Butter, Clarified butter (ghee)",
+        "ar": "سمنة"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "سمنة",
+        "سمن",
+        "ghee",
+        "Butter, clarified butter (ghee)"
+      ],
+      "searchText": "butter clarified butter ghee سمنه سمنه سمن ghee butter clarified butter ghee"
+    },
+    {
+      "foodId": "usda-171319",
+      "revision": 1,
+      "name": {
+        "en": "Spices, chili powder",
+        "ar": "شطة"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "شطة",
+        "فلفل حار",
+        "chili powder"
+      ],
+      "searchText": "spices chili powder شطه شطه فلفل حار chili powder"
+    },
+    {
+      "foodId": "usda-171320",
+      "revision": 1,
+      "name": {
+        "en": "Spices, cinnamon, ground",
+        "ar": "قرفة"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "قرفة",
+        "cinnamon"
+      ],
+      "searchText": "spices cinnamon ground قرفه قرفه cinnamon"
+    },
+    {
+      "foodId": "usda-171413",
+      "revision": 1,
+      "name": {
+        "en": "Oil, olive, salad or cooking",
+        "ar": "زيت زيتون"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "زيت زيتون",
+        "olive oil"
+      ],
+      "searchText": "oil olive salad or cooking زيت زيتون زيت زيتون olive oil"
+    },
+    {
+      "foodId": "usda-171474",
+      "revision": 1,
+      "name": {
+        "en": "Chicken, broilers or fryers, breast, meat and skin, raw",
+        "ar": "صدور فراخ نيئة"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "فراخ نيئة",
+        "raw chicken",
+        "Chicken, breast, meat and skin, raw"
+      ],
+      "searchText": "chicken broilers or fryers breast meat and skin raw صدور فراخ نييه فراخ نييه raw chicken chicken breast meat and skin raw"
+    },
+    {
+      "foodId": "usda-171477",
+      "revision": 1,
+      "name": {
+        "en": "Chicken, broilers or fryers, breast, meat only, cooked, roasted",
+        "ar": "صدور فراخ مشوية"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "فراخ",
+        "صدور فراخ",
+        "chicken breast",
+        "Chicken, breast, meat only, cooked, roasted"
+      ],
+      "searchText": "chicken broilers or fryers breast meat only cooked roasted صدور فراخ مشويه فراخ صدور فراخ chicken breast chicken breast meat only cooked roasted"
+    },
+    {
+      "foodId": "usda-171688",
+      "revision": 1,
+      "name": {
+        "en": "Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)",
+        "ar": "تفاح"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "تفاح",
+        "apple",
+        "Apples, raw, with skin"
+      ],
+      "searchText": "apples raw with skin includes foods for usda s food distribution program تفاح تفاح apple apples raw with skin"
+    },
+    {
+      "foodId": "usda-171704",
+      "revision": 1,
+      "name": {
+        "en": "Apricot nectar, canned, with added ascorbic acid",
+        "ar": "عصير مشمش (نكتار)"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "عصير مشمش",
+        "apricot nectar"
+      ],
+      "searchText": "apricot nectar canned with added ascorbic acid عصير مشمش نكتار عصير مشمش apricot nectar"
+    },
+    {
+      "foodId": "usda-171796",
+      "revision": 1,
+      "name": {
+        "en": "Beef, ground, 85% lean meat / 15% fat, raw (Includes foods for USDA's Food Distribution Program)",
+        "ar": "لحم مفروم نيء"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "لحم مفروم",
+        "minced beef",
+        "Beef, ground, 85% lean, raw"
+      ],
+      "searchText": "beef ground 85 lean meat 15 fat raw includes foods for usda s food distribution program لحم مفروم نيء لحم مفروم minced beef beef ground 85 lean raw"
+    },
+    {
+      "foodId": "usda-171867",
+      "revision": 1,
+      "name": {
+        "en": "Cookies, Marie biscuit",
+        "ar": "بسكويت مارى"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "بسكويت",
+        "بسكويت شاي",
+        "بسكويت مارى",
+        "biscuits",
+        "marie biscuit",
+        "cookies"
+      ],
+      "searchText": "cookies marie biscuit بسكويت ماري بسكويت بسكويت شاي بسكويت ماري biscuits marie biscuit cookies"
+    },
+    {
+      "foodId": "usda-171890",
+      "revision": 1,
+      "name": {
+        "en": "Beverages, coffee, brewed, prepared with tap water",
+        "ar": "قهوة"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "قهوة",
+        "coffee",
+        "Beverages, coffee, brewed"
+      ],
+      "searchText": "beverages coffee brewed prepared with tap water قهوه قهوه coffee beverages coffee brewed"
+    },
+    {
+      "foodId": "usda-171893",
+      "revision": 1,
+      "name": {
+        "en": "Beverages, coffee, instant, regular, powder",
+        "ar": "نسكافيه (قهوة سريعة، مسحوق)"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "نسكافيه",
+        "قهوة سريعة",
+        "instant coffee",
+        "nescafe"
+      ],
+      "searchText": "beverages coffee instant regular powder نسكافيه قهوه سريعه مسحوق نسكافيه قهوه سريعه instant coffee nescafe"
+    },
+    {
+      "foodId": "usda-171971",
+      "revision": 1,
+      "name": {
+        "en": "Crustaceans, shrimp, mixed species, cooked, moist heat (may contain additives to retain moisture)",
+        "ar": "جمبري مطبوخ"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "جمبري مطبوخ",
+        "cooked shrimp",
+        "Crustaceans, shrimp, cooked"
+      ],
+      "searchText": "crustaceans shrimp mixed species cooked moist heat may contain additives to retain moisture جمبري مطبوخ جمبري مطبوخ cooked shrimp crustaceans shrimp cooked"
+    },
+    {
+      "foodId": "usda-172111",
+      "revision": 1,
+      "name": {
+        "en": "Chicken, nuggets, dark and white meat, precooked, frozen, not reheated",
+        "ar": "ناجتس فراخ"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "ناجتس",
+        "chicken nuggets",
+        "Chicken, nuggets, frozen"
+      ],
+      "searchText": "chicken nuggets dark and white meat precooked frozen not reheated ناجتس فراخ ناجتس chicken nuggets chicken nuggets frozen"
+    },
+    {
+      "foodId": "usda-172185",
+      "revision": 1,
+      "name": {
+        "en": "Egg, whole, cooked, omelet",
+        "ar": "أومليت"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "أومليت",
+        "اومليت",
+        "omelette",
+        "omelet"
+      ],
+      "searchText": "egg whole cooked omelet اومليت اومليت اومليت omelette omelet"
+    },
+    {
+      "foodId": "usda-172233",
+      "revision": 1,
+      "name": {
+        "en": "Dill weed, fresh",
+        "ar": "شبت"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "شبت",
+        "dill"
+      ],
+      "searchText": "dill weed fresh شبت شبت dill"
+    },
+    {
+      "foodId": "usda-172237",
+      "revision": 1,
+      "name": {
+        "en": "Vinegar, distilled",
+        "ar": "خل"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "خل",
+        "vinegar"
+      ],
+      "searchText": "vinegar distilled خل خل vinegar"
+    },
+    {
+      "foodId": "usda-172385",
+      "revision": 1,
+      "name": {
+        "en": "Chicken, broilers or fryers, thigh, meat and skin, raw",
+        "ar": "وراك فراخ نيئة"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "وراك",
+        "chicken thigh",
+        "Chicken, thigh, meat and skin, raw"
+      ],
+      "searchText": "chicken broilers or fryers thigh meat and skin raw وراك فراخ نييه وراك chicken thigh chicken thigh meat and skin raw"
+    },
+    {
+      "foodId": "usda-172388",
+      "revision": 1,
+      "name": {
+        "en": "Chicken, broilers or fryers, thigh, meat only, cooked, roasted",
+        "ar": "وراك فراخ مشوية"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "وراك مشوية",
+        "roast chicken thigh",
+        "Chicken, thigh, meat only, cooked, roasted"
+      ],
+      "searchText": "chicken broilers or fryers thigh meat only cooked roasted وراك فراخ مشويه وراك مشويه roast chicken thigh chicken thigh meat only cooked roasted"
+    },
+    {
+      "foodId": "usda-172421",
+      "revision": 1,
+      "name": {
+        "en": "Lentils, mature seeds, cooked, boiled, without salt",
+        "ar": "عدس مسلوق"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "عدس",
+        "عدس بجبة",
+        "lentils",
+        "Lentils, cooked"
+      ],
+      "searchText": "lentils mature seeds cooked boiled without salt عدس مسلوق عدس عدس بجبه lentils lentils cooked"
+    },
+    {
+      "foodId": "usda-172424",
+      "revision": 1,
+      "name": {
+        "en": "Lupins, mature seeds, cooked, boiled, without salt",
+        "ar": "ترمس مسلوق"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "ترمس",
+        "lupini beans",
+        "lupins",
+        "Lupins, cooked"
+      ],
+      "searchText": "lupins mature seeds cooked boiled without salt ترمس مسلوق ترمس lupini beans lupins lupins cooked"
+    },
+    {
+      "foodId": "usda-172454",
+      "revision": 1,
+      "name": {
+        "en": "Hummus, home prepared",
+        "ar": "حمص بالطحينة"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "حمص بطحينة",
+        "hummus"
+      ],
+      "searchText": "hummus home prepared حمص بالطحينه حمص بطحينه hummus"
+    },
+    {
+      "foodId": "usda-172455",
+      "revision": 1,
+      "name": {
+        "en": "Falafel, home-prepared",
+        "ar": "فلافل بالحمص"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "falafel",
+        "chickpea falafel"
+      ],
+      "searchText": "falafel home prepared فلافل بالحمص falafel chickpea falafel"
+    },
+    {
+      "foodId": "usda-172688",
+      "revision": 1,
+      "name": {
+        "en": "Bread, whole-wheat, commercially prepared",
+        "ar": "خبز قمح كامل (توست)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "توست أسمر",
+        "whole wheat bread"
+      ],
+      "searchText": "bread whole wheat commercially prepared خبز قمح كامل توست توست اسمر whole wheat bread"
+    },
+    {
+      "foodId": "usda-172791",
+      "revision": 1,
+      "name": {
+        "en": "Phyllo dough",
+        "ar": "عجين فيلو"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "فيلو",
+        "عجين فيلو",
+        "phyllo",
+        "filo"
+      ],
+      "searchText": "phyllo dough عجين فيلو فيلو عجين فيلو phyllo filo"
+    },
+    {
+      "foodId": "usda-172796",
+      "revision": 1,
+      "name": {
+        "en": "Rolls, hamburger or hotdog, plain",
+        "ar": "خبز برجر (كيزر)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "عيش برجر",
+        "خبز برجر",
+        "كيزر",
+        "burger bun",
+        "hamburger bun",
+        "bun"
+      ],
+      "searchText": "rolls hamburger or hotdog plain خبز برجر كيزر عيش برجر خبز برجر كيزر burger bun hamburger bun bun"
+    },
+    {
+      "foodId": "usda-172816",
+      "revision": 1,
+      "name": {
+        "en": "Bread, pita, white, unenriched",
+        "ar": "خبز بيتا أبيض"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "عيش أبيض",
+        "white pita",
+        "Bread, pita, white"
+      ],
+      "searchText": "bread pita white unenriched خبز بيتا ابيض عيش ابيض white pita bread pita white"
+    },
+    {
+      "foodId": "usda-172884",
+      "revision": 1,
+      "name": {
+        "en": "Soup, stock, chicken, home-prepared",
+        "ar": "شوربة فراخ"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "شوربة",
+        "مرقة فراخ",
+        "chicken stock"
+      ],
+      "searchText": "soup stock chicken home prepared شوربه فراخ شوربه مرقه فراخ chicken stock"
+    },
+    {
+      "foodId": "usda-173044",
+      "revision": 1,
+      "name": {
+        "en": "Guavas, common, raw",
+        "ar": "جوافة"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "جوافة",
+        "guava"
+      ],
+      "searchText": "guavas common raw جوافه جوافه guava"
+    },
+    {
+      "foodId": "usda-173227",
+      "revision": 1,
+      "name": {
+        "en": "Beverages, tea, black, brewed, prepared with tap water",
+        "ar": "شاي"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "شاي",
+        "tea",
+        "Beverages, tea, black, brewed"
+      ],
+      "searchText": "beverages tea black brewed prepared with tap water شاي شاي tea beverages tea black brewed"
+    },
+    {
+      "foodId": "usda-173410",
+      "revision": 1,
+      "name": {
+        "en": "Butter, salted",
+        "ar": "زبدة"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "زبدة",
+        "butter"
+      ],
+      "searchText": "butter salted زبده زبده butter"
+    },
+    {
+      "foodId": "usda-173420",
+      "revision": 1,
+      "name": {
+        "en": "Cheese, feta",
+        "ar": "جبنة فيتا"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "جبنة",
+        "جبنة بيضاء",
+        "feta",
+        "white cheese"
+      ],
+      "searchText": "cheese feta جبنه فيتا جبنه جبنه بيضاء feta white cheese"
+    },
+    {
+      "foodId": "usda-173423",
+      "revision": 1,
+      "name": {
+        "en": "Egg, whole, cooked, fried",
+        "ar": "بيض مقلي"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "بيض مقلي",
+        "fried egg"
+      ],
+      "searchText": "egg whole cooked fried بيض مقلي بيض مقلي fried egg"
+    },
+    {
+      "foodId": "usda-173424",
+      "revision": 1,
+      "name": {
+        "en": "Egg, whole, cooked, hard-boiled",
+        "ar": "بيض مسلوق"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "بيض مسلوق",
+        "boiled egg"
+      ],
+      "searchText": "egg whole cooked hard boiled بيض مسلوق بيض مسلوق boiled egg"
+    },
+    {
+      "foodId": "usda-173468",
+      "revision": 1,
+      "name": {
+        "en": "Salt, table",
+        "ar": "ملح"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "ملح",
+        "salt"
+      ],
+      "searchText": "salt table ملح ملح salt"
+    },
+    {
+      "foodId": "usda-173647",
+      "revision": 1,
+      "name": {
+        "en": "Beverages, water, tap, drinking",
+        "ar": "ماء"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "ماء",
+        "مياه",
+        "ميه",
+        "water"
+      ],
+      "searchText": "beverages water tap drinking ماء ماء مياه ميه water"
+    },
+    {
+      "foodId": "usda-173709",
+      "revision": 1,
+      "name": {
+        "en": "Fish, tuna, light, canned in water, drained solids (Includes foods for USDA's Food Distribution Program)",
+        "ar": "تونة معلبة"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "تونة",
+        "tuna",
+        "Fish, tuna, light, canned in water, drained"
+      ],
+      "searchText": "fish tuna light canned in water drained solids includes foods for usda s food distribution program تونه معلبه تونه tuna fish tuna light canned in water drained"
+    },
+    {
+      "foodId": "usda-173735",
+      "revision": 1,
+      "name": {
+        "en": "Beans, black, mature seeds, cooked, boiled, without salt",
+        "ar": "فاصوليا سوداء مسلوقة"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "فاصوليا سوداء",
+        "black beans",
+        "Beans, black, cooked"
+      ],
+      "searchText": "beans black mature seeds cooked boiled without salt فاصوليا سوداء مسلوقه فاصوليا سوداء black beans beans black cooked"
+    },
+    {
+      "foodId": "usda-173740",
+      "revision": 1,
+      "name": {
+        "en": "Beans, kidney, all types, mature seeds, cooked, boiled, without salt",
+        "ar": "فاصوليا حمراء مسلوقة"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "فاصوليا حمراء",
+        "kidney beans",
+        "Beans, kidney, cooked"
+      ],
+      "searchText": "beans kidney all types mature seeds cooked boiled without salt فاصوليا حمراء مسلوقه فاصوليا حمراء kidney beans beans kidney cooked"
+    },
+    {
+      "foodId": "usda-173753",
+      "revision": 1,
+      "name": {
+        "en": "Broadbeans (fava beans), mature seeds, cooked, boiled, without salt",
+        "ar": "فول مسلوق"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "فول",
+        "فول حبوب",
+        "fava beans",
+        "broad beans",
+        "ful",
+        "Broadbeans (fava beans), cooked"
+      ],
+      "searchText": "broadbeans fava beans mature seeds cooked boiled without salt فول مسلوق فول فول حبوب fava beans broad beans ful broadbeans fava beans cooked"
+    },
+    {
+      "foodId": "usda-173754",
+      "revision": 1,
+      "name": {
+        "en": "Broadbeans (fava beans), mature seeds, canned",
+        "ar": "فول معلب"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "فول معلب",
+        "canned fava beans",
+        "Broadbeans (fava beans), canned"
+      ],
+      "searchText": "broadbeans fava beans mature seeds canned فول معلب فول معلب canned fava beans broadbeans fava beans canned"
+    },
+    {
+      "foodId": "usda-173757",
+      "revision": 1,
+      "name": {
+        "en": "Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt",
+        "ar": "حمص مسلوق"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "حمص",
+        "حمص حبوب",
+        "chickpeas",
+        "garbanzo",
+        "Chickpeas, cooked"
+      ],
+      "searchText": "chickpeas garbanzo beans bengal gram mature seeds cooked boiled without salt حمص مسلوق حمص حمص حبوب chickpeas garbanzo chickpeas cooked"
+    },
+    {
+      "foodId": "usda-173759",
+      "revision": 1,
+      "name": {
+        "en": "Cowpeas, common (blackeyes, crowder, southern), mature seeds, cooked, boiled, without salt",
+        "ar": "لوبيا مسلوقة"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "لوبيا",
+        "black eyed peas",
+        "cowpeas",
+        "Cowpeas (blackeyes), cooked"
+      ],
+      "searchText": "cowpeas common blackeyes crowder southern mature seeds cooked boiled without salt لوبيا مسلوقه لوبيا black eyed peas cowpeas cowpeas blackeyes cooked"
+    },
+    {
+      "foodId": "usda-173904",
+      "revision": 1,
+      "name": {
+        "en": "Cereals, oats, regular and quick, not fortified, dry",
+        "ar": "شوفان جاف"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "شوفان نيء",
+        "oatmeal dry",
+        "Oats, dry"
+      ],
+      "searchText": "cereals oats regular and quick not fortified dry شوفان جاف شوفان نيء oatmeal dry oats dry"
+    },
+    {
+      "foodId": "usda-173905",
+      "revision": 1,
+      "name": {
+        "en": "Cereals, oats, regular and quick, unenriched, cooked with water (includes boiling and microwaving), without salt",
+        "ar": "شوفان مطبوخ"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "شوفان",
+        "oats",
+        "Oats, cooked with water"
+      ],
+      "searchText": "cereals oats regular and quick unenriched cooked with water includes boiling and microwaving without salt شوفان مطبوخ شوفان oats oats cooked with water"
+    },
+    {
+      "foodId": "usda-173933",
+      "revision": 1,
+      "name": {
+        "en": "Apple juice, canned or bottled, unsweetened, without added ascorbic acid",
+        "ar": "عصير تفاح"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "عصير تفاح",
+        "apple juice"
+      ],
+      "searchText": "apple juice canned or bottled unsweetened without added ascorbic acid عصير تفاح عصير تفاح apple juice"
+    },
+    {
+      "foodId": "usda-173944",
+      "revision": 1,
+      "name": {
+        "en": "Bananas, raw",
+        "ar": "موز"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "موز",
+        "banana"
+      ],
+      "searchText": "bananas raw موز موز banana"
+    },
+    {
+      "foodId": "usda-174032",
+      "revision": 1,
+      "name": {
+        "en": "Beef, ground, 85% lean meat / 15% fat, patty, cooked, broiled",
+        "ar": "لحم مفروم مشوي"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "كفتة",
+        "kofta",
+        "beef patty",
+        "Beef, ground, 85% lean, patty, cooked"
+      ],
+      "searchText": "beef ground 85 lean meat 15 fat patty cooked broiled لحم مفروم مشوي كفته kofta beef patty beef ground 85 lean patty cooked"
+    },
+    {
+      "foodId": "usda-174210",
+      "revision": 1,
+      "name": {
+        "en": "Crustaceans, shrimp, mixed species, raw (may contain additives to retain moisture)",
+        "ar": "جمبري نيء"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "جمبري",
+        "shrimp",
+        "Crustaceans, shrimp, raw"
+      ],
+      "searchText": "crustaceans shrimp mixed species raw may contain additives to retain moisture جمبري نيء جمبري shrimp crustaceans shrimp raw"
+    },
+    {
+      "foodId": "usda-174284",
+      "revision": 1,
+      "name": {
+        "en": "Lentils, pink or red, raw",
+        "ar": "عدس أحمر جاف"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "عدس أصفر",
+        "عدس أحمر",
+        "red lentils"
+      ],
+      "searchText": "lentils pink or red raw عدس احمر جاف عدس اصفر عدس احمر red lentils"
+    },
+    {
+      "foodId": "usda-174852",
+      "revision": 1,
+      "name": {
+        "en": "Beverages, carbonated, cola, regular",
+        "ar": "كولا"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "كولا",
+        "بيبسي",
+        "كوكاكولا",
+        "cola"
+      ],
+      "searchText": "beverages carbonated cola regular كولا كولا بيبسي كوكاكولا cola"
+    },
+    {
+      "foodId": "usda-174916",
+      "revision": 1,
+      "name": {
+        "en": "Bread, pita, whole-wheat",
+        "ar": "خبز بيتا قمح كامل"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "عيش",
+        "خبز",
+        "pita"
+      ],
+      "searchText": "bread pita whole wheat خبز بيتا قمح كامل عيش خبز pita"
+    },
+    {
+      "foodId": "usda-174924",
+      "revision": 1,
+      "name": {
+        "en": "Bread, white, commercially prepared (includes soft bread crumbs)",
+        "ar": "خبز أبيض (توست)"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "توست",
+        "خبز أبيض",
+        "white bread",
+        "عيش سن",
+        "عيش سن أبيض",
+        "Bread, white, commercially prepared"
+      ],
+      "searchText": "bread white commercially prepared includes soft bread crumbs خبز ابيض توست توست خبز ابيض white bread عيش سن عيش سن ابيض bread white commercially prepared"
+    },
+    {
+      "foodId": "usda-174928",
+      "revision": 1,
+      "name": {
+        "en": "Bread, crumbs, dry, grated, plain",
+        "ar": "بقسماط (فتات خبز جاف)"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "بقسماط",
+        "بقسماط مطحون",
+        "فتات خبز",
+        "breadcrumbs",
+        "bread crumbs"
+      ],
+      "searchText": "bread crumbs dry grated plain بقسماط فتات خبز جاف بقسماط بقسماط مطحون فتات خبز breadcrumbs bread crumbs"
+    },
+    {
+      "foodId": "usda-174987",
+      "revision": 1,
+      "name": {
+        "en": "Croissants, butter",
+        "ar": "كرواسون بالزبدة"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "كرواسون",
+        "كرواسون سادة",
+        "croissant",
+        "croissants"
+      ],
+      "searchText": "croissants butter كرواسون بالزبده كرواسون كرواسون ساده croissant croissants"
+    },
+    {
+      "foodId": "usda-175043",
+      "revision": 1,
+      "name": {
+        "en": "Leavening agents, yeast, baker's, active dry",
+        "ar": "خميرة"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "خميرة",
+        "خميره",
+        "yeast"
+      ],
+      "searchText": "leavening agents yeast baker s active dry خميره خميره خميره yeast"
+    },
+    {
+      "foodId": "usda-175119",
+      "revision": 1,
+      "name": {
+        "en": "Fish, mackerel, Atlantic, raw",
+        "ar": "ماكريل"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "ماكريل",
+        "mackerel"
+      ],
+      "searchText": "fish mackerel atlantic raw ماكريل ماكريل mackerel"
+    },
+    {
+      "foodId": "usda-175176",
+      "revision": 1,
+      "name": {
+        "en": "Fish, tilapia, raw",
+        "ar": "سمك بلطي نيء"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "سمك نيء",
+        "raw tilapia"
+      ],
+      "searchText": "fish tilapia raw سمك بلطي نيء سمك نيء raw tilapia"
+    },
+    {
+      "foodId": "usda-175177",
+      "revision": 1,
+      "name": {
+        "en": "Fish, tilapia, cooked, dry heat",
+        "ar": "سمك بلطي مشوي"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "سمك",
+        "بلطي",
+        "tilapia"
+      ],
+      "searchText": "fish tilapia cooked dry heat سمك بلطي مشوي سمك بلطي tilapia"
+    },
+    {
+      "foodId": "usda-175202",
+      "revision": 1,
+      "name": {
+        "en": "Beans, white, mature seeds, raw",
+        "ar": "فاصوليا بيضاء جافة"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "فاصوليا بيضاء نيئة",
+        "dried white beans",
+        "Beans, white, raw"
+      ],
+      "searchText": "beans white mature seeds raw فاصوليا بيضاء جافه فاصوليا بيضاء نييه dried white beans beans white raw"
+    },
+    {
+      "foodId": "usda-175203",
+      "revision": 1,
+      "name": {
+        "en": "Beans, white, mature seeds, cooked, boiled, without salt",
+        "ar": "فاصوليا بيضاء مسلوقة"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "فاصوليا بيضاء",
+        "فاصوليا ناشفة",
+        "white beans",
+        "Beans, white, cooked"
+      ],
+      "searchText": "beans white mature seeds cooked boiled without salt فاصوليا بيضاء مسلوقه فاصوليا بيضاء فاصوليا ناشفه white beans beans white cooked"
+    },
+    {
+      "foodId": "usda-175205",
+      "revision": 1,
+      "name": {
+        "en": "Broadbeans (fava beans), mature seeds, raw",
+        "ar": "فول جاف (حبوب نيئة)"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "فول نيء",
+        "فول جاف",
+        "fava beans dry",
+        "فول ناشف"
+      ],
+      "searchText": "broadbeans fava beans mature seeds raw فول جاف حبوب نييه فول نيء فول جاف fava beans dry فول ناشف"
+    },
+    {
+      "foodId": "usda-2346393",
+      "revision": 1,
+      "name": {
+        "en": "Nuts, almonds, whole, raw",
+        "ar": "لوز"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "لوز",
+        "almond"
+      ],
+      "searchText": "nuts almonds whole raw لوز لوز almond"
+    },
+    {
+      "foodId": "usda-2346400",
+      "revision": 1,
+      "name": {
+        "en": "Beans, snap, green, raw",
+        "ar": "فاصوليا خضراء"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "فاصوليا خضراء",
+        "green beans"
+      ],
+      "searchText": "beans snap green raw فاصوليا خضراء فاصوليا خضراء green beans"
+    },
+    {
+      "foodId": "usda-2346401",
+      "revision": 1,
+      "name": {
+        "en": "Potatoes, russet, without skin, raw",
+        "ar": "بطاطس نيئة"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "بطاطس نيئة",
+        "raw potato"
+      ],
+      "searchText": "potatoes russet without skin raw بطاطس نييه بطاطس نييه raw potato"
+    },
+    {
+      "foodId": "usda-2512381",
+      "revision": 1,
+      "name": {
+        "en": "Rice, white, long grain, unenriched, raw",
+        "ar": "رز أبيض نيء"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "رز نيء",
+        "أرز نيء",
+        "rice dry"
+      ],
+      "searchText": "rice white long grain unenriched raw رز ابيض نيء رز نيء ارز نيء rice dry"
+    },
+    {
+      "foodId": "usda-2644282",
+      "revision": 1,
+      "name": {
+        "en": "Chickpeas, (garbanzo beans, bengal gram), dry",
+        "ar": "حمص جاف"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "حمص نيء",
+        "حمص جاف",
+        "dried chickpeas",
+        "Chickpeas, dry"
+      ],
+      "searchText": "chickpeas garbanzo beans bengal gram dry حمص جاف حمص نيء حمص جاف dried chickpeas chickpeas dry"
+    },
+    {
+      "foodId": "usda-2644283",
+      "revision": 1,
+      "name": {
+        "en": "Lentils, dry",
+        "ar": "عدس جاف"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "عدس نيء",
+        "عدس جاف",
+        "dried lentils"
+      ],
+      "searchText": "lentils dry عدس جاف عدس نيء عدس جاف dried lentils"
+    },
+    {
+      "foodId": "usda-2709344",
+      "revision": 1,
+      "name": {
+        "en": "Guava nectar",
+        "ar": "عصير جوافة"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "عصير جوافه",
+        "guava nectar",
+        "guava juice"
+      ],
+      "searchText": "guava nectar عصير جوافه عصير جوافه guava nectar guava juice"
+    },
+    {
+      "foodId": "usda-2709345",
+      "revision": 1,
+      "name": {
+        "en": "Mango nectar",
+        "ar": "عصير مانجو"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "عصير مانجا",
+        "mango nectar",
+        "mango juice"
+      ],
+      "searchText": "mango nectar عصير مانجو عصير مانجا mango nectar mango juice"
+    },
+    {
+      "foodId": "usda-2710606",
+      "revision": 1,
+      "name": {
+        "en": "Sugar cane beverage",
+        "ar": "عصير قصب"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "recipe_estimate",
+      "aliases": [
+        "قصب",
+        "عصير قصب",
+        "sugar cane juice"
+      ],
+      "searchText": "sugar cane beverage عصير قصب قصب عصير قصب sugar cane juice"
+    },
+    {
+      "foodId": "usda-328637",
+      "revision": 1,
+      "name": {
+        "en": "Cheese, cheddar",
+        "ar": "جبنة شيدر"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "شيدر",
+        "cheddar"
+      ],
+      "searchText": "cheese cheddar جبنه شيدر شيدر cheddar"
+    },
+    {
+      "foodId": "usda-746782",
+      "revision": 1,
+      "name": {
+        "en": "Milk, whole, 3.25% milkfat, with added vitamin D",
+        "ar": "لبن كامل الدسم"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "لبن",
+        "حليب",
+        "milk",
+        "Milk, whole, 3.25% milkfat"
+      ],
+      "searchText": "milk whole 3 25 milkfat with added vitamin d لبن كامل الدسم لبن حليب milk milk whole 3 25 milkfat"
+    },
+    {
+      "foodId": "usda-748608",
+      "revision": 1,
+      "name": {
+        "en": "Oil, olive, extra virgin",
+        "ar": "زيت زيتون بكر"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "زيت زيتون بكر",
+        "extra virgin olive oil"
+      ],
+      "searchText": "oil olive extra virgin زيت زيتون بكر زيت زيتون بكر extra virgin olive oil"
+    }
+  ]
+}

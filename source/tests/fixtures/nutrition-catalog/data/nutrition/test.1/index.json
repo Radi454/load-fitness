@@ -1,0 +1,42 @@
+{
+  "releaseId": "test.1",
+  "count": 3,
+  "foods": [
+    {
+      "foodId": "eg-fatta",
+      "revision": 1,
+      "name": {
+        "en": "Fatta with beef",
+        "ar": "فتة باللحمة"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "basis": "per_100_g",
+      "searchText": "Fatta with beef فتة باللحمة"
+    },
+    {
+      "foodId": "eg-bamia",
+      "revision": 1,
+      "name": {
+        "en": "Okra stew with beef",
+        "ar": "بامية باللحمة"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "basis": "per_100_g",
+      "searchText": "Okra stew with beef بامية باللحمة"
+    },
+    {
+      "foodId": "eg-basbousa",
+      "revision": 1,
+      "name": {
+        "en": "Basbousa",
+        "ar": "بسبوسة"
+      },
+      "preparation": "cooked",
+      "valueStatus": "recipe_estimate",
+      "basis": "per_100_g",
+      "searchText": "Basbousa بسبوسة"
+    }
+  ]
+}

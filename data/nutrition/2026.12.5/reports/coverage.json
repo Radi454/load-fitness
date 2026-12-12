@@ -1,0 +1,50 @@
+{
+  "releaseId": "2026.12.5",
+  "sampleSize": 112,
+  "top5Hits": 104,
+  "top5HitRate": 0.9286,
+  "anyHits": 104,
+  "anyHitRate": 0.9286,
+  "missing": [
+    {
+      "query": "جبنة رومي",
+      "expected": [],
+      "got": []
+    },
+    {
+      "query": "لبن رايب",
+      "expected": [],
+      "got": []
+    },
+    {
+      "query": "سحلب",
+      "expected": [],
+      "got": []
+    },
+    {
+      "query": "فسيخ",
+      "expected": [],
+      "got": []
+    },
+    {
+      "query": "كنافة",
+      "expected": [],
+      "got": []
+    },
+    {
+      "query": "حلاوة طحينية بالمكسرات",
+      "expected": [],
+      "got": []
+    },
+    {
+      "query": "حلاوة البوادي سادة",
+      "expected": [],
+      "got": []
+    },
+    {
+      "query": "فينو ريتش بيك",
+      "expected": [],
+      "got": []
+    }
+  ]
+}

@@ -1,0 +1,616 @@
+{
+  "releaseId": "2026.12.3",
+  "foods": {
+    "eg-kebda-iskandarani": {
+      "foodId": "eg-kebda-iskandarani",
+      "revision": 1,
+      "names": {
+        "en": "Iskandarani liver (computed recipe)",
+        "ar": "كبدة اسكندراني (وصفة محسوبة)",
+        "aliases": [
+          "كبدة",
+          "كبدة اسكندراني",
+          "liver"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "recipe_estimate",
+        "datasetVersion": "eg-recipes/1",
+        "recordId": "eg-kebda-iskandarani",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "recipe_estimate",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 190.94432548179873,
+        "protein_g": 19.155845824411134,
+        "carb_g": 5.671520342612419,
+        "fat_g": 9.947194860813704,
+        "fiber_g": 0.655032119914347,
+        "sugar_g": 0.5935117773019272,
+        "satfat_g": 2.573064239828694,
+        "vitamin_a_rae": 6078.905781584583,
+        "vitamin_c": 19.443468950749466,
+        "vitamin_d": 0.7708779443254818,
+        "vitamin_e": 3.2934047109207705,
+        "vitamin_k": 4.785010706638115,
+        "thiamin_b1": 0.14486081370449683,
+        "riboflavin_b2": 2.2157815845824413,
+        "niacin_b3": 11.457815845824411,
+        "vitamin_b6": 0.7544047109207708,
+        "folate_dfe": 164.94432548179873,
+        "vitamin_b12": 45.34047109207709,
+        "calcium": 14.32762312633833,
+        "iron": 4.445546038543897,
+        "magnesium": 17.432548179871524,
+        "potassium": 289.13704496788006,
+        "sodium": 402.39400428265515,
+        "zinc": 3.4986081370449686,
+        "phosphorus": 330.52462526766595,
+        "selenium": 23.794646680942183
+      },
+      "portions": [],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-168409": {
+      "foodId": "usda-168409",
+      "revision": 1,
+      "names": {
+        "en": "Cucumber, with peel, raw",
+        "ar": "خيار",
+        "aliases": [
+          "خيار",
+          "قثاء",
+          "cucumber"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "168409",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 15,
+        "protein_g": 0.65,
+        "carb_g": 3.63,
+        "fat_g": 0.11,
+        "fiber_g": 0.5,
+        "sugar_g": 1.67,
+        "satfat_g": 0.037,
+        "vitamin_a_rae": 5,
+        "vitamin_c": 2.8,
+        "vitamin_d": 0,
+        "vitamin_e": 0.03,
+        "vitamin_k": 16.4,
+        "thiamin_b1": 0.027,
+        "riboflavin_b2": 0.033,
+        "niacin_b3": 0.098,
+        "vitamin_b6": 0.04,
+        "folate_dfe": 7,
+        "vitamin_b12": 0,
+        "calcium": 16,
+        "iron": 0.28,
+        "magnesium": 13,
+        "potassium": 147,
+        "sodium": 2,
+        "zinc": 0.2,
+        "phosphorus": 24,
+        "selenium": 0.3
+      },
+      "portions": [
+        {
+          "id": "usda-168409-p1",
+          "label": {
+            "en": "0.5 cup slices",
+            "ar": null
+          },
+          "amount": 52,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-168409-p2",
+          "label": {
+            "en": "1 cucumber (8-1/4\")",
+            "ar": null
+          },
+          "amount": 301,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-169910": {
+      "foodId": "usda-169910",
+      "revision": 1,
+      "names": {
+        "en": "Mangos, raw",
+        "ar": "مانجو",
+        "aliases": [
+          "مانجو",
+          "مانجا",
+          "mango"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "169910",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 60,
+        "protein_g": 0.82,
+        "carb_g": 14.98,
+        "fat_g": 0.38,
+        "fiber_g": 1.6,
+        "sugar_g": 13.66,
+        "satfat_g": 0.092,
+        "vitamin_a_rae": 54,
+        "vitamin_c": 36.4,
+        "vitamin_d": 0,
+        "vitamin_e": 0.9,
+        "vitamin_k": 4.2,
+        "thiamin_b1": 0.028,
+        "riboflavin_b2": 0.038,
+        "niacin_b3": 0.669,
+        "vitamin_b6": 0.119,
+        "folate_dfe": 43,
+        "vitamin_b12": 0,
+        "calcium": 11,
+        "iron": 0.16,
+        "magnesium": 10,
+        "potassium": 168,
+        "sodium": 1,
+        "zinc": 0.09,
+        "phosphorus": 14,
+        "selenium": 0.6
+      },
+      "portions": [
+        {
+          "id": "usda-169910-p1",
+          "label": {
+            "en": "1 cup pieces",
+            "ar": null
+          },
+          "amount": 165,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169910-p2",
+          "label": {
+            "en": "1 fruit without refuse",
+            "ar": null
+          },
+          "amount": 336,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-171029": {
+      "foodId": "usda-171029",
+      "revision": 1,
+      "names": {
+        "en": "Oil, corn, industrial and retail, all purpose salad or cooking",
+        "ar": "زيت ذرة",
+        "aliases": [
+          "زيت ذره",
+          "corn oil"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "171029",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_ml"
+      },
+      "nutrients": {
+        "energy_kcal": 829.2888,
+        "protein_g": 0,
+        "carb_g": 0,
+        "fat_g": 92.14320000000001,
+        "fiber_g": 0,
+        "sugar_g": 0,
+        "satfat_g": 11.930701536,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 0,
+        "vitamin_d": 0,
+        "vitamin_e": 13.176477600000002,
+        "vitamin_k": 1.7507208,
+        "thiamin_b1": 0,
+        "riboflavin_b2": 0,
+        "niacin_b3": 0,
+        "vitamin_b6": 0,
+        "folate_dfe": 0,
+        "vitamin_b12": 0,
+        "calcium": 0,
+        "iron": 0,
+        "magnesium": 0,
+        "potassium": 0,
+        "sodium": 0,
+        "zinc": 0,
+        "phosphorus": 0,
+        "selenium": 0
+      },
+      "density": {
+        "gramsPerMl": 0.921432,
+        "source": "USDA FoodData Central - SR Legacy 2018-04, FDC 171029 (Oil, corn, industrial and retail, all purpose salad or cooking): 1 cup = 218 g"
+      },
+      "portions": [
+        {
+          "id": "usda-171029-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "كوب"
+          },
+          "amount": 236.6,
+          "unit": "ml",
+          "source": "usda"
+        },
+        {
+          "id": "usda-171029-p2",
+          "label": {
+            "en": "1 tbsp",
+            "ar": "ملعقة كبيرة"
+          },
+          "amount": 14.8,
+          "unit": "ml",
+          "source": "usda"
+        },
+        {
+          "id": "usda-171029-p3",
+          "label": {
+            "en": "1 tsp",
+            "ar": "ملعقة صغيرة"
+          },
+          "amount": 4.9,
+          "unit": "ml",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-173423": {
+      "foodId": "usda-173423",
+      "revision": 1,
+      "names": {
+        "en": "Egg, whole, cooked, fried",
+        "ar": "بيض مقلي",
+        "aliases": [
+          "بيض مقلي",
+          "fried egg"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "173423",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 196,
+        "protein_g": 13.61,
+        "carb_g": 0.83,
+        "fat_g": 14.84,
+        "fiber_g": 0,
+        "sugar_g": 0.4,
+        "satfat_g": 4.323,
+        "vitamin_a_rae": 219,
+        "vitamin_c": 0,
+        "vitamin_d": 2.2,
+        "vitamin_e": 1.31,
+        "vitamin_k": 5.6,
+        "thiamin_b1": 0.044,
+        "riboflavin_b2": 0.495,
+        "niacin_b3": 0.082,
+        "vitamin_b6": 0.184,
+        "folate_dfe": 51,
+        "vitamin_b12": 0.97,
+        "calcium": 62,
+        "iron": 1.89,
+        "magnesium": 13,
+        "potassium": 152,
+        "sodium": 207,
+        "zinc": 1.39,
+        "phosphorus": 215,
+        "selenium": 33.1
+      },
+      "portions": [
+        {
+          "id": "usda-173423-p1",
+          "label": {
+            "en": "1 large",
+            "ar": "1 كبيرة"
+          },
+          "amount": 46,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-173944": {
+      "foodId": "usda-173944",
+      "revision": 1,
+      "names": {
+        "en": "Bananas, raw",
+        "ar": "موز",
+        "aliases": [
+          "موز",
+          "banana"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "173944",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 89,
+        "protein_g": 1.09,
+        "carb_g": 22.84,
+        "fat_g": 0.33,
+        "fiber_g": 2.6,
+        "sugar_g": 12.23,
+        "satfat_g": 0.112,
+        "vitamin_a_rae": 3,
+        "vitamin_c": 8.7,
+        "vitamin_d": 0,
+        "vitamin_e": 0.1,
+        "vitamin_k": 0.5,
+        "thiamin_b1": 0.031,
+        "riboflavin_b2": 0.073,
+        "niacin_b3": 0.665,
+        "vitamin_b6": 0.367,
+        "folate_dfe": 20,
+        "vitamin_b12": 0,
+        "calcium": 5,
+        "iron": 0.26,
+        "magnesium": 27,
+        "potassium": 358,
+        "sodium": 1,
+        "zinc": 0.15,
+        "phosphorus": 22,
+        "selenium": 1
+      },
+      "portions": [
+        {
+          "id": "usda-173944-p1",
+          "label": {
+            "en": "1 cup, mashed",
+            "ar": null
+          },
+          "amount": 225,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-173944-p2",
+          "label": {
+            "en": "1 cup, sliced",
+            "ar": null
+          },
+          "amount": 150,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-173944-p3",
+          "label": {
+            "en": "1 extra small (less than 6\" long)",
+            "ar": null
+          },
+          "amount": 81,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-173944-p4",
+          "label": {
+            "en": "1 small (6\" to 6-7/8\" long)",
+            "ar": null
+          },
+          "amount": 101,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-173944-p5",
+          "label": {
+            "en": "1 medium (7\" to 7-7/8\" long)",
+            "ar": null
+          },
+          "amount": 118,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-173944-p6",
+          "label": {
+            "en": "1 large (8\" to 8-7/8\" long)",
+            "ar": null
+          },
+          "amount": 136,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-174916": {
+      "foodId": "usda-174916",
+      "revision": 1,
+      "names": {
+        "en": "Bread, pita, whole-wheat",
+        "ar": "خبز بيتا قمح كامل",
+        "aliases": [
+          "عيش",
+          "عيش بلدي",
+          "خبز",
+          "pita",
+          "baladi bread"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "174916",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 262,
+        "protein_g": 9.8,
+        "carb_g": 55.89,
+        "fat_g": 1.71,
+        "fiber_g": 6.1,
+        "sugar_g": 2.87,
+        "satfat_g": 0.208,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 0,
+        "vitamin_d": 0,
+        "vitamin_e": 0.61,
+        "vitamin_k": 1.4,
+        "thiamin_b1": 0.339,
+        "riboflavin_b2": 0.08,
+        "niacin_b3": 2.84,
+        "vitamin_b6": 0.265,
+        "folate_dfe": 35,
+        "vitamin_b12": 0,
+        "calcium": 15,
+        "iron": 3.06,
+        "magnesium": 69,
+        "potassium": 170,
+        "sodium": 421,
+        "zinc": 1.52,
+        "phosphorus": 180,
+        "selenium": 44
+      },
+      "portions": [
+        {
+          "id": "usda-174916-p1",
+          "label": {
+            "en": "1 pita, large (6-1/2\" dia)",
+            "ar": null
+          },
+          "amount": 64,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-174916-p2",
+          "label": {
+            "en": "1 pita, small  (4\" dia)",
+            "ar": null
+          },
+          "amount": 28,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-2346393": {
+      "foodId": "usda-2346393",
+      "revision": 1,
+      "names": {
+        "en": "Nuts, almonds, whole, raw",
+        "ar": "لوز",
+        "aliases": [
+          "لوز",
+          "almond"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_foundation",
+        "datasetVersion": "2026-10-29",
+        "recordId": "2346393",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": null,
+        "protein_g": 21.5,
+        "carb_g": 20,
+        "fat_g": 51.1,
+        "fiber_g": 10.8,
+        "sugar_g": null,
+        "satfat_g": 3.78,
+        "vitamin_a_rae": null,
+        "vitamin_c": null,
+        "vitamin_d": null,
+        "vitamin_e": null,
+        "vitamin_k": 0,
+        "thiamin_b1": 0.16,
+        "riboflavin_b2": null,
+        "niacin_b3": 3.77,
+        "vitamin_b6": 0.101,
+        "folate_dfe": null,
+        "vitamin_b12": null,
+        "calcium": 254,
+        "iron": 3.74,
+        "magnesium": 258,
+        "potassium": 733,
+        "sodium": 0,
+        "zinc": 2.86,
+        "phosphorus": 503,
+        "selenium": null
+      },
+      "portions": [
+        {
+          "id": "usda-2346393-p1",
+          "label": {
+            "en": "1 RACC",
+            "ar": null
+          },
+          "amount": 30,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    }
+  }
+}

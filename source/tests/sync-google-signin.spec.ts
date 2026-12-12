@@ -9,6 +9,7 @@ import {
     account,
     deviceDbFor,
     emptyAccount,
+    outboxOf,
     serverSessions,
     signOut,
     snapshotIn,
@@ -296,8 +297,19 @@ test('6. a workout logged offline under A survives a Google sign-in, a switch to
     await skipOnboarding(page);
     await context.setOffline(true);
     await logOneWorkoutHere(page);
+
+    /* Nothing reached the server, and the work is waiting rather than refused: the
+       difference matters, because a refused operation is the one that never goes up. */
+    expect(await serverSessions()).toHaveLength(0);
+    await expect.poll(async () => (await outboxOf(page, aId)).pending, { timeout: 20_000 }).toBe(1);
+    expect((await outboxOf(page, aId)).failed).toBe(0);
+
+    /* Reconnect: the queue drains on its own, no reload. Sixty seconds, as the
+       two-device suite gives it: a client that failed while offline retries on its
+       own schedule, and a shorter window measures the schedule rather than the fix. */
     await context.setOffline(false);
-    await expect.poll(async () => (await serverSessions()).length, { timeout: 45_000 }).toBe(1);
+    await expect.poll(async () => (await serverSessions()).length, { timeout: 60_000 }).toBe(1);
+    expect((await outboxOf(page, aId)).pending).toBe(0);
 
     await signOut(page);
     await openSettings(page);

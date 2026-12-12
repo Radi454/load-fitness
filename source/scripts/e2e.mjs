@@ -34,9 +34,11 @@ const L = {
     quickStart: 'Quick start',
     logSet: 'Log set',
     skipRest: 'Skip rest',
-    setsDone: 'sets done',
-    finish: 'Finish',
-    finishWorkout: 'Finish workout',
+    /* The session screen the design lane landed: the header counter reads
+       "<done>/<total> done", with warm-up sets tallied beside it, and the finish is
+       "Session summary" in the session plan, whose sheet carries "Finish session". */
+    summary: 'Session summary',
+    finishSession: 'Finish session',
     today: 'Today',
 };
 
@@ -242,6 +244,19 @@ async function run() {
     const browser = await launch();
     const { evaluate, goto, reload, screenshot, close, pageErrors } = browser;
 
+    /* The session header counter, read as numbers rather than as a phrase, so a check
+       can say what the screen showed when it disagrees. It reads
+       "<done>/<total> done", with " · <n> Warm-up" beside it once warm-ups are done. */
+    const counter = async () => {
+        const raw = await evaluate(
+            "const el = document.querySelector('.ld-session-right .ld-kicker'); return el ? T(el) : '';",
+        );
+        const m = /(\d+)\s*\/\s*(\d+)\s*done/i.exec(raw);
+        if (!m) throw new Error(`no "done" counter on screen, the header reads ${JSON.stringify(raw)}`);
+        const w = /(\d+)\s*warm-?up/i.exec(raw);
+        return { raw, workDone: Number(m[1]), workTotal: Number(m[2]), warmDone: w ? Number(w[1]) : 0 };
+    };
+
     try {
         /* 1. The existing workout session still works end to end. */
         await goto(base);
@@ -275,7 +290,16 @@ async function run() {
                 return s && s.active ? s : null;
             }, 5000, 'active session in storage');
             if (st.active.done !== 0) throw new Error('session started with sets already done');
-            return `active session, ${st.active.total} sets, 0 done`;
+            /* The counter must be there and must read zero before anything is logged. */
+            const c = await counter();
+            if (c.workDone !== 0) throw new Error(`counter reads ${c.raw} before the first set`);
+            /* The header counts working sets; the session's total includes the warm-ups,
+               so the counter can only be smaller. A counter larger than the session, or
+               with no total at all, is a counter that is not reading the session. */
+            if (c.workTotal <= 0 || c.workTotal > st.active.total) {
+                throw new Error(`counter total ${c.workTotal} cannot be the session's ${st.active.total} sets`);
+            }
+            return `active session, ${st.active.total} sets, counter ${c.raw}`;
         });
 
         let before = null;
@@ -288,9 +312,16 @@ async function run() {
             }, 8000, 'set written to IndexedDB');
             if (st.active.phase !== 'rest') throw new Error(`phase is ${st.active.phase}, expected rest`);
             if (!(st.active.endsAt > Date.now())) throw new Error('rest timer has no future end time');
-            const text = await evaluate('return bodyText();');
-            if (!text.toLowerCase().includes(L.setsDone)) {
-                throw new Error(`no set counter on screen: ${text.replace(/\s+/g, ' ').slice(0, 240)}`);
+            /* The counter has to move, by exactly one, on the set that was just logged.
+               Warm-up sets are tallied beside the working sets, so the one set that
+               moved is counted in whichever of the two it belongs to. A counter that
+               renders but never moves fails here. */
+            const c = await poll(async () => {
+                const now = await counter();
+                return now.workDone + now.warmDone === 1 ? now : null;
+            }, 5000, 'the counter to count the logged set');
+            if (c.workTotal <= 0 || c.workTotal > st.active.total) {
+                throw new Error(`counter total ${c.workTotal} cannot be the session's ${st.active.total} sets`);
             }
             before = st;
             const secs = Math.round((st.active.endsAt - Date.now()) / 1000);
@@ -305,17 +336,20 @@ async function run() {
             }, 8000, 'session survived reload');
             if (st.active.id !== before.active.id) throw new Error('session id changed');
             if (st.active.done !== 1) throw new Error(`done sets = ${st.active.done}, expected 1`);
-            const text = await evaluate('return bodyText();');
-            if (!text.includes(L.logSet)) throw new Error('did not come back to the session screen');
-            return `same session ${st.active.id.slice(0, 8)}..., 1 set done`;
+            /* Back on the session screen: the header counter is there and still counts
+               the set that was logged before the reload. During the rest the primary
+               action is the rest's own, so the counter is what says "this screen". */
+            const c = await counter();
+            if (c.workDone + c.warmDone !== 1) throw new Error(`after the reload the counter reads ${c.raw}`);
+            return `same session ${st.active.id.slice(0, 8)}..., counter ${c.raw}`;
         });
 
         await check('session: finishing stores the session and clears the running one', async () => {
             const shot = await screenshot(path.join(SHOTS, 'session.png'));
-            if (!await evaluate(`return click(${JSON.stringify(L.finish)});`)) throw new Error('no «Finish» button');
-            await poll(async () => evaluate(`return bodyText().includes(${JSON.stringify(L.finishWorkout)});`),
+            if (!await evaluate(`return click(${JSON.stringify(L.summary)});`)) throw new Error('no «Session summary» button');
+            await poll(async () => evaluate(`return bodyText().includes(${JSON.stringify(L.finishSession)});`),
                 5000, 'summary sheet');
-            if (!await evaluate(`return click(${JSON.stringify(L.finishWorkout)});`)) throw new Error('no «Finish workout» button');
+            if (!await evaluate(`return click(${JSON.stringify(L.finishSession)});`)) throw new Error('no «Finish session» button');
             const st = await poll(async () => {
                 const s = await evaluate('return await state();');
                 return s && s.sessions === 1 && !s.active ? s : null;

@@ -13,6 +13,12 @@ const site = path.join(sourceDir, '.tmp', 'site');
 await rm(site, { recursive: true, force: true });
 await mkdir(path.join(site, 'load-fitness-preview'), { recursive: true });
 await cp(path.join(repoDir, 'index.html'), path.join(site, 'load-fitness-preview', 'index.html'));
+/* The worker is part of the build and the app registers it at ./sw.js from the
+   preview path. Without this copy the registration 404s, navigator.serviceWorker
+   .ready never resolves, and every spec that waits for the worker to be active dies
+   in its own setup: that is how the two cold-reopen meal tests failed in CI while
+   passing against the published preview, where the file is served. */
+await cp(path.join(repoDir, 'sw.js'), path.join(site, 'load-fitness-preview', 'sw.js'));
 await cp(path.join(repoDir, 'assets'), path.join(site, 'load-fitness-preview', 'assets'), { recursive: true });
 await cp(path.join(repoDir, 'index.html'), path.join(site, 'index.html'));
 const { url } = await startServer({ root: site, port: Number(process.env.PORT || 8080) });

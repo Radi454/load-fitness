@@ -209,15 +209,18 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
     /* Confirm and the timed fast save both resolve only once the bytes are on
        disk, so the confirmation is a promise that was kept. A refusal leaves the
        set out of the state and the same button live for a retry. */
-    const writeSet = async (how: 'measured' | 'timed') => {
+    const writeSet = async (how: 'measured' | 'fast') => {
         if (busy.current || pending) return;
         busy.current = true;
         setSaving(true);
         try {
             const numbers = setNumbers();
+            /* Measured mode writes the stamps the screen showed. The fast path
+               writes none: the setting says the set timer is off, so the set reads
+               «غير مقاس» and the summary never totals a time for it. */
             const result = how === 'measured'
                 ? await db.confirmSet(numbers)
-                : await db.saveSetTimed(numbers, { startedAt: startMs, finishedAt: Date.now() });
+                : await db.saveSetFast(numbers);
             if (!result.ok) return;
             const draft: SetDraft = { weight: numbers.weight, reps: numbers.reps, rir: a.draft?.rir ?? 2, bodyweight: numbers.bodyweight, source: 'draft' };
             announceSaved(draft);
@@ -349,7 +352,7 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
                 onStartSet: () => { clearSaved(); void db.startSet(); },
                 onFinishSet: () => { void db.finishSet(); },
                 onConfirmSet: () => { void writeSet('measured'); },
-                onLogSet: () => { void writeSet('timed'); },
+                onLogSet: () => { void writeSet('fast'); },
                 onPause: pauseSet,
                 onResume: resumeSet,
                 onExtendRest: () => db.extendRest(30_000),

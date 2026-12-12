@@ -26,7 +26,7 @@ import { completeSignIn, startSignIn, withoutCallback } from './sync/oauth';
 import { PROGRAM_BY_ID } from '../data/programs';
 import {
     confirmSet as confirmSetState, extendRest as extendRestState, finishSet as finishSetState,
-    logSetFast as logSetFastState, logSetTimed as logSetTimedState, pauseSetClock as pauseSetClockState,
+    logSetFast as logSetFastState, pauseSetClock as pauseSetClockState,
     resumeSetClock as resumeSetClockState, shiftSetStart as shiftSetStartState,
     settleExpiredRest, skipRest as skipRestState, startSet as startSetState,
     undoLastSet as undoLastSetState,
@@ -129,8 +129,6 @@ export type DB = {
     finishSet: () => Promise<boolean>;
     confirmSet: (patch?: SetPatch) => Promise<SetWriteResult>;
     saveSetFast: (patch?: SetPatch) => Promise<SetWriteResult>;
-    /** The fast path with the clock the screen showed, so the set is measured. */
-    saveSetTimed: (patch?: SetPatch, timing?: { startedAt: number | null; finishedAt: number | null }) => Promise<SetWriteResult>;
     /** A pause moves a measured set's start forward; it is not a set write. */
     shiftSetStart: (deltaMs: number) => void;
     /** Stop the set's clock, and keep the fact that it stopped in the state. */
@@ -1186,8 +1184,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
     const confirmSet = useCallback((patch: SetPatch = {}) => writeSetStep((a, now) => confirmSetState(a, now, patch)), [writeSetStep]);
     const saveSetFast = useCallback((patch: SetPatch = {}) => writeSetStep((a, now) => logSetFastState(a, now, patch)), [writeSetStep]);
-    const saveSetTimed = useCallback((patch: SetPatch = {}, timing?: { startedAt: number | null; finishedAt: number | null }) =>
-        writeSetStep((a, now) => logSetTimedState(a, now, patch, timing)), [writeSetStep]);
     const shiftSetStart = useCallback((deltaMs: number) => editActiveNow((a) => shiftSetStartState(a, deltaMs)), [editActiveNow]);
     const pauseSetClock = useCallback(() => editActiveNow((a) => pauseSetClockState(a, Date.now())), [editActiveNow]);
     const resumeSetClock = useCallback(() => editActiveNow((a) => resumeSetClockState(a, Date.now())), [editActiveNow]);
@@ -1248,7 +1244,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         active: activeSafe,
         activeBroken,
         commitActive, updateActive, patchActive, setActive, endActive,
-        startSet, finishSet, confirmSet, saveSetFast, saveSetTimed, shiftSetStart, pauseSetClock, resumeSetClock,
+        startSet, finishSet, confirmSet, saveSetFast, shiftSetStart, pauseSetClock, resumeSetClock,
         skipRest, extendRest, settleRest, setDraft, undoLastSet,
         patchSettings, deleteSession, addTemplate, deleteTemplate, addBody, addCheckin, addCardio,
         replaceAll, clearTraining, exportBackup, importBackup,

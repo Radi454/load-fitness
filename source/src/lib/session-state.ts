@@ -438,40 +438,6 @@ export function undoLastSet(a: Active, restore?: SetDraft | null): Active {
     return a;
 }
 
-/** The fast path, with the clock the person watched.
- *
- *  The screen shows a count-up from the moment the set starts, so the write
- *  carries the stamps that count-up used: the set is measured, and its duration is
- *  the time it was on screen rather than the instant of the tap. `timing` is what
- *  the screen read; without it the running state's own stamps are used, and a set
- *  nobody timed stays «غير مقاس» instead of borrowing a duration. */
-export function logSetTimed(
-    a: Active,
-    now: number,
-    patch: SetPatch = {},
-    timing?: { startedAt: number | null; finishedAt: number | null },
-): SetWrite {
-    const refusal = repsRefusal(patch.reps);
-    if (refusal) return { active: a, set: null, duplicate: false, refused: refusal };
-    const duplicate = duplicateOf(a, now, patch);
-    if (duplicate) return duplicate;
-    const current = currentSet(a);
-    if (!current) return { active: a, set: null, duplicate: false, refused: null };
-    const settled = settleRest(a, now);
-    const startedAt = timing?.startedAt ?? settled.setStartedAt ?? null;
-    const finishedAt = timing?.finishedAt ?? now;
-    const withRest: Active = {
-        ...settled,
-        setStartedAt: startedAt,
-        setFinishedAt: finishedAt,
-        restStartedAt: now,
-        endsAt: now + restSecondsOf(settled) * 1000,
-        restingEx: settled.ex,
-        restingSet: settled.set,
-    };
-    return writeSet(withRest, now, patch, { startedAt, finishedAt });
-}
-
 /** «وقّف المؤقت»: the set's clock stops, and the fact that it stopped is part of the
  *  state, so a reload lands on a stopped clock instead of one that ran on. */
 export function pauseSetClock(a: Active, now: number): Active {

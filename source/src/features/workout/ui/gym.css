@@ -16,8 +16,8 @@
    ring, the next set and the presses sit together with no dead band under them. */
 .gb-gym.is-rest { flex: 1 1 auto; min-height: calc(100vh - 252px); min-height: calc(100dvh - 252px); justify-content: center; }
 .gb-gym.is-rest { gap: 10px; }
-.gb-gym.is-rest .gb-ring { width: 204px; height: 204px; margin-bottom: 0; }
-.gb-gym.is-rest .gb-ring-v { font-size: 44px; }
+.gb-gym.is-rest .gb-ring { width: 186px; height: 186px; margin-bottom: 0; }
+.gb-gym.is-rest .gb-ring-v { font-size: 40px; }
 /* The confirmation takes height out of the screen, so a rest card gives it back
    rather than pushing its own numbers under the fixed bar. */
 

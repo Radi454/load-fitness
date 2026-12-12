@@ -202,14 +202,17 @@ export function GymSession({ view: v, actions: a, figure, exercise, saved, error
             </> : <>
                 {figure ? <div className="gb-gym-art">{figure}</div> : null}
 
-                <div className="gb-gym-clock">
+                {/* The set timer is a setting, and it is off by default: with it
+                    off the screen shows no clock and no pause at all, because a
+                    control that does nothing is worse than no control. */}
+                {v.measured ? <div className="gb-gym-clock">
                     <div className="gb-gym-time" dir="ltr" data-gym="timer">{bigClock(elapsed)}</div>
                     <div className="gb-gym-caption">{t('setTimer')}</div>
                     {clockOn ? <button type="button" className="gb-gym-pause"
                         onClick={v.setClock.paused ? a.onResume : a.onPause}>
                         {v.setClock.paused ? t('resume') : t('pause')}
                     </button> : null}
-                </div>
+                </div> : null}
 
                 {inputs()}
 

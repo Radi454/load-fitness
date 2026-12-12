@@ -16,12 +16,10 @@ async function dayText(page: import('@playwright/test').Page): Promise<string> {
 
 for (const lang of ['en', 'ar'] as const) {
     test(`${lang}: the previous-day button goes back a day and the next-day button comes forward`, async ({ page }) => {
-        await seed(page, emptySnapshot());
-        /* The profile starts in English, so the language is set the way a person
-           sets it: in Settings, before the log is opened. */
-        await page.goto('#settings');
-        await appReady(page);
-        await page.getByRole('button', { name: lang === 'ar' ? 'العربية' : 'English' }).first().click();
+        /* The language is seeded in the snapshot, not assumed from the profile
+           default: an Arabic case on an English profile fails on its first Arabic
+           locator and reads as a product timeout. Every name below is per-language. */
+        await seed(page, emptySnapshot({ settings: { ...emptySnapshot().settings, lang } }));
         await page.goto('#nutrition');
         await appReady(page);
 

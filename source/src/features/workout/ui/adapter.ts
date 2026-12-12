@@ -13,8 +13,10 @@
  * kilograms, which is what the log keeps. The view carries the weight in the
  * unit on screen, and the caller converts back with toKg when it writes. */
 import { sessionStats, toDisplay } from '../../../lib/logic';
-import { seedDraft, summaryOf, viewOf } from '../../../lib/session-state';
-import type { Active, Exercise, Lang, SessionEntry, Settings, Unit } from '../../../lib/types';
+import { restTakenMs, seedDraft, summaryOf, viewOf } from '../../../lib/session-state';
+import type { Active, Exercise, Lang, Session, SessionEntry, Settings, Unit } from '../../../lib/types';
+import { gt } from './i18n';
+import { recordsIn } from './gym';
 import { buildRows, nextExerciseName } from './rows';
 import type { GymDraft, GymLast, GymPlanRow, GymView } from './types';
 
@@ -31,6 +33,11 @@ export type BuildInput = {
     saving: boolean;
     /** The group name, in the screen's language, for the meta line. */
     groupLabel: string;
+    /** The sessions before this one, for «رقم قياسي». */
+    history: Session[];
+    /** The set's own clock as the screen read it: the state's stamp when the set
+     *  was started there, the screen's own reading on the fast path. */
+    setClock: { seconds: number; running: boolean; paused: boolean };
 };
 
 /** The last work set logged for this exercise in this session, before `upto`. */
@@ -79,13 +86,15 @@ export function buildView(input: BuildInput): GymView {
     const draft = draftFor(input);
     const measured = !!input.settings.measureSetTime;
 
-    const clock: GymView['clock'] = v.phase === 'work' && v.elapsedSetMs !== null
-        ? { mode: 'up', value: Math.floor(v.elapsedSetMs / 1000), expired: false }
-        : v.phase === 'rest' || v.phase === 'confirm'
-            ? { mode: 'down', value: Math.ceil(v.restRemainingMs / 1000), expired: v.restExpired }
-            : null;
+    const clock: GymView['clock'] = v.phase === 'rest' || v.phase === 'confirm'
+        ? { mode: 'down', value: Math.ceil(v.restRemainingMs / 1000), expired: v.restExpired }
+        : null;
 
     const summary = summaryOf(active.session, now);
+    /* The rest that is running right now has not been written onto its set yet, so
+       the summary would read zero while a five-minute rest is on the clock. It is
+       counted up to the deadline, the same way the settle will count it. */
+    const runningRestMs = restTakenMs(active.restStartedAt, active.endsAt, now);
     const stats = sessionStats({ ...active.session, end: now });
     const rows: GymPlanRow[] = buildRows(active.session, active.ex, lang);
     const allSets = active.session.entries.reduce((n, e) => n + e.sets.length, 0);
@@ -108,7 +117,10 @@ export function buildView(input: BuildInput): GymView {
         restSec: entry.rest,
         phase: v.phase,
         clock,
-        paused: active.pausedLeft !== null && active.pausedLeft !== undefined,
+        paused: input.setClock.paused,
+        now,
+        setClock: input.setClock,
+        records: recordsIn(active.session, input.history, lang, unit, { bw: gt(lang, 'bodyweight'), sec: gt(lang, 'secWord') }),
         measured,
         saving,
         canUndo: done > 0,
@@ -121,7 +133,7 @@ export function buildView(input: BuildInput): GymView {
         summary: {
             sessionMs: summary.totalMs,
             measuredMs: summary.measuredSetMs,
-            restMs: summary.restMs,
+            restMs: summary.restMs + runningRestMs,
             measuredSets: summary.measuredSets,
             unmeasuredSets: summary.unmeasuredSets,
             workSets: stats.workSets,

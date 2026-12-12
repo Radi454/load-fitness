@@ -62,6 +62,12 @@ export type Settings = {
     defaultReps: number;
     /** Optional: the set timer is off by default and the fast path is the norm. */
     measureSetTime: boolean;
+    /** Optional: keep the screen awake for the whole session, on a device that
+     *  supports the Wake Lock API. Absent means off. */
+    keepAwake?: boolean;
+    /** Optional: an alert when a rest finishes, on a device that supports
+     *  notifications. Absent means off. */
+    restAlert?: boolean;
     planId: string | null;
     planDay: number;
     planCycle: number;
@@ -122,6 +128,10 @@ export type Active = {
        Null in the fast path, which is what makes a set «غير مقاس». */
     setStartedAt?: number | null;
     setFinishedAt?: number | null;
+    /* When the set's clock was paused, if it is paused now. Stored, not kept in the
+       component: a paused clock that keeps counting after a reopen is a lie about
+       the set's duration. */
+    setPausedAt?: number | null;
     /* When the rest that is running now began, and which set it belongs to. The
        exercise index is part of it: the rest after the last set of an exercise
        belongs to that exercise's set, not to the first set of the next one. */
@@ -192,5 +202,6 @@ export const DEFAULT_SETTINGS: Settings = {
     equipment: ['barbell', 'dumbbell', 'bench', 'machine', 'cable', 'pullup-bar', 'kettlebell', 'band', 'bodyweight'],
     place: 'gym', timeMin: 45, level: 'beginner', onboarded: false,
     defaultWeight: 20, defaultReps: 10, measureSetTime: false,
+    keepAwake: false, restAlert: false,
     planId: null, planDay: 0, planCycle: 1,
 };

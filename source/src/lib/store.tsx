@@ -26,7 +26,9 @@ import { completeSignIn, startSignIn, withoutCallback } from './sync/oauth';
 import { PROGRAM_BY_ID } from '../data/programs';
 import {
     confirmSet as confirmSetState, extendRest as extendRestState, finishSet as finishSetState,
-    logSetFast as logSetFastState, settleExpiredRest, skipRest as skipRestState, startSet as startSetState,
+    logSetFast as logSetFastState, pauseSetClock as pauseSetClockState,
+    resumeSetClock as resumeSetClockState, shiftSetStart as shiftSetStartState,
+    settleExpiredRest, skipRest as skipRestState, startSet as startSetState,
     undoLastSet as undoLastSetState,
 } from './session-state';
 import type { SetPatch, SetRefusal, SetWrite } from './session-state';
@@ -127,13 +129,19 @@ export type DB = {
     finishSet: () => Promise<boolean>;
     confirmSet: (patch?: SetPatch) => Promise<SetWriteResult>;
     saveSetFast: (patch?: SetPatch) => Promise<SetWriteResult>;
+    /** A pause moves a measured set's start forward; it is not a set write. */
+    shiftSetStart: (deltaMs: number) => void;
+    /** Stop the set's clock, and keep the fact that it stopped in the state. */
+    pauseSetClock: () => void;
+    /** Start it again, taking the paused time out of the set's duration. */
+    resumeSetClock: () => void;
     skipRest: () => Promise<boolean>;
     extendRest: (ms?: number) => void;
     settleRest: () => void;
     setDraft: (draft: SetDraft | null) => void;
     /** Takes the last recorded set back out. False when there was nothing to undo,
      *  so the screen does not announce a write that never happened. */
-    undoLastSet: () => Promise<boolean>;
+    undoLastSet: (restore?: SetDraft | null) => Promise<boolean>;
     patchSettings: (p: Partial<Settings>) => void;
     deleteSession: (id: string) => void;
     addTemplate: (t: Template) => void;
@@ -1176,6 +1184,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
     const confirmSet = useCallback((patch: SetPatch = {}) => writeSetStep((a, now) => confirmSetState(a, now, patch)), [writeSetStep]);
     const saveSetFast = useCallback((patch: SetPatch = {}) => writeSetStep((a, now) => logSetFastState(a, now, patch)), [writeSetStep]);
+    const shiftSetStart = useCallback((deltaMs: number) => editActiveNow((a) => shiftSetStartState(a, deltaMs)), [editActiveNow]);
+    const pauseSetClock = useCallback(() => editActiveNow((a) => pauseSetClockState(a, Date.now())), [editActiveNow]);
+    const resumeSetClock = useCallback(() => editActiveNow((a) => resumeSetClockState(a, Date.now())), [editActiveNow]);
 
     const skipRest = useCallback(() => editActiveNow((a) => skipRestState(a, Date.now())), [editActiveNow]);
 
@@ -1199,13 +1210,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         updateActive((a) => ({ ...a, draft }));
     }, [updateActive]);
 
-    const undoLastSet = useCallback(async () => {
+    const undoLastSet = useCallback(async (restore?: SetDraft | null) => {
         const current = queue.current()?.active;
         if (!current) return false;
-        if (undoLastSetState(safeActive(current) as Active) === current) return false;
+        if (undoLastSetState(safeActive(current) as Active, restore) === current) return false;
         /* Undo takes a set back out of the log; it is not a set write either, so it
            takes the same path and cannot be swallowed by the gate. */
-        return editActiveNow((a) => undoLastSetState(a));
+        return editActiveNow((a) => undoLastSetState(a, restore));
     }, [queue, editActiveNow]);
 
     /* Retry a routine save. It never clears the notice: only a write that lands does. */
@@ -1233,7 +1244,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         active: activeSafe,
         activeBroken,
         commitActive, updateActive, patchActive, setActive, endActive,
-        startSet, finishSet, confirmSet, saveSetFast, skipRest, extendRest, settleRest, setDraft, undoLastSet,
+        startSet, finishSet, confirmSet, saveSetFast, shiftSetStart, pauseSetClock, resumeSetClock,
+        skipRest, extendRest, settleRest, setDraft, undoLastSet,
         patchSettings, deleteSession, addTemplate, deleteTemplate, addBody, addCheckin, addCardio,
         replaceAll, clearTraining, exportBackup, importBackup,
         sync, syncEndpoint: endpoint, session, signInState, configureSync, signIn, signInWithGoogle, signOut,

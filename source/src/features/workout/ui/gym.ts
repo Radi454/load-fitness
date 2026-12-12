@@ -3,8 +3,11 @@
  * Everything here is pure: no store, no React, no clock. Seeding a set (draft,
  * then last set today, then settings) is the state lane's rule and lives there;
  * the screen only displays the draft it is given and says where it came from. */
+import { toDisplay } from '../../../lib/logic';
 import { fmtLoad } from '../../../lib/plan';
-import type { Lang, Unit } from '../../../lib/types';
+import { EX_BY_ID } from '../../../data/exercises';
+import type { Lang, Session, Unit } from '../../../lib/types';
+import type { GymRecord } from './types';
 
 /** Weights offered in the picker, in the unit on screen. A custom value is always allowed. */
 export function commonWeights(unit: Unit): number[] {
@@ -81,4 +84,53 @@ export function setText(
 
 export function clamp(v: number, lo: number, hi: number): number {
     return Math.min(hi, Math.max(lo, v));
+}
+
+/** The heaviest work set this exercise has in the sessions before this one, in
+ *  kilograms, which is the unit the log keeps. Null when there is no history. */
+export function bestBefore(history: Session[], exId: string): { weight: number; reps: number } | null {
+    let best: { weight: number; reps: number } | null = null;
+    for (const session of history) {
+        for (const entry of session.entries) {
+            if (entry.exId !== exId) continue;
+            for (const set of entry.sets) {
+                if (!set.done || set.kind === 'warmup') continue;
+                if (!best || set.weight > best.weight || (set.weight === best.weight && set.reps > best.reps)) {
+                    best = { weight: set.weight, reps: set.reps };
+                }
+            }
+        }
+    }
+    return best;
+}
+
+/** «رقم قياسي»: the sets in this session that beat everything before them.
+ *
+ *  A first session for an exercise is a first time, not a record: with no earlier
+ *  session there is nothing to beat, so nothing is claimed. */
+export function recordsIn(
+    session: Session,
+    history: Session[],
+    lang: Lang,
+    unit: Unit,
+    words: { bw: string; sec: string },
+): GymRecord[] {
+    const out: GymRecord[] = [];
+    for (const entry of session.entries) {
+        const ex = EX_BY_ID[entry.exId];
+        const before = bestBefore(history, entry.exId);
+        if (!before) continue;
+        let top: { weight: number; reps: number } | null = null;
+        for (const set of entry.sets) {
+            if (!set.done || set.kind === 'warmup') continue;
+            if (set.weight > before.weight && (!top || set.weight > top.weight)) top = { weight: set.weight, reps: set.reps };
+        }
+        if (!top) continue;
+        out.push({
+            name: ex ? ex.name[lang] : entry.exId,
+            text: setText({ weight: toDisplay(top.weight, unit), reps: top.reps, bodyweight: top.weight <= 0 },
+                unit, ex ? ex.unit === 'sec' : false, lang, words),
+        });
+    }
+    return out;
 }

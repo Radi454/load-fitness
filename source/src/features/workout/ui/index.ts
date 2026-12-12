@@ -9,6 +9,7 @@ export { GymSession } from './GymSession';
 export { GymDefaultsCard } from './GymDefaultsCard';
 export { PickSheet } from './PickSheet';
 export { SummarySheet } from './SummarySheet';
+export { InfoSheet } from './InfoSheet';
 export { buildView, lastWorkSetInSession, allowsBodyweight } from './adapter';
 export type { BuildInput } from './adapter';
 export { draftFor } from './adapter';

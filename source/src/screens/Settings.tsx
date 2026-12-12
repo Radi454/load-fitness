@@ -167,6 +167,10 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
             weight={s.defaultWeight}
             reps={s.defaultReps}
             timer={s.measureSetTime}
+            keepAwake={!!s.keepAwake}
+            restAlert={!!s.restAlert}
+            canKeepAwake={typeof navigator !== 'undefined' && 'wakeLock' in navigator}
+            canAlert={typeof Notification !== 'undefined'}
             onChange={(patch) => db.patchSettings(patch)}
         />
 

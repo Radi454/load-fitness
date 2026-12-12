@@ -171,17 +171,19 @@ body { background: var(--ld-bg); }
 .ld-bottomnav .ld-tab.is-on .ld-tab-l { color: var(--ld-accent); font-weight: 700; }
 .ld-bottomnav .ld-tab-l { font-size: 10.5px; }
 
-/* Sheets: the same glass, one step denser so text on it stays legible. */
+/* Sheets: a calm, opaque surface. Glass over a scrim washed the body text out
+   (measured at rgba(255,255,255,.72) on the summary), and a sheet is read, not
+   looked through. */
 .ld-sheet {
     /* Opaque, not glass: a sheet sits over the screen it came from, and the text
        behind it showing through makes the rows it carries unreadable. */
     background: var(--ld-surface);
-    border-top: 1px solid var(--ld-glass-line);
+    border-top: 1px solid var(--ld-line);
     box-shadow: 0 -14px 44px rgba(16, 29, 53, .20);
     border-radius: var(--ld-radius-lg) var(--ld-radius-lg) 0 0;
 }
 .ld-sheet-scrim { background: rgba(10, 22, 40, .42); }
-[data-ld-theme=dark] .ld-sheet { background: rgba(18, 29, 49, .86); }
+[data-ld-theme=dark] .ld-sheet { background: var(--ld-surface); }
 
 /* ---- this week ---------------------------------------------------------- */
 .gb-card { padding: 16px; display: flex; flex-direction: column; gap: 12px; }

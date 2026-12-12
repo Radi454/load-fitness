@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { appReady, emptySnapshot, finishedSession, readSnapshot, runningSession, seed } from './load-helpers';
-import { action, pick, readout, sheetAction, tap, tapSheet } from './gym-helpers';
+import { action, openSkip, openSwap, pick, readout, sheetAction, tap, tapSheet } from './gym-helpers';
 import { clearRefusals, holdNextWrite, installWriteProbe, readProbe, refuseNextWrite, refuseWriteCarrying, releaseHeldWrite, writesSettled } from './write-probe';
 
 /* Every control that edits the running session, exercised while a set's write is
@@ -171,7 +171,11 @@ test('Pause keeps the confirmed set on disk', async ({ page }) => {
   await writesSettled(page);
 
   const after = await readSnapshot(page);
-  expect(after?.active?.pausedLeft, 'the timer is paused').not.toBeNull();
+  /* The paused clock is a fact in the state now, under its own name: `pausedLeft`
+     is the rest deadline's pause and belongs to the rest, not to the set's clock. */
+  /* `not.toBeNull()` passed on `undefined`, so this asserts the type: a missing
+     field must fail, not slip through. */
+  expect(typeof after?.active?.setPausedAt, 'the timer is paused').toBe('number');
   expect(doneInFirstEntry(after), 'the set that was already on disk is still there').toBe(1);
 
   await page.reload();
@@ -229,7 +233,7 @@ test('Swap while the set write is unresolved keeps the set', async ({ page }) =>
   await fixture(page);
   await resume(page);
   await keepsTheSet(page, 'Swap', 2, async () => {
-    await page.getByRole('button', { name: 'Swap exercise', exact: true }).click();
+    await openSwap(page, 'en');
     await page.locator('.ld-excard').first().click();
   }, (snap) => {
     /* The done sets stay in their own entry, the remaining ones move to the new
@@ -243,7 +247,7 @@ test('Skip exercise while the set write is unresolved keeps the set', async ({ p
   await installWriteProbe(page);
   await fixture(page);
   await resume(page);
-  await keepsTheSet(page, 'Skip exercise', 2, () => page.getByRole('button', { name: 'Skip exercise', exact: true }).click(),
+  await keepsTheSet(page, 'Skip exercise', 2, () => openSkip(page, 'en'),
     (snap) => expect(snap?.active?.ex, 'the session moved on').toBe(1));
 });
 

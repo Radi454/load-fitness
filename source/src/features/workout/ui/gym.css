@@ -12,7 +12,7 @@
 .ld-main:has(.gb-gym) { flex: 1 1 auto; }
 /* A rest is short and centred: the ring, the next set and the two presses sit
    together instead of being pushed apart by a card that fills the screen. */
-.gb-gym.is-rest { flex: 0 0 auto; min-height: 0; }
+.gb-gym.is-rest { flex: 1 1 auto; min-height: 0; justify-content: center; }
 .gb-gym.is-rest .gb-ring { margin-bottom: 2px; }
 .gb-gym-head { display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; align-items: center; gap: 8px; }
 .gb-gym-icon {

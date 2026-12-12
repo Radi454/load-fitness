@@ -13,7 +13,7 @@
  * kilograms, which is what the log keeps. The view carries the weight in the
  * unit on screen, and the caller converts back with toKg when it writes. */
 import { sessionStats, toDisplay } from '../../../lib/logic';
-import { seedDraft, summaryOf, viewOf } from '../../../lib/session-state';
+import { restTakenMs, seedDraft, summaryOf, viewOf } from '../../../lib/session-state';
 import type { Active, Exercise, Lang, Session, SessionEntry, Settings, Unit } from '../../../lib/types';
 import { gt } from './i18n';
 import { recordsIn } from './gym';
@@ -91,6 +91,10 @@ export function buildView(input: BuildInput): GymView {
         : null;
 
     const summary = summaryOf(active.session, now);
+    /* The rest that is running right now has not been written onto its set yet, so
+       the summary would read zero while a five-minute rest is on the clock. It is
+       counted up to the deadline, the same way the settle will count it. */
+    const runningRestMs = restTakenMs(active.restStartedAt, active.endsAt, now);
     const stats = sessionStats({ ...active.session, end: now });
     const rows: GymPlanRow[] = buildRows(active.session, active.ex, lang);
     const allSets = active.session.entries.reduce((n, e) => n + e.sets.length, 0);
@@ -129,7 +133,7 @@ export function buildView(input: BuildInput): GymView {
         summary: {
             sessionMs: summary.totalMs,
             measuredMs: summary.measuredSetMs,
-            restMs: summary.restMs,
+            restMs: summary.restMs + runningRestMs,
             measuredSets: summary.measuredSets,
             unmeasuredSets: summary.unmeasuredSets,
             workSets: stats.workSets,

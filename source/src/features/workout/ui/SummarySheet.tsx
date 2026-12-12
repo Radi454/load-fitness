@@ -27,7 +27,10 @@ export function SummarySheet({ open, view, onClose, onFinish, onDiscard, onHisto
        reads «غير مقاس», and a measured set never rounds down to 0:00, because a
        zero there would claim a measurement of nothing. */
     const measured = s.measuredSets > 0;
-    const measuredText = fmtClock(Math.max(1, Math.round(s.measuredMs / 1000)));
+    /* The sum of the set clocks that actually ran, to the second. There is no floor
+       of one second any more: a floor turns a measurement of nothing into a claim of
+       a second nobody spent, and the set screen now stamps every set it saves. */
+    const measuredText = fmtClock(Math.round(s.measuredMs / 1000));
     return <Sheet open={open} onClose={onClose} title={gt(lang, 'summary')}>
         <div className="gb-sum">
             <div className="gb-sum-main">

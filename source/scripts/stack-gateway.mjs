@@ -68,11 +68,23 @@ const server = createServer((req, res) => {
             return;
         }
         if (anonKey && req.headers.apikey !== anonKey) {
-            /* Kong's answer, and the one a person sees when the key typed into
-               Settings does not belong to the project. */
-            res.writeHead(401, { ...CORS(origin), 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ message: 'Invalid API key' }));
-            return;
+            /* The two routes a browser reaches by navigating, not by calling: the Auth
+               server's own redirect to the provider and the provider's way back. Kong
+               does not ask for a key on either one, and this was measured against a
+               hosted project rather than assumed: a GET of
+               /auth/v1/authorize with no key and no Authorization header is answered by
+               the Auth server (400 "Unsupported provider" when the provider is off),
+               not by the gateway (401 "No API key found in request"). Asking for a key
+               here would refuse a navigation the real project allows, and the browser
+               has no way to add a header to one. */
+            const navigated = url.startsWith('/auth/v1/authorize') || url.startsWith('/auth/v1/callback');
+            if (!navigated) {
+                /* Kong's answer, and the one a person sees when the key typed into
+                   Settings does not belong to the project. */
+                res.writeHead(401, { ...CORS(origin), 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ message: 'Invalid API key' }));
+                return;
+            }
         }
         const headers = { ...req.headers };
         if (!headers.authorization && headers.apikey) headers.authorization = `Bearer ${headers.apikey}`;

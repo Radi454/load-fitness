@@ -24,7 +24,8 @@
         "db:test:pg": "node scripts/db-test-pg.mjs",
         "test:stack": "node scripts/auth-stack-test.mjs",
         "test:hosted": "node scripts/hosted-stack-test.mjs",
-        "test:e2e:sync:hosted": "node scripts/e2e-sync-hosted.mjs"
+        "test:e2e:sync:hosted": "node scripts/e2e-sync-hosted.mjs",
+        "test:e2e:google": "node scripts/e2e-oauth.mjs"
     },
     "dependencies": {
         "react": "18.3.1",

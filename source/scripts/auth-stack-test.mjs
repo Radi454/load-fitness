@@ -197,6 +197,34 @@ function waitForPort(port, timeoutMs = 30_000) {
     });
 }
 
+/* Postgres opens its port before it will answer a query: while it is starting it
+ * accepts the connection and answers "the database system is starting up", then
+ * closes it. Waiting for the port alone let the suite connect into that window,
+ * which is how a CI run failed in test:stack before the Google test ran. This waits
+ * for a real query, with a bound, and fails with the last thing Postgres said. */
+async function waitForPostgres(connectionString, logPath, timeoutMs = 60_000) {
+    const deadline = Date.now() + timeoutMs;
+    let last = '';
+    for (;;) {
+        const probe = new Client({ connectionString });
+        try {
+            await probe.connect();
+            await probe.query('select 1');
+            await probe.end();
+            return;
+        } catch (err) {
+            last = err instanceof Error ? err.message : String(err);
+            try { await probe.end(); } catch { /* the connection never opened */ }
+            if (Date.now() > deadline) {
+                throw new Error(
+                    `Postgres did not answer a query within ${timeoutMs}ms: ${last} (its log is ${logPath})`,
+                );
+            }
+            await new Promise((r) => setTimeout(r, 250));
+        }
+    }
+}
+
 async function start(name, command, args, env, port, logName) {
     const logPath = join(stackDir, `${logName}.log`);
     const out = await import('node:fs').then((fs) => fs.openSync(logPath, 'w'));
@@ -292,6 +320,9 @@ async function main() {
     await sh(join(bin.pg, 'initdb'), ['-D', dataDir, '-U', 'postgres', '--auth=trust', '-E', 'UTF8'], { env: { ...process.env, ...pgEnv } });
     await start('postgres', join(bin.pg, 'postgres'), ['-D', dataDir, '-p', String(pgPort), '-c', 'listen_addresses=127.0.0.1', '-k', '/tmp'], pgEnv, pgPort, 'postgres');
 
+    /* The port is open before the server will answer: wait for a query, not a socket. */
+    await waitForPostgres(`postgres://postgres@127.0.0.1:${pgPort}/postgres`, join(stackDir, 'postgres.log'));
+
     pg = new Client({ connectionString: `postgres://postgres@127.0.0.1:${pgPort}/postgres` });
     await pg.connect();
     await pg.query('create role anon nologin noinherit');
@@ -331,6 +362,27 @@ async function main() {
         GOTRUE_DISABLE_SIGNUP: 'false',
         GOTRUE_EXTERNAL_EMAIL_ENABLED: 'true',
         GOTRUE_URI_ALLOW_LIST: 'http://127.0.0.1:8080',
+        /* Opt-in, and off by default so the isolation run is unchanged: a stand-in
+           identity provider, for the Google sign-in suite. The provider is Keycloak's
+           because it is the one the Auth server lets a project point at its own URL;
+           Google's endpoints are compiled in. What is being proven is the Auth
+           server's own side (the flow state, the PKCE challenge, the code, the
+           allow list), and that is the same machinery for every provider. */
+        ...(process.env.LOAD_STACK_OAUTH_URL ? {
+            GOTRUE_EXTERNAL_KEYCLOAK_ENABLED: 'true',
+            GOTRUE_EXTERNAL_KEYCLOAK_CLIENT_ID: process.env.LOAD_STACK_OAUTH_CLIENT_ID || 'load-test-client',
+            GOTRUE_EXTERNAL_KEYCLOAK_SECRET: process.env.LOAD_STACK_OAUTH_CLIENT_SECRET || 'load-test-client-secret',
+            GOTRUE_EXTERNAL_KEYCLOAK_URL: process.env.LOAD_STACK_OAUTH_URL,
+            GOTRUE_EXTERNAL_KEYCLOAK_REDIRECT_URI: `${url}/auth/v1/callback`,
+            /* The two entries the project needs for GitHub Pages: the release
+               directory exactly, and every preview build's directory through one
+               globstar. Proving these is the point of the suite. */
+            GOTRUE_URI_ALLOW_LIST: [
+                'http://127.0.0.1:8080',
+                'https://radi454.github.io/load-fitness/',
+                'https://radi454.github.io/load-fitness-preview/**',
+            ].join(','),
+        } : {}),
         GOTRUE_LOG_LEVEL: 'error',
     }, authPort, 'auth');
     const authTables = await pg.query("select count(*)::int c from information_schema.tables where table_schema = 'auth' and table_name in ('users', 'sessions', 'refresh_tokens')");

@@ -137,8 +137,17 @@ async function reachable(from, seen = new Set()) {
 }
 
 /* Comments are stripped first: a sentence that says "style.css" is not a class,
-   and a gate that cries wolf is a gate that gets ignored. */
-const classNames = (text) => new Set([...text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\.([a-zA-Z][\w-]*)/g)].map((m) => m[1]));
+   and a gate that cries wolf is a gate that gets ignored.
+
+   Custom properties count as well as classes. theme.css defines no class at all:
+   it is the token layer, every rule in the app reads it, and a gate that only
+   counted classes skipped it as empty while reporting that every stylesheet had
+   reached the build. A token that stops reaching the artefact is the whole app
+   losing its palette, and nothing else would say so. */
+const names = (text) => new Set([
+    ...[...text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\.([a-zA-Z][\w-]*)/g)].map((m) => `.${m[1]}`),
+    ...[...text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(--[a-zA-Z][\w-]*)\s*:/g)].map((m) => m[1]),
+]);
 
 const allCss = await cssFiles(stylesRoot);
 const reached = await reachable(styleEntry);
@@ -157,21 +166,21 @@ if (!builtCssName) {
     let checked = 0;
     for (const file of allCss) {
         if (file === path.resolve(styleEntry) || !reached.has(file)) continue;
-        const own = classNames(await readFile(file, 'utf8'));
+        const own = names(await readFile(file, 'utf8'));
         if (!own.size) continue;
-        const present = [...own].filter((c) => builtCss.includes(`.${c}`));
+        const present = [...own].filter((n) => builtCss.includes(n));
         const rel = path.relative(repoDir, file);
         if (!present.length) {
-            console.error(`check-bundle: ${rel} defines ${own.size} classes and none of them are in assets/${builtCssName}`);
+            console.error(`check-bundle: ${rel} defines ${own.size} names and none of them are in assets/${builtCssName}`);
             bad += 1;
         } else if (present.length < own.size) {
-            console.error(`check-bundle: ${rel} defines ${own.size} classes and ${own.size - present.length} of them are missing from assets/${builtCssName}`);
+            console.error(`check-bundle: ${rel} defines ${own.size} names and ${own.size - present.length} of them are missing from assets/${builtCssName}`);
             bad += 1;
         } else {
             checked += 1;
         }
     }
-    console.log(`check-bundle: assets/${builtCssName} carries every class of ${checked} stylesheet${checked === 1 ? '' : 's'} (${(builtCss.length / 1024).toFixed(0)} KB)`);
+    console.log(`check-bundle: assets/${builtCssName} carries every class and custom property of ${checked} stylesheet${checked === 1 ? '' : 's'} (${(builtCss.length / 1024).toFixed(0)} KB)`);
 }
 
 process.exit(bad ? 1 : 0);

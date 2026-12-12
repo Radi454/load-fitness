@@ -66,7 +66,10 @@ test('an open workout belongs to the screen it was started on', async ({ browser
         /* Sign in: the account's screen has no open workout, the server has none
            either, and the device's own workout was not destroyed by the arrival. */
         await signIn(page, 'a');
-        await expect(page.getByText('Session active')).toHaveCount(0);
+        /* The same kicker as above, asserted absent: the account's screen has no
+           running session. Looking for a string the app never renders made this
+           assertion true no matter what the screen showed. */
+        await expect(page.getByText('Session in progress')).toHaveCount(0);
         /* The account's own database, named, and it has to exist: an assertion that
            passes when no database was opened at all proves nothing. */
         await expect

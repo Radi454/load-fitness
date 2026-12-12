@@ -233,7 +233,10 @@ test('a session deleted on one device is tombstoned there and pulled away on the
         await appReady(laptop.page);
         await expect.poll(async () => (await localRecord(laptop, uploaded.id))?.deleted_at ?? null, { timeout: 30_000 }).not.toBeNull();
         await expect.poll(async () => (await readSnapshot(laptop.page))?.sessions.length ?? 0, { timeout: 30_000 }).toBe(0);
-        await expect(laptop.page.locator('.ld-stats3 .ld-stat').first().locator('.ld-stat-v')).toHaveText('0');
+        /* Same card as the count assertion above: the metrics grid, found by its
+           label. The claim is unchanged: with the session gone the week's count is 0. */
+        const gone = laptop.page.locator('.gb-metrics .gb-metric').filter({ hasText: 'Workouts done' }).first();
+        await expect(gone.locator('.gb-metric-v')).toHaveText('0');
     } finally {
         await phone.close();
         await laptop.close();

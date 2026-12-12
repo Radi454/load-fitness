@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { appReady, emptySnapshot, seed } from './load-helpers';
+import { NUTRITION_DB_VERSION } from '../src/features/nutrition/storage/db';
 
 /* The plan's «الأصناف الشخصية» acceptance row, driven through the real screens.
  *
@@ -130,7 +131,10 @@ test.describe('nutrition: adding a food from the search screen', () => {
 
     /* Copy this account's rows into the other scope, then empty this one, so the
        only copy of the food and the entry is the other account's. */
-    const moved = await page.evaluate(async () => {
+    /* The version comes from the store, not from a number typed here: a spec
+       that opens the database at a stale version dies with VersionError before it
+       asserts anything, which reads as coverage and is not. */
+    const moved = await page.evaluate(async (dbVersion) => {
       const openDb = (name: string, version?: number) => new Promise<IDBDatabase>((resolve, reject) => {
         const request = indexedDB.open(name, version);
         request.onupgradeneeded = () => {
@@ -173,7 +177,7 @@ test.describe('nutrition: adding a food from the search screen', () => {
       };
       from.close();
 
-      const to = await openDb('load-nutrition', 2);
+      const to = await openDb('load-nutrition', dbVersion);
       await putAll(to, 'entries', rows.entries);
       await putAll(to, 'foods', rows.foods);
       await putAll(to, 'savedMeals', rows.savedMeals);
@@ -188,7 +192,7 @@ test.describe('nutrition: adding a food from the search screen', () => {
         request.onblocked = () => resolve();
       });
       return { source, entries: rows.entries.length, foods: rows.foods.length };
-    });
+    }, NUTRITION_DB_VERSION);
     expect(moved.entries).toBe(1);
     expect(moved.foods).toBe(1);
 

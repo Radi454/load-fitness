@@ -448,6 +448,7 @@ export const T: Dict = {
     syncAnonKey: ['Publishable key', 'المفتاح العام'],
     syncServerNote: ['Neither one is a secret: the publishable key is public, and your password is never stored.', 'لا شيء منهما سرّي: المفتاح العام منشور، وكلمة المرور لا تُحفظ أبدًا.'],
     syncSaveServer: ['Use this server', 'استخدم هذا الخادم'],
+    syncChangeServer: ['Change server', 'غيّر الخادم'],
     syncEmail: ['Email', 'البريد الإلكتروني'],
     syncPassword: ['Password', 'كلمة المرور'],
     syncSignIn: ['Sign in', 'تسجيل الدخول'],

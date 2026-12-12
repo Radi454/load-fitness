@@ -809,3 +809,9 @@ body { background: var(--ld-bg); }
 .gb-session.no-art .gb-cta { flex: 1 1 auto; }
 .gb-session.no-art .gb-cta-quiet { flex: 0 0 auto; }
 .gb-session.no-art .gb-session-t { font-size: 24px; }
+
+/* Three options in one row: a segmented control that wraps leaves the last
+   option alone on a second line, which reads as a different kind of control.
+   The labels shrink to fit rather than the row breaking. */
+.ld-inline > .ld-seg { flex-wrap: nowrap; }
+.ld-inline > .ld-seg .ld-seg-b { padding-inline: 8px; font-size: 12.5px; min-width: 0; }

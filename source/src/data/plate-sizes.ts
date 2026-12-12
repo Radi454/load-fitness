@@ -5,7 +5,7 @@
  * anything else is a body-region drawing and renders nothing, because a drawing
  * of the wrong thing reads as carelessness.
  *
- * Rejected here: 0080, 0130.
+ * Rejected frames: 0080-b, 0130-a, 0130-b.
  */
 export const PLATE_SIZES: Record<string, [number, number]> = {
     "0006-a": [
@@ -570,5 +570,3 @@ export const PLATE_SIZES: Record<string, [number, number]> = {
     ]
 };
 
-/** Plates that are not whole figures, by exercise art key. */
-export const REGION_PLATES = new Set<string>(["0080","0130"]);

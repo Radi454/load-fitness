@@ -1,4 +1,5 @@
 import { chromium } from 'playwright-core';
+import { readFile } from 'node:fs/promises';
 
 const BASE = process.env.BASE || 'http://127.0.0.1:8090/';
 const OUT = process.env.OUT || '/downloads/shots';
@@ -23,7 +24,25 @@ async function shot(name, { width, height = 844, lang = 'en', tab = 'build', ove
         }
     }
     const path = `${OUT}/${name}.png`;
+    /* A capture must be the size it claims. Chrome's mobile emulation shrinks the
+       page to fit when something overflows the column, and the file then comes out
+       at a smaller scale while the name still says 360: that cost a round trip
+       reading a clipped edge as a layout bug. So the frame is measured before the
+       shot and the PNG is measured after it, and either one wrong stops the run. */
+    const seen = await page.evaluate(() => ({ inner: window.innerWidth, doc: document.documentElement.scrollWidth }));
+    if (seen.doc > seen.inner + 0.5) {
+        throw new Error(`${name}: the page is wider than the viewport (${seen.doc} > ${seen.inner}); the capture would be scaled, not ${width} wide`);
+    }
     await page.screenshot({ path });
+    const png = await readFile(path);
+    const pngWidth = png.readUInt32BE(16);
+    const pngHeight = png.readUInt32BE(20);
+    if (pngWidth !== width * 2) {
+        throw new Error(`${name}: the file is ${pngWidth}px wide, not ${width * 2} (${width} at 2x)`);
+    }
+    if (pngHeight < height * 2 - 2) {
+        throw new Error(`${name}: the file is ${pngHeight}px tall, less than the ${height} viewport at 2x`);
+    }
     shots.push(path);
     await ctx.close();
 }

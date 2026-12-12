@@ -407,9 +407,9 @@ export function createFixturePorts(options: FixtureOptions = {}): NutritionPorts
             },
             remove: async (id) => { entries = entries.filter((e) => e.id !== id); },
             restore: async (entry) => { if (!entries.some((e) => e.id === entry.id)) entries = [...entries, entry]; },
-            repeat: async (list, target) => {
-                for (const source of list) {
-                    entries = [...entries, { ...source, id: uid('entry'), date: target.date, meal: target.meal, createdAt: new Date().toISOString() }];
+            repeatAs: async (items, target) => {
+                for (const { entry: source, quantity } of items) {
+                    entries = [...entries, { ...source, id: uid('entry'), quantity, date: target.date, meal: target.meal, createdAt: new Date().toISOString() }];
                 }
             },
         },

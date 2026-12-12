@@ -196,8 +196,11 @@ export type NutritionPorts = {
         remove(id: string): Promise<void>;
         /** Undo a delete: the same entry id comes back, not a copy. */
         restore(entry: FoodLogEntry): Promise<void>;
-        /** Repeat entries on another day and/or meal, in one transaction. */
-        repeat(entries: FoodLogEntry[], target: { date: string; meal: MealSlot }): Promise<void>;
+        /** Repeat entries on another day and/or meal in one transaction, each at
+         *  the quantity the person confirmed in the repeat sheet. The adapter
+         *  re-resolves every amount against the food's own revision, so an edited
+         *  quantity is scaled by path B's arithmetic and not by the screen. */
+        repeatAs(items: { entry: FoodLogEntry; quantity: Quantity }[], target: { date: string; meal: MealSlot }): Promise<void>;
         /** Write several new entries in one transaction: the add sheet's tray, so a
          *  meal of any length lands whole or not at all. */
         addMany(inputs: { food: FoodRevision; quantity: Quantity; date: string; meal: MealSlot }[]): Promise<void>;

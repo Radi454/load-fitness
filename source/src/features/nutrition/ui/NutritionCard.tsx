@@ -2,7 +2,14 @@
  * optional target, «أضف أكل», «أضف أول أكلة» on an empty day, usable with no
  * target at all, and hideable from settings.
  *
- * It sits under the workout card and reads nothing but its ports. */
+ * It sits under the workout card and reads nothing but its ports.
+ *
+ * A day with no target is the normal first state of every new account, and the
+ * card used to say nothing about it: the target element was simply absent and the
+ * person was left to find Settings. It now names the state and offers the target
+ * sheet right here. The storage scope is untouched by that: the same
+ * `ports.settings` reads and writes whichever database the device is on, so a
+ * device target and an account target stay in their own places. */
 import React, { useCallback, useEffect, useState } from 'react';
 import type { Lang } from '../../../lib/types';
 import type { DayView, NutritionPorts } from './ports';
@@ -10,10 +17,12 @@ import { knownTotal } from './ports';
 import { Btn, Card } from '../../../ui';
 import { Amount, Failure, TargetBar } from './parts';
 import { MacroCells } from './QuantityPicker';
+import { TargetSheet } from './TargetSheet';
 import { countWord, nt } from './i18n';
 import { keyOf } from './format';
 import { failureKind } from './errors';
 import { NUTRITION_SCOPE_EVENT } from '../../../lib/nutrition-bridge';
+import { NUTRITION_CHANGED_EVENT } from '../../../lib/nutrition-ports';
 
 export function NutritionCard({ lang, ports, onOpen, onAdd }: {
     lang: Lang; ports: NutritionPorts; onOpen: () => void; onAdd: () => void;
@@ -23,6 +32,7 @@ export function NutritionCard({ lang, ports, onOpen, onAdd }: {
     const [show, setShow] = useState(true);
     const [failed, setFailed] = useState<'storage_unavailable' | 'failed' | null>(null);
     const [tick, setTick] = useState(0);
+    const [targetOpen, setTargetOpen] = useState(false);
 
     const load = useCallback(async () => {
         setFailed(null);
@@ -44,7 +54,14 @@ export function NutritionCard({ lang, ports, onOpen, onAdd }: {
     useEffect(() => {
         const onScope = () => setTick((n) => n + 1);
         window.addEventListener(NUTRITION_SCOPE_EVENT, onScope);
-        return () => window.removeEventListener(NUTRITION_SCOPE_EVENT, onScope);
+        /* And every write, wherever it was made: a target set on the log screen and
+           a tab change in the same breath must not leave this card reading a record
+           that changed after it mounted. */
+        window.addEventListener(NUTRITION_CHANGED_EVENT, onScope);
+        return () => {
+            window.removeEventListener(NUTRITION_SCOPE_EVENT, onScope);
+            window.removeEventListener(NUTRITION_CHANGED_EVENT, onScope);
+        };
     }, []);
 
     if (!show) return null;
@@ -84,7 +101,7 @@ export function NutritionCard({ lang, ports, onOpen, onAdd }: {
                     ? nt(lang, 'loading')
                     : hasTarget
                         ? `${nt(lang, 'caloriesToday')} · ${nt(lang, 'targetProgress')}`
-                        : `${nt(lang, 'noTarget')} · ${nt(lang, 'setTargetHint')}`}
+                        : `${nt(lang, 'noTarget')} · ${nt(lang, 'cardNoTargetHint')}`}
             </div>}
         </div>
 
@@ -104,9 +121,23 @@ export function NutritionCard({ lang, ports, onOpen, onAdd }: {
 
         {view && !empty ? <p className="ld-note-fine">
             <bdi className="ld-nt-num">{entries}</bdi> {countWord(lang, entries, 'item')}
-            {!hasTarget ? ` · ${nt(lang, 'cardNoTargetHint')}` : ''}
         </p> : null}
 
+        {/* The state that used to render as nothing: no target, said plainly, with
+            the way to set one. Shown whether or not the day has food in it. */}
+        {hasTarget ? null : <div className="ld-nt-targetprompt" data-nt-target-prompt="1">
+            <div className="ld-nt-targetprompt-txt">
+                <div className="ld-nt-targetprompt-h">{nt(lang, 'targetPromptH')}</div>
+                <p className="ld-note-fine">{nt(lang, 'targetPromptB')}</p>
+            </div>
+            <button type="button" className="ld-btn ld-btn-ghost ld-btn-sm" onClick={() => setTargetOpen(true)}>
+                {nt(lang, 'setTargetNow')}
+            </button>
+        </div>}
+
         <Btn variant="primary" size="lg" full onClick={onAdd}>{empty ? nt(lang, 'addFirstMeal') : nt(lang, 'addFood')}</Btn>
+
+        <TargetSheet open={targetOpen} onClose={() => setTargetOpen(false)} lang={lang} ports={ports}
+            target={target} onSaved={() => setTick((n) => n + 1)} />
     </Card>;
 }

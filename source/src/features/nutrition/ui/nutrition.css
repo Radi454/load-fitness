@@ -311,6 +311,7 @@
 .ld-nt-ringwrap { display: flex; justify-content: center; }
 .ld-nt-ringwrap.is-over .gb-ring-value { stroke: var(--ld-warn); }
 
+.ld-nt-ringmid { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; padding: 0 20px; }
 .ld-nt-ring-big { display: block; }
 .ld-nt-ring-big .ld-nt-num {
     font-family: var(--ds-font-display); font-size: 46px; font-weight: 700; line-height: 1;

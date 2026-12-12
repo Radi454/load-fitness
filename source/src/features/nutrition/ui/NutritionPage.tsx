@@ -206,10 +206,12 @@ export function NutritionPage({ lang, ports, initialDate, openAddOnMount, onBack
         {view ? <Card className="ld-nt-summary ld-nt-sumcard">
             <div className={`ld-nt-ringwrap${over ? ' is-over' : ''}`}>
             <Ring progress={hasTarget && kcal !== null ? kcal / (targetKcal as number) : 0} size={216} stroke={16}>
-                <span className="ld-nt-ring-big">
-                    <Amount lang={lang} value={hasTarget ? left : kcal} className="ld-nt-ring-num" />
-                </span>
-                <span className="ld-nt-ring-l">{nt(lang, hasTarget ? 'remainingKcal' : 'kcalEaten')}</span>
+                <div className="ld-nt-ringmid">
+                    <span className="ld-nt-ring-big">
+                        <Amount lang={lang} value={hasTarget ? left : kcal} className="ld-nt-ring-num" />
+                    </span>
+                    <span className="ld-nt-ring-l">{nt(lang, hasTarget ? 'remainingKcal' : 'kcalEaten')}</span>
+                </div>
             </Ring>
             </div>
 

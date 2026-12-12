@@ -1,15 +1,16 @@
 name: diag full suite trace
 
 # Diagnostic only, throwaway branch, never on a shared one.
-# The question: in the whole acceptance suite, unmodified, does the nutrition
-# target test fail, and if it does, what does the trace of that attempt show.
+# Two jobs, same build and the same server, differing only in the flags the
+# acceptance job does and does not pass, to find out which of the three variables
+# (repeat-each, tracing, or the job shape itself) the nutrition failure follows.
 on:
   pull_request:
     branches: [feat/load-rc]
 
 jobs:
-  diag-full-suite:
-    name: diag, the whole acceptance suite three times, trace kept on failure
+  plain:
+    name: diag, the whole suite, no flags at all (what the acceptance job runs)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -31,18 +32,49 @@ jobs:
             curl -sf http://127.0.0.1:8080/load-fitness-preview/ > /dev/null && break
             sleep 0.5
           done
-      - name: the whole suite, three repeats, trace retained on failure
+      - name: acceptance, no flags
         env:
           LOAD_DB_SUFFIX: '-preview'
-        run: |
-          LOAD_BASE_URL=http://127.0.0.1:8080/load-fitness-preview/ \
-          npx playwright test --repeat-each=3 --trace retain-on-failure --reporter=list
-      - name: the traces of the failing attempts, and the report
+        run: LOAD_BASE_URL=http://127.0.0.1:8080/load-fitness-preview/ npx playwright test
+      - name: traces, whatever happened
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: diag-full-suite-traces
-          path: |
-            source/test-results
-            source/playwright-report
+          name: diag-plain
+          path: source/test-results
+          retention-days: 5
+
+  trace-only:
+    name: diag, the whole suite, trace on and no repeat
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: source/.nvmrc
+          cache: npm
+          cache-dependency-path: source/package-lock.json
+      - run: npm ci
+      - name: build the preview flavour
+        run: npm run build:preview
+      - name: serve the built site at the preview path
+        run: |
+          node scripts/serve-preview.mjs &
+          for i in $(seq 1 40); do
+            curl -sf http://127.0.0.1:8080/load-fitness-preview/ > /dev/null && break
+            sleep 0.5
+          done
+      - name: acceptance, trace retained on failure, no repeat
+        env:
+          LOAD_DB_SUFFIX: '-preview'
+        run: LOAD_BASE_URL=http://127.0.0.1:8080/load-fitness-preview/ npx playwright test --trace retain-on-failure
+      - name: traces, whatever happened
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diag-trace-only
+          path: source/test-results
           retention-days: 5

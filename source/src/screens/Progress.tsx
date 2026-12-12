@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Bars, Btn, Card, Line, Num, Stat } from '../ui';
+import { Bars, Btn, Card, Line, Num } from '../ui';
 import { useDB } from '../lib/store';
 import { EX_BY_ID, exerciseName } from '../data/exercises';
 import {
@@ -79,6 +79,9 @@ export function Progress({ t, lang, go }: ShellProps) {
     const sleepSeries = checkinTrend(db.checkins, 14).map((p) => p.v).filter((v): v is number => v !== null);
     const last = sessions[0];
     const thisWeekSets = Object.values(weekSets).reduce((a, b) => a + b, 0);
+    const prevTotalSets = Object.values(prevSets).reduce((a, b) => a + b, 0);
+    const weekDelta = prevTotalSets > 0 ? Math.round(((thisWeekSets - prevTotalSets) / prevTotalSets) * 100) : null;
+    const weekDeltaTone = weekDelta === null || weekDelta === 0 ? 'is-flat' : weekDelta > 0 ? '' : 'is-down';
 
     return <>
         <section className="ld-section">
@@ -89,11 +92,25 @@ export function Progress({ t, lang, go }: ShellProps) {
             </div>
         </section>
 
-        <div className="ld-stats3">
-            <Stat value={sessionsThisWeek(sessions)} valueText={dualText(lang, sessionsThisWeek(sessions), 'حصتان')} label={sessionsThisWeek(sessions) === 2 && lang === 'ar' ? '' : countLabel(lang, sessionsThisWeek(sessions), 'session')} />
-            <Stat value={thisWeekSets} valueText={dualText(lang, thisWeekSets, 'مجموعتان')} label={thisWeekSets === 2 && lang === 'ar' ? 'هذا الأسبوع' : thisWeekSets >= 3 && thisWeekSets <= 10 ? t('weekSets') : (lang === 'ar' ? 'مجموعة هذا الأسبوع' : t('weekSets'))} />
-            <Stat value={streakDays(sessions)} valueText={dualText(lang, streakDays(sessions), 'يومان')} label={streakDays(sessions) === 2 && lang === 'ar' ? 'متتاليان' : streakLabel(lang, streakDays(sessions))} />
-        </div>
+        {/* The week leads the screen: one number, how it moved, and the two counts
+            that sit beside it. The three-stat box it replaces gave the same weight
+            to a number that is the point and two that are context. */}
+        <section className="gb-card">
+            <div className="gb-card-h">
+                <div className="gb-card-t">{t('thisWeek')}</div>
+                {weekDelta !== null ? <span className={`gb-chip-delta ${weekDeltaTone}`}>
+                    <span dir="ltr">{`${weekDelta > 0 ? '+' : ''}${weekDelta}%`}</span>
+                </span> : null}
+            </div>
+            <div className="gb-lead">
+                <div className="gb-lead-v" dir="ltr">{thisWeekSets}</div>
+                <div className="gb-lead-l">{thisWeekSets === 2 && lang === 'ar' ? 'مجموعتان' : t('weekSets')}</div>
+            </div>
+            <div className="ld-kv">
+                <div><span>{t('prevWeek')}</span><b dir="ltr">{prevTotalSets}</b></div>
+                <div><span>{t('streak')}</span><b>{streakDays(sessions) === 2 && lang === 'ar' ? 'يومان متتاليان' : streakLabel(lang, streakDays(sessions))}</b></div>
+            </div>
+        </section>
 
         <Card>
             <div className="ld-card-h">{t('weekSummary')}</div>
@@ -105,10 +122,6 @@ export function Progress({ t, lang, go }: ShellProps) {
                 <div><span>{t('dateWord')}</span><b>{fmtDate(last.at, lang)}</b></div>
                 <div><span>{t('setsLabel')}</span><b>{countPhrase(lang, sessionSets(last), 'set')}</b></div>
                 <div><span>{t('totalVolume')}</span><b><span dir="ltr">{sessionVolume(last)} kg</span></b></div>
-            </div>
-            <div className="ld-cmp">
-                <div><span>{t('thisWeek')}</span><b dir="ltr">{thisWeekSets}</b></div>
-                <div><span>{t('prevWeek')}</span><b dir="ltr">{Object.values(prevSets).reduce((a, b) => a + b, 0)}</b></div>
             </div>
         </Card>
 

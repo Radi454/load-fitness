@@ -1,0 +1,53 @@
+name: diag nutrition card
+
+# Diagnostic only, on a throwaway branch, never on a shared one. It answers one
+# question: on this head, does the Today nutrition card lose its target on a
+# runner, and if so what does the page and the device hold at that moment.
+on:
+  pull_request:
+    branches: [feat/load-rc]
+
+jobs:
+  diag-nutrition-card:
+    name: diag, the calorie target card, five repeats with a trace
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: source/.nvmrc
+          cache: npm
+          cache-dependency-path: source/package-lock.json
+      - run: npm ci
+      - name: build the preview flavour
+        run: npm run build:preview
+      - name: serve the built site at the preview path
+        run: |
+          node scripts/serve-preview.mjs &
+          for i in $(seq 1 40); do
+            curl -sf http://127.0.0.1:8080/load-fitness-preview/ > /dev/null && break
+            sleep 0.5
+          done
+      - name: the real spec, five repeats, trace on
+        continue-on-error: true
+        env:
+          LOAD_DB_SUFFIX: '-preview'
+        run: |
+          LOAD_BASE_URL=http://127.0.0.1:8080/load-fitness-preview/ \
+          npx playwright test tests/nutrition.spec.ts -g "calorie target" --repeat-each=5 --trace on --reporter=list
+      - name: the instrumented spec, five repeats, trace on
+        env:
+          LOAD_DB_SUFFIX: '-preview'
+        run: |
+          LOAD_BASE_URL=http://127.0.0.1:8080/load-fitness-preview/ \
+          npx playwright test tests/diag-nutrition-card.spec.ts --repeat-each=5 --trace on --reporter=list
+      - name: the traces, whatever happened
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diag-nutrition-traces
+          path: source/test-results
+          retention-days: 3

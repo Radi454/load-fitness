@@ -674,13 +674,26 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
      *  spend is reported as expired rather than retried, because a spent or foreign
      *  code can only ever fail. */
     const callbackHandled = useRef(false);
+    /* The code comes out of the URL at mount, before anything else can run, so a
+       reload of this page is an ordinary load and the code is never offered twice.
+       The exchange waits for the first load to finish, though, and that is not a
+       detail: adopting a session writes the shared key, and the hydrate below treats
+       a key that changes while it is still reading IndexedDB as another tab signing
+       in, which locks the screen the person is standing on. Measured, not assumed:
+       the lock screen appeared on about one sign-in in three until this wait. */
+    const callbackSearch = useRef<string | null>(null);
     useEffect(() => {
-        if (callbackHandled.current) return;
-        callbackHandled.current = true;
         const search = window.location.search;
         if (!search || !/\b(code|error)=/.test(search)) return;
-        const cleaned = withoutCallback(window.location.href);
-        window.history.replaceState(null, '', cleaned);
+        callbackSearch.current = search;
+        window.history.replaceState(null, '', withoutCallback(window.location.href));
+    }, []);
+    useEffect(() => {
+        if (callbackHandled.current || !ready) return;
+        const search = callbackSearch.current;
+        if (!search) return;
+        callbackHandled.current = true;
+        callbackSearch.current = null;
         if (!endpoint) {
             setSignInState({ busy: false, error: 'this device has no sync server set up, so the sign-in cannot be finished' });
             return;
@@ -709,7 +722,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             .catch((err: unknown) => {
                 setSignInState({ busy: false, error: err instanceof Error ? err.message : String(err) });
             });
-    }, [endpoint, adoptSession]);
+    }, [endpoint, adoptSession, ready]);
 
     /* The switch itself, once the pending change is safe. */
     const leaveAccount = useCallback(async () => {

@@ -102,6 +102,15 @@ async function skipOnboarding(page: Page): Promise<void> {
     }
 }
 
+/** Signing out is a network round trip and a flush; the card goes back to the
+ *  signed-in branch until it finishes. A sign-in starts from a device that really
+ *  has no session, so this waits for the storage key rather than for a screen that
+ *  may still be painting. */
+async function signedOutDevice(page: Page): Promise<void> {
+    await signOut(page);
+    await expect.poll(async () => page.evaluate(() => localStorage.getItem('load.sync.session')), { timeout: 20_000 }).toBeNull();
+}
+
 /** One press on the Google button. */
 async function pressGoogle(page: Page): Promise<void> {
     const card = syncCard(page);
@@ -124,6 +133,10 @@ async function backFromGoogle(page: Page): Promise<void> {
         console.log('DIAG keys', await page.evaluate(() => JSON.stringify(Object.keys(localStorage))));
         console.log('DIAG session', await page.evaluate(() => (localStorage.getItem('load.sync.session') ?? 'none').slice(0, 120)));
     }
+    /* A tab that deliberately signed in must never be shown the "this tab is on
+       another account now" door: that notice is for a tab that was left behind by a
+       different one, and it would send the person to a reload after their own press. */
+    await expect(page.locator('.ld-lock')).toHaveCount(0);
     await settings.first().click();
     await expect(syncCard(page)).toBeVisible();
 }
@@ -311,7 +324,7 @@ test('6. a workout logged offline under A survives a Google sign-in, a switch to
     await expect.poll(async () => (await serverSessions()).length, { timeout: 60_000 }).toBe(1);
     expect((await outboxOf(page, aId)).pending).toBe(0);
 
-    await signOut(page);
+    await signedOutDevice(page);
     await openSettings(page);
     await provider('approve', GOOGLE_B);
     await pressGoogle(page);
@@ -329,7 +342,7 @@ test('6. a workout logged offline under A survives a Google sign-in, a switch to
     expect(aDb).not.toBeNull();
     expect((await snapshotIn(page, aDb as string))?.sessions.length ?? 0).toBe(1);
 
-    await signOut(page);
+    await signedOutDevice(page);
     await openSettings(page);
     await provider('approve', GOOGLE_A);
     await pressGoogle(page);

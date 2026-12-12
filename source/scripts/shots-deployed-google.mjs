@@ -23,6 +23,43 @@ const bad = (n, d) => results.push(`not ok ${n}: ${d}`);
 
 const browser = await chromium.launch({ channel: 'chrome', args: ['--no-sandbox'] });
 
+/* 0. a device that has never been set up, before anything is written to it: the
+ *    button is there with nothing typed, there is no field to paste into, the
+ *    scope of the press is on the card, and the page writes no endpoint record. */
+for (const lang of ['en', 'ar']) {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+    const page = await context.newPage();
+    await page.goto(BASE, { waitUntil: 'load' });
+    await page.waitForTimeout(2000);
+    const written = await page.evaluate(() => Object.keys(localStorage).map((k) => [k, String(localStorage.getItem(k) ?? '')]));
+    const leaks = written.filter(([, v]) => v.includes('supabase.co'));
+    if (lang === 'en') {
+        if (leaks.length === 0) ok('a fresh device writes no endpoint record', written.length ? `${written.length} key(s), none naming the project` : 'no keys at all');
+        else bad('a fresh device writes no endpoint record', JSON.stringify(leaks));
+    }
+    await page.locator('button.ld-mast-settings').click();
+    if (lang === 'ar') {
+        const seg = page.locator('.ld-seg', { has: page.getByText('العربية', { exact: true }) });
+        await seg.getByRole('button', { name: 'العربية' }).click();
+    }
+    const card = page.locator('.ld-card', { has: page.locator('.ld-card-h', { hasText: lang === 'ar' ? 'المزامنة' : 'Sync' }) });
+    const google = card.getByRole('button', { name: lang === 'ar' ? 'الدخول بحساب جوجل' : 'Continue with Google' });
+    await google.waitFor({ state: 'visible', timeout: 20_000 });
+    if (await google.isVisible()) ok(`a fresh device shows the Google button (${lang})`, 'visible with nothing typed');
+    else bad(`a fresh device shows the Google button (${lang})`, 'not visible');
+    const setupFields = await card.locator('input[placeholder*="supabase.co"], input[placeholder*="eyJhbGciOi"]').count();
+    if (setupFields === 0) ok(`a fresh device has no setup form to paste into (${lang})`, 'no project URL or key field');
+    else bad(`a fresh device has no setup form to paste into (${lang})`, `${setupFields} setup field(s)`);
+    const text = await card.innerText();
+    if (!text.includes('supabase.co')) ok(`the card prints no project address (${lang})`, 'none');
+    else bad(`the card prints no project address (${lang})`, text.replace(/\n/g, ' | '));
+    const scope = lang === 'ar' ? text.includes('بيحوّل الجهاز') : text.includes('switches this device to your account');
+    if (scope) ok(`the card says what the press does (${lang})`, 'scope line present');
+    else bad(`the card says what the press does (${lang})`, text.replace(/\n/g, ' | '));
+    await card.screenshot({ path: `${OUT}/deployed-fresh-${lang}-390.png` });
+    await context.close();
+}
+
 /* 1-2. the build and its worker, and a code on the address. */
 {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });

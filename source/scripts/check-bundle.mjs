@@ -89,4 +89,53 @@ if (!sw) {
     }
     console.log(`check-bundle: sw.js clean (${(sw.length / 1024).toFixed(0)} KB)`);
 }
+/* The stylesheet is bundled only from what style.css reaches: build.mjs points
+ * esbuild at style.css alone. So a feature stylesheet that nothing imports is
+ * absent from the artifact while its markup still ships, which is how the gym
+ * session screen went out unstyled with 32 green specs looking at it: every one
+ * of them found its control by role and accessible name, and none could see
+ * that the rules were not in the file.
+ *
+ * Two checks, because they fail differently. The first is structural: every
+ * stylesheet under src/features must be imported by style.css, so a new feature
+ * cannot repeat this. The second is on the artifact that was wrong: the built
+ * CSS must carry the gym screen's structural classes. */
+const styleCss = await readFile(path.join(srcDir, 'style.css'), 'utf8');
+const imported = new Set([...styleCss.matchAll(/@import\s+['"]([^'"]+)['"]/g)]
+    .map((m) => path.posix.normalize(m[1].replace(/^\.\//, ''))));
+
+async function* walkCss(dir) {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) yield* walkCss(full);
+        else if (entry.name.endsWith('.css')) yield full;
+    }
+}
+
+let featureSheets = 0;
+for await (const file of walkCss(path.join(srcDir, 'features'))) {
+    const rel = path.relative(srcDir, file).split(path.sep).join('/');
+    featureSheets += 1;
+    if (!imported.has(rel)) {
+        console.error(`check-bundle: ${rel} is not imported by style.css, so none of it reaches the bundle`);
+        bad += 1;
+    }
+}
+console.log(`check-bundle: ${featureSheets} feature stylesheet(s) reachable from style.css`);
+
+const cssFiles = (await readdir(assetsDir)).filter((f) => f.endsWith('.css'));
+if (!cssFiles.length) {
+    console.error('check-bundle: no built stylesheet in assets/ - run npm run build first');
+    bad += 1;
+}
+for (const file of cssFiles) {
+    const css = await readFile(path.join(assetsDir, file), 'utf8');
+    const missing = ['ld-gm-primary', 'ld-gm-bar', 'ld-gm-picks'].filter((cls) => !css.includes(`.${cls}`));
+    if (missing.length) {
+        console.error(`check-bundle: assets/${file} has no rule for ${missing.join(', ')} - a feature stylesheet is not reaching the bundle`);
+        bad += 1;
+    } else {
+        console.log(`check-bundle: assets/${file} carries the gym screen's rules`);
+    }
+}
 process.exit(bad ? 1 : 0);

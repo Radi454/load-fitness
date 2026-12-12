@@ -104,6 +104,14 @@ export async function openSwap(page: Page, lang: Lang = 'en'): Promise<void> {
   await expect(page.locator('.ld-exlist'), 'the swap list is open').toBeVisible();
 }
 
+/** The skip control. It lives in the ⋯ menu now, beside swap and finish. */
+export async function openSkip(page: Page, lang: Lang = 'en'): Promise<void> {
+  await page.getByRole('button', { name: lang === 'ar' ? /^المزيد$/ : /^more$/i }).first().click();
+  const row = page.locator('.ld-sheet').last().getByRole('button', { name: lang === 'ar' ? /^تخطّي التمرين$/ : /^skip exercise$/i }).first();
+  await expect(row, 'the ⋯ menu offers Skip exercise').toBeVisible();
+  await row.click();
+}
+
 export async function tapSheet(page: Page, lang: Lang, key: LabelKey): Promise<void> {
   const control = sheetAction(page, lang, key);
   await expect(control, `${key} is in the open sheet`).toBeVisible();

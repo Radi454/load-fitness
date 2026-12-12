@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { appReady, emptySnapshot, finishedSession, readSnapshot, runningSession, seed } from './load-helpers';
-import { action, openSwap, pick, readout, sheetAction, tap, tapSheet } from './gym-helpers';
+import { action, openSkip, openSwap, pick, readout, sheetAction, tap, tapSheet } from './gym-helpers';
 import { clearRefusals, holdNextWrite, installWriteProbe, readProbe, refuseNextWrite, refuseWriteCarrying, releaseHeldWrite, writesSettled } from './write-probe';
 
 /* Every control that edits the running session, exercised while a set's write is
@@ -241,7 +241,7 @@ test('Skip exercise while the set write is unresolved keeps the set', async ({ p
   await installWriteProbe(page);
   await fixture(page);
   await resume(page);
-  await keepsTheSet(page, 'Skip exercise', 2, () => page.getByRole('button', { name: 'Skip exercise', exact: true }).click(),
+  await keepsTheSet(page, 'Skip exercise', 2, () => openSkip(page, 'en'),
     (snap) => expect(snap?.active?.ex, 'the session moved on').toBe(1));
 });
 

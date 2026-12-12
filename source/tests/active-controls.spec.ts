@@ -52,7 +52,14 @@ async function resume(page: Page): Promise<void> {
 }
 
 /** The write that carries the set just logged in the fixture's first entry. */
-const carriesLoggedSet = (snap: any): boolean => snap?.active?.session?.entries?.[0]?.sets?.[1]?.done === true;
+/* The write that carries the set just logged. Matched on the shape of the state rather
+   than on an index: the fixture opens with one set done, so the write carrying the logged
+   set has two done sets. An index-based predicate (sets[1].done) missed it whenever the
+   entry's set order differed, which is why the probe's failed counter stayed at zero and
+   the refusal never happened. */
+const carriesLoggedSet = (snap: any): boolean =>
+  (snap?.active?.session?.entries || []).some((entry: any) =>
+    (entry?.sets || []).filter((set: any) => set.done).length === 2);
 
 /** The write that closes the session: it is logged and the running one cleared. */
 const carriesClosedSession = (snap: any): boolean =>

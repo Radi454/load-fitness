@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { appReady, emptySnapshot, finishedSession, readSnapshot, runningSession, seed } from './load-helpers';
 import { holdNextWrite, installWriteProbe, readProbe, refuseNextWrite, releaseHeldWrite, writesSettled } from './write-probe';
+import { enterSession, pick, readout, shown, tap } from './gym-helpers';
 
 /* Save ordering.
  *
@@ -13,6 +14,14 @@ import { holdNextWrite, installWriteProbe, readProbe, refuseNextWrite, releaseHe
  * These tests drive the debounce with Playwright's fake clock, so nothing here
  * waits a fixed time. A deferred write is released by advancing the clock, and
  * the test then waits until no IndexedDB open or put is in flight.
+ *
+ * The screen these tests drive is the gym-mode session screen (features/workout/ui),
+ * and the fixture is the fast path: measure set time is off, so the primary action
+ * records the set and reads Log set for every set. The weight and reps are pickers
+ * now, and a weight the picker does not offer is typed inside the picker's sheet, so
+ * a set gets its numbers through tests/gym-helpers.ts rather than through stepper
+ * buttons that are no longer on the screen. What each test asserts about the write,
+ * the pending window, the refusal and the retry is unchanged.
  */
 
 /** Stops time. A deferred write only runs when the test advances the clock, so
@@ -34,27 +43,52 @@ async function startAndLogSet(page: Page): Promise<string> {
   await page.getByRole('button', { name: 'Quick start' }).click();
   await expect(page.locator('.ld-session-main')).toBeVisible();
   const exercise = await page.locator('.ld-session-exname').innerText();
-  await expect(page.locator('.ld-session-meta')).toContainText('Set 1');
-  /* Give the set real numbers, so "its data" is checkable on disk. */
-  for (let i = 0; i < 4; i += 1) await page.getByRole('button', { name: 'Weight +' }).click();
-  await page.getByRole('button', { name: 'Log set' }).click();
-  await expect(page.getByText('Set saved.')).toBeVisible();
+  await expect(readout(page, 'set')).toContainText('Set 1');
+  /* Give the set real numbers, so "its data" is checkable on disk: 10 kg from the
+     weight picker, which is the only way a weight reaches a set on this screen.
+     The picker writes a draft, so the number is polled on the readout that shows it
+     instead of being read at the instant the sheet closes. */
+  await pick(page, 'en', 'weight', '10');
+  await expect.poll(async () => shown(page, 'weight'), 'the picked weight is the one on the set').toBe(10);
+  await tap(page, 'en', 'logSet');
+  /* Wait on the set landing on the device, not on the confirmation: the flash
+     clears after 1.2 s, so it is a race, and the position on disk is the fact it
+     was standing in for. */
+  await expect.poll(
+    async () => (await readSnapshot(page))?.active?.session.entries[0].sets[0].done,
+    'the set is on disk',
+  ).toBe(true);
   return exercise;
 }
 
 /** A session in progress at set 2, with one set already logged, and a history. */
 function runningFixture() {
+  /* The screen keeps the numbers for the set the person is on in the running
+     session, and seeds them when it opens one. The fixture carries the draft it
+     would seed, so opening the screen writes nothing of its own and every write
+     these tests see is the one they caused. */
+  const active = {
+    ...runningSession('review-open'),
+    draft: { weight: 60, reps: 8, rir: 2, bodyweight: false, source: 'draft' },
+  };
   return emptySnapshot({
     sessions: [finishedSession('review-history')],
-    active: runningSession('review-open'),
+    active: active as ReturnType<typeof runningSession>,
     settings: { ...emptySnapshot().settings, onboarded: true },
   });
 }
 
 async function openSession(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Today' }).first().click();
-  await page.getByRole('button', { name: 'Continue your workout' }).click();
-  await expect(page.locator('.ld-session-main')).toBeVisible();
+  await enterSession(page, 'en');
+}
+
+/** Leaves a running rest. The bar is absent until the rest is over, and Skip rest is
+ *  the control that ends it early, so a test that needs the primary clears it first. */
+async function clearRest(page: Page): Promise<void> {
+  const skip = page.getByRole('button', { name: 'Skip rest', exact: true });
+  if (!(await skip.isVisible().catch(() => false))) return;
+  await skip.click();
+  await expect(page.locator('.ld-gm-primary'), 'the primary is back once the rest is over').toBeVisible();
 }
 
 async function chooseUnits(page: Page, value: 'kg' | 'lb'): Promise<void> {
@@ -101,7 +135,7 @@ test.describe('Save ordering', () => {
     await page.getByRole('button', { name: 'Continue your workout' }).click();
     await expect(page.locator('.ld-session-main')).toBeVisible();
     await expect(page.locator('.ld-session-exname')).toHaveText(exercise);
-    await expect(page.locator('.ld-session-meta')).toContainText('Set 2');
+    await expect(readout(page, 'set')).toContainText('Set 2');
   });
 
   test('an earlier edit that has not been drawn yet is not lost when the deferred write is cancelled', async ({ page }) => {
@@ -140,9 +174,12 @@ test.describe('Save ordering', () => {
     await freezeClock(page);
     await writesSettled(page);
 
-    await refuseNextWrite(page, 1);
     await page.getByRole('button', { name: 'Quick start' }).click();
     await expect(page.locator('.ld-session-main')).toBeVisible();
+    /* Quick start writes the new session straight away, so the refusal is armed
+       after it: the next put is the set's own. */
+    await writesSettled(page);
+    await refuseNextWrite(page, 1);
     await page.getByRole('button', { name: 'Log set' }).click();
 
     /* No false confirmation, and the failure is on screen. */
@@ -164,7 +201,10 @@ test.describe('Save ordering', () => {
 
     /* Logging the same set again goes through. */
     await page.getByRole('button', { name: 'Log set' }).click();
-    await expect(page.getByText('Set saved.')).toBeVisible();
+    await expect.poll(
+      async () => (await readSnapshot(page))?.active?.session.entries[0].sets[0].done,
+      'the retry put the set on disk',
+    ).toBe(true);
     await page.clock.runFor(5_000);
     await writesSettled(page);
 
@@ -183,7 +223,8 @@ test.describe('Save ordering', () => {
     await page.getByRole('button', { name: 'Quick start' }).click();
     await expect(page.locator('.ld-session-main')).toBeVisible();
     const exercise = await page.locator('.ld-session-exname').innerText();
-    for (let i = 0; i < 4; i += 1) await page.getByRole('button', { name: 'Weight +' }).click();
+    await pick(page, 'en', 'weight', '10');
+    await expect.poll(async () => shown(page, 'weight'), 'the picked weight is on the set').toBe(10);
 
     /* Catch the set's write in flight. */
     const preCommit = await readProbe(page);
@@ -217,8 +258,8 @@ test.describe('Save ordering', () => {
     await page.getByRole('button', { name: 'Continue your workout' }).click();
     await expect(page.locator('.ld-session-main')).toBeVisible();
     await expect(page.locator('.ld-session-exname')).toHaveText(exercise);
-    await expect(page.locator('.ld-session-meta')).toContainText('Set 1');
-    await expect(page.locator('.ld-timer')).toHaveCount(0);
+    await expect(readout(page, 'set')).toContainText('Set 1');
+    await expect(page.locator('.ld-timer'), 'the refused set started no rest').toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Log set' })).toBeVisible();
     await expect(page.getByText('Set saved.')).toHaveCount(0);
 
@@ -253,12 +294,15 @@ test.describe('Save ordering', () => {
     expect(afterRoutine?.active?.session.entries[0].sets[0].done, 'a routine save does not revive it').toBe(false);
     expect(afterRoutine?.active?.set).toBe(0);
 
-    /* An explicit retry: the confirmation waits for the write. */
+    /* An explicit retry: the set is polled onto the device, not the confirmation. */
     await page.getByRole('button', { name: 'Today' }).first().click();
     await page.getByRole('button', { name: 'Continue your workout' }).click();
-    await expect(page.locator('.ld-session-meta')).toContainText('Set 1');
+    await expect(readout(page, 'set')).toContainText('Set 1');
     await page.getByRole('button', { name: 'Log set' }).click();
-    await expect(page.getByText('Set saved.')).toBeVisible();
+    await expect.poll(
+      async () => (await readSnapshot(page))?.active?.session.entries[0].sets[0].done,
+      'the retry put the set on disk',
+    ).toBe(true);
     await writesSettled(page);
     const retried = await readSnapshot(page);
     expect(retried?.active?.set).toBe(1);
@@ -270,8 +314,14 @@ test.describe('Save ordering', () => {
     const oneSet = await readSnapshot(page);
     expect(oneSet?.active?.session.entries[0].sets.filter((s) => s.done)).toHaveLength(1);
     await page.getByRole('button', { name: 'Continue your workout' }).click();
+    /* The set logged before the reopen started a rest, and the rest outlives the
+       page: leave it before the primary is expected. */
+    await clearRest(page);
     await page.getByRole('button', { name: 'Log set' }).click();
-    await expect(page.getByText('Set saved.')).toBeVisible();
+    await expect.poll(
+      async () => (await readSnapshot(page))?.active?.session.entries[0].sets.filter((x) => x.done).length,
+      'the second set is on disk',
+    ).toBe(2);
     await writesSettled(page);
     const twoSets = await readSnapshot(page);
     expect(twoSets?.active?.session.entries[0].sets.filter((s) => s.done)).toHaveLength(2);
@@ -285,7 +335,7 @@ test.describe('Save ordering', () => {
     const original = await readSnapshot(page);
     expect(original?.active?.set, 'the fixture sits on set 2').toBe(1);
     await openSession(page);
-    await expect(page.locator('.ld-session-meta')).toContainText('Set 2');
+    await expect(readout(page, 'set')).toContainText('Set 2');
 
     /* Catch set A's write in flight. */
     await holdNextWrite(page);
@@ -300,7 +350,7 @@ test.describe('Save ordering', () => {
        through it, and the second set is blocked at the store. */
     await chooseUnits(page, 'lb');
     await openSession(page);
-    await expect(page.locator('.ld-session-meta'), 'the settled position, not the pending one').toContainText('Set 2');
+    await expect(readout(page, 'set'), 'the settled position, not the pending one').toContainText('Set 2');
     await expect(page.getByRole('button', { name: /saving/i }), 'a second set is blocked while the first is unresolved').toBeDisabled();
     expect((await readProbe(page)).started, 'no second set write was attempted').toBe(held.started);
     expect((await readSnapshot(page))?.active, 'nothing of the pending set is on disk').toEqual(original?.active);
@@ -309,7 +359,7 @@ test.describe('Save ordering', () => {
     await refuseNextWrite(page, 1);
     await releaseHeldWrite(page);
     await expect(page.locator('.ld-banner'), 'the refusal is on screen').toContainText('Could not save');
-    await expect(page.locator('.ld-session-meta'), 'the refused set did not move the position').toContainText('Set 2');
+    await expect(readout(page, 'set'), 'the refused set did not move the position').toContainText('Set 2');
 
     await page.clock.runFor(5_000);
     await writesSettled(page);
@@ -328,9 +378,12 @@ test.describe('Save ordering', () => {
 
     /* Logging the set now puts exactly that set on disk. */
     await openSession(page);
-    await expect(page.locator('.ld-session-meta')).toContainText('Set 2');
+    await expect(readout(page, 'set')).toContainText('Set 2');
     await page.getByRole('button', { name: 'Log set' }).click();
-    await expect(page.getByText('Set saved.')).toBeVisible();
+    await expect.poll(
+      async () => (await readSnapshot(page))?.active?.session.entries[0].sets.filter((x) => x.done).length,
+      'the set is on disk',
+    ).toBe(2);
     await writesSettled(page);
     const logged = await readSnapshot(page);
     expect(logged?.active?.set).toBe(2);

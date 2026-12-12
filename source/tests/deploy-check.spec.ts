@@ -80,7 +80,11 @@ for (const lang of ['en', 'ar'] as const) {
         const label = (await primary.innerText()).trim();
         const hook = await primary.getAttribute('data-gym');
         console.log(`[${lang}] primary="${label}" data-gym="${hook}"`);
-        await page.screenshot({ path: `/downloads/load-session-primary-${lang}.png`, fullPage: false });
+        /* A screenshot is evidence for a person, not part of the check: the runner has
+           no /downloads, and writing there failed the test on a path rather than on
+           the app. Only take it when a directory is named. */
+        const shots = process.env.LOAD_SHOT_DIR;
+        if (shots) await page.screenshot({ path: `${shots}/load-session-primary-${lang}.png`, fullPage: false });
         expect(label.length).toBeGreaterThan(0);
     });
 }

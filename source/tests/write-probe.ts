@@ -67,9 +67,10 @@ export async function installWriteProbe(page: Page, dbName = DB_NAME, store = 's
         probe.holdNext -= 1;
         const real = version === undefined ? open.call(this, db) : open.call(this, db, version);
         const shim = { result: null as unknown, onsuccess: null as (() => void) | null, onerror: null as (() => void) | null };
-        held.push({ shim, real });
+        const slot: any = { shim, real, released: false };
+        held.push(slot as any);
         probe.held += 1;
-        real.addEventListener('success', () => { shim.result = real.result; }, { once: true });
+        real.addEventListener('success', () => { shim.result = real.result; if (slot.released) shim.onsuccess?.(); }, { once: true });
         return shim as unknown as IDBOpenDBRequest;
       }
       const req = version === undefined ? open.call(this, db) : open.call(this, db, version);
@@ -167,7 +168,8 @@ export async function releaseHeldWrite(page: Page): Promise<void> {
     const slot = held.shift();
     if (!slot) throw new Error('nothing is held');
     probe.held -= 1;
-    slot.shim.onsuccess?.();
+    (slot as any).released = true;
+    if ((slot as any).shim.result) (slot as any).shim.onsuccess?.();
   }, { key: PROBE, heldKey: HELD });
 }
 

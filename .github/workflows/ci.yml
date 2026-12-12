@@ -56,10 +56,8 @@ jobs:
           cache: npm
           cache-dependency-path: source/package-lock.json
       - run: npm ci
-      - name: build the preview flavour (nutrition on, suffixed storage)
-        run: |
-          node scripts/flavor-preview.mjs
-          npm run build
+      - name: build the preview flavour (storage suffixed; nutrition comes from the source flag)
+        run: npm run build:preview
       - name: serve the built site at the preview path
         run: |
           node scripts/serve-preview.mjs &
@@ -68,6 +66,11 @@ jobs:
             sleep 0.5
           done
       - name: acceptance (Playwright, installed Chrome)
+        env:
+          # The build above is the preview flavour, so the suite has to expect the
+          # suffixed database names. This is the same value the build step put in
+          # the bundle; neither comes from the tree.
+          LOAD_DB_SUFFIX: '-preview'
         run: LOAD_BASE_URL=http://127.0.0.1:8080/load-fitness-preview/ npx playwright test
       - name: P0 negative control on a dev build
         run: node scripts/e2e.mjs --dev-control

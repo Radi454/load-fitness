@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { DB_SUFFIX } from '../src/lib/features';
+import { DB_SUFFIX as FEATURES_DB_SUFFIX } from '../src/lib/features';
 
 /* Shared helpers for the LOAD review tests.
  *
@@ -19,8 +19,11 @@ import { DB_SUFFIX } from '../src/lib/features';
  */
 
 /* The names the build under test actually uses. Production leaves them alone;
-   the preview build carries a suffix, and the same suite has to follow it rather
-   than pinning production's names. */
+   the preview build carries a suffix from its own build step (`npm run
+   build:preview`), and the suite is told which flavour it is pointed at through
+   LOAD_DB_SUFFIX, the same value that step put in the bundle. Neither comes from
+   an edited tree: the source always says what production says. */
+export const DB_SUFFIX = process.env.LOAD_DB_SUFFIX ?? FEATURES_DB_SUFFIX;
 export const DB_NAME = 'load-db' + DB_SUFFIX;
 export const NUTRITION_DB_NAME = 'load-nutrition' + DB_SUFFIX;
 export const DB_STORE = 'state';

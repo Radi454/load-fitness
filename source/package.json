@@ -9,6 +9,7 @@
     },
     "scripts": {
         "build": "node scripts/build.mjs",
+        "build:preview": "node scripts/build.mjs --preview",
         "build:dev": "node scripts/build.mjs --dev",
         "typecheck": "tsc --noEmit",
         "test": "node scripts/test.mjs",
@@ -17,6 +18,7 @@
         "test:e2e:sync": "node scripts/e2e-sync.mjs",
         "test:offline": "node scripts/offline.mjs",
         "check:bundle": "node scripts/check-bundle.mjs",
+        "check:upgrade": "node scripts/upgrade-storage.mjs --old main --new ..",
         "check:unused": "tsc --noEmit --noUnusedLocals --noUnusedParameters",
         "serve": "node scripts/serve.mjs",
         "verify": "npm run typecheck && npm test && npm run build && npm run check:bundle",

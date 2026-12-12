@@ -7,6 +7,12 @@
 export const NUTRITION = true;
 
 /* Build-time storage isolation. Empty in production, so the databases keep the
-   names real users already have data in. The preview build sets '-preview', so a
-   preview on the same origin cannot read or write the live app's data. */
-export const DB_SUFFIX = '-preview';
+   names real users already have data in: load-db and load-nutrition.
+
+   This file is the production truth, and production is the only flavour that
+   reads it: the preview build gets '-preview' from its own build step
+   (`npm run build:preview`), which esbuild writes into this module as it
+   bundles it. The suffix therefore never sits in the tree waiting for the next
+   production build to pick it up, and `npm run build` refuses to emit anything
+   if this line is not empty. */
+export const DB_SUFFIX = '';

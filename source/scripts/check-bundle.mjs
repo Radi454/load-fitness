@@ -7,6 +7,7 @@
  */
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { previewSuffixFindings } from './production-suffix-guard.mjs';
 
 const repoDir = path.resolve(import.meta.dirname, '..', '..');
 const assetsDir = path.join(repoDir, 'assets');
@@ -60,13 +61,23 @@ if (!files.length) {
 let bad = 0;
 for (const file of files) {
     const js = await readFile(path.join(assetsDir, file), 'utf8');
+    let findings = 0;
     for (const [marker, what] of MARKERS) {
         if (js.includes(marker)) {
             console.error(`check-bundle: assets/${file} contains ${JSON.stringify(marker)} (${what})`);
-            bad += 1;
+            findings += 1;
         }
     }
-    console.log(`check-bundle: assets/${file} clean (${(js.length / 1024 / 1024).toFixed(1)} MB)`);
+    /* The storage scope of the artifact Pages serves. A bundle carrying the
+       preview suffix opens load-db-preview next to the data real users have, so
+       the app comes up looking wiped; that is a data-loss release, not a style
+       problem, and it is caught here as well as in the build that emits it. */
+    for (const finding of previewSuffixFindings(js)) {
+        console.error(`check-bundle: assets/${file} carries ${JSON.stringify(finding.marker)} (${finding.what})`);
+        findings += 1;
+    }
+    bad += findings;
+    if (!findings) console.log(`check-bundle: assets/${file} clean (${(js.length / 1024 / 1024).toFixed(1)} MB)`);
 }
 
 /* The offline worker ships as well, and it must still name the account paths it

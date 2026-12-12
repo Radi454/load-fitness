@@ -3,6 +3,7 @@ import type { Browser, BrowserContext, Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { Client } from 'pg';
 import { emptySnapshot, readSnapshot, resolveDbName, seed } from './load-helpers';
+import { action, tap, tapSheet } from './gym-helpers';
 import type { Snapshot } from './load-helpers';
 
 /* The harness the two-device specs share: two browser contexts that share nothing
@@ -251,13 +252,25 @@ export async function snapshotIn(page: Page, dbName: string): Promise<Snapshot |
     );
 }
 
+/** How many sets the open session on this page has recorded on the device. */
+async function doneSets(page: Page): Promise<number> {
+    const active = (await readSnapshot(page))?.active;
+    if (!active) return 0;
+    return active.session.entries.flatMap((e) => e.sets).filter((s) => s.done).length;
+}
+
 /** Starts a workout and logs one set without finishing it: the open workout the
- *  guide's screen-ownership line is about. */
+ *  guide's screen-ownership line is about.
+ *
+ *  The path is the gym screen's own, named once in tests/gym-helpers.ts: quick start,
+ *  then the session's one primary button. The confirmation is a flash that clears
+ *  itself after 1.2 s, so the wait is the set reaching the device, which is the fact
+ *  every caller of this helper depends on. */
 export async function startWorkoutAndLogSet(page: Page): Promise<void> {
-    await page.getByRole('button', { name: 'Quick start' }).click();
-    await expect(page.locator('.ld-session-main')).toBeVisible();
-    await page.getByRole('button', { name: 'Log set' }).click();
-    await expect(page.getByText('Set saved.')).toBeVisible();
+    await action(page, 'en', 'quickStart').click();
+    await expect(page.locator('[data-gym="set"]'), 'the session screen is open').toBeVisible();
+    await tap(page, 'en', 'logSet');
+    await expect.poll(async () => doneSets(page), { timeout: 15_000 }).toBe(1);
 }
 
 /** Settings, then the same Sync card signIn uses, then Sign out - the control the app
@@ -272,12 +285,13 @@ export async function signOut(page: Page): Promise<void> {
     await expect(page.getByRole('button', { name: 'Quick start' })).toBeVisible({ timeout: 20_000 });
 }
 
+/** One workout, logged and closed the way the screen asks for it: the set, then the
+ *  session closed from its own summary sheet, whose own Finish session is what writes
+ *  it. A session ended before its last set is closed from 'Session summary'; on the
+ *  last set the primary itself reads Finish session and opens that sheet. */
 export async function logOneWorkout(page: Page): Promise<void> {
-    await page.getByRole('button', { name: 'Quick start' }).click();
-    await expect(page.locator('.ld-session-main')).toBeVisible();
-    await page.getByRole('button', { name: 'Log set' }).click();
-    await expect(page.getByText('Set saved.')).toBeVisible();
-    await page.getByRole('button', { name: 'Finish', exact: true }).first().click();
-    await page.getByRole('button', { name: 'Finish workout' }).click();
+    await startWorkoutAndLogSet(page);
+    await tap(page, 'en', 'openSummary');
+    await tapSheet(page, 'en', 'finishSession');
     await expect.poll(async () => (await readSnapshot(page))?.sessions.length ?? 0, { timeout: 15_000 }).toBe(1);
 }

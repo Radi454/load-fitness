@@ -27,6 +27,9 @@ export type WriteProbe = {
   holdNext: number;
   held: number;
   failWhen: ((snapshot: unknown) => boolean) | null;
+  /* Keeps failWhen armed after it matches, so every write that carries the state is
+     refused rather than only the first one. */
+  failWhenSticky: boolean;
   /* Additive, for diagnosis: the phase each put carried, in the order the puts were
      issued, and whether a hold was armed at that moment. Reading it answers "which write
      did my hold catch, and what did the last one carry" without guessing. */
@@ -50,6 +53,7 @@ export async function installWriteProbe(page: Page, dbName = DB_NAME, store = 's
     const probe = {
       opens: 0, puts: 0, started: 0, settled: 0, failed: 0, failNext: 0, maxConcurrent: 0, holdNext: 0, held: 0,
       failWhen: null as ((snapshot: unknown) => boolean) | null,
+      failWhenSticky: false,
       phases: [] as { phase: string | null; set: number | null; done: number | null; holdNext: number }[],
       failWhenChecks: 0,
       failWhenHits: 0,
@@ -121,7 +125,7 @@ export async function installWriteProbe(page: Page, dbName = DB_NAME, store = 's
       }
       if (probe.failNext > 0 || matches) {
         if (probe.failNext > 0) probe.failNext -= 1;
-        else probe.failWhen = null;
+        else if (!probe.failWhenSticky) probe.failWhen = null;
         tx.abort();
         throw new DOMException('forced write failure', 'InvalidStateError');
       }
@@ -180,10 +184,21 @@ export async function refuseNextWrite(page: Page, count = 1): Promise<void> {
 }
 
 /** Refuses the next write whose snapshot matches, whatever else the queue does. */
-export async function refuseWriteCarrying(page: Page, carries: (snapshot: never) => boolean): Promise<void> {
-  await page.evaluate(({ key, src }) => {
-    const probe = (window as unknown as Record<string, { failWhen: ((s: unknown) => boolean) | null }>)[key];
+export async function refuseWriteCarrying(page: Page, carries: (snapshot: never) => boolean, sticky = false): Promise<void> {
+  await page.evaluate(({ key, src, keep }) => {
+    const probe = (window as unknown as Record<string, { failWhen: ((s: unknown) => boolean) | null; failWhenSticky: boolean }>)[key];
     /* eslint-disable-next-line no-new-func */
     probe.failWhen = new Function('snap', `return (${src})(snap);`) as (s: unknown) => boolean;
-  }, { key: PROBE, src: carries.toString() });
+    probe.failWhenSticky = keep;
+  }, { key: PROBE, src: carries.toString(), keep: sticky });
+}
+
+/** Stops refusing writes. */
+export async function clearRefusals(page: Page): Promise<void> {
+  await page.evaluate((key) => {
+    const probe = (window as unknown as Record<string, { failNext: number; failWhen: ((s: unknown) => boolean) | null; failWhenSticky: boolean }>)[key];
+    probe.failNext = 0;
+    probe.failWhen = null;
+    probe.failWhenSticky = false;
+  }, PROBE);
 }

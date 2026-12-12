@@ -200,7 +200,7 @@ test('Skip rest while the rest write is unresolved keeps the confirmed set', asy
      happens before anything is waiting on it and the writes below are somebody else's.
      held alone is a weak claim, since a read opens the database too, which is why the
      phase log below is what decides. */
-  await expect.poll(async () => (await readProbe(page)).held, { timeout: 5_000 }).toBeGreaterThan(0);
+  await expect.poll(async () => (await readProbe(page)).held, { timeout: 5_000, intervals: [250] }).toBeGreaterThan(0);
   await releaseHeldWrite(page);
   await page.clock.runFor(5_000);
   await writesSettled(page);
@@ -363,7 +363,10 @@ for (const run of [1, 2, 3]) {
     await releaseHeldWrite(page);
     await page.clock.runFor(1_000);
     await writesSettled(page);
-    await expect.poll(async () => (await readProbe(page)).failed, { timeout: 15_000 })
+    /* intervals, not a sleep: expect.poll re-reads with almost no gap and every read is a
+       page.evaluate, so back to back they hold the page's JS thread and the IDB abort
+       callback this waits for never gets a slot. Spaced reads let it run. */
+    await expect.poll(async () => (await readProbe(page)).failed, { timeout: 15_000, intervals: [250] })
       .toBeGreaterThan(failedBefore);
     await tap(page, 'en', 'openSummary');
     await tapSheet(page, 'en', 'finishSession');
@@ -439,7 +442,7 @@ for (const which of ['reps', 'weight'] as const) {
     await releaseHeldWrite(page);
     /* The confirmation flash clears after 1.2 s, so waiting on it is a race: wait on the
        set landing on the device, which is what the flash stands in for. */
-    await expect.poll(async () => doneInFirstEntry(await readSnapshot(page)), { timeout: 15_000 }).toBe(2);
+    await expect.poll(async () => doneInFirstEntry(await readSnapshot(page)), { timeout: 15_000, intervals: [250] }).toBe(2);
     await page.clock.runFor(5_000);
     await writesSettled(page);
 

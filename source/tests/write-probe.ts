@@ -31,6 +31,11 @@ export type WriteProbe = {
      issued, and whether a hold was armed at that moment. Reading it answers "which write
      did my hold catch, and what did the last one carry" without guessing. */
   phases: { phase: string | null; set: number | null; done: number | null; holdNext: number }[];
+  /* How many puts were offered to failWhen, and how many it matched. A refusal that never
+     fires is either a predicate that never matched or a put that never happened, and this
+     tells the two apart. */
+  failWhenChecks: number;
+  failWhenHits: number;
 };
 
 const PROBE = '__loadWriteProbe';
@@ -46,6 +51,8 @@ export async function installWriteProbe(page: Page, dbName = DB_NAME, store = 's
       opens: 0, puts: 0, started: 0, settled: 0, failed: 0, failNext: 0, maxConcurrent: 0, holdNext: 0, held: 0,
       failWhen: null as ((snapshot: unknown) => boolean) | null,
       phases: [] as { phase: string | null; set: number | null; done: number | null; holdNext: number }[],
+      failWhenChecks: 0,
+      failWhenHits: 0,
     };
     type Slot = { shim: { result: unknown; onsuccess: (() => void) | null; onerror: (() => void) | null }; real: IDBOpenDBRequest };
     const held: Slot[] = [];
@@ -105,7 +112,12 @@ export async function installWriteProbe(page: Page, dbName = DB_NAME, store = 's
           holdNext: probe.holdNext,
         });
       }
-      const matches = probe.failWhen ? probe.failWhen(args[0]) : false;
+      let matches = false;
+      if (probe.failWhen) {
+        probe.failWhenChecks += 1;
+        matches = probe.failWhen(args[0]);
+        if (matches) probe.failWhenHits += 1;
+      }
       if (probe.failNext > 0 || matches) {
         if (probe.failNext > 0) probe.failNext -= 1;
         else probe.failWhen = null;

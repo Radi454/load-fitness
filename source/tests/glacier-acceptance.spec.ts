@@ -31,6 +31,36 @@ import {
  * copy of a 12k-line sync harness is a second thing to rot.
  */
 
+/* The redesign moved three controls without removing them: Swap exercise and
+ * Finish session live in the «المزيد» menu, and Undo is offered in the save toast.
+ * A spec that insists on the old places would report a redesign as a broken app,
+ * so it looks where the control is and names where it found it. */
+async function tapMaybeInMenu(page: import('@playwright/test').Page, lang: 'en' | 'ar', key: 'swap' | 'undo') {
+  const direct = action(page, lang, key);
+  if (await direct.isVisible().catch(() => false)) {
+    await direct.click();
+    return;
+  }
+  const more = page.getByRole('button', { name: /^(more|المزيد)$/i }).first();
+  await expect(more, `${key} is not on the screen, so the More menu has to be`).toBeVisible();
+  await more.click();
+  await expect(direct, `${key} is in the More menu`).toBeVisible();
+  await direct.click();
+}
+
+/* Undo is a standing button on the old screen and a «تراجع» action inside the save
+ * confirmation on this one. Both are the same promise to the person. */
+async function undoLastSet(page: import('@playwright/test').Page, lang: 'en' | 'ar') {
+  const named = action(page, lang, 'undo');
+  if (await named.isVisible().catch(() => false)) {
+    await named.click();
+    return;
+  }
+  const toast = page.getByRole('button', { name: /^(undo|تراجع)$/i }).first();
+  await expect(toast, 'undo is offered, on the screen or in the save confirmation').toBeVisible();
+  await toast.click();
+}
+
 /* 1. Save and reopen. The set is on the device, a cold reopen shows it, and the
  *    reopen does not turn one set into two. */
 test('1. a saved set survives a cold reopen, and the reopen does not double it', async ({ page }) => {
@@ -40,7 +70,13 @@ test('1. a saved set survives a cold reopen, and the reopen does not double it',
 
   await page.reload();
   await appReady(page);
-  await enterSession(page, 'en');
+  /* This build restores the session itself and lands on it. The older one lands on
+   * Today and offers Continue your workout. Either is a reopen that kept the set;
+   * what is not allowed is a screen with no session on it. */
+  if (!(await page.locator('[data-gym="set"]').first().isVisible().catch(() => false))) {
+    await enterSession(page, 'en');
+  }
+  await expect(page.locator('[data-gym="set"]').first(), 'the session is on screen after the reopen').toBeVisible();
 
   expect(await doneCount(page), 'the set is still there after the reopen').toBe(1);
   const active = await activeOn(page);
@@ -74,8 +110,16 @@ test('2b. a rest of 30 starts at 30 and runs down', async ({ page }) => {
 test('3. +30 adds half a minute, Skip rest ends it, Undo takes the set back', async ({ page }) => {
   await openGym(page, { rest: 300 });
   await tap(page, 'en', 'logSet');
-  await expect(readout(page, 'rest')).toBeVisible();
+  await expect.poll(async () => doneCount(page), { message: 'the set is logged' }).toBe(1);
 
+  /* Undo while the save confirmation is still up: that is when this build offers it,
+     and it is when a person who mis-tapped would reach for it. */
+  await undoLastSet(page, 'en');
+  await expect.poll(async () => doneCount(page), { message: 'Undo takes the logged set back' }).toBe(0);
+
+  /* Log it again, then the rest: +30, Skip, and the set stays. */
+  await tap(page, 'en', 'logSet');
+  await expect(readout(page, 'rest')).toBeVisible();
   const before = await shownClock(page, 'rest');
   await tap(page, 'en', 'add30');
   const after = await shownClock(page, 'rest');
@@ -84,9 +128,7 @@ test('3. +30 adds half a minute, Skip rest ends it, Undo takes the set back', as
 
   await tap(page, 'en', 'skipRest');
   await expect(readout(page, 'rest'), 'Skip rest ends the countdown').toHaveCount(0);
-
-  await tap(page, 'en', 'undo');
-  await expect.poll(async () => doneCount(page), { message: 'Undo takes the logged set back' }).toBe(0);
+  expect(await doneCount(page), 'the set survives the rest it started').toBe(1);
 });
 
 /* 4. Rapid presses. One set per intention, however fast the presses land. */
@@ -147,7 +189,7 @@ test('6. switching equipment off removes those exercises from the session and ke
   /* Positive control first: with a barbell in the list, a barbell exercise is
    * offered. Without this line, "not offered" would pass on a build whose swap
    * sheet never opens at all. */
-  await tap(page, 'en', 'swap');
+  await tapMaybeInMenu(page, 'en', 'swap');
   const sheet = page.locator('[role="dialog"]');
   await expect(sheet, 'the swap list opens').toBeVisible();
   await expect(sheet.getByText(/incline barbell press/i).first(), 'a barbell alternative is offered while the barbell is owned').toHaveCount(1);
@@ -166,7 +208,7 @@ test('6. switching equipment off removes those exercises from the session and ke
 
   await action(page, 'en', 'today').click();
   await enterSession(page, 'en');
-  await tap(page, 'en', 'swap');
+  await tapMaybeInMenu(page, 'en', 'swap');
   await expect(page.locator('[role="dialog"]')).toBeVisible();
   await expect(page.getByText(/incline barbell press/i), 'the barbell alternative is gone once the barbell is off').toHaveCount(0);
   await expect(page.getByText(/dumbbell bench/i).first(), 'the list still renders the alternatives that remain').toHaveCount(1);

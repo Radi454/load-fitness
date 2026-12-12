@@ -24,12 +24,14 @@ const WORDS = {
         kcal: 'Calories', cont: 'Add and add another', done: 'Done', meal: 'Breakfast',
         addFood: /^(Add food|Add your first meal)$/,
         repeatOpen: 'Repeat from a past day', repeatAll: 'Repeat the whole meal',
+        nextDay: 'Next day', prevDay: 'Previous day',
     },
     ar: {
         caloriesOnly: 'سعرات فقط', foodName: 'اسم الصنف', amount: 'الكمية اللي الملصق ليها',
         kcal: 'السعرات', cont: 'أضف وكمّل', done: 'خلصت', meal: 'فطار',
         addFood: /^(أضف أكل|أضف أول أكلة)$/,
         repeatOpen: 'كرّر من يوم سابق', repeatAll: 'كرّر الوجبة كلها',
+        nextDay: 'اليوم التالي', prevDay: 'اليوم السابق',
     },
 } as const;
 
@@ -58,7 +60,10 @@ async function dayKcal(page: import('@playwright/test').Page): Promise<number> {
 for (const lang of ['en', 'ar'] as const) {
     test(`${lang}: a repeated meal is written at the amounts confirmed in the sheet`, async ({ page }) => {
         const w = WORDS[lang];
-        await seed(page, emptySnapshot());
+        /* The profile's language is seeded, not assumed: a default profile is
+           English, so an Arabic case that never set it was driving the English
+           screen with Arabic selectors and waiting out its own timeout. */
+        await seed(page, emptySnapshot({ settings: { ...emptySnapshot().settings, lang } }));
         await page.goto('#nutrition');
         await appReady(page);
         await logTwoItems(page, lang);
@@ -69,7 +74,7 @@ for (const lang of ['en', 'ar'] as const) {
             return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         });
 
-        await page.getByRole('button', { name: 'Next day' }).click();
+        await page.getByRole('button', { name: w.nextDay }).click();
         await page.getByRole('button', { name: w.repeatOpen }).click();
         await page.locator('.ld-sheet input[type="date"]').first().fill(today);
 
@@ -94,7 +99,7 @@ for (const lang of ['en', 'ar'] as const) {
         await expect.poll(async () => (await nutritionCounts(page))?.entries ?? -1, { timeout: 15_000 }).toBe(4);
 
         /* The day it was copied from still holds its own two items at 310. */
-        await page.getByRole('button', { name: 'Previous day' }).click();
+        await page.getByRole('button', { name: w.prevDay }).click();
         await expect.poll(async () => dayKcal(page), { timeout: 15_000 }).toBe(TOTAL);
         await expect.poll(async () => page.locator('.ld-nt-entry').count(), { timeout: 15_000 }).toBe(2);
     });

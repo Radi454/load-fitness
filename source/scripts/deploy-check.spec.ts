@@ -1,13 +1,23 @@
-/* Deploy-time verification against the DEPLOYED preview build.
-   Not part of the repo: written in the RC worktree, run once, never committed.
+/* Deploy-time verification against the DEPLOYED preview build. Run by hand, not by
+   the suite.
+   It was written in the RC worktree, run once and never meant to be committed, and it
+   was committed by accident. It lives in scripts/ rather than tests/ for one reason:
+   its language step waits on a control that a local build does not render, so inside
+   tests/ it hung for 30s in every acceptance run that was not pointed at the deployed
+   site and read as a red. The guard below refuses to run it anywhere else, so the file
+   can be kept as the manual check it is without lying to the suite.
+   Run it as: LOAD_BASE_URL=https://radi454.github.io/load-fitness-preview/<sha>/ \
+              npx playwright test scripts/deploy-check.spec.ts */
+import { test, expect } from '@playwright/test';
 
-   Two jobs:
+const DEPLOYED = /^https?:\/\/radi454\.github\.io\/load-fitness-preview\/[0-9a-f]{7}\/?$/;
+test.skip(!DEPLOYED.test(process.env.LOAD_BASE_URL || ''), 'the deploy check runs against a deployed preview build only');
+
+/* Two jobs:
    1. the runtime half of the raw-key gate, walked through the real UI because the
       shipped gate relies on ?dev= params that the production build compiles out;
    2. a screenshot of the gym session screen in both languages with the primary
       action visible and pressable, since the store change touches that path. */
-import { test, expect } from '@playwright/test';
-
 const CAMEL = /(^|[^A-Za-z])([a-z][A-Za-z0-9]*[A-Z][A-Za-z0-9]*)([^A-Za-z]|$)/g;
 const ALLOWED = new Set(['e1RM']);
 const ROUTES = ['today', 'plans', 'library', 'progress', 'nutrition', 'settings', 'build', 'cardio'];

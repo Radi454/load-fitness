@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { Exercise } from './lib/types';
 import { EX_IMG } from './data/media';
+import { REGION_PLATES } from './data/plate-sizes';
 
 export function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
     return <div className={`ld-card ${className}`}>{children}</div>;
@@ -126,7 +127,12 @@ export function Line({ points, height = 64, accent }: { points: number[]; height
 }
 
 export function Figure({ ex, height = 168, playing = true }: { ex: Exercise; height?: number; playing?: boolean }) {
-    const imgs = ex.ek ? EX_IMG[ex.ek] : undefined;
+    /* A plate is drawn only when it is a whole figure. The set is mixed: 0130 is
+       a torso with no head and no legs, and drawing it on a screen that says
+       "goblet squat" is worse than drawing nothing. The rule is the file's own
+       size (scripts/plate-audit.mjs), never the exercise it is meant to be,
+       because the mapping is the thing that was wrong. */
+    const imgs = ex.ek && !REGION_PLATES.has(ex.ek) ? EX_IMG[ex.ek] : undefined;
     if (!imgs) return <div className="ld-fig-icon" style={{ height }}><Icon name={ex.icon || 'other'} size={Math.round(height * 0.55)} /></div>;
     return <div className="ld-fig" style={{ height }} aria-hidden="true">
         <div className={`ld-fig-a${playing ? ' is-anim' : ''}`} style={{ WebkitMaskImage: `url(${imgs[0]})`, maskImage: `url(${imgs[0]})` }} />

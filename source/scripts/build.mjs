@@ -11,10 +11,23 @@
    Node version is pinned in package.json (engines) and .nvmrc.
 */
 import { build } from 'esbuild';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFile, writeFile, readdir, rm, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { previewSuffixFindings, PREVIEW_SUFFIX } from './production-suffix-guard.mjs';
+
+/* The plate audit runs with every build: it prints how many exercises have a
+   whole figure and which ids do not, and fails the build when the generated map
+   no longer matches the art. A guard that only runs when someone remembers is a
+   guard that rots. */
+const audit = spawnSync(process.execPath, [path.join(import.meta.dirname, 'plate-audit.mjs')], { encoding: 'utf8' });
+if (audit.status !== 0) {
+    process.stderr.write(audit.stdout || '');
+    process.stderr.write(audit.stderr || '');
+    throw new Error('the plate audit failed: fix the art or run node scripts/plate-audit.mjs --write');
+}
+process.stdout.write(audit.stdout.split('\n').filter((l) => l.includes('plate-audit:')).join('\n') + '\n');
 
 const sourceDir = path.resolve(import.meta.dirname, '..');
 const repoDir = path.resolve(sourceDir, '..');

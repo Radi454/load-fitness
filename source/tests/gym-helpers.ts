@@ -81,6 +81,11 @@ const L = {
   defaultWeight: { en: /default weight/i, ar: /الوزن الافتراضي/ },
   defaultReps: { en: /default reps/i, ar: /العدّات الافتراضية/ },
   measureSetTime: { en: /measure set time/i, ar: /قياس وقت المجموعة/ },
+  /* The three controls the acceptance list names by their own words. They are here
+     for the same reason as the rest: one place to change when a screen renames one. */
+  howTo: { en: /^how to do it$/i, ar: /^طريقة الأداء$/ },
+  undo: { en: /^undo last set$/i, ar: /^رجّع آخر مجموعة$/ },
+  swap: { en: /^swap exercise$/i, ar: /^بدّل التمرين$/ },
 } as const;
 
 export type LabelKey = keyof typeof L;

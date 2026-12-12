@@ -15,7 +15,6 @@ import { sessionName } from './shared';
 import { countPhrase } from '../i18n';
 
 const DAY = 86400000;
-const HERO_ART = __HERO_URL__;
 
 /** Local midnight for a timestamp, so "which day was this" is the device's day. */
 function dayStart(ts: number): number {
@@ -115,7 +114,7 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
             meta={activeEntry
                 ? `${EX_BY_ID[activeEntry.exId]?.name[lang] || ''} · ${t('setOf')} ${Math.min(active.set + 1, activeEntry.sets.length)} ${t('of')} ${activeEntry.sets.length}`
                 : undefined}
-            image={HERO_ART}
+            figure={activeEntry ? activeEntry.exId : undefined}
             action={<>
                 <Cta onClick={() => go('session')}>{t('resumeWorkout')}<Icon name="chevron" size={16} /></Cta>
                 {previewNext ? <Cta quiet onClick={previewNext}>{t('nextPreview')}</Cta> : null}
@@ -126,7 +125,7 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
             kicker={t('todayWorkout')}
             title={sessionName(prepared.entries, lang)}
             meta={`${countPhrase(lang, prepared.entries.length, 'exercise')} · ${t('aboutMin')} ${countPhrase(lang, prepared.minutes, 'minute')}`}
-            image={HERO_ART}
+            figure={prepared.entries[0] ? prepared.entries[0].exId : undefined}
             action={<>
                 <Cta onClick={startPlan} ariaLabel={t('startNow')}>{t('startNow')}<Icon name="chevron" size={16} /></Cta>
                 <Cta quiet onClick={() => startSession(sessionEntries, sessionName(sessionEntries, lang))}>{t('quickStart')}</Cta>
@@ -137,7 +136,7 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
             kicker={t('freeSession')}
             title={sessionName(sessionEntries, lang)}
             meta={`${countPhrase(lang, sessionEntries.length, 'exercise')} · ${t('aboutMin')} ${countPhrase(lang, minutes, 'minute')}`}
-            image={HERO_ART}
+            figure={sessionEntries[0] ? sessionEntries[0].exId : undefined}
             action={<Cta onClick={() => startSession(sessionEntries, sessionName(sessionEntries, lang))} ariaLabel={t('startNow')}>{t('startNow')}<Icon name="chevron" size={16} /></Cta>}
         /> : null}
 

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { Exercise } from './lib/types';
 import { EX_IMG } from './data/media';
+import { EX_BY_ID } from './data/exercises';
 
 export function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
     return <div className={`ld-card ${className}`}>{children}</div>;
@@ -315,11 +316,15 @@ export function PageTitle({ title, sub, backLabel, onBack }: { title: string; su
 /** The one card a destination leads with: what the session is, how long it
  *  takes, and the single press that starts or continues it. The photo sits on a
  *  calm panel so the card stays light and the words keep their contrast. */
-export function SessionCard({ kicker, title, meta, image, imageAlt, action, live }: {
+export function SessionCard({ kicker, title, meta, figure, action, live }: {
     kicker?: string; title: string; meta?: React.ReactNode;
-    image?: string; imageAlt?: string; action?: React.ReactNode; live?: boolean;
+    /* The exercise the card is about, drawn from the licensed art the app
+       already carries and attributes in Settings. No photograph is used here:
+       the screen shows the movement, not a model. */
+    figure?: string; action?: React.ReactNode; live?: boolean;
 }) {
-    return <section className={`gb-session${live ? ' is-live' : ''}${image ? '' : ' no-art'}`}>
+    const art = figure && EX_BY_ID[figure] ? EX_BY_ID[figure] : null;
+    return <section className={`gb-session${live ? ' is-live' : ''}${art ? '' : ' no-art'}`}>
         <div className="gb-session-txt">
             {kicker ? <div className="gb-session-k">
                 {live ? <span className="gb-live" aria-hidden="true" /> : null}
@@ -329,9 +334,7 @@ export function SessionCard({ kicker, title, meta, image, imageAlt, action, live
             {meta ? <div className="gb-session-m">{meta}</div> : null}
             {action ? <div className="gb-session-a">{action}</div> : null}
         </div>
-        {image ? <div className="gb-session-art">
-            <img src={image} alt={imageAlt || ''} loading="eager" decoding="async" />
-        </div> : null}
+        {art ? <div className="gb-session-art"><Figure ex={art} height={150} playing={false} /></div> : null}
     </section>;
 }
 

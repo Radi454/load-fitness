@@ -796,3 +796,8 @@ body { background: var(--ld-bg); }
    the same glyph is mirrored rather than a second path being kept. */
 .ld-app[dir=rtl] .gb-cta svg,
 .ld-app[dir=rtl] .gb-cta-quiet svg { transform: scaleX(-1); }
+
+/* The session card's art panel holds the movement, drawn from the app's own
+   licensed art, on the same calm panel the photo used to sit on. */
+.gb-session-art { display: flex; align-items: center; justify-content: center; padding: 12px 10px; }
+.gb-session-art .ld-fig { color: var(--ld-ink); }

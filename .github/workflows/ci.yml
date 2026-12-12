@@ -156,12 +156,8 @@ jobs:
           fi
           echo "all eight values are present (values are never printed)"
       - name: no spec may clear a table on a project we do not own
-        run: |
-          if grep -rn "truncate" tests/*.spec.ts; then
-            echo "::error::a spec contains a truncate: the hosted mode runs against a project that is not ours"
-            exit 1
-          fi
-          echo "no spec truncates a table"
+        working-directory: source
+        run: node scripts/check-no-truncate.mjs
       - name: the suite is collected, not skipped
         run: |
           LOAD_SYNC_SPECS=1 LOAD_SYNC_API_ONLY=1 \

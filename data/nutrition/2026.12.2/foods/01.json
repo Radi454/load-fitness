@@ -1,0 +1,752 @@
+{
+  "releaseId": "2026.12.2",
+  "foods": {
+    "usda-167765": {
+      "foodId": "usda-167765",
+      "revision": 1,
+      "names": {
+        "en": "Watermelon, raw",
+        "ar": "بطيخ",
+        "aliases": [
+          "بطيخ",
+          "watermelon"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "167765",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 30,
+        "protein_g": 0.61,
+        "carb_g": 7.55,
+        "fat_g": 0.15,
+        "fiber_g": 0.4,
+        "sugar_g": 6.2,
+        "satfat_g": 0.016,
+        "vitamin_a_rae": 28,
+        "vitamin_c": 8.1,
+        "vitamin_d": 0,
+        "vitamin_e": 0.05,
+        "vitamin_k": 0.1,
+        "thiamin_b1": 0.033,
+        "riboflavin_b2": 0.021,
+        "niacin_b3": 0.178,
+        "vitamin_b6": 0.045,
+        "folate_dfe": 3,
+        "vitamin_b12": 0,
+        "calcium": 7,
+        "iron": 0.24,
+        "magnesium": 10,
+        "potassium": 112,
+        "sodium": 1,
+        "zinc": 0.1,
+        "phosphorus": 11,
+        "selenium": 0.4
+      },
+      "portions": [
+        {
+          "id": "usda-167765-p1",
+          "label": {
+            "en": "1 cup, balls",
+            "ar": null
+          },
+          "amount": 154,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-167765-p2",
+          "label": {
+            "en": "1 cup, diced",
+            "ar": null
+          },
+          "amount": 152,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-167765-p3",
+          "label": {
+            "en": "1 melon (15\" long x 7-1/2\" dia)",
+            "ar": null
+          },
+          "amount": 4518,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-167765-p4",
+          "label": {
+            "en": "1 wedge (approx 1/16 of melon)",
+            "ar": null
+          },
+          "amount": 286,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-167765-p5",
+          "label": {
+            "en": "10 watermelon balls",
+            "ar": null
+          },
+          "amount": 122,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-167765-p6",
+          "label": {
+            "en": "1 NLEA serving",
+            "ar": null
+          },
+          "amount": 280,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-168575": {
+      "foodId": "usda-168575",
+      "revision": 1,
+      "names": {
+        "en": "Grape leaves, raw",
+        "ar": "ورق عنب",
+        "aliases": [
+          "ورق عنب",
+          "grape leaves",
+          "vine leaves"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "168575",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 93,
+        "protein_g": 5.6,
+        "carb_g": 17.31,
+        "fat_g": 2.12,
+        "fiber_g": 11,
+        "sugar_g": 6.3,
+        "satfat_g": 0.336,
+        "vitamin_a_rae": 1376,
+        "vitamin_c": 11.1,
+        "vitamin_d": 0,
+        "vitamin_e": 2,
+        "vitamin_k": 108.6,
+        "thiamin_b1": 0.04,
+        "riboflavin_b2": 0.354,
+        "niacin_b3": 2.362,
+        "vitamin_b6": 0.4,
+        "folate_dfe": 83,
+        "vitamin_b12": 0,
+        "calcium": 363,
+        "iron": 2.63,
+        "magnesium": 95,
+        "potassium": 272,
+        "sodium": 9,
+        "zinc": 0.67,
+        "phosphorus": 91,
+        "selenium": 0.9
+      },
+      "portions": [
+        {
+          "id": "usda-168575-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "1 كوب"
+          },
+          "amount": 14,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-168575-p2",
+          "label": {
+            "en": "1 leaf",
+            "ar": null
+          },
+          "amount": 3,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-168878": {
+      "foodId": "usda-168878",
+      "revision": 1,
+      "names": {
+        "en": "Rice, white, long-grain, regular, enriched, cooked",
+        "ar": "رز أبيض مطبوخ",
+        "aliases": [
+          "رز",
+          "أرز",
+          "ارز",
+          "rice",
+          "Rice, white, long-grain, cooked"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "168878",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 130,
+        "protein_g": 2.69,
+        "carb_g": 28.17,
+        "fat_g": 0.28,
+        "fiber_g": 0.4,
+        "sugar_g": 0.05,
+        "satfat_g": 0.077,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 0,
+        "vitamin_d": 0,
+        "vitamin_e": 0.04,
+        "vitamin_k": 0,
+        "thiamin_b1": 0.163,
+        "riboflavin_b2": 0.013,
+        "niacin_b3": 1.476,
+        "vitamin_b6": 0.093,
+        "folate_dfe": 97,
+        "vitamin_b12": 0,
+        "calcium": 10,
+        "iron": 1.2,
+        "magnesium": 12,
+        "potassium": 35,
+        "sodium": 1,
+        "zinc": 0.49,
+        "phosphorus": 43,
+        "selenium": 7.5
+      },
+      "portions": [
+        {
+          "id": "usda-168878-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "1 كوب"
+          },
+          "amount": 158,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-170189": {
+      "foodId": "usda-170189",
+      "revision": 1,
+      "names": {
+        "en": "Seeds, sesame butter, tahini, from roasted and toasted kernels (most common type)",
+        "ar": "طحينة",
+        "aliases": [
+          "طحينة",
+          "طحينه",
+          "tahini",
+          "Seeds, sesame butter, tahini, roasted"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "170189",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 595,
+        "protein_g": 17,
+        "carb_g": 21.19,
+        "fat_g": 53.76,
+        "fiber_g": 9.3,
+        "sugar_g": 0.49,
+        "satfat_g": 7.529,
+        "vitamin_a_rae": 3,
+        "vitamin_c": 0,
+        "vitamin_d": 0,
+        "vitamin_e": 0.25,
+        "vitamin_k": 0,
+        "thiamin_b1": 1.22,
+        "riboflavin_b2": 0.473,
+        "niacin_b3": 5.45,
+        "vitamin_b6": 0.149,
+        "folate_dfe": 98,
+        "vitamin_b12": 0,
+        "calcium": 426,
+        "iron": 8.95,
+        "magnesium": 95,
+        "potassium": 414,
+        "sodium": 115,
+        "zinc": 4.62,
+        "phosphorus": 732,
+        "selenium": 34.4
+      },
+      "portions": [
+        {
+          "id": "usda-170189-p1",
+          "label": {
+            "en": "1 tbsp",
+            "ar": "1 ملعقة كبيرة"
+          },
+          "amount": 15,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170189-p2",
+          "label": {
+            "en": "1 oz",
+            "ar": "1 أونصة"
+          },
+          "amount": 28.35,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-170440": {
+      "foodId": "usda-170440",
+      "revision": 1,
+      "names": {
+        "en": "Potatoes, boiled, cooked without skin, flesh, without salt",
+        "ar": "بطاطس مسلوقة",
+        "aliases": [
+          "بطاطس",
+          "بطاطا",
+          "potato",
+          "Potatoes, boiled, flesh, without salt"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "170440",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 86,
+        "protein_g": 1.71,
+        "carb_g": 20.01,
+        "fat_g": 0.1,
+        "fiber_g": 1.8,
+        "sugar_g": 0.89,
+        "satfat_g": 0.026,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 7.4,
+        "vitamin_d": 0,
+        "vitamin_e": 0.01,
+        "vitamin_k": 2.2,
+        "thiamin_b1": 0.098,
+        "riboflavin_b2": 0.019,
+        "niacin_b3": 1.312,
+        "vitamin_b6": 0.269,
+        "folate_dfe": 9,
+        "vitamin_b12": 0,
+        "calcium": 8,
+        "iron": 0.31,
+        "magnesium": 20,
+        "potassium": 328,
+        "sodium": 5,
+        "zinc": 0.27,
+        "phosphorus": 40,
+        "selenium": 0.3
+      },
+      "portions": [
+        {
+          "id": "usda-170440-p1",
+          "label": {
+            "en": "0.5 cup",
+            "ar": "0.5 كوب"
+          },
+          "amount": 78,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170440-p2",
+          "label": {
+            "en": "1 large (3\" to 4-1/4\" dia.)",
+            "ar": null
+          },
+          "amount": 300,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170440-p3",
+          "label": {
+            "en": "1 medium (2-1/4\" to 3-1/4\" dia.)",
+            "ar": null
+          },
+          "amount": 167,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170440-p4",
+          "label": {
+            "en": "1 small (1-3/4\" to 2-1/2\" dia.)",
+            "ar": null
+          },
+          "amount": 125,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-170714": {
+      "foodId": "usda-170714",
+      "revision": 1,
+      "names": {
+        "en": "Pizza, cheese topping, rising crust, frozen, cooked",
+        "ar": "بيتزا بالجبن",
+        "aliases": [
+          "بيتزا",
+          "pizza"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "170714",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 260,
+        "protein_g": 12.37,
+        "carb_g": 32.91,
+        "fat_g": 8.78,
+        "fiber_g": 2.5,
+        "sugar_g": 5.09,
+        "satfat_g": 3.825,
+        "vitamin_a_rae": 69,
+        "vitamin_c": 1.9,
+        "vitamin_d": 0,
+        "vitamin_e": 0.72,
+        "vitamin_k": 7.5,
+        "thiamin_b1": 0.241,
+        "riboflavin_b2": 0.246,
+        "niacin_b3": 1.985,
+        "vitamin_b6": 0.092,
+        "folate_dfe": 63,
+        "vitamin_b12": 0.7,
+        "calcium": 177,
+        "iron": 1.77,
+        "magnesium": 26,
+        "potassium": 175,
+        "sodium": 556,
+        "zinc": 1.32,
+        "phosphorus": 238,
+        "selenium": 34.8
+      },
+      "portions": [
+        {
+          "id": "usda-170714-p1",
+          "label": {
+            "en": "1 serving 6 servings per 29.25 oz package",
+            "ar": null
+          },
+          "amount": 139,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170714-p2",
+          "label": {
+            "en": "1 serving 4 servings per 19.7 oz package",
+            "ar": null
+          },
+          "amount": 149,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170714-p3",
+          "label": {
+            "en": "1 package 29.25 oz pizza",
+            "ar": null
+          },
+          "amount": 834,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170714-p4",
+          "label": {
+            "en": "1 package 19.7 oz pizza",
+            "ar": null
+          },
+          "amount": 595,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-171890": {
+      "foodId": "usda-171890",
+      "revision": 1,
+      "names": {
+        "en": "Beverages, coffee, brewed, prepared with tap water",
+        "ar": "قهوة",
+        "aliases": [
+          "قهوة",
+          "coffee",
+          "Beverages, coffee, brewed"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "171890",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 1,
+        "protein_g": 0.12,
+        "carb_g": 0,
+        "fat_g": 0.02,
+        "fiber_g": 0,
+        "sugar_g": 0,
+        "satfat_g": 0.002,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 0,
+        "vitamin_d": 0,
+        "vitamin_e": 0.01,
+        "vitamin_k": 0.1,
+        "thiamin_b1": 0.014,
+        "riboflavin_b2": 0.076,
+        "niacin_b3": 0.191,
+        "vitamin_b6": 0.001,
+        "folate_dfe": 2,
+        "vitamin_b12": 0,
+        "calcium": 2,
+        "iron": 0.01,
+        "magnesium": 3,
+        "potassium": 49,
+        "sodium": 2,
+        "zinc": 0.02,
+        "phosphorus": 3,
+        "selenium": 0
+      },
+      "portions": [
+        {
+          "id": "usda-171890-p1",
+          "label": {
+            "en": "1 fl oz",
+            "ar": null
+          },
+          "amount": 29.6,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-171890-p2",
+          "label": {
+            "en": "6 fl oz",
+            "ar": null
+          },
+          "amount": 178,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-171890-p3",
+          "label": {
+            "en": "1 cup (8 fl oz)",
+            "ar": null
+          },
+          "amount": 237,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-172455": {
+      "foodId": "usda-172455",
+      "revision": 1,
+      "names": {
+        "en": "Falafel, home-prepared",
+        "ar": "فلافل بالحمص",
+        "aliases": [
+          "فلافل",
+          "falafel",
+          "chickpea falafel"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "172455",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 333,
+        "protein_g": 13.31,
+        "carb_g": 31.84,
+        "fat_g": 17.8,
+        "fiber_g": null,
+        "sugar_g": null,
+        "satfat_g": 2.383,
+        "vitamin_a_rae": 1,
+        "vitamin_c": 1.6,
+        "vitamin_d": 0,
+        "vitamin_e": null,
+        "vitamin_k": null,
+        "thiamin_b1": 0.146,
+        "riboflavin_b2": 0.166,
+        "niacin_b3": 1.044,
+        "vitamin_b6": 0.125,
+        "folate_dfe": 104,
+        "vitamin_b12": 0,
+        "calcium": 54,
+        "iron": 3.42,
+        "magnesium": 82,
+        "potassium": 585,
+        "sodium": 294,
+        "zinc": 1.5,
+        "phosphorus": 192,
+        "selenium": 1
+      },
+      "portions": [
+        {
+          "id": "usda-172455-p1",
+          "label": {
+            "en": "1 patty (approx 2-1/4\" dia)",
+            "ar": null
+          },
+          "amount": 17,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-173904": {
+      "foodId": "usda-173904",
+      "revision": 1,
+      "names": {
+        "en": "Cereals, oats, regular and quick, not fortified, dry",
+        "ar": "شوفان جاف",
+        "aliases": [
+          "شوفان نيء",
+          "oatmeal dry",
+          "Oats, dry"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "173904",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 379,
+        "protein_g": 13.15,
+        "carb_g": 67.7,
+        "fat_g": 6.52,
+        "fiber_g": 10.1,
+        "sugar_g": 0.99,
+        "satfat_g": 1.11,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 0,
+        "vitamin_d": 0,
+        "vitamin_e": 0.42,
+        "vitamin_k": 2,
+        "thiamin_b1": 0.46,
+        "riboflavin_b2": 0.155,
+        "niacin_b3": 1.125,
+        "vitamin_b6": 0.1,
+        "folate_dfe": 32,
+        "vitamin_b12": 0,
+        "calcium": 52,
+        "iron": 4.25,
+        "magnesium": 138,
+        "potassium": 362,
+        "sodium": 6,
+        "zinc": 3.64,
+        "phosphorus": 410,
+        "selenium": 28.9
+      },
+      "portions": [
+        {
+          "id": "usda-173904-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "1 كوب"
+          },
+          "amount": 81,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-173904-p2",
+          "label": {
+            "en": "0.33 cup",
+            "ar": "0.33 كوب"
+          },
+          "amount": 27,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    }
+  }
+}

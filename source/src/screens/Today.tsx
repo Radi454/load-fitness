@@ -1,16 +1,30 @@
 import React, { useMemo, useState } from 'react';
-import { Btn, Card, Chip, Stat, Sheet } from '../ui';
+import { Btn, Card, Chip, Hero, HeroBtn, Icon, MetricCard, WeekStrip, Trend, EmptyNote, Sheet } from '../ui';
+import type { WeekDay } from '../ui';
 import { useDB } from '../lib/store';
 import { buildSession, estimateMinutes, prepareDay, trimToMinutes } from '../lib/plan';
 import { EX_BY_ID } from '../data/exercises';
 import { PROGRAM_BY_ID } from '../data/programs';
 import { cardioWeek, fmtDate, fmtMinutes, sessionStats, sessionVolume, sessionsThisWeek, setsByGroup, streakDays, weekStart } from '../lib/logic';
-import type { TemplateEntry } from '../lib/types';
+import type { Lang, TemplateEntry } from '../lib/types';
+import { NUTRITION } from '../lib/features';
+import { nutritionPorts } from '../lib/nutrition-ports';
+import { NutritionCard } from '../features/nutrition/ui';
 import { GROUPS } from '../lib/types';
 import type { ShellProps } from '../App';
 import { gLabel } from './shared';
 import { EditSession } from './EditSession';
-import { countLabel, countPhrase, dualText, streakLabel } from '../i18n';
+import { countLabel, countPhrase, streakLabel } from '../i18n';
+
+const DAY = 86400000;
+const HERO_ART = __HERO_URL__;
+
+/** Local midnight for a timestamp, so "which day was this" is the device's day. */
+function dayStart(ts: number): number {
+    const d = new Date(ts);
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+}
 
 export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
     const db = useDB();
@@ -41,9 +55,14 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
         programId: plan.id, dayIndex, owned: db.settings.equipment, level: db.settings.level, minutes: db.settings.timeMin,
     }) : null), [plan, dayIndex, db.settings.equipment, db.settings.level, db.settings.timeMin]);
 
+    /* The session is named by the exercises prepareDay actually selected, which
+       is also what the card shows. The plan day's stored label can describe a
+       different workout: on the seeded plan it says Chest & Back while the day
+       resolves to a goblet squat, an incline press, a one-arm row and a lateral
+       raise. One workout, one name, taken from the workout. */
     const startPlan = () => {
         if (!plan || !planDay || !prepared || !prepared.entries.length) return;
-        startSession(prepared.entries, planDay.name[lang], { id: plan.id, day: dayIndex });
+        startSession(prepared.entries, sessionTitle(prepared.entries), { id: plan.id, day: dayIndex });
     };
 
     const sessionTitle = (list: TemplateEntry[]) => {
@@ -53,54 +72,115 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
         return uniq.map((g) => gLabel(g, lang)).join(lang === 'ar' ? ' و' : ' & ');
     };
 
+    /* ---- the week, and the volume line ------------------------------------
+       Real sessions only: a day is filled when something was logged on it, and
+       the chart draws the weight moved on each day of this week. */
+    const now = Date.now();
+    const week = useMemo(() => {
+        const start = weekStart(now);
+        const wd = new Intl.DateTimeFormat(lang === 'ar' ? 'ar' : 'en-US', { weekday: 'short' });
+        const days: WeekDay[] = [];
+        const points: number[] = [];
+        const labels: string[] = [];
+        for (let i = 0; i < 7; i += 1) {
+            const at = start + i * DAY;
+            const onThatDay = db.sessions.filter((s) => dayStart(s.at) === at);
+            const volume = onThatDay.reduce((sum, s) => sum + sessionVolume(s), 0);
+            const label = wd.format(new Date(at));
+            days.push({ key: String(at), label, done: onThatDay.length > 0, today: dayStart(now) === at });
+            points.push(volume);
+            labels.push(label);
+        }
+        const prev = db.sessions
+            .filter((s) => dayStart(s.at) >= start - 7 * DAY && dayStart(s.at) < start)
+            .reduce((sum, s) => sum + sessionVolume(s), 0);
+        const cur = points.reduce((a, b) => a + b, 0);
+        return { days, points, labels, cur, prev, hasVolume: cur > 0 };
+    }, [db.sessions, lang, now]);
+
+    const delta = week.prev > 0 ? Math.round(((week.cur - week.prev) / week.prev) * 100) : null;
+    const deltaTone = delta === null || delta === 0 ? 'is-flat' : delta > 0 ? '' : 'is-down';
+    const doneThisWeek = sessionsThisWeek(db.sessions);
+
+    const hour = new Date(now).getHours();
+    const greetKey = hour < 12 ? 'greetMorning' : hour < 17 ? 'greetAfternoon' : 'greetEvening';
+
     return <>
-        <section className="ld-section">
+        <div className="ld-section" style={{ display: 'none' }} aria-hidden="true">
             <div className="ld-section-k">{t('tabToday')}</div>
-            <div className="ld-section-t">
-                <span>{t('todayTitle')}</span>
-                <span className="ld-section-m">{countPhrase(lang, sessionEntries.length, 'exercise')}</span>
+        </div>
+
+        <div className="gb-greet">
+            <div className="gb-greet-k">{t(greetKey)}</div>
+            <h1 className="gb-greet-t">{t('todayTitle')}</h1>
+            {/* The card below already names the workout, and the plan's name can
+                start with those same words ("Full body · 3 days" over a Full body
+                card), so the line under the greeting carries where he is in the
+                plan instead of repeating either name. */}
+            <div className="gb-greet-s">{plan && planDay
+                ? `${t('planProgress')} ${dayIndex + 1} ${t('ofWord')} ${plan.days.length}`
+                : t('greetReady')}</div>
+        </div>
+
+        {active ? <Hero
+            kicker={t('sessionActive')}
+            icon="bolt"
+            title={active.session.name}
+            meta={activeEntry ? `${EX_BY_ID[activeEntry.exId]?.name[lang] || ''} · ${t('setOf')} ${Math.min(active.set + 1, activeEntry.sets.length)} ${t('of')} ${activeEntry.sets.length}` : undefined}
+            image={HERO_ART}
+            action={<>
+                <HeroBtn onClick={() => go('session')}>{t('resumeWorkout')}<Icon name="chevron" size={16} /></HeroBtn>
+                {previewNext ? <HeroBtn ghost onClick={previewNext}>{t('nextPreview')}</HeroBtn> : null}
+            </>}
+        /> : null}
+
+        {!active && plan && planDay && prepared && prepared.entries.length ? <Hero
+            kicker={t('todayWorkout')}
+            icon="dumbbell"
+            title={sessionTitle(prepared.entries)}
+            meta={`${countPhrase(lang, prepared.entries.length, 'exercise')} · ${t('aboutMin')} ${countPhrase(lang, prepared.minutes, 'minute')}`}
+            image={HERO_ART}
+            action={<HeroBtn onClick={startPlan} ariaLabel={t('startNow')}>{t('startNow')}<Icon name="chevron" size={16} /></HeroBtn>}
+        /> : null}
+
+        {!active && (!plan || !planDay) ? <Hero
+            kicker={t('freeSession')}
+            icon="dumbbell"
+            title={sessionTitle(sessionEntries)}
+            meta={`${countPhrase(lang, sessionEntries.length, 'exercise')} · ${t('aboutMin')} ${countPhrase(lang, minutes, 'minute')}`}
+            image={HERO_ART}
+            action={<HeroBtn onClick={() => startSession(sessionEntries, sessionTitle(sessionEntries))} ariaLabel={t('startNow')}>{t('startNow')}<Icon name="chevron" size={16} /></HeroBtn>}
+        /> : null}
+
+        <WeekStrip
+            title={t('thisWeek')}
+            meta={plan
+                ? <><span dir="ltr">{`${doneThisWeek} / ${plan.days.length}`}</span> {t('daysOfWeek')}</>
+                : <><span dir="ltr">{doneThisWeek}</span> {t('daysOfWeek')}</>}
+            days={week.days}
+            note={`${streakDays(db.sessions)} ${streakLabel(lang, streakDays(db.sessions))}`}
+        />
+
+        <div className="gb-metrics">
+            <MetricCard icon="dumbbell" value={doneThisWeek} label={t('workoutsDone')} />
+            <MetricCard icon="bolt" value={weekSets} label={t('weekSets')} />
+        </div>
+
+        <section className="gb-card">
+            <div className="gb-card-h">
+                <div className="gb-card-t">{t('volumeTrend')}</div>
+                {week.hasVolume ? <span className={`gb-chip-delta ${deltaTone}`}>
+                    {/* dir=ltr: a signed number is not reordered by the bidi
+                        algorithm, the same rule the digits follow. */}
+                    <span dir="ltr">{delta === null ? '\u2014' : `${delta > 0 ? '+' : ''}${delta}%`}</span>
+                </span> : null}
             </div>
+            {week.hasVolume
+                ? <Trend points={week.points} labels={week.labels} />
+                : <EmptyNote title={t('volumeEmpty')} hint={t('volumeEmptyHint')} />}
         </section>
 
-        {db.writeError ? <Card className="ld-warn">
-            <div className="ld-warn-h">{t('writeFailed')}</div>
-            <Btn size="sm" onClick={db.retryWrite}>{t('retry')}</Btn>
-        </Card> : null}
-
-        {active ? <Card className="ld-hero">
-            <div className="ld-kicker">{t('activeSession')}</div>
-            <div className="ld-hero-title">{active.session.name}</div>
-            <div className="ld-hero-meta">
-                {activeEntry ? `${EX_BY_ID[activeEntry.exId]?.name[lang] || ''} · ${t('setOf')} ${Math.min(active.set + 1, activeEntry.sets.length)} ${t('of')} ${activeEntry.sets.length}` : ''}
-            </div>
-            <Btn variant="primary" size="lg" full onClick={() => go('session')}>{t('resumeWorkout')}</Btn>
-            {previewNext ? <Btn variant="ghost" full onClick={previewNext}>{t('nextPreview')}</Btn> : null}
-        </Card> : null}
-
-        {!active && plan && planDay ? <Card>
-            <div className="ld-card-h">{plan.name[lang]} · {planDay.name[lang]}</div>
-            <div className="ld-lastrow">
-                <div>
-                    <div className="ld-last-name">{t('nextInPlan')}</div>
-                    <div className="ld-last-meta">{countPhrase(lang, prepared ? prepared.entries.length : 0, 'exercise')} · {t('aboutMin')} {countPhrase(lang, prepared ? prepared.minutes : plan.minutes, 'minute')}</div>
-                </div>
-                <span className="ld-tag ld-tag-1">{`${dayIndex + 1}/${plan.days.length}`}</span>
-            </div>
-            {prepared && prepared.entries.length ? <div className="ld-hero-list">
-                {prepared.entries.map((e) => <span key={e.exId} className="ld-hero-pill">{EX_BY_ID[e.exId]?.name[lang] || e.exId}</span>)}
-            </div> : null}
-            {prepared && prepared.replaced.length ? <p className="ld-note-fine">{t('swappedForEquipment')} {prepared.replaced.map((r) => `${EX_BY_ID[r.from]?.name[lang] || r.from} ← ${EX_BY_ID[r.to]?.name[lang] || r.to}`).join(' · ')}</p> : null}
-            {prepared && prepared.dropped.length ? <p className="ld-note-fine">{t('droppedForEquipment')} {prepared.dropped.map((d) => EX_BY_ID[d]?.name[lang] || d).join(' · ')}</p> : null}
-            {prepared && prepared.trimmed ? <p className="ld-note-fine">{t('shortenedToFit')}</p> : null}
-            <Btn variant="primary" size="lg" full disabled={!prepared || !prepared.entries.length} onClick={startPlan}>{t('startNext')}</Btn>
-            <Btn variant="ghost" full onClick={() => go('plans')}>{t('planWeek')}</Btn>
-        </Card> : null}
-
-        <div className="ld-stats3">
-            <Stat value={sessionsThisWeek(db.sessions)} valueText={dualText(lang, sessionsThisWeek(db.sessions), 'حصتان')} label={sessionsThisWeek(db.sessions) === 2 && lang === 'ar' ? t('thisWeek') : countLabel(lang, sessionsThisWeek(db.sessions), 'session')} />
-            <Stat value={weekSets} valueText={dualText(lang, weekSets, 'مجموعتان')} label={weekSets === 2 && lang === 'ar' ? t('thisWeek') : weekSets >= 3 && weekSets <= 10 ? t('weekSets') : (lang === 'ar' ? 'مجموعة هذا الأسبوع' : t('weekSets'))} />
-            <Stat value={streakDays(db.sessions)} valueText={dualText(lang, streakDays(db.sessions), 'يومان')} label={streakDays(db.sessions) === 2 && lang === 'ar' ? 'متتاليان' : streakLabel(lang, streakDays(db.sessions))} />
-        </div>
+        {NUTRITION ? <NutritionCard lang={lang} ports={nutritionPorts()} onOpen={() => go('nutrition')} onAdd={() => go('nutrition')} /> : null}
 
         <Card>
             <div className="ld-card-hrow">

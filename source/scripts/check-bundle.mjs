@@ -21,7 +21,35 @@ const MARKERS = [
     ['get("onboarded")', 'an ?onboarded= read'],
     ['get("lang")', 'a ?lang= read'],
     ['get("theme")', 'a ?theme= read'],
+    /* The nutrition screenshot harness must never ship: it has its own day
+       totals and portion math, which would be a second source of numbers. */
+    ['no such saved meal', 'the nutrition fixture ports'],
+    ['screen=card', 'the nutrition screenshot harness'],
 ];
+
+/* The harness's own module graph: nothing outside ui/dev may import it, so it
+   cannot be pulled into the app by a stray import either. */
+const srcDir = path.join(repoDir, 'source', 'src');
+const devDir = path.join(srcDir, 'features', 'nutrition', 'ui', 'dev');
+
+async function* walk(dir) {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) yield* walk(full);
+        else if (/\.(ts|tsx)$/.test(entry.name)) yield full;
+    }
+}
+
+const stray = [];
+for await (const file of walk(srcDir)) {
+    if (file.startsWith(devDir + path.sep)) continue;
+    const text = await readFile(file, 'utf8');
+    if (/from\s+['"][^'"]*ui\/dev\/|from\s+['"]\.\/dev\//.test(text)) stray.push(path.relative(repoDir, file));
+}
+if (stray.length) {
+    console.error(`check-bundle: the nutrition screenshot harness is imported outside ui/dev by ${stray.join(', ')}`);
+    process.exitCode = 1;
+}
 
 const files = (await readdir(assetsDir)).filter((f) => f.endsWith('.js'));
 if (!files.length) {
@@ -40,4 +68,99 @@ for (const file of files) {
     }
     console.log(`check-bundle: assets/${file} clean (${(js.length / 1024 / 1024).toFixed(1)} MB)`);
 }
+
+/* The offline worker ships as well, and it must still name the account paths it
+ * refuses: a worker that lost that branch would keep account answers on the
+ * device, which is the one thing the cache may never do. */
+const sw = await readFile(path.join(repoDir, 'sw.js'), 'utf8').catch(() => null);
+if (!sw) {
+    console.error('check-bundle: sw.js is missing - run npm run build first');
+    bad += 1;
+} else {
+    for (const marker of ['/auth/v1', '/rest/v1', '/rpc']) {
+        if (!sw.includes(marker)) {
+            console.error(`check-bundle: sw.js no longer refuses ${JSON.stringify(marker)}`);
+            bad += 1;
+        }
+    }
+    if (sw.includes('load-devtools') || sw.includes('__load')) {
+        console.error('check-bundle: sw.js contains development-only code');
+        bad += 1;
+    }
+    console.log(`check-bundle: sw.js clean (${(sw.length / 1024).toFixed(0)} KB)`);
+}
+/* ---------------------------------------------------------------------------
+   Every stylesheet in the source tree has to reach the artefact.
+
+   The gym screen shipped unstyled in a release candidate: gym.css was in the
+   tree with its rules, nothing imported it, and the build only bundles CSS that
+   is reachable from style.css. Every DOM test passed, because they look for
+   roles and names, so the one thing that was wrong was the one thing no test
+   read. This reads the CSS that is actually in assets/.
+
+   No list of files or of class names is kept here on purpose: the markers are
+   derived from each stylesheet, so a stylesheet added tomorrow is covered the
+   day it lands, and the failure names the file that stopped reaching the build.
+   --------------------------------------------------------------------------- */
+const stylesRoot = path.join(repoDir, 'source', 'src');
+const styleEntry = path.join(stylesRoot, 'style.css');
+
+async function cssFiles(dir, out = []) {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) await cssFiles(full, out);
+        else if (entry.name.endsWith('.css')) out.push(path.resolve(full));
+    }
+    return out;
+}
+
+/** Every stylesheet reachable from the entry by following @import. */
+async function reachable(from, seen = new Set()) {
+    seen.add(path.resolve(from));
+    const text = await readFile(from, 'utf8').catch(() => '');
+    for (const m of text.matchAll(/@import\s+(?:url\()?['"]([^'"]+)['"]/g)) {
+        const next = path.resolve(path.dirname(from), m[1]);
+        if (!seen.has(next)) await reachable(next, seen);
+    }
+    return seen;
+}
+
+/* Comments are stripped first: a sentence that says "style.css" is not a class,
+   and a gate that cries wolf is a gate that gets ignored. */
+const classNames = (text) => new Set([...text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\.([a-zA-Z][\w-]*)/g)].map((m) => m[1]));
+
+const allCss = await cssFiles(stylesRoot);
+const reached = await reachable(styleEntry);
+const orphaned = allCss.filter((f) => !reached.has(f));
+for (const file of orphaned) {
+    console.error(`check-bundle: ${path.relative(repoDir, file)} is in the tree but nothing imports it, so the build never emits it`);
+    bad += 1;
+}
+
+const builtCssName = (await readdir(assetsDir)).find((f) => /^app\..*\.css$/.test(f));
+if (!builtCssName) {
+    console.error('check-bundle: no built CSS in assets/ - run npm run build first');
+    bad += 1;
+} else {
+    const builtCss = await readFile(path.join(assetsDir, builtCssName), 'utf8');
+    let checked = 0;
+    for (const file of allCss) {
+        if (file === path.resolve(styleEntry) || !reached.has(file)) continue;
+        const own = classNames(await readFile(file, 'utf8'));
+        if (!own.size) continue;
+        const present = [...own].filter((c) => builtCss.includes(`.${c}`));
+        const rel = path.relative(repoDir, file);
+        if (!present.length) {
+            console.error(`check-bundle: ${rel} defines ${own.size} classes and none of them are in assets/${builtCssName}`);
+            bad += 1;
+        } else if (present.length < own.size) {
+            console.error(`check-bundle: ${rel} defines ${own.size} classes and ${own.size - present.length} of them are missing from assets/${builtCssName}`);
+            bad += 1;
+        } else {
+            checked += 1;
+        }
+    }
+    console.log(`check-bundle: assets/${builtCssName} carries every class of ${checked} stylesheet${checked === 1 ? '' : 's'} (${(builtCss.length / 1024).toFixed(0)} KB)`);
+}
+
 process.exit(bad ? 1 : 0);

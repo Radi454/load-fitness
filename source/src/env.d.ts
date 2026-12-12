@@ -3,6 +3,10 @@
    `if (__DEV__)` is removed from the production bundle. */
 declare const __DEV__: boolean;
 
+/* The hero photo's hashed URL, injected by scripts/build.mjs. It is a file the
+   page fetches, not an import, so nothing inlines it into the bundle. */
+declare const __HERO_URL__: string;
+
 declare module '*.webp' {
     const src: string;
     export default src;

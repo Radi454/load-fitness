@@ -9,6 +9,7 @@ import { PROGRAM_BY_ID } from './data/programs';
 import { uid } from './lib/logic';
 import { sampleData } from './lib/sample';
 import { applyDevParams, devSkipsOnboarding, installDevHooks } from './lib/devtools';
+import { applyOfflineUpdate, retryStaleShell, useOfflineUpdate } from './lib/sw/client';
 import type { Active, Lang, Session, SessionEntry, SetLog, Settings, TemplateEntry, ThemeMode } from './lib/types';
 import { Today } from './screens/Today';
 import { Plans } from './screens/Plans';
@@ -19,6 +20,9 @@ import { SettingsScreen } from './screens/Settings';
 import { FirstRun } from './screens/FirstRun';
 import { Build } from './screens/Build';
 import { Cardio } from './screens/Cardio';
+import { NutritionScreen } from './screens/Nutrition';
+import { Overview, type ReviewWorkout } from './screens/Overview';
+import { NUTRITION } from './lib/features';
 
 export type T = (key: string) => string;
 export type Go = (tab: string) => void;
@@ -28,8 +32,11 @@ const TABS = [
     { id: 'plans', key: 'tabPlans', icon: 'plans' },
     { id: 'library', key: 'tabLibrary', icon: 'library' },
     { id: 'progress', key: 'tabProgress', icon: 'progress' },
+    /* Nutrition is a destination, not only a card: the plan says so, and a tab
+       is how someone reaches the log without going through Today first. */
+    ...(NUTRITION ? [{ id: 'nutrition', key: 'tabNutrition', icon: 'nutrition' }] : []),
 ];
-const VALID = ['today', 'plans', 'library', 'build', 'cardio', 'progress', 'settings', 'session'];
+const VALID = ['today', 'plans', 'library', 'build', 'cardio', 'progress', 'settings', 'session', ...(NUTRITION ? ['nutrition'] : [])];
 
 function initialTab(): string {
     try {
@@ -41,7 +48,7 @@ function initialTab(): string {
     return 'today';
 }
 
-export type ShellProps = { t: T; lang: Lang; go: Go; startSession: (entries: TemplateEntry[], name: string, plan?: { id: string; day: number }) => void; previewNext?: () => void };
+export type ShellProps = { t: T; lang: Lang; go: Go; startSession: (entries: TemplateEntry[], name: string, plan?: { id: string; day: number }) => void; previewNext?: () => void; reviewWorkout?: (entries: TemplateEntry[], name: string, plan?: { id: string; day: number }) => void };
 
 const ST = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
 
@@ -54,6 +61,7 @@ function TabIcon({ name }: { name: string }) {
         cardio: <><path d="M2.8 12h3.6l2.1-4.4 3.1 8.8 2.1-4.4h6" {...ST} /></>,
         progress: <><path d="M5.5 19.5v-7M12 19.5v-13M18.5 19.5v-9" {...ST} /></>,
         settings: <><path d="M4 8.5h9M17 8.5h3M4 15.5h3M11 15.5h9" {...ST} /><circle cx="15" cy="8.5" r="2" {...ST} /><circle cx="9" cy="15.5" r="2" {...ST} /></>,
+        nutrition: <><path d="M7 3.5v7a2 2 0 004 0v-7M9 10.5v10" {...ST} /><path d="M16.5 3.5c-1.6 2.2-2.2 3.9-2.2 5.6 0 1.6.9 2.6 2.2 2.6V20.5" {...ST} /></>,
     };
     return <span className="ld-tab-i"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">{paths[name]}</svg></span>;
 }
@@ -77,6 +85,8 @@ function Shell() {
     const [tab, setTab] = useState(initialTab);
     const [sessionFrom, setSessionFrom] = useState('today');
     const [askSetup, setAskSetup] = useState(false);
+    /* 'ready' once a new build has installed and is waiting for a tap. */
+    const offlineUpdate = useOfflineUpdate();
 
     const go: Go = (next) => {
         if (next === 'session') setSessionFrom(tab === 'session' ? 'today' : tab);
@@ -129,6 +139,9 @@ function Shell() {
     // a deliberate fresh start goes through this sheet first.
     const [pendingStart, setPendingStart] = useState<null | { entries: TemplateEntry[]; name: string; plan?: { id: string; day: number } }>(null);
     const [showNext, setShowNext] = useState(false);
+    /* The workout being reviewed before it starts. It is not a session yet: the
+       overview reads it, and its Start button is what calls startSession. */
+    const [review, setReview] = useState<ReviewWorkout | null>(null);
     const startSession = (entries: TemplateEntry[], name: string, plan?: { id: string; day: number }) => {
         if (db.active) {
             setPendingStart({ entries, name, plan });
@@ -138,7 +151,9 @@ function Shell() {
         beginSession(entries, name, plan);
     };
 
-    const beginSession = (entries: TemplateEntry[], name: string, plan?: { id: string; day: number }) => {
+    /* Writes the session to the device before the screen that shows it, so a
+       session started and closed again within the debounce window is not lost. */
+    const beginSession = async (entries: TemplateEntry[], name: string, plan?: { id: string; day: number }) => {
         const built: SessionEntry[] = entries.map((e) => {
             const ex = EX_BY_ID[e.exId];
             const sets: SetLog[] = [];
@@ -158,7 +173,7 @@ function Shell() {
         });
         const session: Session = { id: uid('s'), at: Date.now(), name, entries: built, planId: plan?.id, planDay: plan?.day };
         const active: Active = { session, ex: 0, set: 0, phase: 'ready', endsAt: null, pausedLeft: null, startedAt: Date.now() };
-        db.setActive(active);
+        await db.setActive(active);
         go('session');
     };
 
@@ -189,8 +204,8 @@ function Shell() {
         return { title: plan.days[dayIndex].name[lang], sub, prep };
     }, [db.settings.planId, db.settings.planDay, db.settings.equipment, db.settings.level, db.settings.timeMin, db.active, lang, t]);
 
-    const props: ShellProps = { t, lang, go, startSession, previewNext: nextPreview ? () => setShowNext(true) : undefined };
-    const storageLabel = db.backend === 'device' ? t('storageDevice') : db.backend === 'preview' ? t('storagePreview') : t('storageChecking');
+    const props: ShellProps = { t, lang, go, startSession, reviewWorkout: (entries, name, plan) => { setReview({ entries, name, plan }); go('overview'); }, previewNext: nextPreview ? () => setShowNext(true) : undefined };
+    const storageLabel = db.backend === 'device' ? t('storageDevice') : db.backend === 'preview' ? t('tempStorage') : t('storageChecking');
     const storeOk = db.backend === 'device';
 
     return <div className="ld-app" dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang}>
@@ -210,7 +225,8 @@ function Shell() {
                 <TabIcon name="settings" />
             </button>
         </header>
-        <nav className="ld-tabs ld-bottomnav" aria-label="sections">
+        <nav className="ld-tabs ld-bottomnav" aria-label="sections"
+            style={{ gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))` }}>
             {TABS.map((x) => {
                 const current = tab === x.id || (tab === 'session' && sessionFrom === x.id);
                 return <button key={x.id} type="button" onClick={() => go(x.id)} aria-current={current ? 'true' : 'false'}
@@ -220,6 +236,30 @@ function Shell() {
                 </button>;
             })}
         </nav>
+        {/* The network was slow or the host was not answering, so this page came
+            out of the cache. Say it, and keep asking for the real one. */}
+        {offlineUpdate === 'stale' ? <div className="ld-banner ld-update" role="status">
+            <div>{t('shellSaved')}</div>
+            <Btn size="sm" onClick={retryStaleShell}>{t('shellCheckNow')}</Btn>
+        </div> : null}
+        {/* A new build is installed and waiting: the running one keeps working
+            until the user taps, so a session in progress is never interrupted. */}
+        {offlineUpdate === 'ready' ? <div className="ld-banner ld-update" role="status">
+            <div>{t('updateReady')}</div>
+            <Btn size="sm" variant="primary" onClick={applyOfflineUpdate}>{t('updateNow')}</Btn>
+        </div> : null}
+        {/* One notice, on every screen: a refused set is reported where the user
+            is, not only on the screen that happened to start the write. */}
+        {db.writeError && (db.writeError !== 'close' || db.active) ? <div className="ld-banner" role="alert">
+            <div>{db.writeError === 'set'
+                ? (db.active ? t('saveFailed') : t('setLost'))
+                : db.writeError === 'close' ? t('closeFailed') : t('writeFailed')}</div>
+            {/* A refused set is recorded with Log set, not retried from here. */}
+            {db.writeError === 'save' ? <Btn size="sm" onClick={db.retryWrite}>{t('retry')}</Btn> : null}
+            {/* The sign-out was refused because something is not saved yet. Retry
+                saves it; this loses it on purpose, after being told. */}
+            {db.signOutBlocked ? <Btn size="sm" onClick={() => { void db.signOutAnyway(); }}>{t('syncSignOutAnyway')}</Btn> : null}
+        </div> : null}
         <main className="ld-main">
             {tab === 'today' && askSetup ? <FirstRun open onClose={() => setAskSetup(false)} t={t} lang={lang} /> : null}
             {tab === 'today' ? <Today {...props} /> : null}
@@ -230,6 +270,13 @@ function Shell() {
             {tab === 'progress' ? <Progress {...props} /> : null}
             {tab === 'settings' ? <SettingsScreen {...props} onBack={() => go('today')} /> : null}
             {tab === 'session' ? <SessionScreen {...props} /> : null}
+            {/* A reviewed workout is not a session: the overview reads it, and a
+                reload with #overview falls back to Today rather than an empty screen. */}
+            {tab === 'overview' ? (review
+                ? <Overview t={t} lang={lang} workout={review} onBack={() => go('build')}
+                    onStart={() => { const r = review; setReview(null); startSession(r.entries, r.name, r.plan); }} />
+                : <Today {...props} />) : null}
+            {NUTRITION && tab === 'nutrition' ? <NutritionScreen lang={lang} go={go} /> : null}
         </main>
         <div className="ld-navspace" aria-hidden="true" />
         <Sheet open={showNext} onClose={() => setShowNext(false)} title={nextPreview ? nextPreview.title : t('nextPreview')} subtitle={nextPreview ? nextPreview.sub : undefined}>

@@ -159,6 +159,12 @@ export function Icon({ name, size = 28 }: { name: string; size?: number }) {
         rope: <><path d="M5 6c3 8 11 8 14 0M5 6v3M19 6v3" {...S} /><circle cx="12" cy="17" r="2" {...S} /></>,
         outdoor: <><path d="M4 19l5-9 3 5 3-7 5 11z" {...S} /></>,
         other: <><circle cx="12" cy="12" r="7" {...S} /></>,
+        bell: <><path d="M6.5 10a5.5 5.5 0 0111 0c0 4 1.5 5.5 1.5 5.5H5S6.5 14 6.5 10z" {...S} /><path d="M10 19a2.2 2.2 0 004 0" {...S} /></>,
+        bolt: <><path d="M13.5 3L6 13.2h4.6L9.8 21l7.6-10.3h-4.6z" {...S} /></>,
+        dumbbell: <><path d="M4 9.5v5M7 7.5v9M17 7.5v9M20 9.5v5M7 12h10" {...S} /></>,
+        chevron: <><path d="M9.5 5.5L16 12l-6.5 6.5" {...S} /></>,
+        arrowUp: <><path d="M12 19V5M6.5 10.5L12 5l5.5 5.5" {...S} /></>,
+        spark: <><path d="M12 4l1.8 5.2L19 11l-5.2 1.8L12 18l-1.8-5.2L5 11l5.2-1.8z" {...S} /></>,
     };
     return <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">{paths[name] || paths.other}</svg>;
 }
@@ -192,4 +198,131 @@ export function NavBar({ items, current, onGo, label }: {
             </button>
         ))}
     </nav>;
+}
+
+/* ---------------------------------------------------------------------------
+   Glacier Blue primitives. Same file as the older ones so a screen that still
+   uses Card/Btn inherits the token layer without an import change; the new
+   components are what the restyled screens compose.
+   ------------------------------------------------------------------------- */
+
+/** The white pill that sits on the blue hero. */
+export function HeroBtn({ children, onClick, ghost, ariaLabel }: {
+    children: React.ReactNode; onClick?: () => void; ghost?: boolean; ariaLabel?: string;
+}) {
+    return <button type="button" aria-label={ariaLabel} onClick={onClick}
+        className={ghost ? 'gb-btn-ghostw' : 'gb-btn-white'}>{children}</button>;
+}
+
+/** Greeting block: a quiet kicker, the line that names the moment, and one
+ *  supporting sentence. No name is invented when the app does not store one. */
+export function Greeting({ kicker, title, sub }: { kicker: string; title: string; sub?: string }) {
+    return <section className="gb-greet">
+        <div className="gb-greet-k">{kicker}</div>
+        <h1 className="gb-greet-t">{title}</h1>
+        {sub ? <div className="gb-greet-s">{sub}</div> : null}
+    </section>;
+}
+
+/** Hero card: gradient poster underneath, the photo as its own asset on the
+ *  trailing side, and the action in the reader's own language direction. */
+export function Hero({ kicker, icon, title, meta, image, imageAlt, action }: {
+    kicker: string; icon?: string; title: string; meta?: string;
+    image?: string; imageAlt?: string; action?: React.ReactNode;
+}) {
+    const [loaded, setLoaded] = useState(false);
+    return <section className="gb-hero">
+        <div className="gb-hero-txt">
+            <span className="gb-hero-k">{icon ? <Icon name={icon} size={14} /> : null}{kicker}</span>
+            <h2 className="gb-hero-t">{title}</h2>
+            {meta ? <div className="gb-hero-m">{meta}</div> : null}
+            {action ? <div className="gb-hero-act">{action}</div> : null}
+        </div>
+        {image ? <div className="gb-hero-art">
+            <img src={image} alt={imageAlt || ''} loading="eager" decoding="async"
+                onLoad={() => setLoaded(true)} className={loaded ? 'is-loaded' : ''} />
+        </div> : null}
+    </section>;
+}
+
+export type WeekDay = { key: string; label: string; done: boolean; today: boolean };
+
+/** Seven day circles: filled when something was logged, ringed for today. */
+export function WeekStrip({ title, meta, days, note }: { title: string; meta?: React.ReactNode; days: WeekDay[]; note?: string }) {
+    return <section className="gb-card">
+        <div className="gb-card-h">
+            <div className="gb-card-t">{title}</div>
+            {meta ? <div className="gb-card-m">{meta}</div> : null}
+        </div>
+        <div className="gb-week">
+            {days.map((d) => <div key={d.key} className="gb-week-col">
+                <div className="gb-week-d">{d.label}</div>
+                <span className={`gb-dot${d.done ? ' is-done' : ''}${d.today ? ' is-today' : ''}`}>
+                    {d.done ? <Icon name="check" size={14} /> : null}
+                </span>
+            </div>)}
+        </div>
+        {note ? <div className="gb-week-note">{note}</div> : null}
+    </section>;
+}
+
+/** One number, its unit, and what it counts. */
+export function MetricCard({ icon, value, unit, label }: { icon: string; value: React.ReactNode; unit?: string; label: string }) {
+    return <div className="gb-metric">
+        <span className="gb-metric-i"><Icon name={icon} size={18} /></span>
+        <div className="gb-metric-v"><span>{value}</span>{unit ? <span className="gb-metric-u">{unit}</span> : null}</div>
+        <div className="gb-metric-l">{label}</div>
+    </div>;
+}
+
+/** The line the volume chart draws, with its own area fill. Values are the
+ *  caller's; this component only shapes them. */
+export function Trend({ points, labels }: { points: number[]; labels: string[] }) {
+    const gid = React.useId().replace(/:/g, '');
+    const w = 320;
+    const h = 116;
+    const top = 8;
+    const bottom = 8;
+    const max = Math.max(1, ...points);
+    const span = max;
+    const x = (i: number) => (points.length <= 1 ? 0 : (i / (points.length - 1)) * w);
+    const y = (v: number) => h - bottom - (v / span) * (h - top - bottom);
+    const line = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p).toFixed(1)}`).join(' ');
+    const fmt = (v: number) => (v >= 10000 ? `${Math.round(v / 1000)}k` : v >= 1000 ? `${(v / 1000).toFixed(1)}k` : `${Math.round(v)}`);
+    return <div className="gb-chart">
+        <div className="gb-chart-row">
+            <div className="gb-chart-y" aria-hidden="true">
+                <span>{fmt(max)}</span><span>{fmt(max / 2)}</span><span>0</span>
+            </div>
+            <svg className="gb-chart-svg" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={labels.join(', ')}>
+                <defs>
+                    <linearGradient id={`gbarea${gid}`} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="var(--ld-accent)" stopOpacity="0.26" />
+                        <stop offset="100%" stopColor="var(--ld-accent)" stopOpacity="0" />
+                    </linearGradient>
+                </defs>
+                <path d={`${line} L${w},${h} L0,${h} Z`} fill={`url(#gbarea${gid})`} />
+                <path d={line} fill="none" stroke="var(--ld-accent)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                {points.map((p, i) => <circle key={i} cx={x(i)} cy={y(p)} r="3.4" fill="#fff" stroke="var(--ld-accent)" strokeWidth="2" />)}
+            </svg>
+        </div>
+        <div className="gb-chart-x">{labels.map((l, i) => <span key={i}>{l}</span>)}</div>
+    </div>;
+}
+
+/** Empty state for a chart or a list: says what is missing, in one line. */
+export function EmptyNote({ title, hint }: { title: string; hint?: string }) {
+    return <div className="gb-empty">
+        <div className="gb-empty-h">{title}</div>
+        {hint ? <div>{hint}</div> : null}
+    </div>;
+}
+
+/** A header action with an optional unread dot. */
+export function IconBtn({ icon, label, onClick, dot }: { icon: string; label: string; onClick?: () => void; dot?: boolean }) {
+    return <button type="button" aria-label={label} title={label} onClick={onClick}
+        className={`ld-mast-settings${dot ? ' gb-bell' : ''}`}>
+        <Icon name={icon} size={20} />
+        {dot ? <span className="gb-bell-dot" aria-hidden="true" /> : null}
+    </button>;
 }

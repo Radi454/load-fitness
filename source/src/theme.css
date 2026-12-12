@@ -1,0 +1,126 @@
+/* Glacier Blue — the shared token layer.
+   Everything visual in the app reads these names, so a screen that was not
+   restyled yet still inherits the palette, the radii, the elevation and the
+   motion instead of drifting out of the system. Palette values are the owner's:
+   Ice, Glacier, Sky, Electric, Aqua, Navy. */
+:root {
+    color-scheme: light;
+
+    /* palette */
+    --gb-ice: #F4F8FC;
+    --gb-glacier: #DCEEFF;
+    --gb-sky: #60B5FF;
+    --gb-electric: #087BFF;
+    --gb-aqua: #29D9EC;
+    --gb-navy: #101D35;
+
+    /* type: Helvetica first, the Arabic face stays the RTL display font */
+    --ds-font-text: "Helvetica Neue", Helvetica, Arial, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --ds-font-display: var(--ds-font-text);
+    --ds-num: "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+
+    /* surfaces */
+    --ld-bg: var(--gb-ice);
+    --ld-surface: #FFFFFF;
+    --ld-surface-2: #EDF4FD;
+    --ld-surface-3: var(--gb-glacier);
+    --ld-glass: rgba(255, 255, 255, .72);
+    --ld-glass-line: rgba(255, 255, 255, .75);
+
+    /* ink */
+    --ld-ink: var(--gb-navy);
+    --ld-ink-2: #3B4C68;
+    --ld-ink-3: #6C7E99;
+
+    /* lines */
+    --ld-line: #E4EEFA;
+    --ld-line-2: rgba(8, 123, 255, .18);
+
+    /* brand */
+    --ld-accent: var(--gb-electric);
+    --ld-accent-ink: #0560CE;
+    --ld-accent-soft: #E6F1FF;
+    --ld-on-accent: #FFFFFF;
+    --ld-aqua: var(--gb-aqua);
+
+    /* status */
+    --ld-good: #0E9F6E;
+    --ld-good-soft: #E3F7EF;
+    --ld-warn: #B4690E;
+    --ld-warn-soft: #FDF3E3;
+    --ld-danger: #D93A2B;
+    --ld-danger-soft: #FDECEA;
+
+    /* gradients */
+    --ld-grad-primary: linear-gradient(180deg, #3DA2FF 0%, #087BFF 52%, #0468DB 100%);
+    --ld-grad-hero: linear-gradient(118deg, #1B74E4 0%, #2E93F5 40%, #56B6FF 76%, #86CFFF 100%);
+    --ld-grad-sheen: linear-gradient(180deg, rgba(255, 255, 255, .30), rgba(255, 255, 255, 0) 62%);
+    --ld-grad-area: linear-gradient(180deg, rgba(8, 123, 255, .24), rgba(8, 123, 255, 0));
+
+    /* radii */
+    --ld-radius: 22px;
+    --ld-radius-lg: 26px;
+    --ld-radius-md: 16px;
+    --ld-radius-sm: 12px;
+    --ld-radius-pill: 999px;
+
+    /* elevation */
+    --ld-shadow: 0 1px 2px rgba(16, 29, 53, .04), 0 10px 24px rgba(16, 29, 53, .06);
+    --ld-shadow-2: 0 2px 6px rgba(16, 29, 53, .06), 0 18px 38px rgba(16, 29, 53, .09);
+    --ld-shadow-accent: 0 8px 20px rgba(8, 123, 255, .28);
+
+    /* focus */
+    --ld-focus: 0 0 0 3px rgba(8, 123, 255, .32);
+
+    /* motion */
+    --ld-dur: .18s;
+    --ld-dur-slow: .28s;
+    --ld-ease: cubic-bezier(.22, .68, .28, 1);
+
+    /* spacing and touch */
+    --ld-gap-1: 6px;
+    --ld-gap-2: 10px;
+    --ld-gap-3: 14px;
+    --ld-gap-4: 18px;
+    --ld-gap-5: 24px;
+    --ld-touch: 48px;
+}
+
+/* Dark keeps the same roles on a deep navy canvas: the redesign is light-first,
+   and a screen opened at night must not fall back to the old warm palette. */
+[data-ld-theme=dark] {
+    color-scheme: dark;
+    --ld-bg: #0A1120;
+    --ld-surface: #121D31;
+    --ld-surface-2: #1A2740;
+    --ld-surface-3: #16233A;
+    --ld-glass: rgba(18, 29, 49, .74);
+    --ld-glass-line: rgba(255, 255, 255, .08);
+    --ld-ink: #EAF2FF;
+    --ld-ink-2: #B3C4DC;
+    --ld-ink-3: #8397B3;
+    --ld-line: #22314C;
+    --ld-line-2: rgba(96, 181, 255, .22);
+    --ld-accent: #3DA2FF;
+    --ld-accent-ink: #8CC8FF;
+    --ld-accent-soft: rgba(61, 162, 255, .16);
+    --ld-on-accent: #04121F;
+    --ld-good: #45D2A2;
+    --ld-good-soft: rgba(69, 210, 162, .16);
+    --ld-warn: #F0B45E;
+    --ld-warn-soft: rgba(240, 180, 94, .16);
+    --ld-danger: #FF8074;
+    --ld-danger-soft: rgba(255, 128, 116, .16);
+    --ld-shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 10px 24px rgba(0, 0, 0, .35);
+    --ld-shadow-2: 0 2px 6px rgba(0, 0, 0, .5), 0 18px 38px rgba(0, 0, 0, .45);
+    --ld-shadow-accent: 0 8px 20px rgba(8, 123, 255, .35);
+    --ld-focus: 0 0 0 3px rgba(96, 181, 255, .45);
+    --ld-grad-area: linear-gradient(180deg, rgba(96, 181, 255, .30), rgba(96, 181, 255, 0));
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --ld-dur: 0s;
+        --ld-dur-slow: 0s;
+    }
+}

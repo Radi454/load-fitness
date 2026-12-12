@@ -1,0 +1,376 @@
+{
+  "releaseId": "2026.12.4",
+  "foods": {
+    "usda-168462": {
+      "foodId": "usda-168462",
+      "revision": 1,
+      "names": {
+        "en": "Spinach, raw",
+        "ar": "سبانخ",
+        "aliases": [
+          "سبانخ",
+          "spinach"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "168462",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 23,
+        "protein_g": 2.86,
+        "carb_g": 3.63,
+        "fat_g": 0.39,
+        "fiber_g": 2.2,
+        "sugar_g": 0.42,
+        "satfat_g": 0.063,
+        "vitamin_a_rae": 469,
+        "vitamin_c": 28.1,
+        "vitamin_d": 0,
+        "vitamin_e": 2.03,
+        "vitamin_k": 482.9,
+        "thiamin_b1": 0.078,
+        "riboflavin_b2": 0.189,
+        "niacin_b3": 0.724,
+        "vitamin_b6": 0.195,
+        "folate_dfe": 194,
+        "vitamin_b12": 0,
+        "calcium": 99,
+        "iron": 2.71,
+        "magnesium": 79,
+        "potassium": 558,
+        "sodium": 79,
+        "zinc": 0.53,
+        "phosphorus": 49,
+        "selenium": 1
+      },
+      "portions": [
+        {
+          "id": "usda-168462-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "1 كوب"
+          },
+          "amount": 30,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-168462-p2",
+          "label": {
+            "en": "1 bunch",
+            "ar": null
+          },
+          "amount": 340,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-168462-p3",
+          "label": {
+            "en": "1 leaf",
+            "ar": null
+          },
+          "amount": 10,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-168462-p4",
+          "label": {
+            "en": "1 package (10 oz)",
+            "ar": null
+          },
+          "amount": 284,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-170005": {
+      "foodId": "usda-170005",
+      "revision": 1,
+      "names": {
+        "en": "Onions, spring or scallions (includes tops and bulb), raw",
+        "ar": "بصل أخضر",
+        "aliases": [
+          "بصل أخضر",
+          "scallions",
+          "green onion",
+          "Onions, spring or scallions, raw"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "170005",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 32,
+        "protein_g": 1.83,
+        "carb_g": 7.34,
+        "fat_g": 0.19,
+        "fiber_g": 2.6,
+        "sugar_g": 2.33,
+        "satfat_g": 0.032,
+        "vitamin_a_rae": 50,
+        "vitamin_c": 18.8,
+        "vitamin_d": 0,
+        "vitamin_e": 0.55,
+        "vitamin_k": 207,
+        "thiamin_b1": 0.055,
+        "riboflavin_b2": 0.08,
+        "niacin_b3": 0.525,
+        "vitamin_b6": 0.061,
+        "folate_dfe": 64,
+        "vitamin_b12": 0,
+        "calcium": 72,
+        "iron": 1.48,
+        "magnesium": 20,
+        "potassium": 276,
+        "sodium": 16,
+        "zinc": 0.39,
+        "phosphorus": 37,
+        "selenium": 0.6
+      },
+      "portions": [
+        {
+          "id": "usda-170005-p1",
+          "label": {
+            "en": "1 cup, chopped",
+            "ar": null
+          },
+          "amount": 100,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170005-p2",
+          "label": {
+            "en": "1 tbsp chopped",
+            "ar": null
+          },
+          "amount": 6,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170005-p3",
+          "label": {
+            "en": "1 large",
+            "ar": "1 كبيرة"
+          },
+          "amount": 25,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170005-p4",
+          "label": {
+            "en": "1 medium (4-1/8\" long)",
+            "ar": null
+          },
+          "amount": 15,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170005-p5",
+          "label": {
+            "en": "1 small (3\" long)",
+            "ar": null
+          },
+          "amount": 5,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-171284": {
+      "foodId": "usda-171284",
+      "revision": 1,
+      "names": {
+        "en": "Yogurt, plain, whole milk",
+        "ar": "زبادي",
+        "aliases": [
+          "زبادي",
+          "يوجرت",
+          "yogurt"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "171284",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 61,
+        "protein_g": 3.47,
+        "carb_g": 4.66,
+        "fat_g": 3.25,
+        "fiber_g": 0,
+        "sugar_g": 4.66,
+        "satfat_g": 2.096,
+        "vitamin_a_rae": 27,
+        "vitamin_c": 0.5,
+        "vitamin_d": 0.1,
+        "vitamin_e": 0.06,
+        "vitamin_k": 0.2,
+        "thiamin_b1": 0.029,
+        "riboflavin_b2": 0.142,
+        "niacin_b3": 0.075,
+        "vitamin_b6": 0.032,
+        "folate_dfe": 7,
+        "vitamin_b12": 0.37,
+        "calcium": 121,
+        "iron": 0.05,
+        "magnesium": 12,
+        "potassium": 155,
+        "sodium": 46,
+        "zinc": 0.59,
+        "phosphorus": 95,
+        "selenium": 2.2
+      },
+      "portions": [
+        {
+          "id": "usda-171284-p1",
+          "label": {
+            "en": "1 container (6 oz)",
+            "ar": null
+          },
+          "amount": 170,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-171284-p2",
+          "label": {
+            "en": "1 container (8 oz)",
+            "ar": null
+          },
+          "amount": 227,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-171284-p3",
+          "label": {
+            "en": "0.5 container (4 oz)",
+            "ar": null
+          },
+          "amount": 113,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-171284-p4",
+          "label": {
+            "en": "1 cup (8 fl oz)",
+            "ar": null
+          },
+          "amount": 245,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-172421": {
+      "foodId": "usda-172421",
+      "revision": 1,
+      "names": {
+        "en": "Lentils, mature seeds, cooked, boiled, without salt",
+        "ar": "عدس مسلوق",
+        "aliases": [
+          "عدس",
+          "عدس بجبة",
+          "lentils",
+          "Lentils, cooked"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "172421",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 116,
+        "protein_g": 9.02,
+        "carb_g": 20.13,
+        "fat_g": 0.38,
+        "fiber_g": 7.9,
+        "sugar_g": 1.8,
+        "satfat_g": 0.053,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 1.5,
+        "vitamin_d": 0,
+        "vitamin_e": 0.11,
+        "vitamin_k": 1.7,
+        "thiamin_b1": 0.169,
+        "riboflavin_b2": 0.073,
+        "niacin_b3": 1.06,
+        "vitamin_b6": 0.178,
+        "folate_dfe": 181,
+        "vitamin_b12": 0,
+        "calcium": 19,
+        "iron": 3.33,
+        "magnesium": 36,
+        "potassium": 369,
+        "sodium": 2,
+        "zinc": 1.27,
+        "phosphorus": 180,
+        "selenium": 2.8
+      },
+      "portions": [
+        {
+          "id": "usda-172421-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "1 كوب"
+          },
+          "amount": 198,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-172421-p2",
+          "label": {
+            "en": "1 tbsp",
+            "ar": "1 ملعقة كبيرة"
+          },
+          "amount": 12.3,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    }
+  }
+}

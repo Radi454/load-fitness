@@ -100,9 +100,45 @@ export type FoodRevision = {
     /** Present only when the source documents it. Needed to cross g and ml. */
     density?: Density;
     portions: Portion[];
+    /** Present only on a home recipe: what it was built from and what it yielded. */
+    recipe?: RecipeBlock;
     /** Set when a human reviewed the record; required for hand-added local dishes. */
     reviewedAt?: string;
 };
+
+/** One ingredient of a home recipe, in grams: the amount that went into the pot.
+ *  A recipe is a dish, so every ingredient is weighed; a count of eggs or spoons
+ *  of oil was resolved to grams when the recipe was built, by the food's own
+ *  documented portion, and is never re-guessed here. */
+export type RecipeIngredient = {
+    foodId: string;
+    foodRevision: number;
+    name: { en: string; ar: string | null };
+    grams: number;
+};
+
+/** What a home recipe was built from and what it made.
+ *
+ *  The recipe is stored as a `FoodRevision` with `valueStatus: 'recipe_estimate'`
+ *  and `basis: per_100_g`, whose numbers are the ingredients' totals divided by
+ *  the cooked weight. This block is the trace of that arithmetic: the ingredient
+ *  list, the weight the dish came out at, and how many servings it was split
+ *  into. Without it a recipe would be a number nobody can check or change.
+ *
+ *  `cookedWeightFromIngredients` says the person did not weigh the finished dish
+ *  and the weight is the sum of the ingredients. The UI has to say so: cooking
+ *  water off makes the real weight lower and every portion denser. */
+export type RecipeBlock = {
+    ingredients: RecipeIngredient[];
+    cookedWeightG: number;
+    servings: number;
+    /** `cookedWeightG / servings`, stored so a reader does not recompute it. */
+    gramsPerServing: number;
+    cookedWeightFromIngredients: boolean;
+};
+
+/** The documented portion a home recipe offers: one serving of the dish. */
+export const RECIPE_SERVING_PORTION = 'serving';
 
 /** What the search index carries. Details are loaded per food on demand. */
 export type FoodSummary = {
@@ -113,6 +149,9 @@ export type FoodSummary = {
     valueStatus: ValueStatus;
     /** Brand for a product, null for a general food. Absent is read as null. */
     brand?: string | null;
+    /** The approved synonyms, as written. An exact synonym is a name for the food,
+     *  so the ranking can score it as one instead of only as text. */
+    aliases?: string[];
     /** Canonical search text: names, aliases, digits normalised, no diacritics. */
     searchText: string;
 };

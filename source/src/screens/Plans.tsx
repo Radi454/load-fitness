@@ -56,7 +56,7 @@ export function Plans({ t, lang, go, startSession, previewNext }: ShellProps) {
             <div className="ld-section-k">{t('tabPlans')}</div>
             <div className="ld-section-t">
                 <span>{t('plansTitle')}</span>
-                <span className="ld-section-m">{plan ? plan.name[lang] : t('noPlan')}</span>
+                {plan ? <span className="ld-section-m">{plan.name[lang]}</span> : null}
             </div>
         </section>
 
@@ -121,7 +121,7 @@ export function Plans({ t, lang, go, startSession, previewNext }: ShellProps) {
                             <Btn size="sm" onClick={() => setPreviewId(p.id)}>{t('planWeek')}</Btn>
                             {db.settings.planId === p.id
                                 ? <span className="ld-tag ld-tag-1">{t('selected')}</span>
-                                : <Btn size="sm" variant="primary" onClick={() => db.setSettings({ ...db.settings, planId: p.id, planDay: 0, planCycle: 1 })}>{t('usePlan')}</Btn>}
+                                : <Btn size="sm" variant="primary" onClick={() => db.patchSettings({ planId: p.id, planDay: 0, planCycle: 1 })}>{t('usePlan')}</Btn>}
                         </div>
                     </div>
                 ))}
@@ -136,7 +136,7 @@ export function Plans({ t, lang, go, startSession, previewNext }: ShellProps) {
                     <div className="ld-tpl-meta">{countPhrase(lang, tp.entries.length, 'exercise')} · {countPhrase(lang, estimateMinutes(tp.entries), 'minute')}</div>
                     <div className="ld-tpl-actions">
                         <Btn size="sm" variant="primary" onClick={() => startSession(tp.entries, tp.name)}>{t('startWorkout')}</Btn>
-                        <Btn size="sm" variant="danger" onClick={() => db.setTemplates(db.templates.filter((x) => x.id !== tp.id))}>{t('delete')}</Btn>
+                        <Btn size="sm" variant="danger" onClick={() => db.deleteTemplate(tp.id)}>{t('delete')}</Btn>
                     </div>
                 </div>
             ))}</div> : <p className="ld-p">{t('noTemplates')}</p>}
@@ -144,7 +144,7 @@ export function Plans({ t, lang, go, startSession, previewNext }: ShellProps) {
         </Card>
 
         <Sheet open={!!previewId} onClose={() => setPreviewId(null)} title={t('planWeek')}>
-            {previewId ? <PlanPreview planId={previewId} t={t} lang={lang} onUse={() => { db.setSettings({ ...db.settings, planId: previewId, planDay: 0, planCycle: 1 }); setPreviewId(null); }} /> : null}
+            {previewId ? <PlanPreview planId={previewId} t={t} lang={lang} onUse={() => { db.patchSettings({ planId: previewId, planDay: 0, planCycle: 1 }); setPreviewId(null); }} /> : null}
         </Sheet>
 
     </>;

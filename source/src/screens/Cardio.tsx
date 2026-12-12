@@ -21,15 +21,29 @@ export function Cardio({ t, lang }: ShellProps) {
 
     const save = () => {
         const entry: CardioEntry = { id: uid('cd'), at: Date.now(), kind, min, km: km || undefined, hr: hr || undefined, rpe, incline: incline || undefined };
-        db.setCardio([entry, ...db.cardio]);
+        db.addCardio(entry);
         setKm(0); setHr(0);
         setSaved(t('saved'));
         window.setTimeout(() => setSaved(''), 1500);
     };
 
     return <>
+        {/* The screen had no header at all, so it opened on a form with nothing
+            saying where you were; the week's minutes ride on the header line the
+            way the session count does on Progress. */}
+        <section className="ld-section">
+            <div className="ld-section-k">{t('tabCardio')}</div>
+            <div className="ld-section-t">
+                <span>{t('cardioTitle')}</span>
+                <span className="ld-section-m">{fmtMinutes(thisWeek.min, lang)}</span>
+            </div>
+        </section>
+
         <Card>
-            <div className="ld-chips">{kinds.map((k) => <Chip key={k.id} active={kind === k.id} onClick={() => setKind(k.id)}>{k.name[lang]}</Chip>)}</div>
+            {/* No card title here: the primary button already says what the card
+                does, and two controls with one name was a defect this screen
+                already had once. */}
+            <div className="ld-chips ld-chipgrid">{kinds.map((k) => <Chip key={k.id} active={kind === k.id} onClick={() => setKind(k.id)}>{k.name[lang]}</Chip>)}</div>
             <div className="ld-editgrid">
                 <label><span>{t('minutes')}</span><Num value={min} onChange={setMin} min={1} max={300} label={t('minutes')} /></label>
                 <label><span>{t('distance')}</span><Num value={km} onChange={setKm} step={0.5} min={0} max={100} label={t('distance')} /></label>
@@ -44,7 +58,7 @@ export function Cardio({ t, lang }: ShellProps) {
             <div className="ld-card-h">{t('zone2')}</div>
             <p className="ld-p">{t('zone2Body')}</p>
             <div className="ld-zone">
-                <div className="ld-zone-row"><span>RPE 4-6 / 10</span><b dir="ltr">60-70% HRmax</b></div>
+                <div className="ld-zone-row"><span dir="ltr">RPE 4-6 / 10</span><b dir="ltr">60-70% HRmax</b></div>
                 <div className="ld-zone-row"><span>{t('thisWeek')}</span><b>{fmtMinutes(thisWeek.min, lang)}</b></div>
             </div>
         </Card>
@@ -54,7 +68,7 @@ export function Cardio({ t, lang }: ShellProps) {
             {db.cardio.length ? <div className="ld-list">{db.cardio.slice(0, 10).map((c) => {
                 const ex = EX_BY_ID[c.kind];
                 return <div key={c.id} className="ld-listrow">
-                    <div className="ld-listrow-main"><b>{ex ? ex.name[lang] : c.kind}</b><span>{fmtDate(c.at, lang)} · {fmtMinutes(c.min, lang)}{c.km ? ` · ${c.km} km` : ''}{c.hr ? ` · ${c.hr} bpm` : ''}</span></div>
+                    <div className="ld-listrow-main"><b>{ex ? ex.name[lang] : c.kind}</b><span>{fmtDate(c.at, lang)} · {fmtMinutes(c.min, lang)}{c.km ? ` · ${c.km} km` : ''}{c.hr ? ` · ${c.hr} bpm` : ''}{c.incline ? <> · <span dir="ltr">{c.incline}%</span></> : ''}</span></div>
                     <div className="ld-listrow-v" dir="ltr">RPE {c.rpe}</div>
                 </div>;
             })}</div> : <p className="ld-p">{t('cardioEmpty')}</p>}

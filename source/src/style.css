@@ -183,95 +183,6 @@ body { background: var(--ld-bg); }
 .ld-sheet-scrim { background: rgba(10, 22, 40, .42); }
 [data-ld-theme=dark] .ld-sheet { background: rgba(18, 29, 49, .86); }
 
-/* ---- greeting ----------------------------------------------------------- */
-.gb-greet { display: flex; flex-direction: column; gap: 2px; padding: 0 2px 2px; }
-.gb-greet-k { font-size: 13px; color: var(--ld-ink-3); }
-.gb-greet-t {
-    font-family: var(--ds-font-display); font-size: 26px; font-weight: 700;
-    letter-spacing: -.02em; line-height: 1.15; color: var(--ld-ink); margin: 0;
-}
-.gb-greet-s { font-size: 13px; color: var(--ld-ink-3); }
-
-/* ---- hero --------------------------------------------------------------- */
-.gb-hero {
-    position: relative; overflow: hidden; isolation: isolate;
-    border-radius: var(--ld-radius-lg);
-    background: var(--ld-grad-hero);
-    color: #fff;
-    padding: 16px 16px 16px;
-    min-height: 188px;
-    display: flex;
-    box-shadow: var(--ld-shadow-accent);
-}
-/* The photo is full-bleed under this veil, so there is no edge anywhere: the
-   card's own gradient is painted over it, opaque behind the words and thin
-   enough at the far side for the athlete to read as standing in the gradient
-   rather than pasted onto it. */
-.gb-hero::before {
-    content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
-    background:
-        linear-gradient(to right, rgba(22, 104, 220, .42) 0%, rgba(22, 104, 220, 0) 58%),
-        linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 55%);
-}
-.ld-app[dir=rtl] .gb-hero::before {
-    background:
-        linear-gradient(to left, rgba(22, 104, 220, .42) 0%, rgba(22, 104, 220, 0) 58%),
-        linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 55%);
-}
-.gb-hero-txt {
-    position: relative; z-index: 3; display: flex; flex-direction: column;
-    gap: 6px; align-items: flex-start; max-width: 62%; min-width: 0;
-    padding-inline-end: 6px;
-}
-.gb-hero-k {
-    display: inline-flex; align-items: center; gap: 6px;
-    font-size: 11.5px; font-weight: 600; color: rgba(255, 255, 255, .94);
-    background: rgba(255, 255, 255, .18); border-radius: var(--ld-radius-pill);
-    padding: 5px 10px; max-width: 100%;
-}
-.gb-hero-t {
-    font-family: var(--ds-font-display); font-size: 26px; font-weight: 700;
-    line-height: 1.1; letter-spacing: -.02em; margin: 2px 0 0; color: #fff;
-    text-shadow: 0 1px 12px rgba(4, 46, 100, .28);
-}
-.gb-hero-m { font-size: 12.5px; color: rgba(255, 255, 255, .88); line-height: 1.4; }
-.gb-hero-act { margin-top: auto; padding-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
-/* The athlete is a cut-out with real alpha, so the card's own gradient is the
-   only background behind him: there is no photo background to mismatch and no
-   seam. A short feather on the inner edge keeps the crop from reading as a
-   straight cut where the figure leaves the card. */
-.gb-hero-art {
-    position: absolute; inset-block: 0; inset-inline-end: 0; width: 54%;
-    z-index: 1; pointer-events: none; overflow: hidden;
-}
-.gb-hero-art img {
-    width: 100%; height: 100%; object-fit: contain; object-position: bottom center;
-    opacity: 0; transition: opacity var(--ld-dur-slow) var(--ld-ease);
-    -webkit-mask-image: linear-gradient(to left, #000 76%, rgba(0, 0, 0, 0) 100%);
-    mask-image: linear-gradient(to left, #000 76%, rgba(0, 0, 0, 0) 100%);
-}
-.gb-hero-art img.is-loaded { opacity: 1; }
-.ld-app[dir=rtl] .gb-hero-art img {
-    transform: scaleX(-1);
-    -webkit-mask-image: linear-gradient(to right, #000 76%, rgba(0, 0, 0, 0) 100%);
-    mask-image: linear-gradient(to right, #000 76%, rgba(0, 0, 0, 0) 100%);
-}
-
-.gb-btn-white {
-    border: 0; border-radius: var(--ld-radius-pill); background: #fff; color: var(--ld-accent-ink);
-    min-height: 44px; padding: 0 18px; font-weight: 700; font-size: 14px; font-family: inherit;
-    display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
-    box-shadow: 0 6px 16px rgba(4, 60, 130, .22);
-    transition: transform var(--ld-dur) var(--ld-ease), box-shadow var(--ld-dur) var(--ld-ease);
-}
-.gb-btn-white:active { transform: translateY(1px) scale(.99); box-shadow: 0 3px 10px rgba(4, 60, 130, .18); }
-.gb-btn-ghostw {
-    border: 1px solid rgba(255, 255, 255, .5); border-radius: var(--ld-radius-pill);
-    background: rgba(255, 255, 255, .12); color: #fff; min-height: 44px; padding: 0 16px;
-    font-weight: 600; font-size: 13px; font-family: inherit; cursor: pointer;
-    display: inline-flex; align-items: center; gap: 6px;
-}
-
 /* ---- this week ---------------------------------------------------------- */
 .gb-card { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .gb-card-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -354,10 +265,6 @@ body { background: var(--ld-bg); }
 @media (max-width: 379px) {
     .ld-brand-sub { display: none; }
     .ld-store { font-size: 9px; max-width: 40%; }
-    .gb-hero { min-height: 176px; padding: 14px; }
-    .gb-hero-t { font-size: 23px; }
-    .gb-hero-txt { max-width: 66%; }
-    .gb-hero-art { width: 44%; }
     .gb-metric { padding: 12px; }
     .gb-metric-v { font-size: 20px; }
 }

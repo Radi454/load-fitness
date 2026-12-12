@@ -157,6 +157,21 @@ for (const file of orphaned) {
     bad += 1;
 }
 
+/* A name matches only at its own boundary: `--ld-ink-gone` contains `--ld-ink`,
+   and a substring test called that present. */
+/* A name matches only at its own boundary: `--ld-ink-gone` contains `--ld-ink`,
+   and a substring test called that present. */
+const holds = (text, name) => {
+    let from = 0;
+    for (;;) {
+        const at = text.indexOf(name, from);
+        if (at < 0) return false;
+        const next = text[at + name.length] ?? '';
+        if (!/[A-Za-z0-9_-]/.test(next)) return true;
+        from = at + name.length;
+    }
+};
+
 const builtCssName = (await readdir(assetsDir)).find((f) => /^app\..*\.css$/.test(f));
 if (!builtCssName) {
     console.error('check-bundle: no built CSS in assets/ - run npm run build first');
@@ -166,9 +181,10 @@ if (!builtCssName) {
     let checked = 0;
     for (const file of allCss) {
         if (file === path.resolve(styleEntry) || !reached.has(file)) continue;
-        const own = names(await readFile(file, 'utf8'));
+        const text = await readFile(file, 'utf8');
+        const own = names(text);
         if (!own.size) continue;
-        const present = [...own].filter((n) => builtCss.includes(n));
+        const present = [...own].filter((n) => holds(builtCss, n));
         const rel = path.relative(repoDir, file);
         if (!present.length) {
             console.error(`check-bundle: ${rel} defines ${own.size} names and none of them are in assets/${builtCssName}`);
@@ -180,7 +196,30 @@ if (!builtCssName) {
             checked += 1;
         }
     }
-    console.log(`check-bundle: assets/${builtCssName} carries every class and custom property of ${checked} stylesheet${checked === 1 ? '' : 's'} (${(builtCss.length / 1024).toFixed(0)} KB)`);
+
+    /* Every custom property the stylesheets read has to be defined in the
+       artefact. theme.css defines no class at all, so a token that stops being
+       defined is invisible to the check above: the sheet still defines other
+       tokens and still reaches the build. This is the check that catches it, and
+       it catches a rename too, because the rules that read the old name stay. */
+    const defined = new Set([...builtCss.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(--[a-zA-Z][\w-]*)\s*:/g)].map((m) => m[1]));
+    const missingTokens = new Map();
+    for (const file of allCss) {
+        if (!reached.has(file)) continue;
+        const text = (await readFile(file, 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '');
+        for (const m of text.matchAll(/var\(\s*(--[a-zA-Z][\w-]*)/g)) {
+            if (defined.has(m[1])) continue;
+            const rel = path.relative(repoDir, file);
+            missingTokens.set(rel, [...(missingTokens.get(rel) ?? []), m[1]]);
+        }
+    }
+    for (const [rel, tokens] of missingTokens) {
+        const unique = [...new Set(tokens)];
+        console.error(`check-bundle: ${rel} reads ${unique.length} custom propert${unique.length === 1 ? 'y' : 'ies'} that assets/${builtCssName} does not define: ${unique.slice(0, 6).join(', ')}${unique.length > 6 ? ', ...' : ''}`);
+        bad += 1;
+    }
+
+    console.log(`check-bundle: assets/${builtCssName} carries every class and custom property of ${checked} stylesheet${checked === 1 ? '' : 's'}, and defines every one they read (${(builtCss.length / 1024).toFixed(0)} KB)`);
 }
 
 process.exit(bad ? 1 : 0);

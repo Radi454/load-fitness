@@ -207,45 +207,6 @@ export function NavBar({ items, current, onGo, label }: {
    components are what the restyled screens compose.
    ------------------------------------------------------------------------- */
 
-/** The white pill that sits on the blue hero. */
-export function HeroBtn({ children, onClick, ghost, ariaLabel }: {
-    children: React.ReactNode; onClick?: () => void; ghost?: boolean; ariaLabel?: string;
-}) {
-    return <button type="button" aria-label={ariaLabel} onClick={onClick}
-        className={ghost ? 'gb-btn-ghostw' : 'gb-btn-white'}>{children}</button>;
-}
-
-/** Greeting block: a quiet kicker, the line that names the moment, and one
- *  supporting sentence. No name is invented when the app does not store one. */
-export function Greeting({ kicker, title, sub }: { kicker: string; title: string; sub?: string }) {
-    return <section className="gb-greet">
-        <div className="gb-greet-k">{kicker}</div>
-        <h1 className="gb-greet-t">{title}</h1>
-        {sub ? <div className="gb-greet-s">{sub}</div> : null}
-    </section>;
-}
-
-/** Hero card: gradient poster underneath, the photo as its own asset on the
- *  trailing side, and the action in the reader's own language direction. */
-export function Hero({ kicker, icon, title, meta, image, imageAlt, action }: {
-    kicker: string; icon?: string; title: string; meta?: string;
-    image?: string; imageAlt?: string; action?: React.ReactNode;
-}) {
-    const [loaded, setLoaded] = useState(false);
-    return <section className="gb-hero">
-        <div className="gb-hero-txt">
-            <span className="gb-hero-k">{icon ? <Icon name={icon} size={14} /> : null}{kicker}</span>
-            <h2 className="gb-hero-t">{title}</h2>
-            {meta ? <div className="gb-hero-m">{meta}</div> : null}
-            {action ? <div className="gb-hero-act">{action}</div> : null}
-        </div>
-        {image ? <div className="gb-hero-art">
-            <img src={image} alt={imageAlt || ''} loading="eager" decoding="async"
-                onLoad={() => setLoaded(true)} className={loaded ? 'is-loaded' : ''} />
-        </div> : null}
-    </section>;
-}
-
 export type WeekDay = { key: string; label?: string; done: boolean; today: boolean };
 
 /** Seven day circles: filled when something was logged, ringed for today. The

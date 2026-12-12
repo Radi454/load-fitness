@@ -89,7 +89,12 @@ async function keepsTheSet(
   } else {
     await expect(action(page, 'en', primary), label).toBeDisabled();
   }
-  expect((await readProbe(page)).held, `${label}: the set write is caught in flight`).toBe(1);
+  /* Polled, not read once: the hold is armed before the press and the queue
+     starts the write a turn later, so reading the probe in the same tick as the
+     press is a race any change to the shell's render can lose. The assertion is
+     unchanged; it waits for the write it is about. */
+  await expect.poll(async () => (await readProbe(page)).held, { timeout: 5_000, intervals: [50, 100, 250] })
+      .toBe(1);
 
   await control();
   await releaseHeldWrite(page);
@@ -126,7 +131,8 @@ test('a phase control pressed while the set write is unresolved applies at once'
   await holdNextWrite(page);
   await page.getByRole('button', { name: /^start the next set$/i }).click();
   await expect(readout(page, 'timer'), 'the clock is running while the write is still open').toBeVisible();
-  expect((await readProbe(page)).held, 'the write really is still in flight').toBe(1);
+  await expect.poll(async () => (await readProbe(page)).held, { timeout: 5_000, intervals: [50, 100, 250] })
+      .toBe(1);
 
   await releaseHeldWrite(page);
   await page.clock.runFor(5_000);
@@ -249,7 +255,8 @@ test('finish waits for the set write and records the set once it lands', async (
   await holdNextWrite(page);
   await page.getByRole('button', { name: 'Log set' }).click();
   await expect(page.getByRole('button', { name: /saving/i })).toBeDisabled();
-  expect((await readProbe(page)).held).toBe(1);
+  await expect.poll(async () => (await readProbe(page)).held, { timeout: 5_000, intervals: [50, 100, 250] })
+      .toBe(1);
 
   /* Finish waits for the set's result instead of closing on a set whose fate is
      unknown, so the session is still open while the write is held. */

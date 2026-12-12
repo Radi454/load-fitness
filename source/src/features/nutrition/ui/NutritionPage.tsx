@@ -171,15 +171,24 @@ export function NutritionPage({ lang, ports, initialDate, openAddOnMount, onBack
             onBack={onBack} backLabel={nt(lang, 'back')} />
 
         <div className="ld-nt-daynav">
+            {/* Previous first in the DOM, and the glyph is flipped for Arabic, so the
+                right-hand button is the previous day there and the left-hand one in
+                English. A literal ‹ › pair pointed the same way in both. */}
             <button type="button" className="ld-nt-daynav-b" aria-label={nt(lang, 'prevDay')}
-                onClick={() => setDate((d) => addDays(d, -1))}>‹</button>
+                onClick={() => setDate((d) => addDays(d, -1))}>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                    strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" /></svg>
+            </button>
             <label className="ld-nt-daynav-mid">
                 <span className="ld-nt-daynav-l">{dayLabel(lang, date, todayKey)}</span>
                 <input className="ld-nt-dateinput" lang="en-GB" type="date" value={date} aria-label={nt(lang, 'pickDate')}
                     onChange={(e) => { if (e.target.value) setDate(e.target.value); }} />
             </label>
             <button type="button" className="ld-nt-daynav-b" aria-label={nt(lang, 'nextDay')}
-                onClick={() => setDate((d) => addDays(d, 1))}>›</button>
+                onClick={() => setDate((d) => addDays(d, 1))}>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                    strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5" /></svg>
+            </button>
         </div>
         {date !== todayKey ? <div className="ld-nt-daynav-quick">
             <button type="button" className="ld-chip" onClick={() => setDate(todayKey)}>{nt(lang, 'today')}</button>

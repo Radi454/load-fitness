@@ -70,7 +70,17 @@ function Chart({ points, unit, lang, label, emptyText }: {
     const min = Math.min(...vals);
     const hi = max === min ? max + 1 : max + (max - min) * 0.15;
     const lo = 0;
-    const x = (i: number) => padL + (points.length === 1 ? (w - padL - padR) / 2 : (i / (points.length - 1)) * (w - padL - padR));
+    /* Right to left, time runs right to left: the oldest week sits at the right
+       edge and the axis labels move to that edge too, so the one chart on the
+       screen is not the one element still reading as English. */
+    const rtl = lang === 'ar';
+    const x = (i: number) => (points.length === 1
+        ? (w - padL - padR) / 2 + padL
+        : rtl
+            ? (w - padR) - (i / (points.length - 1)) * (w - padL - padR)
+            : padL + (i / (points.length - 1)) * (w - padL - padR));
+    const axisX = rtl ? w - padR + 6 : padL - 6;
+    const axisAnchor = rtl ? 'start' : 'end';
     const y = (v: number) => padT + (1 - (v - lo) / (hi - lo || 1)) * (h - padT - padB);
     const path = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
     const area = `${path} L${x(points.length - 1).toFixed(1)},${h - padB} L${x(0).toFixed(1)},${h - padB} Z`;
@@ -85,14 +95,16 @@ function Chart({ points, unit, lang, label, emptyText }: {
         </defs>
         {gridVals.map((v, i) => <g key={i}>
             <line x1={padL} y1={y(v)} x2={w - padR} y2={y(v)} className="gx-grid-line" />
-            <text x={padL - 6} y={y(v) + 3} textAnchor="end" className="gx-axis">{compact(v)}</text>
+            <text x={axisX} y={y(v) + 3} textAnchor={axisAnchor} className="gx-axis">{compact(v)}</text>
         </g>)}
         {points.length > 1 ? <path d={area} fill="url(#gxpgarea)" stroke="none" /> : null}
         {points.length > 1 ? <path d={path} className="gx-chart-line" /> : null}
         {points.map((p, i) => <circle key={i} cx={x(i)} cy={y(p.v)} r="3" className="gx-chart-dot" />)}
-        <text x={padL} y={h - 6} className="gx-axis">{short(points[0].at)}</text>
-        <text x={w - padR} y={h - 6} textAnchor="end" className="gx-axis">{short(points[points.length - 1].at)}</text>
-        <text x={w - padR} y={y(points[points.length - 1].v) - 8} textAnchor="end"
+        <text x={rtl ? w - padR : padL} y={h - 6} textAnchor={rtl ? 'end' : 'start'}
+            className="gx-axis">{short(points[0].at)}</text>
+        <text x={rtl ? padL : w - padR} y={h - 6} textAnchor={rtl ? 'start' : 'end'}
+            className="gx-axis">{short(points[points.length - 1].at)}</text>
+        <text x={rtl ? padL : w - padR} y={y(points[points.length - 1].v) - 8} textAnchor={rtl ? 'start' : 'end'}
             className="gx-axis gx-axis-strong" direction="ltr">{num(points[points.length - 1].v)} {unit}</text>
     </svg>;
 }

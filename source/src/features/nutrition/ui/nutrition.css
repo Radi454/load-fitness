@@ -45,6 +45,7 @@
 
 /* ------------------------------ day navigation --------------------------- */
 .ld-nt-daynav { display: flex; align-items: center; gap: 8px; }
+.ld-app[dir=rtl] .ld-nt-daynav-b svg { transform: scaleX(-1); }
 .ld-nt-daynav-b {
     width: 46px; height: 46px; flex: 0 0 46px; border-radius: 13px; border: 1px solid var(--ld-line);
     background: var(--ld-surface); color: var(--ld-ink); font-size: 22px; line-height: 1; cursor: pointer;

@@ -196,6 +196,16 @@ test.describe('nutrition: adding a food from the search screen', () => {
     expect(moved.entries).toBe(1);
     expect(moved.foods).toBe(1);
 
+    /* This test proves isolation between the build's own scope and the production
+       scope. A build that IS the production scope has only one database, so the
+       move above lands in the scope it then deletes and the spec would report an
+       isolation defect that does not exist. Say that out loud instead: the
+       assertion below would be the spec arguing with itself. */
+    if (moved.source === 'load-nutrition') {
+        test.skip(true, 'this build runs in the production scope: there is no second scope to isolate from, so run this spec against a preview build (LOAD_DB_SUFFIX=-preview)');
+        return;
+    }
+
     /* Back in the app's own (now empty) scope: nothing of the other account. */
     await page.goto('#nutrition');
     await page.reload();

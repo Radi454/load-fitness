@@ -14,7 +14,7 @@ import type { Active, Session, Snapshot } from './load-helpers';
  *   [data-gym="set"]               "set 2 of 4" for the current exercise
  *   [data-gym="last-time"]         the one-tap last-time choice, a button
  *   [data-gym="timer"]             the running clock, whichever phase is running
- *   [data-gym="rest"]              the rest countdown while resting
+ *   [data-gym="rest-timer"]        the rest countdown while resting (see HOOK below)
  *   [data-gym="custom-input"]      the field inside the custom weight/reps sheet
  *   [data-gym="summary-session"]   total session time in the summary
  *   [data-gym="summary-set-time"]  summed measured set time in the summary
@@ -106,8 +106,18 @@ export async function tap(page: Page, lang: Lang, key: LabelKey): Promise<void> 
 
 export type Readout = 'weight' | 'reps' | 'set' | 'last-time' | 'timer' | 'rest' | 'summary-session' | 'summary-set-time' | 'summary-rest';
 
+/* The spec-facing name and the attribute value are not always the same string, and
+   that is deliberate, so do not "fix" it by renaming the call sites.
+   'rest' means the countdown. The countdown's element carries data-gym="rest-timer"
+   because the primary and the countdown used to share the value 'rest': the primary
+   carries the phase, so during a rest it reads 'rest' on the bar. A spec asking for
+   the rest countdown must land on the countdown, not on the bar, or an assertion
+   that "the rest is counting down" only proves that the bar is visible. One place
+   to change when a hook moves again, and the call sites stay as they read. */
+const HOOK: Partial<Record<Readout, string>> = { rest: 'rest-timer' };
+
 export function readout(page: Page, what: Readout) {
-  return page.locator(`[data-gym="${what}"]`).first();
+  return page.locator(`[data-gym="${HOOK[what] ?? what}"]`).first();
 }
 
 /** The first number in a readout. Fails loudly when the readout is not there. */

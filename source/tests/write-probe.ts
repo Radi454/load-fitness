@@ -27,6 +27,10 @@ export type WriteProbe = {
   holdNext: number;
   held: number;
   failWhen: ((snapshot: unknown) => boolean) | null;
+  /* Additive, for diagnosis: the phase each put carried, in the order the puts were
+     issued, and whether a hold was armed at that moment. Reading it answers "which write
+     did my hold catch, and what did the last one carry" without guessing. */
+  phases: { phase: string | null; set: number | null; done: number | null; holdNext: number }[];
 };
 
 const PROBE = '__loadWriteProbe';
@@ -41,6 +45,7 @@ export async function installWriteProbe(page: Page, dbName = DB_NAME, store = 's
     const probe = {
       opens: 0, puts: 0, started: 0, settled: 0, failed: 0, failNext: 0, maxConcurrent: 0, holdNext: 0, held: 0,
       failWhen: null as ((snapshot: unknown) => boolean) | null,
+      phases: [] as { phase: string | null; set: number | null; done: number | null; holdNext: number }[],
     };
     type Slot = { shim: { result: unknown; onsuccess: (() => void) | null; onerror: (() => void) | null }; real: IDBOpenDBRequest };
     const held: Slot[] = [];
@@ -90,6 +95,16 @@ export async function installWriteProbe(page: Page, dbName = DB_NAME, store = 's
       tx.addEventListener('complete', () => settle(true), { once: true });
       tx.addEventListener('abort', () => settle(false), { once: true });
       tx.addEventListener('error', () => settle(false), { once: true });
+      const snap = args[0] as { active?: { phase?: string; set?: number; session?: { entries?: { sets?: { done?: boolean }[] }[] } } } | null;
+      if (probe.phases.length < 40) {
+        const sets = snap?.active?.session?.entries?.[0]?.sets ?? [];
+        probe.phases.push({
+          phase: snap?.active?.phase ?? null,
+          set: typeof snap?.active?.set === 'number' ? snap.active.set : null,
+          done: sets.filter((x) => x.done).length,
+          holdNext: probe.holdNext,
+        });
+      }
       const matches = probe.failWhen ? probe.failWhen(args[0]) : false;
       if (probe.failNext > 0 || matches) {
         if (probe.failNext > 0) probe.failNext -= 1;

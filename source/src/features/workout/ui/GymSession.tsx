@@ -151,7 +151,11 @@ export function GymSession({ view: v, actions: a, figure, flash, error, summaryO
 
             {v.phase === 'confirm' ? <div className="ld-gm-clock">
                 <div className="ld-kicker">{t('resting')}</div>
-                <div className="ld-timer" dir="ltr" data-gym="rest">{fmtClock(restLeft)}</div>
+                {/* rest-timer, not rest: the bar's button carries the phase value
+                    data-gym="rest" when a rest is running, and two elements with
+                    one value is a locator that resolves to two. The countdown is
+                    the thing a test reads by time, so it gets its own name. */}
+                <div className="ld-timer" dir="ltr" data-gym="rest-timer">{fmtClock(restLeft)}</div>
                 <p className="ld-note-fine">{t('confirmHint')}</p>
                 <div className="ld-phase-actions">
                     <Btn size="lg" onClick={a.onExtendRest}>{t('add30')}</Btn>
@@ -161,7 +165,7 @@ export function GymSession({ view: v, actions: a, figure, flash, error, summaryO
 
             {v.phase === 'rest' || (resting && v.phase !== 'confirm') ? <div className="ld-gm-clock">
                 <div className="ld-kicker">{restOver ? t('restOver') : t('resting')}</div>
-                <div className={`ld-timer${restOver ? ' is-done' : ''}`} dir="ltr" data-gym="rest">{fmtClock(restLeft)}</div>
+                <div className={`ld-timer${restOver ? ' is-done' : ''}`} dir="ltr" data-gym="rest-timer">{fmtClock(restLeft)}</div>
                 <div className="ld-phase-actions">
                     <Btn size="lg" onClick={a.onExtendRest}>{t('add30')}</Btn>
                     <Btn size="lg" variant="ghost" onClick={a.onSkipRest}>{t('skipRest')}</Btn>

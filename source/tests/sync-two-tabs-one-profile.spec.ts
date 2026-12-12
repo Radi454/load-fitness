@@ -28,21 +28,7 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { sessionRowId } from '../src/lib/sync/migrate';
-import {
-    BASE_URL,
-    SKIP,
-    apiRows,
-    deviceDbFor,
-    emptyAccount,
-    logOneWorkout,
-    outboxOf,
-    serverSessions,
-    signIn,
-    signInHere,
-    signOut,
-    snapshotIn,
-    withDb,
-} from './sync-helpers';
+import { BASE_URL, SKIP, apiRows, deviceDbFor, emptyAccount, logOneWorkout, outboxOf, serverSessions, signIn, signInHere, signOut, snapshotIn, withDb, emptyFoodAccount, serverSessionOwners, opCountFor } from './sync-helpers';
 
 test.skip(SKIP, 'needs the local stack: npm run test:e2e:sync');
 
@@ -63,7 +49,7 @@ test.describe.configure({ mode: 'serial' });
    green on every tree, including the ones case two goes red on. */
 test("a sign-out that can flush sends A's queued session up under A's own token", async ({ page, context }) => {
     await emptyAccount();
-    await withDb((client) => client.query('truncate public.nutrition_entries, public.nutrition_targets, public.op_ids'));
+    await emptyFoodAccount();
 
     const userA = await signIn(page, 'a');
     /* Refused while the session is recorded, so there is something to flush. */
@@ -75,10 +61,7 @@ test("a sign-out that can flush sends A's queued session up under A's own token"
     expect(aLocal.length, 'A finished exactly one session').toBe(1);
     const aServerId = sessionRowId(aLocal[0]);
     await expect.poll(async () => (await outboxOf(page, userA)).pending, { timeout: 20_000 }).toBeGreaterThan(0);
-    const before = await withDb(async (client) => {
-        const rows = await client.query('select user_id from public.workout_sessions where id = $1', [aServerId]);
-        return rows.rows.length;
-    });
+    const before = (await serverSessionOwners()).length;
     expect(before, 'nothing is on the server while the upload is refused').toBe(0);
 
     await page.context().unroute('**/rpc/apply_session_op');
@@ -92,21 +75,16 @@ test("a sign-out that can flush sends A's queued session up under A's own token"
        does not exist yet rather than one that is already true. */
     /* The server derives its own row id, so the row is identified by who owns it, not
        by a device-side id: exactly one row, and it is A's. */
-    await expect.poll(async () => withDb(async (client) => {
-        const rows = await client.query('select user_id from public.workout_sessions');
-        return rows.rows.length;
-    }), { timeout: 30_000, message: "A's queued session must reach the server when the sign-out flushes" }).toBe(1);
-    const owners = await withDb(async (client) => {
-        const rows = await client.query('select user_id from public.workout_sessions');
-        return rows.rows.map((row: { user_id: string }) => row.user_id);
-    });
+    await expect.poll(async () => (await serverSessionOwners()).length,
+        { timeout: 30_000, message: "A's queued session must reach the server when the sign-out flushes" }).toBe(1);
+    const owners = await serverSessionOwners();
     expect(owners, "the flushed row must belong to A").toEqual([userA]);
     expect((await outboxOf(second, userA)).pending, 'the queue is empty after the flush').toBe(0);
 });
 
 test('a second tab that signs out and signs in as B never carries A\'s queued session into B', async ({ page, context }) => {
     await emptyAccount();
-    await withDb((client) => client.query('truncate public.nutrition_entries, public.nutrition_targets, public.op_ids'));
+    await emptyFoodAccount();
 
     /* --- tab one: A, with the API cut so the finished session cannot go up --- */
     const userA = await signIn(page, 'a');
@@ -189,14 +167,8 @@ test('a second tab that signs out and signs in as B never carries A\'s queued se
        check keyed on sessionRowId passes whenever that id does not exist, which is every
        run on every tree. Every row on the server here must be A's; B has recorded
        nothing of its own, so a row under B can only be A's work. */
-    const foreignRows = () => withDb(async (client) => {
-        const rows = await client.query('select user_id from public.workout_sessions');
-        return (rows.rows as { user_id: string }[]).filter((row) => row.user_id !== userA).length;
-    });
-    const opsByB = () => withDb(async (client) => {
-        const rows = await client.query('select op_id, user_id from public.op_ids where user_id = $1', [userB]);
-        return rows.rows.length;
-    });
+    const foreignRows = async () => (await serverSessionOwners()).filter((owner) => owner !== userA).length;
+    const opsByB = () => opCountFor('b');
 
     /* Whose row it is: none of them may belong to anyone but A. */
     expect(await foreignRows(), "A's session landed under the account the other tab switched to").toBe(0);
@@ -250,10 +222,8 @@ test('a second tab that signs out and signs in as B never carries A\'s queued se
     await signOut(back);
     await back.reload();
     expect(await signInHere(back, 'a')).toBe(userA);
-    await expect.poll(async () => withDb(async (client) => {
-        const rows = await client.query('select user_id from public.workout_sessions');
-        return rows.rows.length;
-    }), { timeout: 30_000, message: "A's queued session must reach the server under A once A is back" }).toBe(1);
+    await expect.poll(async () => (await serverSessionOwners()).length,
+        { timeout: 30_000, message: "A's queued session must reach the server under A once A is back" }).toBe(1);
     expect(await foreignRows(), 'the row that arrived when A came back must be A\'s').toBe(0);
     expect((await outboxOf(back, userA)).pending, 'the queue drained once').toBe(0);
 

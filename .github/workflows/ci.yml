@@ -111,3 +111,80 @@ jobs:
         run: npm run test:stack -- --download
       - name: "two browser contexts, two real accounts: visible on the other device, and never across accounts"
         run: npm run test:e2e:sync
+
+  # The hosted acceptance: the LOAD project, two test accounts, no database
+  # connection anywhere. Dispatched by hand on the release candidate only, because it
+  # writes rows into a project that is not this runner's and it needs the environment's
+  # secrets, which a pull request from a fork never gets.
+  hosted-qa:
+    name: hosted QA, two accounts on the LOAD project, API mode only
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feat/load-rc'
+    runs-on: ubuntu-latest
+    environment: load-hosted-qa
+    defaults:
+      run:
+        working-directory: source
+    env:
+      LOAD_SYNC_URL: ${{ vars.LOAD_STACK_URL }}
+      LOAD_SYNC_KEY: ${{ vars.LOAD_STACK_ANON_KEY }}
+      LOAD_QA_A_EMAIL: ${{ vars.LOAD_QA_A_EMAIL }}
+      LOAD_QA_A_USER_ID: ${{ vars.LOAD_QA_A_USER_ID }}
+      LOAD_QA_B_EMAIL: ${{ vars.LOAD_QA_B_EMAIL }}
+      LOAD_QA_B_USER_ID: ${{ vars.LOAD_QA_B_USER_ID }}
+      LOAD_QA_A_PASSWORD: ${{ secrets.LOAD_QA_A_PASSWORD }}
+      LOAD_QA_B_PASSWORD: ${{ secrets.LOAD_QA_B_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: source/.nvmrc
+          cache: npm
+          cache-dependency-path: source/package-lock.json
+      - run: npm ci
+      - name: every value this job needs is present
+        run: |
+          missing=""
+          for name in LOAD_SYNC_URL LOAD_SYNC_KEY LOAD_QA_A_EMAIL LOAD_QA_A_USER_ID \
+                      LOAD_QA_B_EMAIL LOAD_QA_B_USER_ID LOAD_QA_A_PASSWORD LOAD_QA_B_PASSWORD; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::hosted QA is missing:$missing"
+            echo "An environment that is not filled in is a failed run, not a green one: with these unset every"
+            echo "test would skip and this job would report success having covered nothing."
+            exit 1
+          fi
+          echo "all eight values are present (values are never printed)"
+      - name: no spec may clear a table on a project we do not own
+        run: |
+          if grep -rn "truncate" tests/*.spec.ts; then
+            echo "::error::a spec contains a truncate: the hosted mode runs against a project that is not ours"
+            exit 1
+          fi
+          echo "no spec truncates a table"
+      - name: the suite is collected, not skipped
+        run: |
+          LOAD_SYNC_SPECS=1 LOAD_SYNC_API_ONLY=1 \
+          LOAD_STACK_URL="$LOAD_SYNC_URL" LOAD_STACK_ANON_KEY="$LOAD_SYNC_KEY" \
+          npx playwright test --list tests/sync-*.spec.ts > /tmp/listed.txt 2>&1 || {
+            echo "::error::listing the sync suite failed"; cat /tmp/listed.txt; exit 1; }
+          count=$(grep -c "›" /tmp/listed.txt || true)
+          echo "collected $count sync tests"
+          if [ "$count" -lt 23 ]; then
+            echo "::error::only $count sync tests were collected, and this job exists to run 23"
+            cat /tmp/listed.txt; exit 1
+          fi
+      - name: the hosted gate, both accounts, over HTTPS, no database connection
+        env:
+          LOAD_SYNC_ALLOW_WRITES: '1'
+        run: npm run test:hosted -- --accounts
+      - name: the two-device acceptance against the hosted project
+        run: npm run test:e2e:sync:hosted
+      - name: the accounts fixture is gone, whatever happened above
+        if: always()
+        run: |
+          rm -f .tmp/hosted/accounts.json
+          if [ -e .tmp/hosted/accounts.json ]; then
+            echo "::error::the accounts fixture survived the run"; exit 1
+          fi
+          echo "no fixture left behind"

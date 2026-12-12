@@ -1,20 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { emptySnapshot, seed } from './load-helpers';
-import {
-    BASE_URL,
-    SKIP,
-    account,
-    apiRows,
-    deviceDbFor,
-    emptyAccount,
-    logOneWorkout,
-    serverSessions,
-    signIn,
-    signInHere,
-    signOut,
-    snapshotIn,
-    withDb,
-} from './sync-helpers';
+import { BASE_URL, SKIP, account, apiRows, deviceDbFor, emptyAccount, logOneWorkout, serverSessions, signIn, signInHere, signOut, snapshotIn, withDb, emptyFoodAccount } from './sync-helpers';
 
 /* The store's pull race, held at the network.
  *
@@ -39,7 +25,7 @@ test.skip(SKIP, 'needs the local stack: npm run test:e2e:sync');
 
 async function baseline(): Promise<void> {
     await emptyAccount();
-    await withDb((client) => client.query('truncate public.nutrition_entries, public.nutrition_targets, public.op_ids'));
+    await emptyFoodAccount();
 }
 
 test('a workout pull that answers after the account changes lands nowhere on the new account', async ({ browser }) => {

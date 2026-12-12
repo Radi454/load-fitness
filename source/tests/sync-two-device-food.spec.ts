@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
 import { appReady, emptySnapshot, seed } from './load-helpers';
 import { addFromLabel, nutritionDbNames } from './nutrition-helpers';
-import { SKIP, STACK_ANON_KEY, STACK_URL, device as deviceWithAccount, withDb } from './sync-helpers';
+import { SKIP, STACK_ANON_KEY, STACK_URL, device as deviceWithAccount, withDb, serverFoodRows as serverMeals, opCount, emptyFoodAccount } from './sync-helpers';
 
 /* A meal logged on one device, seen on the other (11 December 2026).
  *
@@ -99,30 +99,6 @@ async function foodOutbox(page: Page): Promise<{ pending: number; failed: number
 
 type ServerMeal = { id: string; day: string; amount: number; unit: string; deleted_at: string | null; rev: number };
 
-/** The rows the server holds, read as the database owner. */
-async function serverMeals(): Promise<ServerMeal[]> {
-    return withDb(async (client) => {
-        const rows = await client.query(`
-            select id, to_char(log_date, 'YYYY-MM-DD') as day,
-                   (resolved ->> 'amount')::float8 as amount,
-                   resolved ->> 'unit' as unit,
-                   deleted_at, rev
-              from public.nutrition_entries
-             order by created_at`);
-        /* pg hands numeric back as text; the amount is a number everywhere else. */
-        return rows.rows.map((row) => ({ ...row, amount: Number(row.amount), rev: Number(row.rev) })) as ServerMeal[];
-    });
-}
-
-async function opCount(): Promise<number> {
-    return withDb(async (client) => (await client.query('select count(*)::int as c from public.op_ids')).rows[0].c as number);
-}
-
-/** A fresh account on the server: nothing in the food tables, no operations recorded. */
-async function emptyFoodAccount(): Promise<void> {
-    await withDb((client) => client.query(`
-        truncate public.nutrition_entries, public.nutrition_targets, public.op_ids`));
-}
 
 /** The browser's own local day, and the UTC one, for the same instant. */
 async function days(page: Page): Promise<{ local: string; utc: string }> {

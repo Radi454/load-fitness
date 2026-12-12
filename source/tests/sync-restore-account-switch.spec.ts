@@ -23,7 +23,7 @@
  */
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { BASE_URL, SKIP, deviceDbFor, emptyAccount, signIn, signInHere, signOut, snapshotIn, withDb } from './sync-helpers';
+import { BASE_URL, SKIP, deviceDbFor, emptyAccount, signIn, signInHere, signOut, snapshotIn, withDb, emptyFoodAccount } from './sync-helpers';
 
 test.skip(SKIP, 'needs the local stack: npm run test:e2e:sync');
 
@@ -58,7 +58,7 @@ const writeJournal = (page: Page, dbName: string, sessionId: string) => page.eva
 
 test('a restore finishing after another account signed in locks instead of pulling for it', async ({ page, context }) => {
     await emptyAccount();
-    await withDb((client) => client.query('truncate public.nutrition_entries, public.nutrition_targets, public.op_ids'));
+    await emptyFoodAccount();
 
     /* A signs in, so the device has A's database, and a killed restore leaves its
        journal in it. */

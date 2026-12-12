@@ -16,7 +16,10 @@ export default defineConfig({
   /* Only the Playwright specs. The unit tests next to them (npm test) are run by
      node, and loading them here made the acceptance job fail on its own suite. */
   testMatch: ['**/*.spec.ts'],
-  testIgnore: syncSpecs ? [] : ['**/sync-two-device.spec.ts', '**/sync-two-device-food.spec.ts'],
+  /* The sync specs need a configured server, so they are not collected at all unless
+     a runner asks for them. Collected-but-skipped is how twenty-three empty tests
+     used to read as a green run. */
+  testIgnore: syncSpecs ? [] : ['**/sync-*.spec.ts'],
   fullyParallel: false,
   workers: 1,
   timeout: 90_000,

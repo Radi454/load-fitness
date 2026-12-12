@@ -16,13 +16,13 @@
  * The gate is on IndexedDB.open for this page only, which is the seam the user blocked.
  */
 import { test, expect } from '@playwright/test';
-import { BASE_URL, SKIP, emptyAccount, logOneWorkout, signIn, signInHere, signOut, withDb } from './sync-helpers';
+import { BASE_URL, SKIP, emptyAccount, logOneWorkout, signIn, signInHere, signOut, withDb, emptyFoodAccount } from './sync-helpers';
 
 test.skip(SKIP, 'needs the local stack: npm run test:e2e:sync');
 
 test('a first load that finishes after another account signed in locks instead of starting on it', async ({ page, context }) => {
     await emptyAccount();
-    await withDb((client) => client.query('truncate public.nutrition_entries, public.nutrition_targets, public.op_ids'));
+    await emptyFoodAccount();
 
     /* A signs in and records a session, so the device has a session in storage and a
        database of its own before the tab under test is ever opened. */

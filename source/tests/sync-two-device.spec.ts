@@ -7,8 +7,11 @@ import {
     DATABASE_URL,
     SKIP,
     device as deviceWithAccount,
+    emptyAccount,
     outbox as outboxFor,
     outboxName,
+    serverSessionRow as serverSession,
+    serverSessions,
     withDb,
 } from './sync-helpers';
 import type { Device } from './sync-helpers';
@@ -43,23 +46,9 @@ test.describe.configure({ mode: 'serial' });
  * the Auth server this run started, and the app is the only reader of it. */
 const device = (browser: Browser, name: string) => deviceWithAccount(browser, name, 'a');
 
-/** The rows are read as the database owner, so this is what the server holds, not what one device can see. */
-async function serverSessions(): Promise<{ id: string; name: string; sets: number }[]> {
-    return withDb(async (client) => {
-        const rows = await client.query(`
-            select s.id, s.name, count(t.id)::int as sets
-              from public.workout_sessions s
-              left join public.workout_entries e on e.session_id = s.id
-              left join public.workout_sets t on t.entry_id = e.id and t.deleted_at is null
-             group by s.id, s.name
-             order by s.started_at`);
-        return rows.rows;
-    });
-}
-
-async function emptyAccount(): Promise<void> {
-    await withDb((client) => client.query('truncate public.workout_sets, public.workout_entries, public.workout_sessions, public.op_ids'));
-}
+/* serverSessions(), emptyAccount() and serverSession() come from the shared helpers:
+   each reads as the database owner locally, and through the project API as the
+   signed-in accounts in the hosted mode. */
 
 /** What is still waiting in this device's outbox, read from the app's own database. */
 const outbox = outboxFor;
@@ -99,13 +88,6 @@ async function queueDelete(d: Device, rowId: string): Promise<void> {
     );
 }
 
-/** The session row as the server holds it, tombstone included. */
-async function serverSession(id: string): Promise<{ deleted_at: string | null; rev: number } | null> {
-    return withDb(async (client) => {
-        const rows = await client.query('select deleted_at, rev from public.workout_sessions where id = $1::uuid', [id]);
-        return rows.rows[0] ?? null;
-    });
-}
 
 /** The row this device stored for a session, read from the app's own local database. */
 async function localRecord(d: Device, id: string): Promise<{ deleted_at?: string | null } | null> {

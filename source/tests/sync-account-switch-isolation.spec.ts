@@ -2,23 +2,7 @@ import { test, expect } from '@playwright/test';
 import type { Browser } from '@playwright/test';
 import { emptySnapshot, seed } from './load-helpers';
 import { addFromLabel, nutritionCountsIn, nutritionDbNames } from './nutrition-helpers';
-import {
-    BASE_URL,
-    SKIP,
-    account,
-    apiRows,
-    deviceDbFor,
-    emptyAccount,
-    logOneWorkout,
-    outboxOf,
-    serverMeals,
-    serverSessions,
-    signIn,
-    signInHere,
-    signOut,
-    snapshotIn,
-    withDb,
-} from './sync-helpers';
+import { BASE_URL, SKIP, account, apiRows, deviceDbFor, emptyAccount, logOneWorkout, outboxOf, serverMeals, serverSessions, signIn, signInHere, signOut, snapshotIn, withDb, emptyFoodAccount } from './sync-helpers';
 
 /* Two accounts on one profile, in sequence, the way a person switches (11 December
  * 2026). The person measured this by hand: sign A in, finish a session and log a
@@ -41,7 +25,7 @@ test.describe.configure({ mode: 'serial' });
    Nothing inside a scenario deletes a row. */
 async function baseline(): Promise<void> {
     await emptyAccount();
-    await withDb((client) => client.query('truncate public.nutrition_entries, public.nutrition_targets, public.op_ids'));
+    await emptyFoodAccount();
 }
 
 /** The nutrition database of one account on this profile, if the app has opened it. */

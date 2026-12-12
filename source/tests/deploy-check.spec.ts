@@ -1,0 +1,86 @@
+/* Deploy-time verification against the DEPLOYED preview build.
+   Not part of the repo: written in the RC worktree, run once, never committed.
+
+   Two jobs:
+   1. the runtime half of the raw-key gate, walked through the real UI because the
+      shipped gate relies on ?dev= params that the production build compiles out;
+   2. a screenshot of the gym session screen in both languages with the primary
+      action visible and pressable, since the store change touches that path. */
+import { test, expect } from '@playwright/test';
+
+const CAMEL = /(^|[^A-Za-z])([a-z][A-Za-z0-9]*[A-Z][A-Za-z0-9]*)([^A-Za-z]|$)/g;
+const ALLOWED = new Set(['e1RM']);
+const ROUTES = ['today', 'plans', 'library', 'progress', 'nutrition', 'settings', 'build', 'cardio'];
+
+async function setLang(page: any, lang: 'ar' | 'en') {
+    await page.goto('#settings', { waitUntil: 'load' });
+    await page.waitForTimeout(500);
+    await page.getByRole('button', { name: lang === 'ar' ? 'العربية' : 'English' }).first().click();
+    await page.waitForTimeout(400);
+}
+
+async function dismissSetup(page: any) {
+    const sheet = page.locator('.ld-sheet');
+    if (await sheet.count() > 0) {
+        const skip = sheet.getByRole('button', { name: /^(skip|تخطي)$/i }).first();
+        if (await skip.count() > 0) { await skip.click().catch(() => {}); }
+        await page.waitForTimeout(300);
+    }
+}
+
+async function scanRoute(page: any, route: string, hits: string[]) {
+    await page.goto(`#${route}`, { waitUntil: 'load' });
+    await page.waitForTimeout(600);
+    const texts: string[] = await page.evaluate(() => {
+        const out: string[] = [];
+        const walk = (n: Node) => {
+            if (n.nodeType === 3) { const s = (n.textContent || '').trim(); if (s) out.push(s); return; }
+            if (n.nodeType !== 1) return;
+            const el = n as HTMLElement;
+            if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return;
+            el.childNodes.forEach(walk);
+        };
+        walk(document.body);
+        return out;
+    });
+    for (const t of texts) {
+        if (ALLOWED.has(t.trim())) continue;
+        const m = t.match(CAMEL);
+        if (m) for (const hit of m) hits.push(`${route}: ${hit.trim()}`);
+    }
+}
+
+for (const lang of ['en', 'ar'] as const) {
+    test(`${lang}: no route shows a raw key, and the session primary is pressable`, async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto('', { waitUntil: 'load' });
+        await page.waitForTimeout(700);
+        await dismissSetup(page);
+        await setLang(page, lang);
+
+        const hits: string[] = [];
+        for (const route of ROUTES) await scanRoute(page, route, hits);
+        expect(hits, `raw key shaped text: ${hits.join(' | ')}`).toEqual([]);
+
+        /* start a session from Today and read the primary */
+        await page.goto('#today', { waitUntil: 'load' });
+        await page.waitForTimeout(600);
+        await dismissSetup(page);
+        const hero = page.getByRole('button', { name: lang === 'ar' ? 'ابدأ التمرين' : 'Start workout' }).first();
+        await hero.click();
+        await page.waitForTimeout(900);
+        /* a running session may be announced by a sheet first */
+        const cont = page.getByRole('button', { name: lang === 'ar' ? 'كمّل الحصة' : 'Continue' }).first();
+        if (await cont.count() > 0) { await cont.click().catch(() => {}); await page.waitForTimeout(600); }
+
+        await page.waitForSelector('[data-gym="set"]', { timeout: 15000 });
+        const primary = page.locator('button.ld-gm-primary').first();
+        await expect(primary).toBeVisible({ timeout: 15000 });
+        await expect(primary).toBeEnabled();
+        const label = (await primary.innerText()).trim();
+        const hook = await primary.getAttribute('data-gym');
+        console.log(`[${lang}] primary="${label}" data-gym="${hook}"`);
+        await page.screenshot({ path: `/downloads/load-session-primary-${lang}.png`, fullPage: false });
+        expect(label.length).toBeGreaterThan(0);
+    });
+}

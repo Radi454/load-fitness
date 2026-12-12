@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { emptySnapshot, seed } from './load-helpers';
 import { addFromLabel, nutritionCountsIn, nutritionDbNames } from './nutrition-helpers';
-import { BASE_URL, SKIP, account, apiRows, deviceDbFor, emptyAccount, serverMeals, signIn, signInHere, signOut, withDb } from './sync-helpers';
+import { BASE_URL, SKIP, account, apiRows, deviceDbFor, emptyAccount, serverMeals, signIn, signInHere, signOut, withDb, emptyFoodAccount } from './sync-helpers';
 
 /* A meal logged before anyone signs in, as a person hits it.
  *
@@ -16,7 +16,7 @@ test.describe.configure({ mode: 'serial' });
 
 async function baseline(): Promise<void> {
     await emptyAccount();
-    await withDb((client) => client.query('truncate public.nutrition_entries, public.nutrition_targets, public.op_ids'));
+    await emptyFoodAccount();
 }
 
 async function freshSignedOut(page: Parameters<typeof seed>[0]): Promise<void> {

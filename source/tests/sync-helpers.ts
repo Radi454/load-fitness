@@ -9,11 +9,11 @@ import type { Snapshot } from './load-helpers';
 /* The harness the two-device specs share: two browser contexts that share nothing
  * but the server, and the reads that prove what the server actually holds.
  *
- * Run them with `npm run test:e2e:sync`. That script starts the real stack the
- * auth-isolation job already uses (the supabase/auth server, PostgREST and
- * PostgreSQL behind one gateway), creates two accounts, and writes the fixture this
- * file reads. Without it every spec that imports this file skips, so the plain
- * Playwright job stays green.
+ * Run them with `npm run test:e2e:sync` (the local stack) or
+ * `npm run test:e2e:sync:hosted` (a project that is not on this machine). Either
+ * way the run is configured: a sync run that is missing its configuration fails
+ * loudly instead of skipping. A skip is not coverage, and twenty-three tests
+ * reporting green while running none of themselves is worse than red.
  *
  * Nothing here seeds a session into the app. Each device signs in through Settings
  * with the app's own client, against the Auth server, exactly as a person does, so
@@ -24,9 +24,33 @@ export const STACK_URL = process.env.LOAD_STACK_URL;
 export const STACK_ANON_KEY = process.env.LOAD_STACK_ANON_KEY;
 export const DATABASE_URL = process.env.LOAD_SYNC_DATABASE_URL;
 export const BASE_URL = process.env.LOAD_BASE_URL || 'http://127.0.0.1:8080/';
-export const SKIP = !STACK_URL || !STACK_ANON_KEY || !DATABASE_URL
-    ? 'needs the local stack: npm run test:e2e:sync'
-    : false;
+
+/* The hosted mode. There is no database connection in it: every read of the server
+ * goes through the project's own API as the signed-in account, so it needs no secret
+ * beyond the two test accounts' passwords. */
+export const API_ONLY = process.env.LOAD_SYNC_API_ONLY === '1';
+export const HOSTED = process.env.LOAD_SYNC_HOSTED === '1' || API_ONLY;
+
+/* What this run is missing, named, so the failure says what to set. */
+const missing = [
+    !STACK_URL && 'LOAD_STACK_URL',
+    !STACK_ANON_KEY && 'LOAD_STACK_ANON_KEY',
+    !DATABASE_URL && !API_ONLY && 'LOAD_SYNC_DATABASE_URL',
+].filter(Boolean) as string[];
+
+/* A sync run that was asked for and is not configured fails here, at import, rather
+ * than skipping twenty-three tests and reporting a pass. The two ways to ask for one
+ * are LOAD_SYNC_SPECS=1 (the runner naming these files) and LOAD_SYNC_HOSTED=1. */
+if ((process.env.LOAD_SYNC_SPECS === '1' || HOSTED) && missing.length) {
+    throw new Error(
+        `the sync specs cannot run: ${missing.join(', ')} ${missing.length === 1 ? 'is' : 'are'} not set. `
+        + 'Every test in these files would skip and this run would report success having covered nothing. '
+        + 'Use npm run test:e2e:sync for the local stack, or npm run test:e2e:sync:hosted with '
+        + 'LOAD_SYNC_URL, LOAD_SYNC_KEY, LOAD_SYNC_ACCOUNTS and LOAD_SYNC_API_ONLY=1 for a hosted project.',
+    );
+}
+
+export const SKIP = missing.length ? 'needs the local stack: npm run test:e2e:sync' : false;
 
 export type AccountName = 'a' | 'b';
 export type Account = { email: string; password: string; userId: string };
@@ -97,6 +121,13 @@ export async function device(
 }
 
 export async function withDb<T>(run: (client: Client) => Promise<T>): Promise<T> {
+    if (API_ONLY) {
+        throw new Error(
+            'withDb cannot be used in the hosted mode: there is no database connection and there will not be one. '
+            + 'Read the server through serverMeals(), serverSessions(), opCount() or apiRows(), which go through '
+            + 'the project API as the signed-in account.',
+        );
+    }
     const client = new Client({ connectionString: DATABASE_URL });
     await client.connect();
     try {
@@ -106,9 +137,53 @@ export async function withDb<T>(run: (client: Client) => Promise<T>): Promise<T>
     }
 }
 
-/** The meals the server holds, read as the database owner: the whole table, every
- *  account's rows, so "one row" means one row and not one row this device can see. */
+/** A token for one of the fixture accounts, obtained the way the app obtains one, so
+ *  the hosted mode can read the server as that account without a browser. */
+const tokens = new Map<AccountName, string>();
+
+export async function accountToken(who: AccountName): Promise<string> {
+    const cached = tokens.get(who);
+    if (cached) return cached;
+    const { email, password } = account(who);
+    const res = await fetch(`${STACK_URL}/auth/v1/token?grant_type=password`, {
+        method: 'POST',
+        headers: { apikey: STACK_ANON_KEY as string, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+    });
+    const body = await res.json().catch(() => null);
+    if (!body?.access_token) throw new Error(`could not sign in account ${who}: ${res.status}`);
+    tokens.set(who, body.access_token);
+    return body.access_token;
+}
+
+/** A read of the server through the project API as one account. RLS decides what
+ *  comes back, which is the point of doing it this way in the hosted mode. */
+async function apiGet<T>(who: AccountName, path: string): Promise<T[]> {
+    const token = await accountToken(who);
+    const res = await fetch(`${STACK_URL}${path}`, {
+        headers: { apikey: STACK_ANON_KEY as string, authorization: `Bearer ${token}` },
+    });
+    if (res.status !== 200) throw new Error(`${path} answered ${res.status}`);
+    return res.json() as Promise<T[]>;
+}
+
+/** The same read for both fixture accounts, which is what "the whole table" means
+ *  when there are only ever two accounts in a test run. */
+async function apiGetBoth<T>(path: string): Promise<T[]> {
+    const [a, b] = await Promise.all([apiGet<T>('a', path), apiGet<T>('b', path)]);
+    return [...a, ...b];
+}
+
+/** The meals the server holds. Read as the database owner it is the whole table,
+ *  every account's rows, so "one row" means one row and not one row this device can
+ *  see. In the hosted mode there is no database connection: it is the same read made
+ *  as both accounts through the API, which is the same set of rows. */
 export async function serverMeals(): Promise<{ id: string; day: string; deleted_at: string | null }[]> {
+    if (API_ONLY) {
+        return apiGetBoth<{ id: string; day: string; deleted_at: string | null }>(
+            '/rest/v1/nutrition_entries?select=id,day:log_date,deleted_at&order=created_at',
+        );
+    }
     return withDb(async (client) => {
         const rows = await client.query(`
             select id, to_char(log_date, 'YYYY-MM-DD') as day, deleted_at
@@ -140,6 +215,22 @@ export async function apiRows(page: Page, path: string): Promise<{ status: numbe
 
 /** The rows are read as the database owner, so this is what the server holds, not what one device can see. */
 export async function serverSessions(): Promise<{ id: string; name: string; sets: number }[]> {
+    if (API_ONLY) {
+        /* PostgREST can count an embedded table, but the shape it returns is nested;
+           counting here keeps this function's answer identical in both modes. */
+        const [sessions, entries, sets] = await Promise.all([
+            apiGetBoth<{ id: string; name: string }>('/rest/v1/workout_sessions?select=id,name&order=started_at'),
+            apiGetBoth<{ id: string; session_id: string }>('/rest/v1/workout_entries?select=id,session_id'),
+            apiGetBoth<{ entry_id: string }>('/rest/v1/workout_sets?select=entry_id&deleted_at=is.null'),
+        ]);
+        const sessionOf = new Map(entries.map((e) => [e.id, e.session_id]));
+        const counts = new Map<string, number>();
+        for (const set of sets) {
+            const session = sessionOf.get(set.entry_id);
+            if (session) counts.set(session, (counts.get(session) ?? 0) + 1);
+        }
+        return sessions.map((row) => ({ id: row.id, name: row.name, sets: counts.get(row.id) ?? 0 }));
+    }
     return withDb(async (client) => {
         const rows = await client.query(`
             select s.id, s.name, count(t.id)::int as sets
@@ -152,8 +243,112 @@ export async function serverSessions(): Promise<{ id: string; name: string; sets
     });
 }
 
+/** Deletes rows through the API as their owner, which is the only way to clear an
+ *  account on a project that is not ours. */
+async function apiDelete(who: AccountName, path: string): Promise<void> {
+    const token = await accountToken(who);
+    const res = await fetch(`${STACK_URL}${path}`, {
+        method: 'DELETE',
+        headers: { apikey: STACK_ANON_KEY as string, authorization: `Bearer ${token}` },
+    });
+    if (res.status !== 204 && res.status !== 200) throw new Error(`DELETE ${path} answered ${res.status}`);
+}
+
 export async function emptyAccount(): Promise<void> {
+    if (API_ONLY) {
+        for (const who of ['a', 'b'] as AccountName[]) {
+            const id = account(who).userId;
+            await apiDelete(who, `/rest/v1/workout_sessions?user_id=eq.${id}`);
+            await apiDelete(who, `/rest/v1/op_ids?user_id=eq.${id}`);
+        }
+        return;
+    }
     await withDb((client) => client.query('truncate public.workout_sets, public.workout_entries, public.workout_sessions, public.op_ids'));
+}
+
+/** The same for the food tables, which some specs clear on their own. */
+export async function emptyFoodAccount(): Promise<void> {
+    if (API_ONLY) {
+        for (const who of ['a', 'b'] as AccountName[]) {
+            const id = account(who).userId;
+            await apiDelete(who, `/rest/v1/nutrition_entries?user_id=eq.${id}`);
+            await apiDelete(who, `/rest/v1/nutrition_targets?user_id=eq.${id}`);
+            await apiDelete(who, `/rest/v1/op_ids?user_id=eq.${id}`);
+        }
+        return;
+    }
+    await withDb((client) => client.query('truncate public.nutrition_entries, public.nutrition_targets, public.op_ids'));
+}
+
+/** How many operations the server recorded, across both test accounts. */
+export async function opCount(): Promise<number> {
+    if (API_ONLY) {
+        const rows = await apiGetBoth<{ op_id: string }>('/rest/v1/op_ids?select=op_id');
+        return rows.length;
+    }
+    return withDb(async (client) => (await client.query('select count(*)::int as c from public.op_ids')).rows[0].c as number);
+}
+
+/** How many operations one account recorded. The sharpest ownership evidence there
+ *  is: the write functions record the op id under the caller's uid. */
+export async function opCountFor(who: AccountName): Promise<number> {
+    if (API_ONLY) {
+        const rows = await apiGet<{ op_id: string }>(who, '/rest/v1/op_ids?select=op_id');
+        return rows.length;
+    }
+    return withDb(async (client) => {
+        const rows = await client.query('select count(*)::int as c from public.op_ids where user_id = $1', [account(who).userId]);
+        return rows.rows[0].c as number;
+    });
+}
+
+/** One session's tombstone and revision, from whichever account owns it. */
+export async function serverSessionRow(id: string): Promise<{ deleted_at: string | null; rev: number } | null> {
+    if (API_ONLY) {
+        const rows = await apiGetBoth<{ deleted_at: string | null; rev: number }>(
+            `/rest/v1/workout_sessions?select=deleted_at,rev&id=eq.${id}`,
+        );
+        return rows[0] ?? null;
+    }
+    return withDb(async (client) => {
+        const rows = await client.query('select deleted_at, rev from public.workout_sessions where id = $1::uuid', [id]);
+        return (rows.rows[0] as { deleted_at: string | null; rev: number }) ?? null;
+    });
+}
+
+/** Who owns the sessions on the server, one entry per row. */
+export async function serverSessionOwners(): Promise<string[]> {
+    if (API_ONLY) {
+        const rows = await apiGetBoth<{ user_id: string }>('/rest/v1/workout_sessions?select=user_id');
+        return rows.map((r) => r.user_id);
+    }
+    return withDb(async (client) => {
+        const rows = await client.query('select user_id from public.workout_sessions');
+        return rows.rows.map((row: { user_id: string }) => row.user_id);
+    });
+}
+
+/** The food rows the server holds, with what the specs read off them. */
+export async function serverFoodRows(): Promise<{
+    id: string; day: string; amount: number; unit: string; deleted_at: string | null; rev: number;
+}[]> {
+    if (API_ONLY) {
+        const rows = await apiGetBoth<{ id: string; day: string; amount: string; unit: string; deleted_at: string | null; rev: number }>(
+            '/rest/v1/nutrition_entries?select=id,day:log_date,amount:resolved->>amount,unit:resolved->>unit,deleted_at,rev&order=created_at',
+        );
+        /* JSON hands the amount back as a string; it is a number everywhere else. */
+        return rows.map((row) => ({ ...row, amount: Number(row.amount), rev: Number(row.rev) }));
+    }
+    return withDb(async (client) => {
+        const rows = await client.query(`
+            select id, to_char(log_date, 'YYYY-MM-DD') as day,
+                   (resolved ->> 'amount')::float8 as amount,
+                   resolved ->> 'unit' as unit,
+                   deleted_at, rev
+              from public.nutrition_entries
+             order by created_at`);
+        return rows.rows as { id: string; day: string; amount: number; unit: string; deleted_at: string | null; rev: number }[];
+    });
 }
 
 /** The database the app keeps this account's queue in, found by the account id the

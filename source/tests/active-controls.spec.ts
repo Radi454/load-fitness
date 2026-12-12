@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { appReady, emptySnapshot, finishedSession, readSnapshot, runningSession, seed } from './load-helpers';
 import { action, pick, readout, sheetAction, tap, tapSheet } from './gym-helpers';
-import { holdNextWrite, installWriteProbe, readProbe, refuseNextWrite, refuseWriteCarrying, releaseHeldWrite, writesSettled } from './write-probe';
+import { clearRefusals, holdNextWrite, installWriteProbe, readProbe, refuseNextWrite, refuseWriteCarrying, releaseHeldWrite, writesSettled } from './write-probe';
 
 /* Every control that edits the running session, exercised while a set's write is
  * still unresolved.
@@ -350,8 +350,14 @@ for (const run of [1, 2, 3]) {
     await fixture(page);
     await resume(page);
 
+    /* Settle first, then press: the store patch makes a phase press compose a write at once,
+       so a write can still be open at the press and the gate on the set control drops it. The
+       press has to be able to happen before the probe arms the write it is meant to catch. */
+    await writesSettled(page);
+    const setControl = page.getByRole('button', { name: 'Log set' });
+    await expect(setControl, 'the set control is open to a press before the refusal is armed').toBeEnabled();
     await holdNextWrite(page);
-    await page.getByRole('button', { name: 'Log set' }).click();
+    await setControl.click();
     await expect(page.getByRole('button', { name: /saving/i })).toBeDisabled();
     const failedBefore = (await readProbe(page)).failed;
 
@@ -398,9 +404,13 @@ test('a refused set is reported on the screen the user lands on after finishing'
   await fixture(page);
   await resume(page);
 
-  /* The set's own put is refused: hold its open, arm the abort, let the open run. */
+  /* The set's own put is refused: settle first so the press can happen, then hold its open,
+     arm the abort, and let the open run. */
+  await writesSettled(page);
+  const setControl = page.getByRole('button', { name: 'Log set' });
+  await expect(setControl, 'the set control is open to a press before the refusal is armed').toBeEnabled();
   await holdNextWrite(page);
-  await page.getByRole('button', { name: 'Log set' }).click();
+  await setControl.click();
   await refuseWriteCarrying(page, carriesLoggedSet);
   await releaseHeldWrite(page);
   await expect(page.locator('.ld-banner'), 'the set is reported as not recorded').toContainText('Could not save');
@@ -455,6 +465,103 @@ for (const which of ['reps', 'weight'] as const) {
     expect(doneInFirstEntry(await readSnapshot(page))).toBe(2);
   });
 }
+
+test('a refused phase action is neither silent nor lost: the notice offers Retry and the retry lands it', async ({ page }) => {
+  await installWriteProbe(page);
+  /* Every notice that is rendered, recorded as it appears: a later successful write clears
+     the banner, so a live read can miss a notice that was shown. */
+  await page.addInitScript(() => {
+    const w = window as unknown as { __notices?: { text: string; buttons: string[]; present: boolean }[] };
+    w.__notices = [];
+    const seen = (banner: Element) => ({
+      text: (banner.textContent ?? '').trim(),
+      buttons: [...banner.querySelectorAll('button')].map((b) => (b.textContent ?? '').trim()),
+      present: true,
+    });
+    let wasPresent = false;
+    const record = (mutations: MutationRecord[]) => {
+      /* Read the added nodes from the records, not the live document: a notice that is
+         rendered and cleared inside one frame is gone by the time the callback runs. */
+      for (const m of mutations) {
+        for (const node of [...m.addedNodes]) {
+          if (!(node instanceof Element)) continue;
+          const banner = node.matches('.ld-banner[role="alert"]') ? node : node.querySelector('.ld-banner[role="alert"]');
+          if (banner) w.__notices?.push(seen(banner));
+        }
+      }
+      const live = document.querySelector('.ld-banner[role="alert"]');
+      if (!!live !== wasPresent) {
+        wasPresent = !!live;
+        w.__notices?.push(live ? seen(live) : { text: 'cleared', buttons: [], present: false });
+      }
+    };
+    /* Installed from document start, where documentElement can still be null: without this
+       the observer throws, records nothing, and an empty log reads as "no notice was drawn". */
+    const start = () => {
+      if (!document.documentElement) { setTimeout(start, 0); return; }
+      new MutationObserver(record).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+    };
+    start();
+  });
+  await fixtureMeasured(page);
+  await resume(page);
+  expect(doneInFirstEntry(await readSnapshot(page))).toBe(1);
+
+  /* The press applies the edit at once and the write that carries it is refused, so the
+     person gets a reason and a retry rather than a control that did nothing. */
+  /* Refuse the write that carries the phase edit, not "the next put": a debounced write from
+     the resume can land in between, and refusing that one leaves the phase write free to
+     succeed, which makes the test pass or fail on timing instead of on the behaviour. */
+  /* Sticky: every write carrying the edit is refused, so a later flush cannot quietly land
+     it and clear the notice before anyone has seen it. */
+  await refuseWriteCarrying(page, (snap: { active?: { phase?: string } } | null) => snap?.active?.phase === 'work', true);
+  await holdNextWrite(page);
+  await page.getByRole('button', { name: /^start the next set$/i }).click();
+  await expect(readout(page, 'timer'), 'the edit applied at once').toBeVisible();
+  await releaseHeldWrite(page);
+  /* The notice has to be read before the clock is advanced: a later successful write clears
+     it, so advancing first would race the thing being asserted. Read and assert in one
+     atomic read, spaced, because back to back evaluates hold the page's thread and the
+     abort callback this waits on never gets a slot. */
+  const noticeLog = () => page.evaluate(() => {
+    const list = ((window as unknown as { __notices?: { text: string; buttons: string[]; present: boolean }[] }).__notices) ?? [];
+    return list.map((n) => `${n.present ? (/The last save failed|آخر حفظ فشل/i.test(n.text) ? 'failed-notice' : `other:${n.text.slice(0, 30)}`) : 'cleared'}[${n.buttons.join(',')}]`).join(' ');
+  });
+  await expect.poll(async () => {
+    const log = await noticeLog();
+    const probe = await readProbe(page);
+    return `${log} | ${JSON.stringify({ failed: probe.failed, hits: probe.failWhenHits, puts: probe.started, phases: probe.phases.map((p) => p.phase) })}`;
+  }, { timeout: 10_000, intervals: [250] }).toContain('failed-notice[Retry]');
+
+  const refused = await readProbe(page);
+  expect(refused.failed, 'the write really was refused').toBeGreaterThan(0);
+  expect(refused.failWhenHits, 'and it was the write carrying the press that was refused').toBeGreaterThan(0);
+  await clearRefusals(page);
+  const retry = page.locator('.ld-banner[role="alert"]').getByRole('button', { name: /^(retry|حاول تاني)$/i });
+
+  /* The retry re-sends the newest state, which still holds the refused edit. Clicked in the
+     page rather than through the locator: the clock is installed, requestAnimationFrame is
+     frozen with it, and Playwright's actionability check waits on frames that never come. */
+  expect(await retry.count(), 'the retry control is there to press').toBe(1);
+  await page.evaluate(() => {
+    const button = document.querySelector('.ld-banner[role="alert"] button');
+    if (!button) throw new Error('no retry control in the notice');
+    (button as HTMLButtonElement).click();
+  });
+  await page.clock.runFor(5_000);
+  await writesSettled(page);
+
+  const after = await readSnapshot(page);
+  expect(after?.active?.phase, 'the refused press landed on disk through the retry').toBe('work');
+  expect(doneInFirstEntry(after), 'one press is one set, and nothing was duplicated').toBe(1);
+
+  await page.reload();
+  await appReady(page);
+  await writesSettled(page);
+  const reopened = await readSnapshot(page);
+  expect(reopened?.active?.phase, 'still work after a reopen').toBe('work');
+  expect(doneInFirstEntry(reopened), 'and still one set').toBe(1);
+});
 
 test('a tap that lands before the set write starts never confirms a set that is not written', async ({ page }) => {
   await installWriteProbe(page);

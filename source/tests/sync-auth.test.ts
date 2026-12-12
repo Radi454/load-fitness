@@ -18,6 +18,7 @@ import {
     writeEndpoint, writeSession,
 } from '../src/lib/sync/auth';
 import type { AuthEndpoint, SyncSession } from '../src/lib/sync/auth';
+import { DEFAULT_ENDPOINT } from '../src/lib/sync/defaults';
 import { refusalKind, SyncClient } from '../src/lib/sync/app';
 import { openLocalDb, readOutbox } from '../src/lib/sync/local';
 import { HttpError, postgrestTransport } from '../src/lib/sync/postgrest';
@@ -126,10 +127,16 @@ test('a session that is missing a piece, or whose account is not an id, is not a
 
 test('the project settings are kept separately from the session, and are not a secret', () => {
     const storage = memoryStorage();
-    assert.equal(readEndpoint(storage), null);
+    /* A device that has never been set up reads the distribution's default, and
+       reading it writes nothing: an existing device's own record is never touched,
+       and a fresh one is not silently given a setting it did not choose. */
+    assert.deepEqual(readEndpoint(storage), DEFAULT_ENDPOINT, 'a fresh device gets the default');
+    assert.equal(storage.map.has(ENDPOINT_KEY), false, 'reading the default stores nothing');
+
     writeEndpoint(storage, { ...endpoint, url: 'http://127.0.0.1:54321/' });
     assert.deepEqual(readEndpoint(storage), endpoint, 'the trailing slash is normalised away');
     assert.ok(storage.map.has(ENDPOINT_KEY));
+    assert.notDeepEqual(readEndpoint(storage), DEFAULT_ENDPOINT, 'a device with its own record keeps it');
 });
 
 /* ---------------- signing in ---------------- */

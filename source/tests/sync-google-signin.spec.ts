@@ -92,6 +92,23 @@ async function logOneWorkoutHere(page: Page): Promise<void> {
     await expect.poll(async () => (await readSnapshot(page))?.sessions.length ?? 0, { timeout: 15_000 }).toBe(1);
 }
 
+/** The database the device keeps its own records in: the one with no account suffix.
+ *  readSnapshot() picks the longest name it finds, which after a sign-out is the
+ *  account's database and not this one, so this names the device's own by rule. */
+async function deviceOwnDb(page: Page): Promise<string | null> {
+    return page.evaluate(async () => {
+        const list = indexedDB.databases ? await indexedDB.databases() : [];
+        const names = list.map((d) => d.name || '').filter((n) => n.indexOf('load-db') === 0).sort((a, b) => a.length - b.length);
+        return names[0] ?? null;
+    });
+}
+
+async function deviceOwnSessions(page: Page): Promise<number> {
+    const name = await deviceOwnDb(page);
+    if (!name) return 0;
+    return (await snapshotIn(page, name))?.sessions.length ?? 0;
+}
+
 /** A brand new account opens on the first-run card. It is not what this suite is
  *  about, and it sits over the controls the suite presses. */
 async function skipOnboarding(page: Page): Promise<void> {
@@ -356,4 +373,90 @@ test('6. a workout logged offline under A survives a Google sign-in, a switch to
     const rows = await serverSessions();
     expect(rows).toHaveLength(1);
     expect(account('a').userId).not.toBe(aId);
+});
+
+/* 7. A device that has never been set up. The distribution carries the LOAD project,
+ *    so the button is there without anyone pasting a URL or a key, and it asks that
+ *    project for a code. The request is captured and stopped before it leaves: what
+ *    is being proved is what the button does, not a sign-in, which is his to make
+ *    with his own Google account. */
+test('7. a brand-new device has the LOAD project already and shows the button with no pasting', async ({ page }) => {
+    await page.goto(BASE_URL);
+    /* Nothing set up: no endpoint record on this device. */
+    expect(await page.evaluate(() => localStorage.getItem('load.sync.endpoint'))).toBeNull();
+
+    let asked: URL | null = null;
+    await page.route('**/auth/v1/authorize**', (route) => {
+        asked = new URL(route.request().url());
+        return route.abort();
+    });
+
+    await page.locator('button.ld-mast-settings').click();
+    const card = syncCard(page);
+    const google = card.getByRole('button', { name: 'Continue with Google' });
+    await expect(google).toBeVisible({ timeout: 20_000 });
+    /* No setup form, so nothing to paste. */
+    await expect(card.getByRole('button', { name: 'Use this server' })).toHaveCount(0);
+    await expect(card.locator('input[placeholder="https://project.supabase.co"]')).toHaveCount(0);
+
+    /* Read before the press: the press starts a navigation this run stops, and the
+       document that would answer afterwards is the aborted one. */
+    const expectedRedirect = await page.evaluate(() => `${location.origin}${location.pathname}`);
+    await google.click();
+    await expect.poll(() => (asked ? asked.origin : ''), { timeout: 20_000 }).toBe('https://eisvsqrlouuejznakckk.supabase.co');
+    /* The code is asked to come back to the directory this build is served from. */
+    expect(asked!.searchParams.get('redirect_to')).toBe(expectedRedirect);
+    expect(asked!.searchParams.get('code_challenge_method')).toBe('s256');
+    expect(asked!.searchParams.get('code_challenge')).toHaveLength(43);
+    /* And the default was read, not stored: back on the app's own address, the device
+       still has no record of its own, so nothing was written on the way to the button. */
+    await page.goto(BASE_URL);
+    expect(await page.evaluate(() => localStorage.getItem('load.sync.endpoint'))).toBeNull();
+});
+
+/* 8. A device that was already set up. Its configuration and its records are its own,
+ *    and signing in does not move them: the account starts empty, the device keeps
+ *    everything, and doing it twice does not duplicate a thing. */
+test('8. a set-up device keeps its own configuration and records, and signing in twice moves nothing twice', async ({ page }) => {
+    await emptyAccount();
+    await provider('approve', GOOGLE_A);
+    await pointAtStack(page);
+    const stored = await page.evaluate(() => localStorage.getItem('load.sync.endpoint'));
+
+    /* Records that belong to the device, made before any account exists. */
+    await page.locator('.ld-tab').first().click();
+    await skipOnboarding(page);
+    await logOneWorkoutHere(page);
+
+    await openSettings(page);
+    await pressGoogle(page);
+    await backFromGoogle(page);
+    expect(await signedInAs(page)).toBe(GOOGLE_A);
+    const aId = (await storedSession(page))?.userId as string;
+
+    /* The device's own setting is untouched, byte for byte. */
+    expect(await page.evaluate(() => localStorage.getItem('load.sync.endpoint'))).toBe(stored);
+    /* The account starts with nothing of the device's, and nothing was uploaded. */
+    const aDb = await deviceDbFor(page, aId);
+    expect((await snapshotIn(page, aDb as string))?.sessions.length ?? 0).toBe(0);
+    await page.waitForTimeout(2_000);
+    expect(await serverSessions()).toHaveLength(0);
+
+    /* Sign out: the device's own record is on screen again, untouched. */
+    await signedOutDevice(page);
+    await expect.poll(async () => deviceOwnSessions(page), { timeout: 20_000 }).toBe(1);
+
+    /* Sign in again, same account: still nothing moved, still nothing duplicated. */
+    await openSettings(page);
+    await pressGoogle(page);
+    await backFromGoogle(page);
+    expect(await signedInAs(page)).toBe(GOOGLE_A);
+    expect((await storedSession(page))?.userId).toBe(aId);
+    expect((await snapshotIn(page, (await deviceDbFor(page, aId)) as string))?.sessions.length ?? 0).toBe(0);
+    await page.waitForTimeout(2_000);
+    expect(await serverSessions()).toHaveLength(0);
+
+    /* And the device's own data is still one session, not two. */
+    await signedOutDevice(page);
+    await expect.poll(async () => deviceOwnSessions(page), { timeout: 20_000 }).toBe(1);
 });

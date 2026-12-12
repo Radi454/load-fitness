@@ -458,6 +458,14 @@ export const T: Dict = {
         'Google signs you in. No password to remember, and the session stays on this device the same way it does after a password sign-in.',
         'جوجل بيسجّل دخولك. مفيش كلمة مرور تحفظها، والجلسة بتفضل على الجهاز ده زي ما بتفضل بعد الدخول بكلمة المرور.',
     ],
+    syncSwitchNote: [
+        'Signing in switches this device to your account\'s data. What is on the device now stays on it, and comes back when you sign out.',
+        'الدخول بيحوّل الجهاز لبيانات حسابك. اللي على الجهاز دلوقتي بيفضل عليه، وبيرجع لما تسجّل الخروج.',
+    ],
+    syncNoAccountNote: [
+        'You can keep using LOAD without signing in; everything stays on this device.',
+        'تقدر تكمّل على LOAD من غير تسجيل دخول؛ كل حاجة بتفضل على الجهاز ده.',
+    ],
     syncGoogleCancelled: [
         'Google sign-in was cancelled. Nothing changed on this device.',
         'الدخول بجوجل اتلغى. مفيش حاجة اتغيرت على الجهاز ده.',

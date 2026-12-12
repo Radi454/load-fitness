@@ -117,6 +117,12 @@ export function SyncAccountCard({ t, lang }: { t: (key: string) => string; lang:
                         {t('syncGoogle')}
                     </Btn>
                     <p className="ld-note-fine">{t('syncGoogleNote')}</p>
+                    {/* What the press changes, said where the press is. Signing in
+                        does not move anything: the device keeps its own records in its
+                        own database and the account has its own, which is why they come
+                        back on sign-out. Saying it here is the difference between a
+                        person choosing this and a person discovering it afterwards. */}
+                    <p className="ld-note-fine">{t('syncSwitchNote')}</p>
                     <div className="ld-or"><span>{t('syncGoogleOr')}</span></div>
                     <label className="ld-inline">
                         <span className="ld-inline-l">{t('syncEmail')}</span>
@@ -147,6 +153,10 @@ export function SyncAccountCard({ t, lang }: { t: (key: string) => string; lang:
                     >
                         {t('syncSignIn')}
                     </Btn>
+                    {/* Neither way in is required: the app is whole without an
+                        account, and saying so here is what makes the button an offer
+                        rather than a gate. */}
+                    <p className="ld-note-fine">{t('syncNoAccountNote')}</p>
                     {/* Which project this device is on is a setting, not a fact the
                         person needs to read while signing in. It is one press away. */}
                     <Btn full variant="quiet" onClick={() => { setUrl(db.syncEndpoint?.url ?? ''); setKey(db.syncEndpoint?.anonKey ?? ''); setShowServerForm(true); }}>

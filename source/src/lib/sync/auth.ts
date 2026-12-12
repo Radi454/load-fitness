@@ -30,6 +30,7 @@
  * key, which is public by design, and the signed-in user's own token; row level
  * security is the boundary between accounts (supabase/migrations).
  */
+import { DEFAULT_ENDPOINT } from './defaults';
 
 /** Where the project is. Written once per device; not a secret. */
 export type AuthEndpoint = {
@@ -110,10 +111,18 @@ function parse(raw: string | null): Record<string, unknown> | null {
     }
 }
 
+/**
+ * The project this device syncs with.
+ *
+ * A device that has never been set up gets the distribution's default (defaults.ts),
+ * which is how a new person reaches the Google button without pasting anything. A
+ * device with its own record always wins, and the default is never written to
+ * storage: an existing device's address and its records are left exactly as they are.
+ */
 export function readEndpoint(storage: Storage | null | undefined): AuthEndpoint | null {
-    if (!storage) return null;
+    if (!storage) return DEFAULT_ENDPOINT;
     const parsed = parse(storage.getItem(ENDPOINT_KEY));
-    if (!parsed) return null;
+    if (!parsed) return DEFAULT_ENDPOINT;
     if (typeof parsed.url !== 'string' || !parsed.url) return null;
     const endpoint: AuthEndpoint = {
         url: parsed.url.replace(/\/+$/, ''),

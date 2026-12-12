@@ -384,16 +384,31 @@ export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPor
                 if (!built.length) return;
                 await store().addEntries(built);
             },
-            async repeat(entries, target) {
-                for (const entry of entries) {
-                    await store().addEntry({
+            async repeatAs(items, target) {
+                /* One write for the whole copy: a meal of any length lands whole or
+                   not at all, which is what the repeat sheet promises. */
+                const built: FoodLogEntry[] = [];
+                for (const { entry, quantity } of items) {
+                    /* The amount is resolved against the food's own revision, so an
+                       edited quantity is scaled by path B's arithmetic. When that
+                       revision is gone the entry keeps the amount it was logged with,
+                       and the sheet only offers an amount it can resolve. */
+                    let resolved = entry.resolved;
+                    try {
+                        const food = await nutritionCatalog().get(entry.foodId, entry.foodRevision);
+                        if (food) resolved = (await calculatePortion(food, quantity)).resolved;
+                    } catch { /* keep the logged amount */ }
+                    built.push({
                         ...entry,
                         id: newId(),
+                        quantity,
+                        resolved,
                         date: target.date,
                         meal: target.meal,
                         createdAt: now().toISOString(),
                     });
                 }
+                await store().addEntries(built);
             },
         },
 

@@ -115,6 +115,38 @@ export function Failure({ title, hint, retryLabel, onRetry }: { title: string; h
     </div>;
 }
 
+/** The day's calorie ring: the primary number sits in the middle of it.
+ *
+ *  Decorative geometry only. The ratio arrives computed by path B and the number
+ *  inside is a child, so nothing here does nutrition arithmetic. `ratio` is null
+ *  when there is no target: the ring then shows its empty track and the screen
+ *  says in words that a target would turn it into a countdown. */
+export function CalorieRing({ ratio, over, children }: {
+    ratio: number | null; over?: boolean; children: React.ReactNode;
+}) {
+    const size = 208;
+    const r = 88;
+    const sw = 15;
+    const c = 2 * Math.PI * r;
+    const share = ratio === null ? 0 : Math.max(0, Math.min(1, ratio));
+    const gradient = useId().replace(/:/g, '');
+    return <div className="ld-nt-ring">
+        <svg className="ld-nt-ring-svg" viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+            <defs>
+                <linearGradient id={`ring-${gradient}`} x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stopColor="#29D9EC" />
+                    <stop offset="1" stopColor="#087BFF" />
+                </linearGradient>
+            </defs>
+            <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--ld-surface-3)" strokeWidth={sw} />
+            {share > 0 ? <circle cx={size / 2} cy={size / 2} r={r} fill="none"
+                stroke={over ? 'var(--ld-warn)' : `url(#ring-${gradient})`} strokeWidth={sw} strokeLinecap="round"
+                strokeDasharray={`${c * share} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} /> : null}
+        </svg>
+        <div className="ld-nt-ring-mid">{children}</div>
+    </div>;
+}
+
 /** Progress toward the calorie target. Decorative: the numbers are in the text. */
 export function TargetBar({ ratio, over }: { ratio: number; over: boolean }) {
     const pct = Math.max(0, Math.min(100, Math.round(ratio * 100)));

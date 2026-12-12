@@ -116,6 +116,19 @@ export function weeklySets(sessions: Session[], weeks: number): { label: string;
     return rows;
 }
 
+/** Sessions finished in each of the last `weeks` weeks, oldest first, bucketed
+ *  the same way weeklySets and weeklyVolume are so the three charts line up. */
+export function weeklySessions(sessions: Session[], weeks: number): { at: number; n: number }[] {
+    const cur = weekStart(Date.now());
+    const rows: { at: number; n: number }[] = [];
+    for (let i = weeks - 1; i >= 0; i -= 1) {
+        const start = cur - i * 7 * DAY;
+        const end = start + 7 * DAY;
+        rows.push({ at: start, n: sessions.filter((s) => s.at >= start && s.at < end).length });
+    }
+    return rows;
+}
+
 export function streakDays(sessions: Session[]): number {
     if (!sessions.length) return 0;
     const days = new Set(sessions.map((s) => startOfDay(s.at)));

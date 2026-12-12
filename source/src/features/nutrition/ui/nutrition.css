@@ -298,3 +298,124 @@
 .ld-nt-trayfoot .ld-nt-macros { gap: 8px; }
 .ld-nt-actions-wrap { flex-wrap: wrap; }
 .ld-nt-actions-wrap > .ld-btn { flex: 1 1 40%; }
+
+/* ============================================================================
+   The Glacier Blue day screen: the ring, the meal rows, the target prompt.
+   Palette comes from the shared token layer (theme.css); nothing here defines a
+   colour of its own except the two ring stops, which are the approved Aqua and
+   Electric.
+   ========================================================================= */
+
+/* ---- the ring ---- */
+.ld-nt-sumcard { align-items: stretch; gap: 14px; }
+.ld-nt-ring { position: relative; width: 208px; max-width: 76vw; margin: 4px auto 0; aspect-ratio: 1; }
+.ld-nt-ring-svg { display: block; width: 100%; height: 100%; }
+.ld-nt-ring-mid {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 2px; text-align: center; padding: 0 22px;
+}
+.ld-nt-ring-big { display: block; }
+.ld-nt-ring-big .ld-nt-num {
+    font-family: var(--ds-font-display); font-size: 46px; font-weight: 700; line-height: 1;
+    letter-spacing: -.03em; color: var(--ld-ink); font-variant-numeric: tabular-nums;
+}
+.ld-nt-ring-big .ld-nt-unit { font-size: 14px; color: var(--ld-ink-3); margin-inline-start: 3px; }
+.ld-nt-ring-l { font-size: 13px; color: var(--ld-ink-2); font-weight: 600; }
+
+.ld-nt-ring-foot {
+    display: flex; align-items: baseline; justify-content: center; gap: 6px; flex-wrap: wrap;
+    color: var(--ld-ink-3); font-size: 13px;
+}
+.ld-nt-ring-foot .ld-nt-card-big .ld-nt-num { font-size: 17px; font-weight: 700; color: var(--ld-ink-2); }
+.ld-nt-ring-foot .ld-nt-card-big .ld-nt-unit { font-size: 11.5px; }
+.ld-nt-ring-foot .ld-nt-card-target .ld-nt-num { font-size: 17px; font-weight: 700; color: var(--ld-ink); }
+.ld-nt-ring-foot .ld-nt-card-target .ld-nt-unit { font-size: 11.5px; }
+.ld-nt-over { text-align: center; }
+.ld-nt-card-sep { color: var(--ld-ink-3); }
+.ld-nt-hr { height: 1px; background: var(--ld-line); margin: 2px 0; }
+.ld-nt-sumcard .ld-nt-macros { gap: 0; background: transparent; }
+.ld-nt-sumcard .ld-nt-macro {
+    background: transparent; border-radius: 0; padding: 2px 4px;
+    border-inline-start: 1px solid var(--ld-line);
+}
+.ld-nt-sumcard .ld-nt-macro:first-child { border-inline-start: 0; }
+.ld-nt-sumcard .ld-nt-macro-l { font-size: 11.5px; color: var(--ld-ink-3); }
+.ld-nt-sumcard .ld-nt-macro-v .ld-nt-num { font-size: 17px; font-weight: 700; color: var(--ld-ink); }
+
+.ld-nt-sumlinks { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.ld-nt-sumlinks .ld-nt-act { min-height: 36px; }
+
+/* ---- no target, said out loud ---- */
+.ld-nt-targetprompt {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: var(--ld-surface-2); border-radius: 14px; padding: 10px 12px;
+}
+.ld-nt-targetprompt-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ld-nt-targetprompt-h { font-size: 13px; font-weight: 700; color: var(--ld-ink); }
+.ld-nt-targetprompt .ld-btn { flex: 0 0 auto; white-space: nowrap; }
+
+/* ---- the four meals, as one card of rows ---- */
+.ld-nt-meals { padding: 4px 0; gap: 0; overflow: hidden; }
+.ld-nt-meal { border-bottom: 1px solid var(--ld-line); }
+.ld-nt-meal:last-child { border-bottom: 0; }
+.ld-nt-mealrow { display: flex; align-items: center; gap: 2px; padding: 0 10px; }
+.ld-app[dir=rtl] .ld-nt-mealrow { padding: 0 10px; }
+.ld-nt-mealtoggle {
+    display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0;
+    border: 0; background: transparent; color: var(--ld-ink); cursor: pointer;
+    padding: 12px 6px; min-height: 56px; text-align: start; font: inherit;
+}
+.ld-nt-mealicon {
+    width: 38px; height: 38px; flex: 0 0 auto; border-radius: 12px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--ld-accent-soft); color: var(--ld-accent);
+}
+.ld-nt-meal.is-open .ld-nt-mealicon { background: var(--ld-grad-primary); color: #fff; }
+.ld-nt-mealname {
+    flex: 1 1 auto; min-width: 0; font-size: 15px; font-weight: 700;
+    font-family: var(--ds-font-display); letter-spacing: -.01em;
+}
+.ld-nt-mealkcal { flex: 0 0 auto; }
+.ld-nt-mealkcal .ld-nt-num { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ld-nt-mealkcal .ld-nt-unit { font-size: 10.5px; }
+.ld-nt-mealnone { font-size: 11.5px; color: var(--ld-ink-3); }
+.ld-nt-mealadd {
+    width: 34px; height: 34px; flex: 0 0 auto; border-radius: 50%; border: 0;
+    background: var(--ld-accent-soft); color: var(--ld-accent); font-size: 20px; line-height: 1;
+    font-weight: 600; display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; margin-inline-end: 6px;
+}
+.ld-nt-mealbtns { display: flex; gap: 6px; flex-wrap: wrap; }
+.ld-nt-mealbtns .ld-btn { flex: 1 1 auto; }
+.ld-nt-mealbody { padding: 0 14px 10px; display: flex; flex-direction: column; gap: 6px; }
+.ld-nt-mealbody .ld-nt-entries { gap: 0; }
+.ld-nt-emptycard { align-items: flex-start; }
+.ld-nt-page-actions { display: flex; }
+.ld-nt-dayfoot { margin: 0; text-align: center; font-size: 11.5px; color: var(--ld-ink-3); }
+
+/* ---- one meal opened: its ingredients and their values ---- */
+.ld-nt-ing { border-bottom: 1px solid var(--ld-line); padding: 8px 0; display: flex; flex-direction: column; gap: 3px; }
+.ld-nt-ing:last-child { border-bottom: 0; }
+.ld-nt-ing-head {
+    display: flex; align-items: baseline; gap: 8px; width: 100%; border: 0; background: transparent;
+    color: var(--ld-ink); font: inherit; text-align: start; cursor: pointer; padding: 2px 0; min-height: 34px;
+}
+.ld-nt-ing-name { flex: 1 1 auto; min-width: 0; font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; }
+.ld-nt-ing-qty { flex: 0 0 auto; font-size: 11.5px; color: var(--ld-ink-3); }
+.ld-nt-ing-head .ld-nt-num { font-size: 13px; font-weight: 600; }
+.ld-nt-ing-macros { display: flex; gap: 5px; flex-wrap: wrap; align-items: baseline; padding-inline-start: 2px; }
+.ld-nt-ing-more { display: flex; flex-direction: column; gap: 4px; background: var(--ld-surface-2); border-radius: 12px; padding: 10px 12px; margin-top: 4px; }
+.ld-nt-ing-more .ld-nt-nrow { padding: 5px 0; }
+
+/* ---- the repeat sheet's editable rows ---- */
+.ld-nt-repearrow { flex-wrap: wrap; row-gap: 6px; }
+.ld-nt-repearrow .ld-nt-nrow-l { flex: 1 1 100%; }
+.ld-nt-repearrow .ld-nt-amount { margin-inline-end: auto; }
+
+@media (max-width: 389px) {
+    .ld-nt-ring { width: 188px; }
+    .ld-nt-ring-big .ld-nt-num { font-size: 40px; }
+    .ld-nt-mealname { font-size: 14px; }
+    .ld-nt-targetprompt { flex-direction: column; align-items: stretch; }
+    .ld-nt-targetprompt .ld-btn { width: 100%; }
+}

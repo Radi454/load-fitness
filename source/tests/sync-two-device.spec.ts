@@ -161,13 +161,13 @@ test('a workout logged on one device is on the other, and on its screen', async 
         expect(seen?.sessions[0].entries[0].sets.filter((s) => s.done)).toHaveLength(1);
 
         /* On screen, not only in storage: the week's workout count on Today.
-           The redesign replaced the three-up stats strip (.ld-stats3 .ld-stat) with
-           the metrics grid (.gb-metrics .gb-metric), so the card is found by the
-           label it carries rather than by its position in a block that no longer
-           exists. The claim is the same: the count reads 1. */
-        const stat = laptop.page.locator('.gb-metrics .gb-metric').filter({ hasText: 'Workouts done' }).first();
-        await expect(stat.locator('.gb-metric-v')).toHaveText('1');
-        await expect(stat.locator('.gb-metric-l')).toContainText('Workouts done');
+           The redesign dropped the stats strip and then the metrics grid as well:
+           nothing renders .gb-metrics any more and t('workoutsDone') is defined but
+           unused. The count now lives in the week card's note, which reads
+           "1 session . 1 set", so the same claim is made against the element that
+           actually carries it. */
+        const week = laptop.page.locator('.gb-card').filter({ hasText: 'This week' }).first();
+        await expect(week.locator('.gb-week-note')).toContainText('1 session');
     } finally {
         await phone.close();
         await laptop.close();
@@ -235,8 +235,8 @@ test('a session deleted on one device is tombstoned there and pulled away on the
         await expect.poll(async () => (await readSnapshot(laptop.page))?.sessions.length ?? 0, { timeout: 30_000 }).toBe(0);
         /* Same card as the count assertion above: the metrics grid, found by its
            label. The claim is unchanged: with the session gone the week's count is 0. */
-        const gone = laptop.page.locator('.gb-metrics .gb-metric').filter({ hasText: 'Workouts done' }).first();
-        await expect(gone.locator('.gb-metric-v')).toHaveText('0');
+        const weekCard = laptop.page.locator('.gb-card').filter({ hasText: 'This week' }).first();
+        await expect(weekCard.locator('.gb-week-note')).toContainText('0 sessions');
     } finally {
         await phone.close();
         await laptop.close();

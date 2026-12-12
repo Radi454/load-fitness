@@ -489,13 +489,21 @@ export async function startWorkoutAndLogSet(page: Page): Promise<void> {
 /** Settings, then the same Sync card signIn uses, then Sign out - the control the app
  *  offers at SyncAccount.tsx:93, which clears the session and returns the device to
  *  its own data (store.tsx:444). No storage is touched from here. */
-export async function signOut(page: Page): Promise<void> {
+export async function signOut(page: Page, landing: 'empty' | 'open' = 'empty'): Promise<void> {
     await page.locator('button.ld-mast-settings').click();
     const card = page.locator('.ld-card', { has: page.locator('.ld-card-h', { hasText: 'Sync' }) });
     await expect(card).toBeVisible();
     await card.getByRole('button', { name: 'Sign out' }).click();
     await page.locator('.ld-tab').first().click();
-    await expect(page.getByRole('button', { name: 'Quick start' })).toBeVisible({ timeout: 20_000 });
+    /* The landing proof is the state the device is in, not one fixed control: an
+       empty device shows the no-plan card's Quick start, and a device with an open
+       workout shows the running session instead. Both fail if the tab click did not
+       land on Today, and neither can pass on a screen that shows nothing. */
+    if (landing === 'open') {
+        await expect(page.getByText('Session in progress'), 'the open session is on the screen it was started on').toBeVisible({ timeout: 20_000 });
+    } else {
+        await expect(page.getByRole('button', { name: 'Quick start' })).toBeVisible({ timeout: 20_000 });
+    }
 }
 
 /** One workout, logged and closed the way the screen asks for it: the set, then the

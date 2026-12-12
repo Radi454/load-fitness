@@ -87,7 +87,7 @@ test('an open workout belongs to the screen it was started on', async ({ browser
         expect((await snapshotIn(page, own))?.active?.session.id ?? null).toBe(openId);
 
         /* Sign out: back on the screen it was started on, and it resumes there. */
-        await signOut(page);
+        await signOut(page, 'open');
         /* The running session's hero kicker is t('sessionActive'), which reads
            "Session in progress" in English. The literal this used to look for,
            "Session active", is not in the app in either language. */

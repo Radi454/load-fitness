@@ -13,6 +13,7 @@ import { NutritionCard } from '../features/nutrition/ui';
 import type { ShellProps } from '../App';
 import { sessionName } from './shared';
 import { countPhrase } from '../i18n';
+import { TODAY_HERO } from '../data/gym-bro';
 
 const DAY = 86400000;
 
@@ -106,6 +107,14 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
 
     return <>
         <PageTitle title={t('tabToday')} sub={sub} />
+
+        {/* The Batch-01 hero, as a draft. The archive's own note says the
+            character still has no dumbbell, so this is the composition under
+            review rather than the final one, and the badge on it says «مسودة». */}
+        <section className="gb-hero" aria-label={t('heroDraftNote')}>
+            <img className="gb-hero-img" src={TODAY_HERO} alt="" loading="eager" decoding="async" />
+            <span className="gb-draft-badge">{t('draftBadge')}</span>
+        </section>
 
         {active ? <SessionCard
             live

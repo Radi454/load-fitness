@@ -1,0 +1,207 @@
+{
+  "batch": "01",
+  "expectedExerciseCount": 87,
+  "knownExerciseIds": 3,
+  "productionApproved": 0,
+  "experimentalExerciseCount": 3,
+  "missingExerciseCount": 84,
+  "missingExerciseIds": null,
+  "blockingInputs": [
+    "instinct-exercise-assets-87.csv not available; 84 IDs unknown"
+  ],
+  "exercises": [
+    {
+      "exerciseId": "bodyweight-squat",
+      "status": "experimental_not_approved",
+      "humanTechniqueReview": "pending",
+      "csvMatch": "not_verified_csv_missing",
+      "width": 512,
+      "height": 512,
+      "durationSeconds": 6,
+      "fps": 24,
+      "poster": "exercises/bodyweight-squat/poster.webp",
+      "mp4": "exercises/bodyweight-squat/demo.mp4",
+      "gif": "exercises/bodyweight-squat/demo.gif",
+      "technicalChecks": "passed dimensions codec silent duration GIF looping; source endpoint equality asserted",
+      "limitations": "schematic 2D rig; anatomical motion and character fidelity not approved"
+    },
+    {
+      "exerciseId": "goblet-squat",
+      "status": "experimental_not_approved",
+      "humanTechniqueReview": "pending",
+      "csvMatch": "not_verified_csv_missing",
+      "width": 512,
+      "height": 512,
+      "durationSeconds": 6,
+      "fps": 24,
+      "poster": "exercises/goblet-squat/poster.webp",
+      "mp4": "exercises/goblet-squat/demo.mp4",
+      "gif": "exercises/goblet-squat/demo.gif",
+      "technicalChecks": "passed dimensions codec silent duration GIF looping; source endpoint equality asserted",
+      "limitations": "schematic 2D rig; anatomical motion and character fidelity not approved"
+    },
+    {
+      "exerciseId": "bench-press",
+      "status": "experimental_not_approved",
+      "humanTechniqueReview": "pending",
+      "csvMatch": "not_verified_csv_missing",
+      "width": 512,
+      "height": 512,
+      "durationSeconds": 6,
+      "fps": 24,
+      "poster": "exercises/bench-press/poster.webp",
+      "mp4": "exercises/bench-press/demo.mp4",
+      "gif": "exercises/bench-press/demo.gif",
+      "technicalChecks": "passed dimensions codec silent duration GIF looping; source endpoint equality asserted",
+      "limitations": "schematic 2D rig; anatomical motion and character fidelity not approved"
+    }
+  ],
+  "uiAssets": [
+    {
+      "path": "coach/hello/demo.webp",
+      "dimensions": [
+        256,
+        256
+      ],
+      "frames": 13,
+      "status": "experimental",
+      "durationMs": 1280,
+      "note": "Simple bob/scale animation, not articulated"
+    },
+    {
+      "path": "coach/hello/poster.webp",
+      "dimensions": [
+        256,
+        256
+      ],
+      "frames": 1,
+      "status": "experimental",
+      "durationMs": null,
+      "note": "Reference-derived artwork; visual consistency pending"
+    },
+    {
+      "path": "coach/personal-record/demo.webp",
+      "dimensions": [
+        256,
+        256
+      ],
+      "frames": 13,
+      "status": "experimental",
+      "durationMs": 1280,
+      "note": "Simple bob/scale animation, not articulated"
+    },
+    {
+      "path": "coach/personal-record/poster.webp",
+      "dimensions": [
+        256,
+        256
+      ],
+      "frames": 1,
+      "status": "experimental",
+      "durationMs": null,
+      "note": "Reference-derived artwork; visual consistency pending"
+    },
+    {
+      "path": "coach/rest/demo.webp",
+      "dimensions": [
+        256,
+        256
+      ],
+      "frames": 13,
+      "status": "experimental",
+      "durationMs": 1280,
+      "note": "Simple bob/scale animation, not articulated"
+    },
+    {
+      "path": "coach/rest/poster.webp",
+      "dimensions": [
+        256,
+        256
+      ],
+      "frames": 1,
+      "status": "experimental",
+      "durationMs": null,
+      "note": "Reference-derived artwork; visual consistency pending"
+    },
+    {
+      "path": "coach/session-complete/demo.webp",
+      "dimensions": [
+        256,
+        256
+      ],
+      "frames": 13,
+      "status": "experimental",
+      "durationMs": 1280,
+      "note": "Simple bob/scale animation, not articulated"
+    },
+    {
+      "path": "coach/session-complete/poster.webp",
+      "dimensions": [
+        256,
+        256
+      ],
+      "frames": 1,
+      "status": "experimental",
+      "durationMs": null,
+      "note": "Reference-derived artwork; visual consistency pending"
+    },
+    {
+      "path": "coach/set-saved/demo.webp",
+      "dimensions": [
+        256,
+        256
+      ],
+      "frames": 13,
+      "status": "experimental",
+      "durationMs": 1280,
+      "note": "Simple bob/scale animation, not articulated"
+    },
+    {
+      "path": "coach/set-saved/poster.webp",
+      "dimensions": [
+        256,
+        256
+      ],
+      "frames": 1,
+      "status": "experimental",
+      "durationMs": null,
+      "note": "Reference-derived artwork; visual consistency pending"
+    },
+    {
+      "path": "ui/avatar-circle.webp",
+      "dimensions": [
+        192,
+        192
+      ],
+      "frames": 1,
+      "status": "experimental",
+      "durationMs": null,
+      "note": "Reference-derived artwork; visual consistency pending"
+    },
+    {
+      "path": "ui/avatar.webp",
+      "dimensions": [
+        192,
+        192
+      ],
+      "frames": 1,
+      "status": "experimental",
+      "durationMs": null,
+      "note": "Reference-derived artwork; visual consistency pending"
+    },
+    {
+      "path": "ui/today-hero.webp",
+      "dimensions": [
+        1176,
+        784
+      ],
+      "frames": 1,
+      "status": "experimental",
+      "durationMs": null,
+      "note": "Hero missing dumbbell"
+    }
+  ],
+  "humanTechniqueReview": "pending",
+  "mobileIntegrationTest": "not performed",
+  "releaseReady": false
+}

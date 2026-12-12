@@ -1,0 +1,132 @@
+import { test, expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { action, closeSheet, doneCount, openGym, readout, shownClock, tap } from './gym-helpers';
+import { appReady, emptySnapshot, finishedSession, seed } from './load-helpers';
+import type { Session } from './load-helpers';
+
+/* Gym Bro Batch 01, wired as a draft preview. What these checks hold:
+ *
+ * 1. A card shows the batch poster, and no motion file is fetched at all: the
+ *    cartoon motion may not explain an exercise (the owner's ruling, 13 Dec
+ *    2026), so the ⓘ sheet keeps the slot empty and says what it waits for.
+ * 2. ⓘ opens during a rest and closes back onto it: the countdown kept counting,
+ *    the set in front of the person is the same one, and the next set still saves.
+ * 3. A saved set gets a reaction, a saved set that beats the log gets the record
+ *    one, and the reaction takes no taps while it is on screen.
+ * 4. Only the three exercises the archive built carry a poster: the rest of the
+ *    library keeps its Everkinetic drawing.
+ * 5. اليوم carries the draft hero.
+ *
+ * The archive is experimental (docs/gym-bro-batch-01/README.md), so these are
+ * checks on the wiring, not on the art: nobody approved the art. */
+
+const SIZES = [
+    { width: 360, height: 800, name: '360' },
+    { width: 390, height: 844, name: '390' },
+] as const;
+
+/** The bench-press set the log already holds, as a session that finished. */
+function previousBest(weight: number, reps: number): Session {
+    return {
+        id: 'gym-bro-previous',
+        at: Date.now() - 86_400_000,
+        end: Date.now() - 86_400_000 + 1_800_000,
+        name: 'Previous',
+        entries: [{
+            exId: 'bench-press', target: [8, 12], rest: 60, active: 40,
+            sets: [{ reps, weight, rir: 2, at: Date.now() - 86_400_000, done: true, kind: 'work' }],
+        }],
+    };
+}
+
+/** Every motion file the page asks for. There must never be one. */
+function motionRequests(page: Page): string[] {
+    const seen: string[] = [];
+    page.on('request', (r) => { if (/\.(mp4|gif)(\?|$)/.test(r.url())) seen.push(r.url()); });
+    return seen;
+}
+
+for (const size of SIZES) {
+    for (const lang of ['en', 'ar'] as const) {
+        test(`ⓘ opens and closes during a rest at ${size.name} (${lang}), and the rest never stopped`, async ({ page }) => {
+            await page.setViewportSize({ width: size.width, height: size.height });
+            const motion = motionRequests(page);
+            await openGym(page, { lang, rest: 30, defaultWeight: 20, defaultReps: 10 });
+
+            /* The set screen shows the poster, and no motion file exists to fetch. */
+            await expect(page.locator('[data-gym="clip-poster"]').first(), 'the set screen shows the poster').toBeVisible();
+            await expect(page.locator('[data-gym="clip"]'), 'no cartoon motion on the set screen').toHaveCount(0);
+            expect(motion.length, 'no motion file is fetched').toBe(0);
+
+            /* One set, and the rest starts. */
+            await tap(page, lang, 'logSet');
+            await expect(readout(page, 'rest'), 'the rest countdown is up').toBeVisible();
+            const before = await shownClock(page, 'rest');
+            expect(before, 'the rest started from its own length').toBeGreaterThan(0);
+
+            /* ⓘ during the rest: the still, and the empty slot named out loud. */
+            await action(page, lang, 'howTo').click();
+            const sheet = page.locator('.ld-sheet').last();
+            await expect(sheet, 'ⓘ opens during a rest').toBeVisible();
+            await expect(sheet.locator('[data-gym="clip-poster"]'), 'the sheet shows the poster').toBeVisible();
+            await expect(sheet.locator('[data-gym="clip"]'), 'the sheet plays no cartoon motion').toHaveCount(0);
+            await expect(sheet.locator('.gb-info-pending'), 'the motion slot says what it waits for').toBeVisible();
+            expect(motion.length, 'opening ⓘ fetches no motion file').toBe(0);
+
+            /* Time passes with the sheet open; the countdown is behind it and kept going. */
+            await page.waitForTimeout(2500);
+            await closeSheet(page);
+            const after = await shownClock(page, 'rest');
+            expect(after, 'the rest kept counting while ⓘ was open').toBeLessThan(before);
+            await expect(readout(page, 'set'), 'closing lands on the same set').toBeVisible();
+
+            /* And the session is still a session: the next set saves. */
+            await tap(page, lang, 'startSet');
+            await tap(page, lang, 'logSet');
+            await expect.poll(() => doneCount(page), { message: 'two sets are on the device' }).toBe(2);
+        });
+    }
+}
+
+test('a saved set gets a reaction, and the reaction takes no taps', async ({ page }) => {
+    /* The log already holds 60 kg × 8, so a 20 kg × 10 set is not a record. */
+    await openGym(page, { lang: 'en', rest: 0, defaultWeight: 20, defaultReps: 10, previous: finishedSession() });
+    await tap(page, 'en', 'logSet');
+    const coach = page.locator('.gb-coach');
+    await expect(coach, 'the set-saved reaction answers the write').toBeVisible();
+    await expect(coach).toHaveAttribute('data-coach', 'set-saved');
+    await expect(coach, 'the reaction cannot swallow a tap').toHaveCSS('pointer-events', 'none');
+    await expect(coach.locator('[data-gym="coach-clip"]'), 'the reaction is the batch art').toBeVisible();
+    await expect(coach.locator('.gb-coach-draft'), 'the reaction says it is a draft').toHaveText(/draft/i);
+});
+
+test('a set that beats the log gets the record reaction', async ({ page }) => {
+    /* 10 kg × 5 was the best; 20 kg × 10 is the record. */
+    await openGym(page, { lang: 'en', rest: 0, defaultWeight: 20, defaultReps: 10, previous: previousBest(10, 5) });
+    await tap(page, 'en', 'logSet');
+    await expect(page.locator('.gb-coach'), 'the record reaction answers the write').toHaveAttribute('data-coach', 'personal-record');
+});
+
+test('only the three Batch-01 exercises carry a poster; the library keeps its drawings', async ({ page }) => {
+    await seed(page, emptySnapshot());
+    /* The library by its own route: the tab's label belongs to the shell, and this
+       check is about the cards, not about what the navigation calls itself. */
+    await page.goto('./#library');
+    await appReady(page);
+    await expect(page.locator('.ld-exlist'), 'the library is open').toBeVisible();
+    await expect(page.locator('[data-gym="clip-poster"]'), 'three cards carry the batch poster').toHaveCount(3);
+    const drawings = await page.locator('.ld-exlist .ld-fig').count();
+    expect(drawings, 'the rest of the library still draws the Everkinetic plate').toBeGreaterThan(60);
+    const bench = page.getByRole('button', { name: 'Barbell bench press' }).first();
+    await expect(bench.locator('[data-gym="clip-poster"]')).toBeVisible();
+    await expect(bench.locator('.gb-tag-draft'), 'the card says the poster is a draft').toHaveText(/draft/i);
+});
+
+test('اليوم carries the draft hero', async ({ page }) => {
+    await seed(page, emptySnapshot());
+    const hero = page.locator('.gb-hero-img');
+    await expect(hero, 'the hero is on اليوم').toBeVisible();
+    await expect.poll(() => hero.evaluate((img) => (img as HTMLImageElement).naturalWidth),
+        { message: 'the hero file actually loaded' }).toBeGreaterThan(0);
+    await expect(page.locator('.gb-hero .gb-draft-badge'), 'the hero says it is a draft').toHaveText(/draft/i);
+});

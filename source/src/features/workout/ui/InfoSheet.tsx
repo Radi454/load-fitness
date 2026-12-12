@@ -8,6 +8,7 @@
 import { Figure, Sheet } from '../../../ui';
 import { MUSCLE_LABEL } from '../../../lib/types';
 import type { Exercise, Lang } from '../../../lib/types';
+import { clipOf } from '../../../data/gym-bro';
 import { gt } from './i18n';
 
 export function InfoSheet({ open, ex, lang, onClose }: {
@@ -19,9 +20,19 @@ export function InfoSheet({ open, ex, lang, onClose }: {
     if (!open || !ex) return null;
     const t = (k: string) => gt(lang, k);
     const join = (list: string[]) => list.map((m) => (MUSCLE_LABEL[m] ? MUSCLE_LABEL[m][lang] : m)).join(lang === 'ar' ? '، ' : ', ');
+    /* Three exercises carry a Batch-01 draft poster instead of the Everkinetic
+       plate, and the credit under the art names the right source: the batch is
+       a prototype nobody approved, so it may not be credited as licensed art.
+       The motion slot under the still is empty on purpose: cartoon motion may not
+       explain an exercise, and the line says what the slot is waiting for. */
+    const draft = clipOf(ex.id);
     return <Sheet open={open} onClose={onClose} title={ex.name[lang]} subtitle={t('howTo')}>
-        <div className="gb-info-art"><Figure ex={ex} height={210} /></div>
-        <p className="gb-info-credit">{t('mediaCredit')}</p>
+        <div className="gb-info-art">
+            {draft ? <span className="gb-draft-badge">{t('draftBadge')}</span> : null}
+            <Figure ex={ex} height={210} />
+        </div>
+        {draft && !draft.demo ? <p className="gb-info-pending">{t('motionPending')}</p> : null}
+        <p className="gb-info-credit">{t(draft ? 'draftMediaCredit' : 'mediaCredit')}</p>
 
         <div className="gb-info-kv">
             <span>{t('muscles')}</span>

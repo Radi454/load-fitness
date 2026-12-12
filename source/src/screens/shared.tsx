@@ -4,6 +4,7 @@ import type { EquipId, Exercise, GroupId, Lang, Level } from '../lib/types';
 import { MUSCLE_LABEL } from '../lib/types';
 import { ART_NOTES, metaOf } from '../data/extra';
 import { EX_BY_ID } from '../data/exercises';
+import { clipOf } from '../data/gym-bro';
 import { fmtRest } from '../lib/logic';
 import type { T } from '../App';
 
@@ -70,6 +71,9 @@ export function ExerciseCard({ ex, lang, t, onOpen }: { ex: Exercise; lang: Lang
             </div>
             <div className="ld-excard-tags">
                 <span className={`ld-tag ld-tag-${ex.tier}`}>{t(tone)}</span>
+                {/* A Batch-01 poster is a draft, and the card says so: the same
+                    poster sitting next to approved art must not read as approved. */}
+                {clipOf(ex.id) ? <span className="ld-tag-quiet gb-tag-draft">{t('draftBadge')}</span> : null}
                 {/* The range is Latin digits and stays isolated, the word after it is
                     the screen's own language: the card is the same card the workout
                     overview draws, so it must not say "reps" on an Arabic screen. */}
@@ -86,7 +90,11 @@ export function ExerciseSheet({ ex, lang, t, onClose, onAdd, added }: {
     const meta = metaOf(ex);
     const note = ART_NOTES[ex.id];
     return <Sheet open onClose={onClose} title={ex.name[lang]}>
-        <div className="ld-fig-hero"><Figure ex={ex} height={200} /></div>
+        <div className="ld-fig-hero">
+            {clipOf(ex.id) ? <span className="gb-draft-badge">{t('draftBadge')}</span> : null}
+            <Figure ex={ex} height={200} />
+        </div>
+        {clipOf(ex.id) ? <p className="ld-note-fine">{t('draftMediaCredit')}</p> : null}
         <div className="ld-excard-meta ld-sheet-meta">
             <span>{gLabel(ex.group, lang)}</span><span className="ld-dot" />
             <span>{eqLabel(ex.eq, lang)}</span><span className="ld-dot" />

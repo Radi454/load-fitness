@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { Exercise } from './lib/types';
 import { EX_IMG } from './data/media';
 import { PLATE_SIZES } from './data/plate-sizes';
+import { clipOf } from './data/gym-bro';
+import type { Clip } from './data/gym-bro';
 
 export function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
     return <div className={`ld-card ${className}`}>{children}</div>;
@@ -126,7 +128,42 @@ export function Line({ points, height = 64, accent }: { points: number[]; height
     </svg>;
 }
 
-export function Figure({ ex, height = 168, playing = true }: { ex: Exercise; height?: number; playing?: boolean }) {
+/* A Batch-01 draft poster, drawn in place of the library's drawing for the three
+   exercises the batch built.
+
+   The poster is an <img loading="lazy">: nothing is fetched for a card that is not
+   on screen, and a card shows a still, which is what a card is for.
+
+   The ⓘ sheet keeps a slot for a motion clip. It is empty: the batch's cartoon
+   motion may not explain an exercise (the owner's ruling, 13 Dec 2026), and a
+   replacement has to be approved footage rather than something drawn here. When
+   that footage exists, `clip.demo` gets its URL and the <video> below is what
+   plays it. With «reduce motion» asked for, the still stays. */
+export function DraftClip({ clip, height, playing }: { clip: Clip; height: number; playing: boolean }) {
+    const reduced = useRef(false);
+    const [play, setPlay] = useState(false);
+    useEffect(() => {
+        reduced.current = typeof window !== 'undefined' && !!window.matchMedia
+            && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        setPlay(!!clip.demo && playing && !reduced.current);
+    }, [playing, clip.demo]);
+    return <div className="gb-clip" style={{ height }} data-clip={play ? 'demo' : 'poster'} aria-hidden="true">
+        {play && clip.demo
+            ? <video className="gb-clip-v" src={clip.demo} poster={clip.poster} autoPlay muted loop playsInline preload="metadata" data-gym="clip" />
+            : <img className="gb-clip-p" src={clip.poster} alt="" loading="lazy" decoding="async" data-gym="clip-poster" />}
+    </div>;
+}
+
+export function Figure({ ex, height = 168, playing = true, clip = playing }: {
+    ex: Exercise; height?: number; playing?: boolean;
+    /** Whether a Batch-01 clip may move here. The session passes false: on the set
+        screen the poster is a still, and the loop is what ⓘ is for. */
+    clip?: boolean;
+}) {
+    /* Three exercises carry a Batch-01 draft clip instead of the drawing; the
+       rest of the library keeps its Everkinetic plates below. */
+    const draft = clipOf(ex.id);
+    if (draft) return <DraftClip clip={draft} height={height} playing={clip} />;
     /* A frame is drawn only when it is a whole figure: 0130 is a torso with no
        head and no legs, and 0080-b is a region drawing beside a good 0080-a.
        The rule is the file's own size (scripts/plate-audit.mjs), never the

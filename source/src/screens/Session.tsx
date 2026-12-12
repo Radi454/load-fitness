@@ -5,11 +5,12 @@ import { EX_BY_ID } from '../data/exercises';
 import { beep, buzz, toKg } from '../lib/logic';
 import { lastPerformance, swapOptions } from '../lib/plan';
 import { draftFromLastSession, seedDraft } from '../lib/session-state';
-import type { Active, SetDraft } from '../lib/types';
+import type { Active, Session, SetDraft } from '../lib/types';
 import type { ShellProps } from '../App';
 import { ExerciseCard, gLabel, useTick } from './shared';
 import { GymSession, buildView, gt, lastWorkSetInSession } from '../features/workout/ui';
 import type { GymDraftPatch } from '../features/workout/ui';
+import { CoachReaction, useCoach } from '../features/workout/ui/Coach';
 
 /* The running session, gym mode. The screen itself lives in
  * features/workout/ui; this file owns what it talks to: the state lane's
@@ -25,12 +26,33 @@ import type { GymDraftPatch } from '../features/workout/ui';
  *  the save writes, and a pause is a pause on that same number. */
 type SetClock = { key: string; start: number; offset: number; pausedAt: number | null };
 
+/* The best working set this exercise already has in the log, as weight × reps.
+   Read before a set is written, so a personal record compares the set with what
+   came before it rather than with itself. Warm-ups and bodyweight sets do not
+   count: neither is a number to beat. */
+function bestVolumeBefore(sessions: Session[], exId: string): number {
+    let best = 0;
+    for (const s of sessions) {
+        for (const e of s.entries) {
+            if (e.exId !== exId) continue;
+            for (const st of e.sets) {
+                if (!st.done || st.kind === 'warmup' || st.weight <= 0) continue;
+                best = Math.max(best, st.weight * st.reps);
+            }
+        }
+    }
+    return best;
+}
+
 export function SessionScreen({ t, lang, go }: ShellProps) {
     const db = useDB();
     const a = db.active;
     useTick(400);
     const [swapOpen, setSwapOpen] = useState(false);
     const [summary, setSummary] = useState(false);
+    /* The coach's face and its five reactions. It is told what already happened
+       and touches nothing: the queue lives in the component, not in the state. */
+    const [coach, coachSay] = useCoach();
     const [saved, setSaved] = useState<{ text: string; undo: string; draft: SetDraft } | null>(null);
     const savedTimer = useRef<number | null>(null);
     const [saving, setSaving] = useState(false);
@@ -137,6 +159,28 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [view && view.clock ? view.clock.value : null]);
 
+    /* The coach says hello once per session, and only to a session that has not
+       logged anything yet: reopening a half-done workout is not an opening. */
+    const greeted = useRef('');
+    useEffect(() => {
+        if (!a) return;
+        if (greeted.current === a.session.id) return;
+        greeted.current = a.session.id;
+        if (a.session.entries.every((e) => e.sets.every((s) => !s.done))) coachSay('hello');
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [a ? a.session.id : '']);
+
+    /* A rest the person was already in when the screen opened says nothing; a
+       rest that starts while they are on the screen is the event. */
+    const phaseWas = useRef<string>('');
+    useEffect(() => {
+        const phase = a ? a.phase : '';
+        const was = phaseWas.current;
+        phaseWas.current = phase;
+        if (phase === 'rest' && was && was !== 'rest') coachSay('rest');
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [a ? a.phase : '']);
+
     /* Keep the screen awake for the whole session, where the device allows it and
        the person turned it on. The lock is dropped by the browser when the tab is
        hidden, so it is taken again when the tab comes back. */
@@ -215,6 +259,9 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
         setSaving(true);
         try {
             const numbers = setNumbers();
+            /* Read before the write: the comparison a personal record makes is
+               with the log as it stood when the set was performed. */
+            const before = bestVolumeBefore(db.sessions, entry.exId);
             /* Measured mode writes the stamps the screen showed. The fast path
                writes none: the setting says the set timer is off, so the set reads
                «غير مقاس» and the summary never totals a time for it. */
@@ -224,11 +271,20 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
             if (!result.ok) return;
             const draft: SetDraft = { weight: numbers.weight, reps: numbers.reps, rir: a.draft?.rir ?? 2, bodyweight: numbers.bodyweight, source: 'draft' };
             announceSaved(draft);
+            /* The coach answers after the write landed, never before it: a face
+               that congratulates a set the store refused is a lie on screen. */
+            const volume = numbers.weight * numbers.reps;
+            if (kind !== 'warmup' && numbers.weight > 0 && before > 0 && volume > before) coachSay('personal-record');
+            else coachSay('set-saved');
         } finally {
             busy.current = false;
             setSaving(false);
         }
     };
+
+    /* Opening the numbers is the session's completion moment, so the coach
+       answers it there, before anything is written. */
+    const openSummary = () => { setSummary(true); coachSay('session-complete'); };
 
     const finish = async () => {
         /* Finish waits for the set whose write is unresolved, then closes the
@@ -257,7 +313,7 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
 
     const skipExercise = () => {
         const nx = a.ex + 1;
-        if (nx >= a.session.entries.length) { setSummary(true); return; }
+        if (nx >= a.session.entries.length) { openSummary(); return; }
         seeded.current = '';
         clearSaved();
         db.updateActive((cur) => ({
@@ -342,7 +398,10 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
             saved={saved ? { text: saved.text, undo: saved.undo } : null}
             error={db.writeError === 'set' ? gt(lang, 'setNotSaved') : ''}
             exercise={ex ?? null}
-            figure={ex ? <Figure ex={ex} height={168} playing={a.phase !== 'work'} /> : undefined}
+            /* A Batch-01 poster is a still here: the set screen never plays a
+               cartoon motion for an exercise (clip={false}), and the ⓘ sheet's
+               motion slot stays empty until approved footage exists. */
+            figure={ex ? <Figure ex={ex} height={168} playing={a.phase !== 'work'} clip={false} /> : undefined}
             actions={{
                 onDraft: draftPatch,
                 onPickLast: () => {
@@ -360,7 +419,7 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
                 onUndo: () => { void undo(); },
                 /* The last set offers «إنهاء الحصة»: it opens the numbers first, and
                    the summary's own button is what closes the session. */
-                onFinishSession: () => setSummary(true),
+                onFinishSession: () => openSummary(),
                 onSwap: () => setSwapOpen(true),
                 onInfo: () => undefined,
                 onSkipExercise: skipExercise,
@@ -371,6 +430,8 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
                 onHistory: () => { setSummary(false); go('progress'); },
             }}
         />
+
+        <CoachReaction moment={coach} lang={lang} />
 
         <Sheet open={swapOpen} onClose={() => setSwapOpen(false)} title={t('swapTitle')}>
             <p className="ld-note-fine">{t('swapKeeps')}</p>

@@ -87,6 +87,16 @@ const T: Record<string, Row> = {
     restAlertHint: ['A notification when the rest is over, so you can look away.', 'إشعار لما الراحة تخلص، تقدر تبعد عن الشاشة.'],
     restAlertOff: ['This device does not support notifications.', 'الجهاز ده مش بيدعم الإشعارات.'],
     mediaCredit: ['Exercise art: Everkinetic, CC BY-SA 4.0', 'رسوم التمرين: Everkinetic، رخصة CC BY-SA 4.0'],
+    draftBadge: ['Draft', 'مسودة'],
+    draftMediaCredit: ['Draft art: Gym Bro Batch 01 prototype. Not production-approved.', 'رسم مسودة: نموذج Gym Bro Batch 01 المبدئي. غير معتمد للإنتاج.'],
+    motionPending: ['Motion clip: waiting for approved footage.', 'مقطع الحركة: مستني تصوير معتمد.'],
+
+    /* ---- the coach's five reactions (Batch 01 samples) ---- */
+    coachHello: ['Ready when you are.', 'مستني إشارتك.'],
+    coachRest: ['Rest. Breathe.', 'راحة. خد نفسك.'],
+    coachSetSaved: ['Set logged.', 'المجموعة اتسجلت.'],
+    coachRecord: ['Best set yet on this exercise.', 'أفضل مجموعة ليك في التمرين ده.'],
+    coachComplete: ['Session done. Strong work.', 'خلصت الحصة. عاش.'],
     muscles: ['Muscles', 'العضلات'],
     steps: ['How to do it', 'خطوات الأداء'],
     mistakes: ['Common mistakes', 'أخطاء شائعة'],

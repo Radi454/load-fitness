@@ -1,16 +1,16 @@
 name: diag full suite trace
 
 # Diagnostic only, throwaway branch, never on a shared one.
-# Two jobs, same build and the same server, differing only in the flags the
-# acceptance job does and does not pass, to find out which of the three variables
-# (repeat-each, tracing, or the job shape itself) the nutrition failure follows.
+# One job, in the shape that fails: the whole acceptance suite with no flags, then
+# the same job's own facts printed from inside it (the flavour of the bundle the
+# tests are served, and the databases the app opens during the nutrition sequence).
 on:
   pull_request:
     branches: [feat/load-rc]
 
 jobs:
-  plain:
-    name: diag, the whole suite, no flags at all (what the acceptance job runs)
+  plain-plus-inspection:
+    name: diag, the whole suite plain, then the facts from inside the same job
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -32,49 +32,27 @@ jobs:
             curl -sf http://127.0.0.1:8080/load-fitness-preview/ > /dev/null && break
             sleep 0.5
           done
+      - name: which bundle the tests are actually served
+        run: |
+          SITE=source/.tmp/site/load-fitness-preview
+          JS=$(grep -o 'assets/app\.[0-9a-f]*\.js' "$SITE/index.html" | head -1)
+          echo "index.html names: $JS"
+          echo -n "occurrences of the quoted preview suffix in that bundle: "
+          grep -o '"-preview"' "$SITE/$JS" | wc -l
+          echo -n "the suffix constant in that bundle: "
+          grep -o 'var [A-Za-z0-9_$]*="-preview"' "$SITE/$JS" | head -2
+          echo -n "the database name construction in that bundle: "
+          grep -o '"load-db"+[A-Za-z0-9_$]*' "$SITE/$JS" | head -2
+          echo -n "the nutrition name construction in that bundle: "
+          grep -o '"load-nutrition"+[A-Za-z0-9_$]*' "$SITE/$JS" | head -2
       - name: acceptance, no flags
+        continue-on-error: true
         env:
           LOAD_DB_SUFFIX: '-preview'
         run: LOAD_BASE_URL=http://127.0.0.1:8080/load-fitness-preview/ npx playwright test
-      - name: traces, whatever happened
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: diag-plain
-          path: source/test-results
-          retention-days: 5
-
-  trace-only:
-    name: diag, the whole suite, trace on and no repeat
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: source
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: source/.nvmrc
-          cache: npm
-          cache-dependency-path: source/package-lock.json
-      - run: npm ci
-      - name: build the preview flavour
-        run: npm run build:preview
-      - name: serve the built site at the preview path
-        run: |
-          node scripts/serve-preview.mjs &
-          for i in $(seq 1 40); do
-            curl -sf http://127.0.0.1:8080/load-fitness-preview/ > /dev/null && break
-            sleep 0.5
-          done
-      - name: acceptance, trace retained on failure, no repeat
+      - name: the same sequence instrumented, in the same job
         env:
           LOAD_DB_SUFFIX: '-preview'
-        run: LOAD_BASE_URL=http://127.0.0.1:8080/load-fitness-preview/ npx playwright test --trace retain-on-failure
-      - name: traces, whatever happened
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: diag-trace-only
-          path: source/test-results
-          retention-days: 5
+        run: |
+          LOAD_BASE_URL=http://127.0.0.1:8080/load-fitness-preview/ \
+          npx playwright test tests/diag-nutrition-card.spec.ts --repeat-each=3 --reporter=list

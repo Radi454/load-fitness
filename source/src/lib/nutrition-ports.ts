@@ -396,7 +396,15 @@ export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPor
                     let resolved = entry.resolved;
                     try {
                         const food = await nutritionCatalog().get(entry.foodId, entry.foodRevision);
-                        if (food) resolved = (await calculatePortion(food, quantity)).resolved;
+                        if (food) {
+                            resolved = (await calculatePortion(food, quantity)).resolved;
+                        } else if (quantity.unit === basisUnit(entry.snapshot.basis)) {
+                            /* A food this person typed is in the store, not in the
+                               catalog. The amount the sheet offers is in the food's
+                               own basis unit, so the resolved amount is that number
+                               and the snapshot scales it exactly. */
+                            resolved = { amount: quantity.amount, unit: quantity.unit };
+                        }
                     } catch { /* keep the logged amount */ }
                     built.push({
                         ...entry,

@@ -131,9 +131,12 @@ export function GymSession({ view: v, actions: a, figure, exercise, saved, error
                     <span aria-hidden="true">ⓘ</span>
                 </button>
                 <div className="gb-gym-titles">
-                    <h2 className="gb-gym-name ld-session-exname">{resting ? t('restTitle') : v.exerciseName}</h2>
+                    <h2 className={`gb-gym-name${resting ? '' : ' ld-session-exname'}`}>{resting ? t('restTitle') : v.exerciseName}</h2>
                     {resting
-                        ? null
+                        /* Which exercise the rest belongs to, in the same slot the set
+                           screen names it: a rest with no name on it is a timer with
+                           no context. */
+                        ? <div className="gb-gym-set ld-session-exname">{v.exerciseName}</div>
                         : <div className="gb-gym-set ld-session-meta">
                             <span data-gym="set">{gtFill(lang, 'setOf', { i: v.set.index, n: v.set.count })}</span>
                             {' · '}

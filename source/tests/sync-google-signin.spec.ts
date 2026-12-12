@@ -9,6 +9,7 @@ import {
     account,
     deviceDbFor,
     emptyAccount,
+    logOneWorkout,
     outboxOf,
     serverSessions,
     signOut,
@@ -72,24 +73,13 @@ async function openSettings(page: Page) {
 
 /** One finished session, logged the way the screen in this tree offers.
  *
- *  Two session screens live in this repository: the older one ends from a «Finish»
- *  control and a confirmation, the gym screen from its summary. Whichever is on
- *  screen, the session is ended by pressing what a person presses, and the check is
- *  the same: one finished session on the device. */
+ *  The gym screen ends a session from its summary, reached through the ⋯ menu,
+ *  and tests/gym-helpers names those controls in one place. This helper used to
+ *  carry its own copy of the older flow ("Session summary", then "Finish" and
+ *  "Finish workout"), which this tree no longer renders, so it now walks the same
+ *  path the sync suite walks: the shared logOneWorkout. */
 async function logOneWorkoutHere(page: Page): Promise<void> {
-    await page.getByRole('button', { name: 'Quick start' }).click();
-    await expect(page.locator('.ld-session-main')).toBeVisible();
-    await page.getByRole('button', { name: 'Log set' }).click();
-    await expect(page.getByText('Set saved.')).toBeVisible();
-    const summary = page.getByRole('button', { name: 'Session summary' });
-    if (await summary.count()) {
-        await summary.first().click();
-        await page.getByRole('button', { name: 'Finish session' }).last().click();
-    } else {
-        await page.getByRole('button', { name: 'Finish', exact: true }).first().click();
-        await page.getByRole('button', { name: 'Finish workout' }).click();
-    }
-    await expect.poll(async () => (await readSnapshot(page))?.sessions.length ?? 0, { timeout: 15_000 }).toBe(1);
+    await logOneWorkout(page);
 }
 
 /** The database the device keeps its own records in: the one with no account suffix.

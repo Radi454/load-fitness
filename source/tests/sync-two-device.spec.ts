@@ -178,10 +178,14 @@ test('a workout logged on one device is on the other, and on its screen', async 
         expect(seen?.sessions[0].name).toBe(onServer.name);
         expect(seen?.sessions[0].entries[0].sets.filter((s) => s.done)).toHaveLength(1);
 
-        /* On screen, not only in storage: the week's session count on Today. */
-        const stat = laptop.page.locator('.ld-stats3 .ld-stat').first();
-        await expect(stat.locator('.ld-stat-v')).toHaveText('1');
-        await expect(stat.locator('.ld-stat-l')).toContainText('session');
+        /* On screen, not only in storage: the week's workout count on Today.
+           The redesign replaced the three-up stats strip (.ld-stats3 .ld-stat) with
+           the metrics grid (.gb-metrics .gb-metric), so the card is found by the
+           label it carries rather than by its position in a block that no longer
+           exists. The claim is the same: the count reads 1. */
+        const stat = laptop.page.locator('.gb-metrics .gb-metric').filter({ hasText: 'Workouts done' }).first();
+        await expect(stat.locator('.gb-metric-v')).toHaveText('1');
+        await expect(stat.locator('.gb-metric-l')).toContainText('Workouts done');
     } finally {
         await phone.close();
         await laptop.close();

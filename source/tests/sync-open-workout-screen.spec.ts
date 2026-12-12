@@ -85,7 +85,10 @@ test('an open workout belongs to the screen it was started on', async ({ browser
 
         /* Sign out: back on the screen it was started on, and it resumes there. */
         await signOut(page);
-        await expect(page.getByText('Session active')).toBeVisible();
+        /* The running session's hero kicker is t('sessionActive'), which reads
+           "Session in progress" in English. The literal this used to look for,
+           "Session active", is not in the app in either language. */
+        await expect(page.getByText('Session in progress')).toBeVisible();
         /* The opener gym-helpers already names: continue the workout, and the session
            screen is up when its set readout is. */
         await enterSession(page);

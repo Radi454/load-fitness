@@ -56,3 +56,32 @@ jobs:
         run: |
           LOAD_BASE_URL=http://127.0.0.1:8080/load-fitness-preview/ \
           npx playwright test tests/diag-nutrition-card.spec.ts --repeat-each=3 --reporter=list
+
+  race:
+    name: diag, the target saved and the card opened in the same tick
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: source/.nvmrc
+          cache: npm
+          cache-dependency-path: source/package-lock.json
+      - run: npm ci
+      - name: build the preview flavour
+        run: npm run build:preview
+      - name: serve the built site at the preview path
+        run: |
+          node scripts/serve-preview.mjs &
+          for i in $(seq 1 40); do
+            curl -sf http://127.0.0.1:8080/load-fitness-preview/ > /dev/null && break
+            sleep 0.5
+          done
+      - name: A and B, no trace and no repeat, five times each
+        continue-on-error: true
+        env:
+          LOAD_DB_SUFFIX: '-preview'
+        run: LOAD_BASE_URL=http://127.0.0.1:8080/load-fitness-preview/ npx playwright test tests/diag-nutrition-race.spec.ts --repeat-each=5 --reporter=list

@@ -83,7 +83,7 @@ function Shell() {
     const lang = db.settings.lang;
     const t = useMemo<T>(() => makeT(lang), [lang]);
     const [tab, setTab] = useState(initialTab);
-    const [sessionFrom, setSessionFrom] = useState('today');
+    const [, setSessionFrom] = useState('today');
     const [askSetup, setAskSetup] = useState(false);
     /* 'ready' once a new build has installed and is waiting for a tap. */
     const offlineUpdate = useOfflineUpdate();
@@ -225,17 +225,20 @@ function Shell() {
                 <TabIcon name="settings" />
             </button>
         </header>
-        <nav className="ld-tabs ld-bottomnav" aria-label="sections"
+        {/* A running session is one job, and the bar that finishes a set has to
+            sit where the thumb is: the four destinations step out of the way
+            until the session is closed. The mast keeps a way to Settings. */}
+        {tab === 'session' ? null : <nav className="ld-tabs ld-bottomnav" aria-label="sections"
             style={{ gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))` }}>
             {TABS.map((x) => {
-                const current = tab === x.id || (tab === 'session' && sessionFrom === x.id);
+                const current = tab === x.id;
                 return <button key={x.id} type="button" onClick={() => go(x.id)} aria-current={current ? 'true' : 'false'}
                     className={`ld-tab${current ? ' is-on' : ''}`}>
                     <TabIcon name={x.icon} />
                     <span className="ld-tab-l">{t(x.key)}</span>
                 </button>;
             })}
-        </nav>
+        </nav>}
         {/* The network was slow or the host was not answering, so this page came
             out of the cache. Say it, and keep asking for the real one. */}
         {offlineUpdate === 'stale' ? <div className="ld-banner ld-update" role="status">

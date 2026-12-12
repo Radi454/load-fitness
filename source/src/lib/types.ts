@@ -62,6 +62,12 @@ export type Settings = {
     defaultReps: number;
     /** Optional: the set timer is off by default and the fast path is the norm. */
     measureSetTime: boolean;
+    /** Optional: keep the screen awake for the whole session, on a device that
+     *  supports the Wake Lock API. Absent means off. */
+    keepAwake?: boolean;
+    /** Optional: an alert when a rest finishes, on a device that supports
+     *  notifications. Absent means off. */
+    restAlert?: boolean;
     planId: string | null;
     planDay: number;
     planCycle: number;
@@ -192,5 +198,6 @@ export const DEFAULT_SETTINGS: Settings = {
     equipment: ['barbell', 'dumbbell', 'bench', 'machine', 'cable', 'pullup-bar', 'kettlebell', 'band', 'bodyweight'],
     place: 'gym', timeMin: 45, level: 'beginner', onboarded: false,
     defaultWeight: 20, defaultReps: 10, measureSetTime: false,
+    keepAwake: false, restAlert: false,
     planId: null, planDay: 0, planCycle: 1,
 };

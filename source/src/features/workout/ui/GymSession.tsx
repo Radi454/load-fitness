@@ -1,30 +1,50 @@
-/* The in-progress workout screen, gym mode.
+/* The in-progress workout screen, gym mode, Glacier Blue.
  *
  * One card answers three questions at a glance: which set am I on, what weight
  * and reps am I about to do, and what is the one thing to press now. The two
- * numbers are pickers with the common values plus a custom entry, so a set is
- * two taps and one press. The press lives in a bar at the bottom of the screen,
- * inside thumb reach, and it is the only primary action on the screen at any
- * moment: start, finish, confirm, or start the next set once the rest is over.
+ * numbers are dropdown buttons that open the pickers, so a set is two taps and
+ * one press. The press lives in a bar fixed at the bottom of the screen, inside
+ * thumb reach, and it is the only primary action at any moment.
  *
- * Every time on this screen is derived from a stamp the state lane keeps. The
- * component ticks its own render; it never counts and never writes. */
+ * The set's own clock is a count-up drawn from one reading of `now`: the screen
+ * never counts and never writes a number. Rest is the same idea with a deadline,
+ * drawn as a ring, so a locked tab lands on the same second.
+ *
+ * The bottom navigation is not drawn on this screen: a session is one job, and
+ * the bar has to sit where the thumb is. */
 import { useState } from 'react';
-import { Btn, Card } from '../../../ui';
-import { fmtClock, fmtDuration } from '../../../lib/logic';
+import { Sheet } from '../../../ui';
+import { fmtClock } from '../../../lib/logic';
 import { gt, gtFill } from './i18n';
 import { commonReps, commonWeights, setText, trimNum } from './gym';
 import { PickSheet } from './PickSheet';
 import { SummarySheet } from './SummarySheet';
+import { InfoSheet } from './InfoSheet';
+import type { Exercise } from '../../../lib/types';
 import type { GymActions, GymView } from './types';
 
-export function GymSession({ view: v, actions: a, figure, flash, error, summaryOpen }: {
+/* The ring's geometry: one radius, one circumference, so the arc is a fraction
+   of a number and not a set of magic offsets. */
+const RING_R = 104;
+const RING_C = 2 * Math.PI * RING_R;
+
+/** mm:ss for the big clock, so the number never reflows as it crosses a minute
+ *  and reads the way the reference does. */
+function bigClock(sec: number): string {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    return `${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+}
+
+export function GymSession({ view: v, actions: a, figure, exercise, saved, error, summaryOpen }: {
     view: GymView;
     actions: GymActions;
     /** The exercise drawing, when the app has one for this movement. */
     figure?: React.ReactNode;
-    /** «تم حفظ المجموعة.» shown only after the write landed. */
-    flash?: string;
+    /** The exercise itself, for the ⓘ sheet. */
+    exercise?: Exercise | null;
+    /** «تم حفظ المجموعة · تراجع», shown only after the write landed. */
+    saved?: { text: string; undo: string } | null;
     /** «لم يتم الحفظ» when the store refused the set. */
     error?: string;
     summaryOpen: boolean;
@@ -33,178 +53,185 @@ export function GymSession({ view: v, actions: a, figure, flash, error, summaryO
     const t = (k: string) => gt(lang, k);
     const [weightOpen, setWeightOpen] = useState(false);
     const [repsOpen, setRepsOpen] = useState(false);
+    const [menuOpen, setMenuOpen] = useState(false);
+    const [infoOpen, setInfoOpen] = useState(false);
 
     const words = { bw: t('bodyweight'), sec: t('secWord') };
     const seconds = v.exUnit === 'sec';
     const restLeft = v.clock && v.clock.mode === 'down' ? v.clock.value : 0;
     /* A rest is shown whenever its deadline is live, not only when the phase says
-       'rest': if the two ever disagree, hiding the countdown would hide a rest
-       that is actually running. */
-    const resting = v.phase === 'rest' || (!!v.clock && v.clock.mode === 'down');
-    const restOver = v.phase === 'rest' && !!v.clock && v.clock.expired;
-    /* Fast path, rest over, session not finished. There is no set to start here:
-       the next action is the set itself, so the person belongs back in ready, with
-       the values they are about to record already on screen and one press left.
-       Measured mode is untouched: there the rest ending does start the next set. */
-    const fastRestDone = !v.measured && restOver && !v.isLastSet;
-    const editing = v.phase === 'ready' || v.phase === 'work' || v.phase === 'confirm' || fastRestDone;
+       so: if the two ever disagree, hiding the countdown would hide a rest that is
+       actually running. */
+    const resting = v.phase === 'rest' || v.phase === 'confirm' || (!!v.clock && v.clock.mode === 'down');
+    const confirming = v.phase === 'confirm';
+    const allDone = v.progress.total > 0 && v.progress.done >= v.progress.total;
+    const canEdit = !resting;
 
-    const sourceLabel = v.draft.source === 'draft' ? 'fromDraft'
-        : v.draft.source === 'lastSet' ? 'fromSession'
-        : v.draft.source === 'lastSession' ? 'fromLast'
-        : 'fromSettings';
+    const elapsed = v.setClock.seconds;
+    const clockOn = v.setClock.running;
+
+    const weightText = v.draft.bodyweight ? t('bodyweight') : v.draft.weight === null ? '—' : trimNum(v.draft.weight);
+    const weightUnit = v.draft.bodyweight || v.draft.weight === null ? '' : v.unit === 'kg' ? t('weightUnit') : 'lb';
+    const repsText = v.draft.reps === null ? '—' : String(v.draft.reps);
+    const lastText = v.last ? setText(v.last, v.unit, seconds, lang, words) : null;
+
+    /* The set the rest is leading to. After a write the state has already moved on
+       to it; while the numbers are still being confirmed it is this same set. */
+    const currentRow = v.rows.find((r) => r.current) ?? null;
+    const nextLine = currentRow
+        ? `${currentRow.name} · ${gtFill(lang, 'setOf', { i: v.set.index, n: v.set.count })}`
+        : null;
+
+    const restTotal = Math.max(1, v.restSec);
+    const restDone = Math.min(1, Math.max(0, 1 - restLeft / restTotal));
 
     /* Exactly one primary action, and it is the next step of the set. */
-    const allDone = v.progress.total > 0 && v.progress.done >= v.progress.total;
-    const primary = ((): { label: string; onClick: () => void; disabled?: boolean } | null => {
-        /* Every set recorded: what is left is finishing the session. */
-        if (allDone) return { label: t('finishSession'), onClick: a.onFinishSession, disabled: v.saving };
+    const primary = ((): { label: string; onClick: () => void; disabled?: boolean; hook: string } | null => {
+        if (confirming) {
+            return { label: v.saving ? t('saving') : t('confirmSet'), onClick: a.onConfirmSet, disabled: v.saving, hook: 'confirm' };
+        }
+        if (resting) {
+            /* Leaving the rest early is the same press in both modes: measured, it
+               starts the next set's clock; fast, it puts the next set in front of
+               the person ready to record. */
+            return { label: t('startSet'), onClick: v.measured ? a.onStartSet : a.onSkipRest, hook: 'rest' };
+        }
+        if (allDone) return { label: t('finishSession'), onClick: a.onFinishSession, hook: 'finish' };
         if (v.phase === 'ready') {
-            /* Measured: after the first set the press starts the next one, which is
-               what the person is told. Fast: the press records the set, so it keeps
-               saying so. */
             if (v.measured) {
-                return { label: v.progress.done > 0 ? t('startNext') : t('startSet'), onClick: a.onStartSet, disabled: v.saving };
+                return { label: v.progress.done > 0 ? t('startNext') : t('startSet'), onClick: a.onStartSet, disabled: v.saving, hook: 'ready' };
             }
-            return { label: v.saving ? t('saving') : t('logSet'), onClick: a.onLogSet, disabled: v.saving };
+            return { label: v.saving ? t('saving') : t('logSet'), onClick: a.onLogSet, disabled: v.saving, hook: 'ready' };
         }
-        if (v.phase === 'work') {
-            return v.measured
-                ? { label: t('finishSet'), onClick: a.onFinishSet, disabled: v.saving }
-                : { label: v.saving ? t('saving') : t('logSet'), onClick: a.onLogSet, disabled: v.saving };
-        }
-        if (v.phase === 'confirm') {
-            return { label: v.saving ? t('saving') : t('confirmSet'), onClick: a.onConfirmSet, disabled: v.saving };
-        }
-        if (!restOver) return null;
-        /* Fast: the rest is over and the session is not finished, so the next
-           action is the set, not a way out of the rest. */
-        if (fastRestDone) return { label: v.saving ? t('saving') : t('logSet'), onClick: a.onLogSet, disabled: v.saving };
-        return v.isLastSet
-            ? { label: t('finishSession'), onClick: a.onFinishSession }
-            : { label: t('startNext'), onClick: v.measured ? a.onStartSet : a.onSkipRest };
+        if (v.measured) return { label: t('finishSet'), onClick: a.onFinishSet, disabled: v.saving, hook: 'work' };
+        return { label: v.saving ? t('saving') : t('logSet'), onClick: a.onLogSet, disabled: v.saving, hook: 'work' };
     })();
 
     return <>
-        <Card className="ld-session-top">
-            <div className="ld-session-bar">
-                <div>
-                    <div className="ld-kicker">{t('sessionTime')}</div>
-                    <div className="ld-timer-sm" dir="ltr">{fmtDuration(v.sessionMs)}</div>
-                </div>
-                <div className="ld-session-right">
-                    <div className="ld-kicker"><span dir="ltr">{v.progress.workDone}/{v.progress.workTotal}</span> {t('setsDone')}{v.progress.warmDone ? ` · ${v.progress.warmDone} ${t('warmupSet')}` : ''}</div>
-                    <div className="ld-progress"><div className="ld-progress-fill" style={{ width: `${v.progress.total ? (v.progress.done / v.progress.total) * 100 : 0}%` }} /></div>
-                </div>
-            </div>
-        </Card>
-
-        {flash ? <p className="ld-msg" role="status">{flash}</p> : null}
-        {error ? <p className="ld-gm-error" role="alert">{error}</p> : null}
-
-        <Card className="ld-session-main">
-            <div className="ld-session-exname">{v.exerciseName}</div>
-            <div className="ld-session-meta">
-                {v.groupLabel} · <span data-gym="set">{gtFill(lang, 'setOf', { i: v.set.index, n: v.set.count })}</span> · {t(v.set.kind === 'warmup' ? 'warmupSet' : 'workingSet')}
-            </div>
-
-            {figure ? <div className="ld-fig-hero">{figure}</div> : null}
-
-            <div className="ld-gm-last">
-                {v.last ? <>
-                    <span className="ld-gm-last-t">{t('lastTime')}: <b>{setText(v.last, v.unit, seconds, lang, words)}</b></span>
-                    <Btn size="sm" onClick={a.onPickLast} ariaLabel={t('useLast')}><span data-gym="last-time">{setText(v.last, v.unit, seconds, lang, words)}</span></Btn>
-                </> : <span className="ld-gm-last-t">{t('firstTime')}</span>}
-            </div>
-
-            <div className="ld-gm-picks">
-                <button type="button" className={`ld-gm-pick${v.draft.bodyweight ? ' is-bw' : ''}`}
-                    onClick={() => setWeightOpen(true)} disabled={!editing}
-                    aria-label={`${t('weight')}: ${v.draft.bodyweight ? t('bodyweight') : v.draft.weight === null ? '—' : trimNum(v.draft.weight)}`}>
-                    <span className="ld-gm-pick-k">{t('weight')}</span>
-                    <span className="ld-gm-pick-v" dir="ltr"><span data-gym="weight">
-                        {v.draft.bodyweight ? t('bodyweight') : v.draft.weight === null ? '—' : trimNum(v.draft.weight)}
-                        {!v.draft.bodyweight && v.draft.weight !== null ? <span className="ld-gm-pick-u">{v.unit === 'kg' ? t('weightUnit') : 'lb'}</span> : null}
-                    </span></span>
+        <div className="ld-card ld-session-main gb-gym">
+            <div className="gb-gym-head">
+                <button type="button" className="gb-gym-icon" onClick={() => setInfoOpen(true)} aria-label={t('howTo')}>
+                    <span aria-hidden="true">ⓘ</span>
                 </button>
-                <button type="button" className="ld-gm-pick"
-                    onClick={() => setRepsOpen(true)} disabled={!editing}
-                    aria-label={`${seconds ? t('seconds') : t('reps')}: ${v.draft.reps === null ? '—' : v.draft.reps}`}>
-                    <span className="ld-gm-pick-k">{seconds ? t('seconds') : t('reps')}</span>
-                    <span className="ld-gm-pick-v" dir="ltr"><span data-gym="reps">
-                        {v.draft.reps === null ? '—' : v.draft.reps}
-                        {seconds ? <span className="ld-gm-pick-u">{t('secWord')}</span> : null}
-                    </span></span>
+                <div className="gb-gym-titles">
+                    <h2 className="gb-gym-name">{resting ? t('restTitle') : v.exerciseName}</h2>
+                    {resting
+                        ? null
+                        : <div className="gb-gym-set ld-session-meta">
+                            <span data-gym="set">{gtFill(lang, 'setOf', { i: v.set.index, n: v.set.count })}</span>
+                            {' · '}
+                            {t(v.set.kind === 'warmup' ? 'warmupSet' : 'workingSet')}
+                        </div>}
+                </div>
+                <button type="button" className="gb-gym-icon" onClick={() => setMenuOpen(true)} aria-label={t('more')}>
+                    <span aria-hidden="true">⋯</span>
                 </button>
             </div>
-            <div className="ld-gm-src">{t(sourceLabel)}</div>
 
-            {v.phase === 'work' && v.clock ? <div className="ld-gm-clock">
-                <div className="ld-kicker">{t('setTimer')}</div>
-                <div className="ld-timer" dir="ltr" data-gym="timer">{fmtClock(v.clock.value)}</div>
-                <div className="ld-phase-actions">
-                    {v.paused
-                        ? <Btn size="lg" onClick={a.onResume}>{t('resume')}</Btn>
-                        : <Btn size="lg" onClick={a.onPause}>{t('pause')}</Btn>}
+            {error ? <p className="ld-gm-error" role="alert">{error}</p> : null}
+
+            {resting ? <>
+                <div className="gb-ring">
+                    <svg viewBox="0 0 240 240" aria-hidden="true">
+                        <circle className="gb-ring-track" cx="120" cy="120" r={RING_R} />
+                        <circle className="gb-ring-fill" cx="120" cy="120" r={RING_R}
+                            strokeDasharray={RING_C} strokeDashoffset={RING_C * (1 - restDone)} />
+                    </svg>
+                    <div className="gb-ring-v" dir="ltr" data-gym="rest-timer">{bigClock(restLeft)}</div>
                 </div>
-            </div> : null}
 
-            {v.phase === 'confirm' ? <div className="ld-gm-clock">
-                <div className="ld-kicker">{t('resting')}</div>
-                {/* rest-timer, not rest: the bar's button carries the phase value
-                    data-gym="rest" when a rest is running, and two elements with
-                    one value is a locator that resolves to two. The countdown is
-                    the thing a test reads by time, so it gets its own name. */}
-                <div className="ld-timer" dir="ltr" data-gym="rest-timer">{fmtClock(restLeft)}</div>
-                <p className="ld-note-fine">{t('confirmHint')}</p>
-                <div className="ld-phase-actions">
-                    <Btn size="lg" onClick={a.onExtendRest}>{t('add30')}</Btn>
-                    <Btn size="lg" variant="ghost" onClick={a.onSkipRest}>{t('skipRest')}</Btn>
+                <div className="gb-next">
+                    <div className="gb-next-k">{t('next')}</div>
+                    <div className="gb-next-v">{nextLine}</div>
                 </div>
-            </div> : null}
 
-            {v.phase === 'rest' || (resting && v.phase !== 'confirm') ? <div className="ld-gm-clock">
-                <div className="ld-kicker">{restOver ? t('restOver') : t('resting')}</div>
-                <div className={`ld-timer${restOver ? ' is-done' : ''}`} dir="ltr" data-gym="rest-timer">{fmtClock(restLeft)}</div>
-                <div className="ld-phase-actions">
-                    <Btn size="lg" onClick={a.onExtendRest}>{t('add30')}</Btn>
-                    <Btn size="lg" variant="ghost" onClick={a.onSkipRest}>{t('skipRest')}</Btn>
+                {confirming ? <>
+                    <div className="gb-gym-inputs">
+                        <button type="button" className="gb-gym-dd" onClick={() => setWeightOpen(true)}
+                            aria-label={`${t('weight')}: ${weightText}`}>
+                            <span className="gb-gym-dd-v" dir="ltr"><span data-gym="weight">{weightText}</span>
+                                {weightUnit ? <span className="gb-gym-dd-u">{weightUnit}</span> : null}</span>
+                            <span className="gb-chev" aria-hidden="true">⌄</span>
+                        </button>
+                        <button type="button" className="gb-gym-dd" onClick={() => setRepsOpen(true)}
+                            aria-label={`${seconds ? t('seconds') : t('reps')}: ${repsText}`}>
+                            <span className="gb-gym-dd-v" dir="ltr"><span data-gym="reps">{repsText}</span>
+                                {seconds ? <span className="gb-gym-dd-u">{t('secWord')}</span> : null}</span>
+                            <span className="gb-chev" aria-hidden="true">⌄</span>
+                        </button>
+                    </div>
+                    <p className="gb-gym-note">{t('confirmHint')}</p>
+                </> : null}
+
+                <button type="button" className="gb-rest-more" onClick={a.onSkipRest}>{t('skipRest')}</button>
+            </> : <>
+                {figure ? <div className="gb-gym-art">{figure}</div> : null}
+
+                <div className="gb-gym-clock">
+                    <div className="gb-gym-time" dir="ltr" data-gym="timer">{bigClock(elapsed)}</div>
+                    <div className="gb-gym-caption">{t('setTimer')}</div>
+                    {clockOn ? <button type="button" className="gb-gym-pause"
+                        onClick={v.setClock.paused ? a.onResume : a.onPause}>
+                        {v.setClock.paused ? t('resume') : t('pause')}
+                    </button> : null}
                 </div>
-            </div> : null}
 
-            {v.phase === 'ready' && v.nextName ? <div className="ld-gm-next">{gtFill(lang, 'nextUp', { name: v.nextName })}</div> : null}
+                <div className="gb-gym-inputs">
+                    <button type="button" className="gb-gym-dd" onClick={() => setWeightOpen(true)} disabled={!canEdit}
+                        aria-label={`${t('weight')}: ${weightText}`}>
+                        <span className="gb-gym-dd-v" dir="ltr"><span data-gym="weight">{weightText}</span>
+                            {weightUnit ? <span className="gb-gym-dd-u">{weightUnit}</span> : null}</span>
+                        <span className="gb-chev" aria-hidden="true">⌄</span>
+                    </button>
+                    <button type="button" className="gb-gym-dd" onClick={() => setRepsOpen(true)} disabled={!canEdit}
+                        aria-label={`${seconds ? t('seconds') : t('reps')}: ${repsText}`}>
+                        <span className="gb-gym-dd-v" dir="ltr"><span data-gym="reps">{repsText}</span>
+                            <span className="gb-gym-dd-u">{seconds ? t('secWord') : t('repsUnit')}</span></span>
+                        <span className="gb-chev" aria-hidden="true">⌄</span>
+                    </button>
+                </div>
 
-            <div className="ld-gm-secondary">
-                <Btn size="sm" variant="ghost" onClick={a.onUndo} disabled={!v.canUndo || v.saving}>{t('undoLast')}</Btn>
-                <Btn size="sm" variant="ghost" onClick={a.onSwap}>{t('swap')}</Btn>
-                <Btn size="sm" variant="ghost" onClick={a.onInfo}>{t('howTo')}</Btn>
-            </div>
+                {lastText
+                    ? <button type="button" className="gb-gym-last" onClick={a.onPickLast} data-gym="last-time">
+                        {t('lastTime')} <b>{lastText}</b>
+                    </button>
+                    : <div className="gb-gym-last is-empty">{t('firstTime')}</div>}
+            </>}
+        </div>
 
-            {/* The summary sheet carries its own Finish session; while it is open the
-                bar steps out of the DOM so the screen never holds two controls with
-                that name. */}
-            {primary && !summaryOpen ? <div className="ld-gm-bar">
-                <button type="button" className="ld-gm-primary" onClick={primary.onClick} disabled={primary.disabled}
-                    data-gym={allDone ? 'finish' : fastRestDone ? 'ready' : v.phase}>
-                    {primary.label}
-                </button>
-            </div> : null}
-        </Card>
+        <div className="gb-gym-space" aria-hidden="true" />
 
-        <Card>
-            <div className="ld-card-h">{t('sessionPlan')} · <span dir="ltr">{v.progress.done}/{v.progress.total}</span></div>
-            <div className="ld-session-list">
-                {v.rows.map((row) => <button key={row.entryIndex} type="button" onClick={() => a.onOpenSet(row.entryIndex)}
-                    className={`ld-srow${row.current ? ' is-current' : ''}`}>
-                    <div className="ld-srow-name">{row.name}</div>
-                    <div className="ld-srow-sets" dir="ltr">{row.sets.map((s, k) => <span key={k} className={`ld-sdot${s.done ? ' is-done' : ''}${s.warmup ? ' is-warm' : ''}`}>{s.done ? s.reps : ''}</span>)}</div>
-                </button>)}
-            </div>
-            <div className="ld-row2">
-                <Btn onClick={a.onSkipExercise}>{t('skipExercise')}</Btn>
-                <Btn onClick={a.onFinishSession}>{t('summaryShort')}</Btn>
-            </div>
-        </Card>
+        {saved ? <div className="gb-gym-toast" role="status">
+            <p>{saved.text}</p>
+            <span className="gb-gym-sep" aria-hidden="true">·</span>
+            <button type="button" className="gb-gym-undo" onClick={a.onUndo}>{saved.undo}</button>
+        </div> : null}
+
+        {/* The bar steps out of the DOM while the summary is open, so the screen
+            never holds two controls with the same name. */}
+        {primary && !summaryOpen ? <div className="gb-gym-bar">
+            <button type="button" className="gb-gym-primary ld-gm-primary" onClick={primary.onClick}
+                disabled={primary.disabled} data-gym={allDone ? 'finish' : primary.hook}>
+                {primary.label}
+            </button>
+            {resting && !confirming
+                ? <button type="button" className="gb-gym-ghost" onClick={a.onExtendRest}>{t('add30')}</button>
+                : null}
+        </div> : null}
+
+        <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title={t('setOptions')}>
+            <button type="button" className="gb-menu-row" onClick={() => { setMenuOpen(false); a.onSwap(); }}>
+                {t('swap')}
+            </button>
+            <button type="button" className="gb-menu-row" onClick={() => { setMenuOpen(false); a.onSkipExercise(); }}>
+                {t('skipExercise')}
+            </button>
+            <button type="button" className="gb-menu-row is-strong" onClick={() => { setMenuOpen(false); a.onFinishSession(); }}>
+                {t('finishSession')}
+            </button>
+        </Sheet>
+
+        <InfoSheet open={infoOpen} ex={exercise ?? null} lang={lang} onClose={() => setInfoOpen(false)} />
 
         <PickSheet open={weightOpen} lang={lang} title={t('pickWeight')} values={commonWeights(v.unit)}
             value={v.draft.weight} unitLabel={v.unit === 'kg' ? t('weightUnit') : 'lb'}
@@ -214,6 +241,7 @@ export function GymSession({ view: v, actions: a, figure, flash, error, summaryO
             value={v.draft.reps} integer
             onPick={(n) => a.onDraft({ reps: n })} onClose={() => setRepsOpen(false)} />
 
-        <SummarySheet open={summaryOpen} view={v} onClose={a.onCloseSummary} onFinish={a.onConfirmFinish} onDiscard={a.onDiscard} />
+        <SummarySheet open={summaryOpen} view={v} onClose={a.onCloseSummary} onFinish={a.onConfirmFinish}
+            onDiscard={a.onDiscard} onHistory={a.onHistory} />
     </>;
 }

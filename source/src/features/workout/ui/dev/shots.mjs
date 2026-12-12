@@ -94,7 +94,7 @@ const history = [{
 async function writeSnapshot(page, snap) {
     await page.evaluate(async ({ snapshot }) => {
         const open = () => new Promise((resolve, reject) => {
-            const req = indexedDB.open('load-db-preview', 1);
+            const req = indexedDB.open(window.__LOAD_DB_NAME__ || 'load-db-preview', 1);
             req.onupgradeneeded = () => { const d = req.result; if (!d.objectStoreNames.contains('state')) d.createObjectStore('state'); };
             req.onsuccess = () => resolve(req.result);
             req.onerror = () => reject(req.error);
@@ -113,7 +113,7 @@ async function writeSnapshot(page, snap) {
 async function readActive(page) {
     return page.evaluate(async () => {
         const db = await new Promise((resolve, reject) => {
-            const req = indexedDB.open('load-db-preview', 1);
+            const req = indexedDB.open(window.__LOAD_DB_NAME__ || 'load-db-preview', 1);
             req.onerror = () => reject(req.error);
             req.onsuccess = () => resolve(req.result);
         });
@@ -148,6 +148,9 @@ async function open(spec) {
         locale: spec.lang === 'en' ? 'en-GB' : 'ar-EG',
     });
     const page = await context.newPage();
+    /* The dev build keeps production's database name unless LOAD_DB_NAME says
+       otherwise; a preview-flavour build carries the suffix. */
+    await page.addInitScript((name) => { window.__LOAD_DB_NAME__ = name; }, process.env.LOAD_DB_NAME || 'load-db-preview');
     page.on('pageerror', (e) => { throw new Error(`page error: ${e.message}`); });
     await page.goto(base);
     await page.waitForSelector('.ld-app', { timeout: 30_000 });
@@ -155,7 +158,7 @@ async function open(spec) {
     await page.waitForTimeout(900);
     await writeSnapshot(page, spec.snapshot());
     await page.goto(`${base}?tab=session`);
-    await page.waitForSelector('.ld-gm-picks', { timeout: 30_000 });
+    await page.waitForSelector('.gb-gym', { timeout: 30_000 });
     return { context, page };
 }
 
@@ -602,7 +605,7 @@ const SHOTS = [
             if (!/^0:0[1-9]$/.test(before)) fail(`before the reload the timer reads ${before}`);
             /* A real reload, the way a locked tab comes back. */
             await page.reload();
-            await page.waitForSelector('.ld-gm-picks', { timeout: 30_000 });
+            await page.waitForSelector('.gb-gym', { timeout: 30_000 });
             await page.waitForTimeout(1600);
             const after = await gymText(page, 'timer');
             const secs = Number(String(after).split(':')[1]);

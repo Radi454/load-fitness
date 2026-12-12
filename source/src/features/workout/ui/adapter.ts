@@ -14,7 +14,9 @@
  * unit on screen, and the caller converts back with toKg when it writes. */
 import { sessionStats, toDisplay } from '../../../lib/logic';
 import { seedDraft, summaryOf, viewOf } from '../../../lib/session-state';
-import type { Active, Exercise, Lang, SessionEntry, Settings, Unit } from '../../../lib/types';
+import type { Active, Exercise, Lang, Session, SessionEntry, Settings, Unit } from '../../../lib/types';
+import { gt } from './i18n';
+import { recordsIn } from './gym';
 import { buildRows, nextExerciseName } from './rows';
 import type { GymDraft, GymLast, GymPlanRow, GymView } from './types';
 
@@ -31,6 +33,11 @@ export type BuildInput = {
     saving: boolean;
     /** The group name, in the screen's language, for the meta line. */
     groupLabel: string;
+    /** The sessions before this one, for «رقم قياسي». */
+    history: Session[];
+    /** The set's own clock as the screen read it: the state's stamp when the set
+     *  was started there, the screen's own reading on the fast path. */
+    setClock: { seconds: number; running: boolean; paused: boolean };
 };
 
 /** The last work set logged for this exercise in this session, before `upto`. */
@@ -79,11 +86,9 @@ export function buildView(input: BuildInput): GymView {
     const draft = draftFor(input);
     const measured = !!input.settings.measureSetTime;
 
-    const clock: GymView['clock'] = v.phase === 'work' && v.elapsedSetMs !== null
-        ? { mode: 'up', value: Math.floor(v.elapsedSetMs / 1000), expired: false }
-        : v.phase === 'rest' || v.phase === 'confirm'
-            ? { mode: 'down', value: Math.ceil(v.restRemainingMs / 1000), expired: v.restExpired }
-            : null;
+    const clock: GymView['clock'] = v.phase === 'rest' || v.phase === 'confirm'
+        ? { mode: 'down', value: Math.ceil(v.restRemainingMs / 1000), expired: v.restExpired }
+        : null;
 
     const summary = summaryOf(active.session, now);
     const stats = sessionStats({ ...active.session, end: now });
@@ -108,7 +113,10 @@ export function buildView(input: BuildInput): GymView {
         restSec: entry.rest,
         phase: v.phase,
         clock,
-        paused: active.pausedLeft !== null && active.pausedLeft !== undefined,
+        paused: input.setClock.paused,
+        now,
+        setClock: input.setClock,
+        records: recordsIn(active.session, input.history, lang, unit, { bw: gt(lang, 'bodyweight'), sec: gt(lang, 'secWord') }),
         measured,
         saving,
         canUndo: done > 0,

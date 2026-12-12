@@ -407,7 +407,7 @@ export function extendRest(a: Active, now: number, ms = 30_000): Active {
  *  taken in zero seconds, and the rest it started belongs to a set that is no
  *  longer recorded. The draft is cleared so the inputs seed again from the newest
  *  numbers instead of the ones that were just taken away. */
-export function undoLastSet(a: Active): Active {
+export function undoLastSet(a: Active, restore?: SetDraft | null): Active {
     const entries = a.session.entries.map((e) => ({ ...e, sets: e.sets.map((s) => ({ ...s })) }));
     for (let i = entries.length - 1; i >= 0; i -= 1) {
         for (let k = entries[i].sets.length - 1; k >= 0; k -= 1) {
@@ -427,13 +427,57 @@ export function undoLastSet(a: Active): Active {
                 pausedLeft: null,
                 setStartedAt: null,
                 setFinishedAt: null,
-                draft: null,
+                /* The numbers that were just taken back go into the inputs, so the
+                   person is on the same set with the same weight and reps. */
+                draft: restore ?? null,
             };
         }
     }
     /* Nothing is recorded: the state is handed back untouched, so the caller can
        tell that there was nothing to undo and skip the write. */
     return a;
+}
+
+/** The fast path, with the clock the person watched.
+ *
+ *  The screen shows a count-up from the moment the set starts, so the write
+ *  carries the stamps that count-up used: the set is measured, and its duration is
+ *  the time it was on screen rather than the instant of the tap. `timing` is what
+ *  the screen read; without it the running state's own stamps are used, and a set
+ *  nobody timed stays «غير مقاس» instead of borrowing a duration. */
+export function logSetTimed(
+    a: Active,
+    now: number,
+    patch: SetPatch = {},
+    timing?: { startedAt: number | null; finishedAt: number | null },
+): SetWrite {
+    const refusal = repsRefusal(patch.reps);
+    if (refusal) return { active: a, set: null, duplicate: false, refused: refusal };
+    const duplicate = duplicateOf(a, now, patch);
+    if (duplicate) return duplicate;
+    const current = currentSet(a);
+    if (!current) return { active: a, set: null, duplicate: false, refused: null };
+    const settled = settleRest(a, now);
+    const startedAt = timing?.startedAt ?? settled.setStartedAt ?? null;
+    const finishedAt = timing?.finishedAt ?? now;
+    const withRest: Active = {
+        ...settled,
+        setStartedAt: startedAt,
+        setFinishedAt: finishedAt,
+        restStartedAt: now,
+        endsAt: now + restSecondsOf(settled) * 1000,
+        restingEx: settled.ex,
+        restingSet: settled.set,
+    };
+    return writeSet(withRest, now, patch, { startedAt, finishedAt });
+}
+
+/** A pause on a measured set: its start moves forward by the time that passed, so
+ *  the duration the log keeps is the work and never the pause. */
+export function shiftSetStart(a: Active, deltaMs: number): Active {
+    if (a.setStartedAt === null || a.setStartedAt === undefined) return a;
+    if (!(deltaMs > 0)) return a;
+    return { ...a, setStartedAt: a.setStartedAt + deltaMs };
 }
 
 /** Pausing a measured set: the duration keeps its start, the rest keeps its

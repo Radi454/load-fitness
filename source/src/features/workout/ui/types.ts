@@ -43,6 +43,9 @@ export type GymClock = {
     expired: boolean;
 };
 
+/** A set that beat every earlier session for its exercise. */
+export type GymRecord = { name: string; text: string };
+
 export type GymSummary = {
     sessionMs: number;
     /** Sum of the sets that were actually measured. */
@@ -84,6 +87,12 @@ export type GymView = {
     phase: 'ready' | 'work' | 'confirm' | 'rest';
     clock: GymClock | null;
     paused: boolean;
+    /** Wall clock at render, so a clock is drawn from one reading of `now`. */
+    now: number;
+    /** The set's own clock as the screen showed it. Zero until the set starts. */
+    setClock: { seconds: number; running: boolean; paused: boolean };
+    /** Sets in this session that beat everything before them. */
+    records: GymRecord[];
     /** Settings → workout: measurement is on for this session. */
     measured: boolean;
     saving: boolean;
@@ -131,4 +140,6 @@ export type GymActions = {
     onOpenSet: (entryIndex: number) => void;
     onCloseSummary: () => void;
     onDiscard: () => void;
+    /** The summary's «التفاصيل في السجل»: the history screen. */
+    onHistory: () => void;
 };

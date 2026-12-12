@@ -34,6 +34,7 @@ const T: Record<string, Row> = {
     bodyweightHint: ['No added weight', 'من غير وزن زيادة'],
     weightUnit: ['kg', 'كجم'],
     repsWord: ['reps', 'عدّة'],
+    repsUnit: ['reps', 'عدّات'],
     secWord: ['sec', 'ث'],
 
     /* ---- where the numbers came from, and last time ---- */
@@ -62,6 +63,7 @@ const T: Record<string, Row> = {
 
     /* ---- rest ---- */
     resting: ['Rest', 'راحة'],
+    restTitle: ['Rest time', 'وقت الراحة'],
     restOver: ['Rest over', 'الراحة خلصت'],
     add30: ['+30', '+30'],
     skipRest: ['Skip rest', 'تخطَّ الراحة'],
@@ -69,6 +71,25 @@ const T: Record<string, Row> = {
     nextUp: ['Next: {name}', 'اللي جاي: {name}'],
     finishSession: ['Finish session', 'إنهاء الحصة'],
     summaryShort: ['Session summary', 'ملخص الحصة'],
+
+    /* ---- the set screen, Glacier Blue ---- */
+    more: ['More', 'المزيد'],
+    setOptions: ['Set options', 'خيارات المجموعة'],
+    next: ['Next', 'التالي'],
+    undo: ['Undo', 'تراجع'],
+    record: ['Record', 'رقم قياسي'],
+    noRecord: ['No record in this session', 'مفيش رقم قياسي في الحصة دي'],
+    history: ['Details in history', 'التفاصيل في السجل'],
+    openHistory: ['Open history', 'افتح السجل'],
+    keepAwake: ['Keep the screen awake', 'خلّي الشاشة صاحية'],
+    keepAwakeHint: ['The screen stays on while a session is running. This device supports it.', 'الشاشة تفضل صاحية طول الحصة. الجهاز ده بيدعمها.'],
+    restAlert: ['Rest finished alert', 'تنبيه آخر الراحة'],
+    restAlertHint: ['A notification when the rest is over, so you can look away.', 'إشعار لما الراحة تخلص، تقدر تبعد عن الشاشة.'],
+    restAlertOff: ['This device does not support notifications.', 'الجهاز ده مش بيدعم الإشعارات.'],
+    mediaCredit: ['Exercise art: Everkinetic, CC BY-SA 4.0', 'رسوم التمرين: Everkinetic، رخصة CC BY-SA 4.0'],
+    muscles: ['Muscles', 'العضلات'],
+    steps: ['How to do it', 'خطوات الأداء'],
+    mistakes: ['Common mistakes', 'أخطاء شائعة'],
 
     /* ---- the other controls ---- */
     undoLast: ['Undo last set', 'رجّع آخر مجموعة'],

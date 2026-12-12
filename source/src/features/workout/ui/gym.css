@@ -10,6 +10,10 @@
    sits at the bottom of the thumb, so the card has to reach it instead of
    stopping short and leaving a hole. */
 .ld-main:has(.gb-gym) { flex: 1 1 auto; }
+/* A rest is short and centred: the ring, the next set and the two presses sit
+   together instead of being pushed apart by a card that fills the screen. */
+.gb-gym.is-rest { flex: 0 0 auto; min-height: 0; }
+.gb-gym.is-rest .gb-ring { margin-bottom: 2px; }
 .gb-gym-head { display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; align-items: center; gap: 8px; }
 .gb-gym-icon {
     width: 40px; height: 40px; border-radius: 13px; border: 1px solid var(--ld-line);
@@ -167,6 +171,13 @@
 .gb-sum-k { font-size: 11.5px; color: var(--ld-ink-3); }
 .gb-sum-v { font-family: var(--ds-font-display); font-size: 34px; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .gb-sum-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.gb-sum-actions { display: flex; gap: 8px; }
+.gb-sum-actions > * { flex: 1; }
+.gb-sum-discard {
+    align-self: center; border: 0; background: none; color: var(--ld-danger);
+    font-family: inherit; font-size: 13px; font-weight: 600; text-decoration: underline;
+    cursor: pointer; min-height: 34px; padding: 4px 10px;
+}
 .gb-sum-row > div { background: var(--ld-surface-2); border-radius: 13px; padding: 10px 8px; text-align: center; }
 .gb-sum-n { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
 .gb-sum-record { border: 1px solid var(--ld-line); border-radius: 14px; padding: 11px 13px; display: flex; flex-direction: column; gap: 4px; }

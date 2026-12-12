@@ -47,6 +47,18 @@ export function SummarySheet({ open, view, onClose, onFinish, onDiscard, onHisto
                     <div className="gb-sum-k">{gt(lang, 'measuredSets')}</div>
                     <div className="gb-sum-n" dir="ltr" data-gym="summary-set-time">{measured ? measuredText : gt(lang, 'notMeasured')}</div>
                 </div>
+                <div>
+                    <div className="gb-sum-k">{gt(lang, 'warmupSets')}</div>
+                    <div className="gb-sum-n" dir="ltr">{s.warmupSets}</div>
+                </div>
+                <div>
+                    <div className="gb-sum-k">{gt(lang, 'volume')}</div>
+                    <div className="gb-sum-n" dir="ltr">{s.volume} kg</div>
+                </div>
+                <div>
+                    <div className="gb-sum-k">{gt(lang, 'exercises')}</div>
+                    <div className="gb-sum-n" dir="ltr">{s.exercises}</div>
+                </div>
             </div>
         </div>
 
@@ -57,16 +69,16 @@ export function SummarySheet({ open, view, onClose, onFinish, onDiscard, onHisto
                 : <div className="gb-sum-record-l">{gt(lang, 'noRecord')}</div>}
         </div>
 
-        <div className="ld-kv">
-            <div><span>{gt(lang, 'warmupSets')}</span><b dir="ltr">{s.warmupSets}</b></div>
-            <div><span>{gt(lang, 'volume')}</span><b dir="ltr">{s.volume} kg</b></div>
-            <div><span>{gt(lang, 'exercises')}</span><b dir="ltr">{s.exercises}</b></div>
-        </div>
         {s.unmeasuredSets > 0 ? <p className="ld-note-fine">{gt(lang, 'measuredNote')}</p> : null}
 
-        <Btn variant="ghost" full onClick={onHistory}>{gt(lang, 'openHistory')}</Btn>
+        {/* One clear hierarchy: the action that closes the session, then the two
+            quiet ones side by side, then the destructive one as a link at the
+            end, where it cannot be pressed by accident on the way to Finish. */}
         <Btn variant="primary" size="lg" full onClick={onFinish} disabled={view.saving}>{gt(lang, 'finishSession')}</Btn>
-        <Btn variant="ghost" full onClick={onClose}>{gt(lang, 'close')}</Btn>
-        <Btn variant="danger" full onClick={onDiscard}>{gt(lang, 'discard')}</Btn>
+        <div className="gb-sum-actions">
+            <Btn variant="ghost" onClick={onHistory}>{gt(lang, 'openHistory')}</Btn>
+            <Btn variant="ghost" onClick={onClose}>{gt(lang, 'close')}</Btn>
+        </div>
+        <button type="button" className="gb-sum-discard" onClick={onDiscard}>{gt(lang, 'discard')}</button>
     </Sheet>;
 }

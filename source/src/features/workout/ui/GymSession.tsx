@@ -108,7 +108,7 @@ export function GymSession({ view: v, actions: a, figure, exercise, saved, error
     })();
 
     return <>
-        <div className="ld-card ld-session-main gb-gym">
+        <div className={`ld-card ld-session-main gb-gym${resting ? ' is-rest' : ''}`}>
             <div className="gb-gym-head">
                 <button type="button" className="gb-gym-icon" onClick={() => setInfoOpen(true)} aria-label={t('howTo')}>
                     <span aria-hidden="true">ⓘ</span>
@@ -162,6 +162,14 @@ export function GymSession({ view: v, actions: a, figure, exercise, saved, error
                     </div>
                     <p className="gb-gym-note">{t('confirmHint')}</p>
                 </> : null}
+
+                {/* The set that is coming up, with the numbers it will start
+                    from: during a rest the person is looking at exactly this. */}
+                {lastText
+                    ? <button type="button" className="gb-gym-last" onClick={a.onPickLast} data-gym="last-time">
+                        {t('lastTime')} <b>{lastText}</b>
+                    </button>
+                    : null}
 
                 <button type="button" className="gb-rest-more" onClick={a.onSkipRest}>{t('skipRest')}</button>
             </> : <>

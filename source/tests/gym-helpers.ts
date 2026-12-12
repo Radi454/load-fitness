@@ -361,13 +361,20 @@ export async function openGym(page: Page, o: GymOptions = {}): Promise<void> {
 
 /** From wherever the app is, gets back onto the running session. */
 export async function enterSession(page: Page, lang: Lang = 'en'): Promise<void> {
+  const session = page.locator('[data-gym="set"]').first();
+  /* This shell lands straight on the running session: a reload mid-session reopens
+     the session screen itself, with no tab bar in the DOM and no "Continue your
+     workout" control to press. Requiring that control made a correct reopen look
+     like a failure. So the landing the app gives is accepted, and the way in is only
+     looked for when the session screen is not already up. */
+  if (await session.isVisible().catch(() => false)) return;
   const resume = action(page, lang, 'resume');
   if (!(await resume.isVisible().catch(() => false))) {
     await action(page, lang, 'today').click().catch(() => undefined);
   }
   await expect(resume, 'the running session is offered').toBeVisible();
   await resume.click();
-  await expect(page.locator('.ld-session-main'), 'the session screen is open').toBeVisible();
+  await expect(session, 'the session screen is open').toBeVisible();
 }
 
 /* ---------------- what is actually on the device ---------------- */

@@ -151,7 +151,7 @@ const deviceState = (page) => page.evaluate(async () => {
     const list = indexedDB.databases ? await indexedDB.databases() : [];
     const names = list.map((d) => d.name || '').filter((n) => n.indexOf('load-db') === 0).sort((a, b) => a.length - b.length);
     const name = names[0] ?? null;
-    if (!name) return { name: null, sessions: 0, sets: 0 };
+    if (!name) return { name: null, finished: 0, open: 0, sets: 0 };
     const db = await new Promise((resolve, reject) => {
         const req = indexedDB.open(name, 1);
         req.onsuccess = () => resolve(req.result);
@@ -165,12 +165,11 @@ const deviceState = (page) => page.evaluate(async () => {
         req.onerror = () => resolve(null);
     });
     db.close();
-    const finished = snap?.sessions ?? [];
-    const open = snap?.active?.session ? [snap.active.session] : [];
-    const all = [...finished, ...open];
-    const sessions = all.length;
-    const sets = all.flatMap((s) => (s.entries ?? []).flatMap((e) => e.sets ?? [])).length;
-    return { name, sessions, sets };
+    const finished = (snap?.sessions ?? []).length;
+    const open = snap?.active?.session ? 1 : 0;
+    const all = [...(snap?.sessions ?? []), ...(snap?.active?.session ? [snap.active.session] : [])];
+    const sets = all.flatMap((s) => (s.entries ?? []).flatMap((e) => (e.sets ?? []).length ? e.sets : [])).length;
+    return { name, finished, open, sets };
 });
 {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -189,9 +188,22 @@ const deviceState = (page) => page.evaluate(async () => {
     await page.getByRole('button', { name: 'Quick start' }).click();
     await page.getByRole('button', { name: 'Log set' }).click();
     await page.waitForTimeout(1500);
+
+    /* Ending a session in this tree is two presses, and the middle one is not
+       optional: the session screen's ⋯ opens a sheet whose "Finish session" opens the
+       summary, and the summary's own "Finish session" is the one that writes the
+       record. The path is the release owner's, from the fix that turned the eleven
+       sync specs green on the merged tree. */
+    await page.getByRole('button', { name: /^(more|المزيد)$/i }).first().click();
+    await page.waitForTimeout(800);
+    await page.getByRole('button', { name: /^finish session$/i }).last().click();
+    await page.waitForTimeout(1200);
+    await page.getByRole('button', { name: /^(finish session|finish workout|إنهاء الحصة)$/i }).last().click();
+    await page.waitForTimeout(1800);
+
     const before = await deviceState(page);
-    if (before.sessions === 1 && before.sets >= 1) ok('a device can hold its own records before any sign-in', `${before.name}: ${before.sessions} session, ${before.sets} set(s)`);
-    else bad('a device can hold its own records before any sign-in', JSON.stringify(before));
+    if (before.finished === 1 && before.sets >= 1) ok('a device can hold its own finished records before any sign-in', `${before.name}: ${before.finished} finished session, ${before.sets} set(s)`);
+    else bad('a device can hold its own finished records before any sign-in', JSON.stringify(before));
 
     await page.locator('button.ld-mast-settings').click();
     await page.locator('.ld-card', { has: page.locator('.ld-card-h', { hasText: 'Sync' }) }).getByRole('button', { name: 'Continue with Google' }).click();
@@ -202,7 +214,7 @@ const deviceState = (page) => page.evaluate(async () => {
     await page.goto(BASE, { waitUntil: 'load' });
     await page.waitForTimeout(2500);
     const after = await deviceState(page);
-    if (after.name === before.name && after.sessions === before.sessions && after.sets === before.sets) ok('pressing Google leaves those records exactly as they were', JSON.stringify(after));
+    if (after.name === before.name && after.finished === before.finished && after.open === before.open && after.sets === before.sets) ok('pressing Google leaves those records exactly as they were', JSON.stringify(after));
     else bad('pressing Google leaves those records exactly as they were', `before ${JSON.stringify(before)} after ${JSON.stringify(after)}`);
     if (writes.length === 0) ok('nothing on that device was written to the project', 'no write requests');
     else bad('nothing on that device was written to the project', JSON.stringify(writes.slice(0, 3)));

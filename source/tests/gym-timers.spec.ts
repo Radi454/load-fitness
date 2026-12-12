@@ -131,6 +131,15 @@ test('closing during the rest comes back to the rest that is still running', asy
   await openGym(page, { rest: 30 });
 
   await tap(page, 'en', 'logSet');
+  /* The rest has to reach storage before the app is closed, or the reload races the
+     write and the reopen is judged on a snapshot the press never got to. This is the
+     precondition, not the assertion: what the test is about is the reopen below. If
+     the rest never lands, this fails here and says so. */
+  await expect
+    .poll(async () => (await readSnapshot(page))?.active?.phase ?? '', {
+      message: 'the rest reached storage before the app was closed',
+    })
+    .toBe('rest');
   await page.reload();
   await appReady(page);
   await enterSession(page, 'en');

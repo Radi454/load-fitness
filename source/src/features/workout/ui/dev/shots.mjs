@@ -244,7 +244,7 @@ const SHOTS = [
             await page.waitForTimeout(200);
         },
         async check(page) {
-            const rest = await gymText(page, 'rest');
+            const rest = await gymText(page, 'rest-timer');
             if (!/^[12]:[0-5][0-9]$/.test(rest)) fail(`rest reads ${rest}`);
             const primary = await primaryText(page);
             if (primary !== 'تأكيد') fail(`primary reads ${primary}`);
@@ -267,7 +267,7 @@ const SHOTS = [
             await page.waitForTimeout(400);
         },
         async check(page) {
-            const rest = await gymText(page, 'rest');
+            const rest = await gymText(page, 'rest-timer');
             if (!/^[12]:[0-5][0-9]$/.test(rest)) fail(`rest reads ${rest}`);
             const primary = await primaryText(page);
             if (primary !== null) fail(`a primary action is showing during the rest: ${primary}`);
@@ -426,7 +426,7 @@ const SHOTS = [
             if (after !== before + 1) fail(`two taps wrote ${after - before} sets, expected 1`);
         },
         async check(page) {
-            const rest = await gymText(page, 'rest');
+            const rest = await gymText(page, 'rest-timer');
             if (!/^[12]:[0-5][0-9]$/.test(rest)) fail(`rest reads ${rest}`);
         },
     },
@@ -542,7 +542,7 @@ const SHOTS = [
             await page.waitForTimeout(300);
         },
         async check(page) {
-            const rest = await gymText(page, 'rest');
+            const rest = await gymText(page, 'rest-timer');
             if (!/^[12]:[0-5][0-9]$/.test(rest)) fail(`rest reads ${rest}`);
         },
     },
@@ -624,12 +624,12 @@ const SHOTS = [
             await page.getByRole('button', { name: 'Log set' }).click();
             const first = await waitForStored(page, (s) => s.active.phase === 'rest', 'the rest');
             const seconds = (text) => { const [m, s] = String(text).split(':'); return Number(m) * 60 + Number(s); };
-            const read = await gymText(page, 'rest');
+            const read = await gymText(page, 'rest-timer');
             const secs = seconds(read);
             if (!(secs >= 25 && secs <= 30)) fail(`the rest reads ${read} (phase ${first.active.phase})`);
             await page.getByRole('button', { name: '+30' }).click();
             await page.waitForTimeout(400);
-            const after = await gymText(page, 'rest');
+            const after = await gymText(page, 'rest-timer');
             const secsAfter = seconds(after);
             if (!(secsAfter >= secs + 20)) fail(`+30 left the rest at ${after}, was ${read}`);
         },
@@ -680,7 +680,7 @@ const SHOTS = [
         async act(page) {
             await page.getByRole('button', { name: 'Log set' }).click();
             await waitForStored(page, (s) => s.active.phase === 'rest', 'the rest');
-            const read = await gymText(page, 'rest');
+            const read = await gymText(page, 'rest-timer');
             if (!/^0:(2[0-9]|30)$/.test(String(read))) fail(`the rest reads ${read}`);
             if (await page.getByRole('button', { name: '+30' }).count() !== 1) fail('no +30 control');
             if (await page.getByRole('button', { name: 'Skip rest' }).count() !== 1) fail('no Skip rest control');
@@ -729,6 +729,18 @@ for (const spec of chosen) {
         }
         if (spec.act) await spec.act(page);
         if (spec.check) await spec.check(page);
+        /* One value, one element, on every state: a data-gym that matches two
+           nodes is a locator that silently reads whichever it finds first, which
+           is how the rest countdown and the primary bar hid each other. */
+        const dupes = await page.evaluate(() => {
+            const seen = {};
+            for (const el of document.querySelectorAll('[data-gym]')) {
+                const k = el.getAttribute('data-gym');
+                seen[k] = (seen[k] || 0) + 1;
+            }
+            return Object.keys(seen).filter((k) => seen[k] > 1).map((k) => `${k} x${seen[k]}`);
+        });
+        if (dupes.length) fail(`data-gym is not unique: ${dupes.join(', ')}`);
         const file = path.join(outDir, `${spec.name}.png`);
         await page.screenshot({ path: file });
         console.log(`shot ${file}`);

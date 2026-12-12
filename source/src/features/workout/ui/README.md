@@ -78,7 +78,8 @@ value when `active.draft` is null, so an old snapshot still renders.
 | `data-gym="set"` | «مجموعة 2 من 4» |
 | `data-gym="last-time"` | the one-tap last-time button, whose text carries the previous load |
 | `data-gym="timer"` | the set stopwatch |
-| `data-gym="rest"` | the rest countdown |
+| `data-gym="rest-timer"` | the rest countdown |
+| `data-gym="ready"` / `"rest"` / `"finish"` | the primary button in the bar, reporting the phase it acts in (the countdown is `rest-timer`, so the two never share a value) |
 | `data-gym="custom-input"` | the one number field in a picker sheet |
 | `data-gym="summary-session"` / `"summary-set-time"` / `"summary-rest"` | the three summary numbers |
 

@@ -1069,23 +1069,26 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         return { ok: ok && refused === null, set: written, duplicate, refused };
     }, [commitActive]);
 
-    const startSet = useCallback(() => commitActive((cur) => {
-        const a = safeActive(cur);
-        return a ? startSetState(a, Date.now()) : cur;
-    }), [commitActive]);
+    /* A control that writes no set must never be dropped. commitActive's gate exists
+       for the set write, and a control pressed while a set was still saving returned
+       false without applying anything: the person stayed in the rest with nothing on
+       screen and nothing on disk. This applies the edit to the newest state, which
+       already includes a set edit whose write is unresolved, and flushes it: the
+       write is queued behind the one in flight, so it cannot be overtaken, and it is
+       durable now rather than after the debounce. */
+    const editActiveNow = useCallback((fn: (cur: Active) => Active) => {
+        updateActive(fn);
+        return queue.flush();
+    }, [updateActive, queue]);
 
-    const finishSet = useCallback(() => commitActive((cur) => {
-        const a = safeActive(cur);
-        return a ? finishSetState(a, Date.now()) : cur;
-    }), [commitActive]);
+    const startSet = useCallback(() => editActiveNow((a) => startSetState(a, Date.now())), [editActiveNow]);
+
+    const finishSet = useCallback(() => editActiveNow((a) => finishSetState(a, Date.now())), [editActiveNow]);
 
     const confirmSet = useCallback((patch: SetPatch = {}) => writeSetStep((a, now) => confirmSetState(a, now, patch)), [writeSetStep]);
     const saveSetFast = useCallback((patch: SetPatch = {}) => writeSetStep((a, now) => logSetFastState(a, now, patch)), [writeSetStep]);
 
-    const skipRest = useCallback(() => commitActive((cur) => {
-        const a = safeActive(cur);
-        return a ? skipRestState(a, Date.now()) : cur;
-    }), [commitActive]);
+    const skipRest = useCallback(() => editActiveNow((a) => skipRestState(a, Date.now())), [editActiveNow]);
 
     /* The deadline is a number in the state; «+30» and the expiry only move it.
        Neither is a save, so neither waits for a write. */
@@ -1111,13 +1114,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         const current = queue.current()?.active;
         if (!current) return false;
         if (undoLastSetState(safeActive(current) as Active) === current) return false;
-        return commitActive((cur) => {
-            const a = safeActive(cur);
-            if (!a) return cur;
-            const undone = undoLastSetState(a);
-            return undone === a ? cur : undone;
-        });
-    }, [queue, commitActive]);
+        /* Undo takes a set back out of the log; it is not a set write either, so it
+           takes the same path and cannot be swallowed by the gate. */
+        return editActiveNow((a) => undoLastSetState(a));
+    }, [queue, editActiveNow]);
 
     /* Retry a routine save. It never clears the notice: only a write that lands does. */
     const retryWrite = useCallback(() => {

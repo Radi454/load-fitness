@@ -467,3 +467,28 @@ test('a sealed queue takes no new edits, still writes what is pending, and takes
     r.queue.change((c) => ({ ...c!, unit: 'kg' }));
     assert.deepEqual(r.queue.current(), { set: 0, theme: 'dark', unit: 'kg' }, 'edits work again after a sign-out that did not happen');
 });
+
+/* The mechanism the session controls rely on: a flush issued while a commit is
+   unresolved is not dropped and cannot be overtaken. This is what a Skip rest
+   pressed while a set is still saving now goes through. */
+
+test('a flush issued while a commit is unresolved carries the newer edit and lands after it', async () => {
+    const r = rig();
+    const set = r.queue.commit((c) => ({ ...c!, set: 1 }));      // the set write, in flight
+    await r.tick();
+    assert.equal(r.pending.length, 1, 'the set write is in flight');
+
+    r.queue.change((c) => ({ ...c!, theme: 'ready' }));          // the control, pressed now
+    const flushed = r.queue.flush();
+    assert.deepEqual(r.queue.current(), { set: 1, theme: 'ready' }, 'the control applied at once');
+    assert.equal(r.pending.length, 1, 'nothing is written over the write in flight');
+
+    await r.finish();                                            // the set's write lands
+    await r.tick();
+    assert.equal(r.pending.length, 1, 'the flushed write starts only after it');
+    await r.finish();                                            // the flushed write lands
+
+    assert.equal(await flushed, true);
+    assert.deepEqual(r.disk.value, { set: 1, theme: 'ready' }, 'the newer state is on disk, and it is last');
+    assert.equal((await set).ok, true);
+});

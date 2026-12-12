@@ -125,7 +125,16 @@ export function GymSession({ view: v, actions: a, figure, exercise, saved, error
     </div>;
 
     return <>
-        <div className={`ld-card ld-session-main gb-gym${resting ? ' is-rest' : ''}`}>
+        {/* The confirmation sits above the card. It used to float above the bar,
+            where on the rest screen it landed on the weight and reps tiles: a
+            message about the set must never cover the next set's controls. */}
+        {saved ? <div className="gb-gym-toast" role="status">
+            <p>{saved.text}</p>
+            <span className="gb-gym-sep" aria-hidden="true">·</span>
+            <button type="button" className="gb-gym-undo" onClick={a.onUndo}>{saved.undo}</button>
+        </div> : null}
+
+        <div className={`ld-card ld-session-main gb-gym${resting ? ' is-rest' : ''}${saved ? ' has-toast' : ''}`}>
             <div className="gb-gym-head">
                 <button type="button" className="gb-gym-icon" onClick={() => setInfoOpen(true)} aria-label={t('howTo')}>
                     <span aria-hidden="true">ⓘ</span>
@@ -172,19 +181,24 @@ export function GymSession({ view: v, actions: a, figure, exercise, saved, error
                     <div className="gb-next-v">{nextLine}</div>
                 </div>
 
+                {/* The way out of the rest sits with the rest, above the numbers:
+                    nothing on this card may end up under the fixed bar. */}
+                <button type="button" className="gb-rest-more" onClick={a.onSkipRest}>{t('skipRest')}</button>
+
                 {confirming ? <p className="gb-gym-note">{t('confirmHint')}</p> : null}
 
                 {/* The set that is coming up, with the numbers it will start
                     from: during a rest the person is looking at exactly this. */}
-                {lastText
+                {/* While the confirmation is up it takes the last-time line's room:
+                    the numbers that are about to be used outrank the ones from
+                    last week, and nothing may end up under the bar. */}
+                {lastText && !saved
                     ? <button type="button" className="gb-gym-last" onClick={a.onPickLast} data-gym="last-time">
                         {t('lastTime')} <b>{lastText}</b>
                     </button>
                     : null}
 
                 {inputs()}
-
-                <button type="button" className="gb-rest-more" onClick={a.onSkipRest}>{t('skipRest')}</button>
             </> : <>
                 {figure ? <div className="gb-gym-art">{figure}</div> : null}
 
@@ -208,12 +222,6 @@ export function GymSession({ view: v, actions: a, figure, exercise, saved, error
         </div>
 
         <div className="gb-gym-space" aria-hidden="true" />
-
-        {saved ? <div className="gb-gym-toast" role="status">
-            <p>{saved.text}</p>
-            <span className="gb-gym-sep" aria-hidden="true">·</span>
-            <button type="button" className="gb-gym-undo" onClick={a.onUndo}>{saved.undo}</button>
-        </div> : null}
 
         {/* The bar steps out of the DOM while the summary is open, so the screen
             never holds two controls with the same name. */}

@@ -109,7 +109,7 @@ const T: Record<string, Row> = {
     exercises: ['Exercises', 'التمارين'],
     close: ['Close', 'قفل'],
     discard: ['Discard the session', 'اترك الحصة'],
-    measuredNote: ['Fast sets show as not measured, never as zero.', 'المجموعات السريعة بتظهر «غير مقاس»، مش صفر.'],
+    measuredNote: ['Sets logged without the clock show as not measured, never as zero.', 'المجموعات اللي اتسجلت من غير المؤقت بتظهر «غير مقاس»، مش صفر.'],
 
     /* ---- settings: workout defaults ---- */
     defaultsTitle: ['Weight and reps you start from', 'الوزن والعدّات اللي تبدأ بيهم'],

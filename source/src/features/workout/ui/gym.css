@@ -15,7 +15,12 @@
 /* A rest keeps the card the height of the screen and centres its content, so the
    ring, the next set and the presses sit together with no dead band under them. */
 .gb-gym.is-rest { flex: 1 1 auto; min-height: calc(100vh - 252px); min-height: calc(100dvh - 252px); justify-content: center; }
-.gb-gym.is-rest .gb-ring { margin-bottom: 2px; }
+.gb-gym.is-rest { gap: 10px; }
+.gb-gym.is-rest .gb-ring { width: 204px; height: 204px; margin-bottom: 0; }
+.gb-gym.is-rest .gb-ring-v { font-size: 44px; }
+/* The confirmation takes height out of the screen, so a rest card gives it back
+   rather than pushing its own numbers under the fixed bar. */
+
 .gb-gym-head { display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; align-items: center; gap: 8px; }
 .gb-gym-icon {
     width: 40px; height: 40px; border-radius: 13px; border: 1px solid var(--ld-line);
@@ -118,7 +123,6 @@
    that hides the navigation for a session (the UI lane's) has no such element and
    the bar returns to the edge on its own. */
 .ld-app:has(.ld-bottomnav) .gb-gym-bar { bottom: calc(62px + env(safe-area-inset-bottom, 0px)); }
-.ld-app:has(.ld-bottomnav) .gb-gym-toast { bottom: calc(146px + env(safe-area-inset-bottom, 0px)); }
 .gb-gym-primary {
     flex: 1 1 auto; min-height: 58px; border: 0; border-radius: 17px; cursor: pointer;
     color: var(--ld-on-accent); background: var(--ld-grad-primary);
@@ -136,8 +140,8 @@
 
 /* ---- the confirmation, with its own undo ---- */
 .gb-gym-toast {
-    position: fixed; left: 16px; right: 16px; bottom: calc(86px + env(safe-area-inset-bottom, 0px));
-    z-index: 26; max-width: 588px; margin: 0 auto;
+    /* In the flow, above the card: a confirmation must not cover the pickers. */
+    position: static; width: 100%;
     display: flex; align-items: center; justify-content: center; gap: 8px;
     padding: 10px 14px; border-radius: 14px; background: var(--ld-good-soft); color: #0B7A54;
     font-size: 13px; font-weight: 600; box-shadow: 0 8px 22px rgba(14, 159, 110, .18);

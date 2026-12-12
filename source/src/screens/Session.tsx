@@ -91,7 +91,9 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
         saving: pending,
         groupLabel: ex ? gLabel(ex.group, lang) : '',
         history: db.sessions,
-        setClock: { seconds, running: startMs > 0, paused: pausedAt !== null },
+        /* A clock with nothing to measure is not a clock: in measured mode the set
+           has not started until it has a stamp, so the pause is not offered. */
+        setClock: { seconds, running: measured ? a.setStartedAt != null : true, paused: pausedAt !== null },
     }) : null;
 
     /* The numbers for the set the person is on: the stored draft if they already

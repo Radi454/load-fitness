@@ -94,6 +94,16 @@ export function sheetAction(page: Page, lang: Lang, key: LabelKey) {
   return page.locator('.ld-sheet').getByRole('button', { name: L[key][lang] }).first();
 }
 
+/** The swap sheet. Swap lives in the ⋯ menu now, beside skip and finish, so a spec
+ *  that used to press a 'Swap exercise' button on the screen walks the menu. */
+export async function openSwap(page: Page, lang: Lang = 'en'): Promise<void> {
+  await page.getByRole('button', { name: lang === 'ar' ? /^المزيد$/ : /^more$/i }).first().click();
+  const row = page.locator('.ld-sheet').last().getByRole('button', { name: lang === 'ar' ? /^بدّل التمرين$/ : /^swap exercise$/i }).first();
+  await expect(row, 'the ⋯ menu offers Swap exercise').toBeVisible();
+  await row.click();
+  await expect(page.locator('.ld-exlist'), 'the swap list is open').toBeVisible();
+}
+
 export async function tapSheet(page: Page, lang: Lang, key: LabelKey): Promise<void> {
   const control = sheetAction(page, lang, key);
   await expect(control, `${key} is in the open sheet`).toBeVisible();

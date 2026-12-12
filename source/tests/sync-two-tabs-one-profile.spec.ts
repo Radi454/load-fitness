@@ -79,7 +79,13 @@ test("a sign-out that can flush sends A's queued session up under A's own token"
         { timeout: 30_000, message: "A's queued session must reach the server when the sign-out flushes" }).toBe(1);
     const owners = await serverSessionOwners();
     expect(owners, "the flushed row must belong to A").toEqual([userA]);
-    expect((await outboxOf(second, userA)).pending, 'the queue is empty after the flush').toBe(0);
+    /* Polled rather than read once. The row reaching the server and the entry leaving
+       the outbox are two steps of the same flush: the drain awaits the server's answer
+       and only then settles the op (engine.ts, transport.push then queue.settle), so a
+       single read can land between them. On the hosted stack it did. A stuck entry
+       still fails here, at the timeout. */
+    await expect.poll(async () => (await outboxOf(second, userA)).pending,
+        { timeout: 30_000, message: 'the queue is empty after the flush' }).toBe(0);
 });
 
 test('a second tab that signs out and signs in as B never carries A\'s queued session into B', async ({ page, context }) => {

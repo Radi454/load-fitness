@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { DB_NAME, emptySnapshot, seed } from './load-helpers';
+import { action, enterSession, tap } from './gym-helpers';
 import {
     BASE_URL,
     SKIP,
@@ -10,7 +12,6 @@ import {
     signIn,
     signOut,
     snapshotIn,
-    startWorkoutAndLogSet,
 } from './sync-helpers';
 
 /* The line the guide asserts and nothing measured, docs/sync/preview-guide.md:62-65:
@@ -24,6 +25,21 @@ import {
  */
 
 test.skip(SKIP, 'needs the local stack: npm run test:e2e:sync');
+
+/** Starts a workout on the screen this device opens on, and logs one set on it: the open
+ *  workout this check is about. The confirmation is a flash that clears itself after
+ *  1.2 s, so the wait is the set reaching the device, read in the database the screen on
+ *  this device is writing to. */
+async function startWorkoutAndLogSet(page: Page): Promise<void> {
+    await action(page, 'en', 'quickStart').click();
+    await expect(page.locator('[data-gym="set"]'), 'the session screen is open').toBeVisible();
+    await tap(page, 'en', 'logSet');
+    await expect.poll(async () => {
+        const snap = await snapshotIn(page, DB_NAME);
+        if (!snap?.active) return 0;
+        return snap.active.session.entries.flatMap((e) => e.sets).filter((s) => s.done).length;
+    }, { timeout: 15_000 }).toBe(1);
+}
 
 test('an open workout belongs to the screen it was started on', async ({ browser }) => {
     await emptyAccount();
@@ -50,7 +66,7 @@ test('an open workout belongs to the screen it was started on', async ({ browser
         /* Sign in: the account's screen has no open workout, the server has none
            either, and the device's own workout was not destroyed by the arrival. */
         await signIn(page, 'a');
-        await expect(page.getByText('Session in progress')).toHaveCount(0);
+        await expect(page.getByText('Session active')).toHaveCount(0);
         /* The account's own database, named, and it has to exist: an assertion that
            passes when no database was opened at all proves nothing. */
         await expect
@@ -69,9 +85,11 @@ test('an open workout belongs to the screen it was started on', async ({ browser
 
         /* Sign out: back on the screen it was started on, and it resumes there. */
         await signOut(page);
-        await expect(page.getByText('Session in progress')).toBeVisible();
-        await page.getByRole('button', { name: 'Continue your workout' }).click();
-        await expect(page.locator('.ld-session-main')).toBeVisible();
+        await expect(page.getByText('Session active')).toBeVisible();
+        /* The opener gym-helpers already names: continue the workout, and the session
+           screen is up when its set readout is. */
+        await enterSession(page);
+        await expect(page.locator('[data-gym="set"]'), 'the session screen is open').toBeVisible();
         expect((await snapshotIn(page, own))?.active?.session.id ?? null).toBe(openId);
         expect(await serverSessions()).toHaveLength(0);
 

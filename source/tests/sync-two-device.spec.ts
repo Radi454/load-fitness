@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { test, expect } from '@playwright/test';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
 import { appReady, readSnapshot } from './load-helpers';
+import { action, tap, tapSheet } from './gym-helpers';
 import {
     DATABASE_URL,
     SKIP,
@@ -10,6 +11,7 @@ import {
     outboxName,
     withDb,
 } from './sync-helpers';
+import type { Device } from './sync-helpers';
 
 /* Two devices, one database.
  *
@@ -18,7 +20,11 @@ import {
  * and a laptop share. The account is the seeded test account, so the rows both
  * devices read belong to the same person.
  *
- * What the two checks pin:
+ * The path is the gym screen's own, through tests/gym-helpers.ts: quick start, then the
+ * session's one primary button, and the session is closed from its summary sheet, whose
+ * own Finish session is what writes it. The assertions below are untouched by that path.
+ *
+ * What the checks pin:
  *   1. a workout logged on one device is on the other, and on screen;
  *   2. a workout logged with no network is on the device, stays there, and goes up
  *      when the device reconnects, without a reload and without a second copy;
@@ -124,13 +130,29 @@ async function localRecord(d: Device, id: string): Promise<{ deleted_at?: string
     );
 }
 
+/** How many sets the open session on this page has recorded on the device. */
+async function doneSets(page: Page): Promise<number> {
+    const active = (await readSnapshot(page))?.active;
+    if (!active) return 0;
+    return active.session.entries.flatMap((e) => e.sets).filter((s) => s.done).length;
+}
+
+/* One workout, logged the way the screen asks for it: quick start, the one primary
+ * button, then the session's own summary. This is the helper all three checks below go
+ * through, which is why each of them uploads exactly one session holding one set.
+ *
+ * The confirmation is a flash that clears itself after 1.2 s, so the wait here is the
+ * set reaching the device, which is the fact the rest of the file depends on. A session
+ * ended before its last set is closed from 'Session summary': on the last set the primary
+ * itself reads Finish session and opens that sheet, and the sheet's own Finish session is
+ * what closes and writes the session either way. */
 async function logOneWorkout(page: Page): Promise<void> {
-    await page.getByRole('button', { name: 'Quick start' }).click();
-    await expect(page.locator('.ld-session-main')).toBeVisible();
-    await page.getByRole('button', { name: 'Log set' }).click();
-    await expect(page.getByText('Set saved.')).toBeVisible();
-    await page.getByRole('button', { name: 'Finish', exact: true }).first().click();
-    await page.getByRole('button', { name: 'Finish workout' }).click();
+    await action(page, 'en', 'quickStart').click();
+    await expect(page.locator('[data-gym="set"]'), 'the session screen is open').toBeVisible();
+    await tap(page, 'en', 'logSet');
+    await expect.poll(async () => doneSets(page), { timeout: 15_000 }).toBe(1);
+    await tap(page, 'en', 'openSummary');
+    await tapSheet(page, 'en', 'finishSession');
     await expect.poll(async () => (await readSnapshot(page))?.sessions.length ?? 0, { timeout: 15_000 }).toBe(1);
 }
 

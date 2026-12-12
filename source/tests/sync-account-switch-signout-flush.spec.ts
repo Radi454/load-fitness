@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { emptySnapshot, seed } from './load-helpers';
+import { emptySnapshot, readSnapshot, seed } from './load-helpers';
+import { action, tap, tapSheet } from './gym-helpers';
 import {
     BASE_URL,
     SKIP,
@@ -9,7 +10,6 @@ import {
     account,
     deviceDbFor,
     emptyAccount,
-    logOneWorkout,
     serverSessions,
     signIn,
     signInHere,
@@ -28,6 +28,26 @@ import {
  */
 
 test.skip(SKIP, 'needs the local stack: npm run test:e2e:sync');
+
+/** How many sets the open session on this page has recorded on the device. */
+async function doneSets(page: Page): Promise<number> {
+    const active = (await readSnapshot(page))?.active;
+    if (!active) return 0;
+    return active.session.entries.flatMap((e) => e.sets).filter((s) => s.done).length;
+}
+
+/* One workout, logged the way the screen asks for it: quick start, the one primary
+ * button, then the session is closed from its own summary. The confirmation is a flash
+ * that clears itself after 1.2 s, so the wait is the set reaching the device. */
+async function logOneWorkout(page: Page): Promise<void> {
+    await action(page, 'en', 'quickStart').click();
+    await expect(page.locator('[data-gym="set"]'), 'the session screen is open').toBeVisible();
+    await tap(page, 'en', 'logSet');
+    await expect.poll(async () => doneSets(page), { timeout: 15_000 }).toBe(1);
+    await tap(page, 'en', 'openSummary');
+    await tapSheet(page, 'en', 'finishSession');
+    await expect.poll(async () => (await readSnapshot(page))?.sessions.length ?? 0, { timeout: 15_000 }).toBe(1);
+}
 
 /** Make the next snapshot write fail, the way a full disk does. */
 async function failNextWrite(page: Page): Promise<void> {
@@ -105,10 +125,10 @@ test('a set that was refused blocks the sign-out the same way', async ({ browser
 
         /* A set whose write is refused: the notice is the set one, and the person has
            not seen it if they leave straight from Settings. */
-        await page.getByRole('button', { name: 'Quick start' }).click();
-        await expect(page.locator('.ld-session-main')).toBeVisible();
+        await action(page, 'en', 'quickStart').click();
+        await expect(page.locator('[data-gym="set"]'), 'the session screen is open').toBeVisible();
         await failNextWrite(page);
-        await page.getByRole('button', { name: 'Log set' }).click();
+        await tap(page, 'en', 'logSet');
         await expect(page.getByText('Could not save. Your set is not recorded yet.')).toBeVisible({ timeout: 15_000 });
 
         await signOutHere(page);

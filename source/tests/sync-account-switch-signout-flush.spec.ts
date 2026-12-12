@@ -49,26 +49,57 @@ async function logOneWorkout(page: Page): Promise<void> {
     await expect.poll(async () => (await readSnapshot(page))?.sessions.length ?? 0, { timeout: 15_000 }).toBe(1);
 }
 
-/** Make the next snapshot write fail, the way a full disk does. */
-async function failNextWrite(page: Page): Promise<void> {
+/* THE REFUSAL IS STICKY ON PURPOSE, AND IT MUST BE DISARMED.
+ *
+ * armRefusal refuses EVERY write to the device state store until disarmRefusal, not
+ * just the next one. A one-shot refusal is taken by whichever write happens to come
+ * next, and on the hosted path that is the sync loop's own state write, not the write
+ * under test: the screen then shows the routine save notice, the sign-out's flush finds
+ * nothing pending and succeeds, and the test measures the wrong thing.
+ *
+ * Two consequences the tests rely on:
+ *   - a refused write keeps its edit in the queue (the log is only cleared by a write
+ *     that lands), so once a notice is up there is a pending edit for the sign-out's
+ *     flush to write, and refusing that write is what puts the sign-out into its
+ *     blocked branch;
+ *   - it must be disarmed before anything that has to succeed, above all the deliberate
+ *     sign-out, and it is disarmed in a finally so it cannot leak into another test.
+ */
+async function armRefusal(page: Page): Promise<void> {
     await page.evaluate(() => { (window as unknown as { __failWrite: boolean }).__failWrite = true; });
+}
+
+async function disarmRefusal(page: Page): Promise<void> {
+    await page.evaluate(() => {
+        const w = window as unknown as { __failWrite: boolean; __failOnce: boolean };
+        w.__failWrite = false;
+        w.__failOnce = false;
+    });
+}
+
+/** One refusal only, for the test where the sign-out's own retry has to land. */
+async function failNextWrite(page: Page): Promise<void> {
+    await page.evaluate(() => { (window as unknown as { __failOnce: boolean }).__failOnce = true; });
 }
 
 async function installRefusal(context: Parameters<typeof seed>[0] extends never ? never : { addInitScript: (fn: () => void) => Promise<void> }) {
     await context.addInitScript(() => {
-        const flag = { __failWrite: false } as { __failWrite: boolean };
-        (window as unknown as { __failWrite: boolean }).__failWrite = false;
+        const w = window as unknown as { __failWrite: boolean; __failOnce: boolean };
+        w.__failWrite = false;
+        w.__failOnce = false;
         const transaction = IDBDatabase.prototype.transaction;
         IDBDatabase.prototype.transaction = function (this: IDBDatabase, ...args: unknown[]) {
             const stores = Array.isArray(args[0]) ? (args[0] as string[]).join(',') : String(args[0]);
             const writing = args[1] === 'readwrite' && stores.indexOf('state') >= 0;
-            if (writing && (window as unknown as { __failWrite: boolean }).__failWrite) {
-                (window as unknown as { __failWrite: boolean }).__failWrite = false;
+            if (writing && w.__failWrite) {
+                throw new DOMException('injected refusal', 'UnknownError');
+            }
+            if (writing && w.__failOnce) {
+                w.__failOnce = false;
                 throw new DOMException('injected refusal', 'UnknownError');
             }
             return (transaction as unknown as (...a: unknown[]) => IDBTransaction).apply(this, args);
         };
-        void flag;
     });
 }
 
@@ -90,25 +121,47 @@ test('a refused flush keeps the account signed in, with the notice and the delib
         await logOneWorkout(page);
         await expect.poll(async () => (await serverSessions()).length, { timeout: 30_000 }).toBe(1);
 
-        /* A change that has not been written yet, then a sign-out whose flush fails. */
-        await failNextWrite(page);
-        await signOutHere(page);
+        /* A write that is composed and refused, so the queue holds an edit the sign-out's
+           flush has to write. Without a pending edit the flush returns true without
+           touching the database and the sign-out cannot be refused at all, which is the
+           state this test used to be measured in. Log set is the control the session
+           screen actually has; the screen carries no phase control to press. */
+        /* The finished workout left the app on Progress, so the second session starts
+           from Today the way a person starts one. */
+        await page.getByRole('button', { name: 'Today' }).first().click();
+        await action(page, 'en', 'quickStart').click();
+        await expect(page.locator('[data-gym="set"]'), 'the session screen is open').toBeVisible();
+        await armRefusal(page);
+        try {
+            await tap(page, 'en', 'logSet');
+            await expect(page.getByText('Could not save. Your set is not recorded yet.'),
+                'the set was refused, so there is an edit in the queue').toBeVisible({ timeout: 15_000 });
 
-        await expect(page.locator('.ld-banner[role="alert"]')).toBeVisible({ timeout: 15_000 });
-        await expect(page.getByText('Signed in as')).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Sign out anyway' })).toBeVisible();
+            await signOutHere(page);
 
-        /* Nothing was lost and nothing was deleted: A's session is on the device and on
-           the server while the sign-out is refused. */
-        const aDb = await deviceDbFor(page, account('a').userId);
-        expect(((await snapshotIn(page, aDb as string))?.sessions ?? []).length).toBe(1);
-        expect(await serverSessions()).toHaveLength(1);
+            await expect(page.locator('.ld-banner[role="alert"]')).toBeVisible({ timeout: 15_000 });
+            await expect(page.getByText('Signed in as')).toBeVisible();
+            /* The sign-out's own flush was refused: the blocked branch ran. This is the
+               assertion that fails when there is no way out, and a routine notice cannot
+               satisfy it, because that one carries Retry and not this control. */
+            await expect(page.getByRole('button', { name: 'Sign out anyway' })).toBeVisible({ timeout: 15_000 });
 
-        /* Leaving anyway is a press, and it clears the notice it belonged to. */
-        await page.getByRole('button', { name: 'Sign out anyway' }).click();
-        await expect(page.getByText('Signed in as')).toHaveCount(0, { timeout: 20_000 });
-        await expect(page.locator('.ld-banner[role="alert"]')).toHaveCount(0);
-        expect(await serverSessions()).toHaveLength(1);
+            /* Nothing was lost and nothing was deleted: A's session is on the device and
+               on the server while the sign-out is refused. */
+            const aDb = await deviceDbFor(page, account('a').userId);
+            expect(((await snapshotIn(page, aDb as string))?.sessions ?? []).length).toBe(1);
+            expect(await serverSessions()).toHaveLength(1);
+
+            /* Leaving anyway is a press, and it clears the notice it belonged to. The
+               refusal is disarmed first: leaving writes, and it must not be refused too. */
+            await disarmRefusal(page);
+            await page.getByRole('button', { name: 'Sign out anyway' }).click();
+            await expect(page.getByText('Signed in as')).toHaveCount(0, { timeout: 20_000 });
+            await expect(page.locator('.ld-banner[role="alert"]')).toHaveCount(0);
+            expect(await serverSessions()).toHaveLength(1);
+        } finally {
+            await disarmRefusal(page);
+        }
     } finally {
         await context.close();
     }

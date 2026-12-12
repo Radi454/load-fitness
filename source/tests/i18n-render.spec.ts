@@ -7,6 +7,7 @@
    failed. This spec is the runtime half: walk the routes in both languages and
    fail if any dictionary key name is on the screen as visible text. */
 import { test, expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 /* Any camelCase word on screen is either a key that did not resolve or a word
    this app does not use. Reading the dictionary for candidates would be circular:
@@ -21,12 +22,38 @@ const CAMEL = /(^|[^A-Za-z])([a-z][A-Za-z0-9]*[A-Z][A-Za-z0-9]*)([^A-Za-z]|$)/g;
 const ALLOWED = new Set(['e1RM']);
 const ROUTES = ['today', 'plans', 'library', 'progress', 'nutrition', 'settings', 'build', 'cardio'];
 
+/* The gate drives the app the way a person does, not through development URL
+   parameters. A production build compiles those parameters out, so the version of
+   this spec that used ?dev=1&onboarded=1&seed=1&lang=ar opened the setup sheet on
+   the artefact we ship, Today drew no text, and the guard below failed the gate for
+   a reason that had nothing to do with translation keys. What the gate has to prove
+   is that the built app shows no key, so it sets the language in Settings and walks
+   the routes like a user. */
+async function setLanguage(page: Page, lang: 'ar' | 'en') {
+    await page.goto('#settings', { waitUntil: 'load' });
+    await page.waitForTimeout(500);
+    await page.getByRole('button', { name: lang === 'ar' ? 'العربية' : 'English' }).first().click();
+    await page.waitForTimeout(400);
+}
+
+/* A fresh profile opens the quick-setup sheet over Today. It is part of the app, but
+   it is not a route, so it is dismissed once before the walk. */
+async function dismissSetup(page: Page) {
+    const skip = page.locator('.ld-sheet').getByRole('button', { name: /^(skip|تخطي)$/i }).first();
+    if (await skip.count() > 0) await skip.click().catch(() => undefined);
+    await page.waitForTimeout(200);
+}
+
 for (const lang of ['ar', 'en'] as const) {
     test(`${lang}: no route shows a translation key as text`, async ({ page }) => {
         const found: string[] = [];
+        await page.goto('', { waitUntil: 'load' });
+        await page.waitForTimeout(600);
+        await dismissSetup(page);
+        await setLanguage(page, lang);
         for (const route of ROUTES) {
-            await page.goto(`/?dev=1&onboarded=1&seed=1&lang=${lang}#${route}`, { waitUntil: 'load' });
-            await page.waitForTimeout(400);
+            await page.goto(`#${route}`, { waitUntil: 'load' });
+            await page.waitForTimeout(600);
             /* One text node at a time, joined with a separator that cannot be part
                of a word. innerText concatenates adjacent inline nodes, so "20" and
                "kg" and a following label read as one token and the gate reported a

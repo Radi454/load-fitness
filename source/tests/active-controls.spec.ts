@@ -112,37 +112,36 @@ async function keepsTheSet(
   check?.(reopened);
 }
 
-test('the screen refuses a second action while the set write is unresolved', async ({ page }) => {
+test('a phase control pressed while the set write is unresolved applies at once', async ({ page }) => {
   await installWriteProbe(page);
   await fixtureMeasured(page);
   await resume(page);
   expect(doneInFirstEntry(await readSnapshot(page))).toBe(1);
 
-  /* Arm the hold and press: the set's own write is caught in flight. The screen has one
-     primary action and it is disabled while a write is unresolved, so a second press is
-     impossible. That guard is why the confirmed set cannot be lost to a second press, and
-     it is the property this test proves now: the interleaving the old version pressed
-     into, two actions while one write is open, cannot be performed at all. */
+  /* A phase action is an ordinary edit now, applied to the newest state and flushed onto the
+     queue, so the screen moves the moment it is pressed even though the write is still open:
+     the running clock is on screen while the probe still holds the write. Before the store
+     change this press was dropped by the set write's gate, which is the defect this proves
+     against. */
   await holdNextWrite(page);
   await page.getByRole('button', { name: /^start the next set$/i }).click();
-  expect((await readProbe(page)).held, 'the write is caught in flight').toBe(1);
-  await expect(action(page, 'en', 'nextSet'), 'the primary is disabled while the write is unresolved').toBeDisabled();
-  await expect(
-    page.locator('button.ld-gm-primary').click({ timeout: 1_000 }),
-    'and pressing it is impossible',
-  ).rejects.toThrow();
+  await expect(readout(page, 'timer'), 'the clock is running while the write is still open').toBeVisible();
+  expect((await readProbe(page)).held, 'the write really is still in flight').toBe(1);
 
   await releaseHeldWrite(page);
   await page.clock.runFor(5_000);
   await writesSettled(page);
+
   const after = await readSnapshot(page);
-  expect(doneInFirstEntry(after), 'the set that was already on disk is still there').toBe(1);
-  expect(after?.active?.phase, 'the press that did go through started the clock').toBe('work');
+  expect(after?.active?.phase, 'the press is on disk').toBe('work');
+  expect(doneInFirstEntry(after), 'and the set that was already there is untouched').toBe(1);
 
   await page.reload();
   await appReady(page);
   await writesSettled(page);
-  expect(doneInFirstEntry(await readSnapshot(page)), 'and it is still there after a reopen').toBe(1);
+  const reopened = await readSnapshot(page);
+  expect(reopened?.active?.phase, 'still work after a reopen').toBe('work');
+  expect(doneInFirstEntry(reopened), 'and the set is still there').toBe(1);
 });
 
 test('Pause keeps the confirmed set on disk', async ({ page }) => {

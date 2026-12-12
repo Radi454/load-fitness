@@ -96,7 +96,7 @@
   var CATALOG_CACHE = `load-catalog-${SCOPE_KEY}`;
   var shellCache = null;
   var buildId = null;
-  var BUILD = "38fbef6c0da9";
+  var BUILD = "392862c32d8c";
   var BUILD_BAKED = !/^__BUILD/.test(BUILD);
   var absolute = (path) => new URL(path, SCOPE).href;
   async function currentBuildId() {

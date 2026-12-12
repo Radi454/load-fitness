@@ -38,6 +38,16 @@ export function nutritionCatalog(): Catalog {
     return catalog;
 }
 
+/* Every write the nutrition half makes announces itself, so a screen that reads
+   the record once at mount can follow it instead of showing a stale day. The card
+   on Today is the case that matters: the person sets a target and taps through in
+   the same breath, and the write lands after the card has already read. */
+export const NUTRITION_CHANGED_EVENT = 'load:nutrition-changed';
+
+function announceChanged(): void {
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(NUTRITION_CHANGED_EVENT));
+}
+
 function newId(): string {
     const c = globalThis.crypto as Crypto | undefined;
     if (c && typeof c.randomUUID === 'function') return c.randomUUID();
@@ -240,10 +250,12 @@ export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPor
                in the same write. */
             async setTarget(kcal) {
                 await store().setTarget(kcal, todayKey());
+                announceChanged();
             },
             async setShowCard(show) {
                 const current = await store().getSettings();
                 await store().saveSettings({ ...current, showCard: show });
+                announceChanged();
             },
         },
 
@@ -394,18 +406,23 @@ export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPor
                        revision is gone the entry keeps the amount it was logged with,
                        and the sheet only offers an amount it can resolve. */
                     let resolved = entry.resolved;
+                    let settled = false;
                     try {
                         const food = await nutritionCatalog().get(entry.foodId, entry.foodRevision);
                         if (food) {
                             resolved = (await calculatePortion(food, quantity)).resolved;
-                        } else if (quantity.unit === basisUnit(entry.snapshot.basis)) {
-                            /* A food this person typed is in the store, not in the
-                               catalog. The amount the sheet offers is in the food's
-                               own basis unit, so the resolved amount is that number
-                               and the snapshot scales it exactly. */
-                            resolved = { amount: quantity.amount, unit: quantity.unit };
+                            settled = true;
                         }
-                    } catch { /* keep the logged amount */ }
+                    } catch { /* fall through to the snapshot below */ }
+                    if (!settled && quantity.unit === basisUnit(entry.snapshot.basis)) {
+                        /* A food this person typed lives in the store, not in the
+                           catalog, and the catalog's arithmetic refuses a quantity it
+                           cannot resolve against a label basis. The amount the sheet
+                           offers is already in the food's own basis unit, so the
+                           resolved amount is that number and the frozen snapshot
+                           scales it exactly. */
+                        resolved = { amount: quantity.amount, unit: quantity.unit };
+                    }
                     built.push({
                         ...entry,
                         id: newId(),

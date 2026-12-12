@@ -173,9 +173,9 @@ body { background: var(--ld-bg); }
 
 /* Sheets: the same glass, one step denser so text on it stays legible. */
 .ld-sheet {
-    background: var(--ld-glass);
-    -webkit-backdrop-filter: saturate(180%) blur(20px);
-    backdrop-filter: saturate(180%) blur(20px);
+    /* Opaque, not glass: a sheet sits over the screen it came from, and the text
+       behind it showing through makes the rows it carries unreadable. */
+    background: var(--ld-surface);
     border-top: 1px solid var(--ld-glass-line);
     box-shadow: 0 -14px 44px rgba(16, 29, 53, .20);
     border-radius: var(--ld-radius-lg) var(--ld-radius-lg) 0 0;

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Bars, Btn, Card, Line, Num, Seg } from '../ui';
+import { Bars, Btn, Card, Line, Num, PageTitle, Seg } from '../ui';
 import { useDB } from '../lib/store';
 import { EX_BY_ID, exerciseName } from '../data/exercises';
 import {
@@ -195,15 +195,13 @@ export function Progress({ t, lang, go }: ShellProps) {
     const prevTotalSets = Object.values(prevSets).reduce((a, b) => a + b, 0);
     const weekDelta = prevTotalSets > 0 ? Math.round(((thisWeekSets - prevTotalSets) / prevTotalSets) * 100) : null;
     const weekDeltaTone = weekDelta === null || weekDelta === 0 ? 'is-flat' : weekDelta > 0 ? '' : 'is-down';
+    /* The noun alone is not a number: the row used to print «يوم متتالي» and the
+       count it belongs to was the previous week's, one line up. */
+    const streak = streakDays(sessions);
+    const streakValue = streak === 0 ? t('streakNone') : `${streak} ${streakLabel(lang, streak)}`;
 
     return <div className="gx-pg">
-        <section className="ld-section">
-            <div className="ld-section-k">{t('tabProgress')}</div>
-            <div className="ld-section-t">
-                <span>{t('numbersTitle')}</span>
-                <span className="ld-section-m">{countPhrase(lang, sessions.length, 'session')}</span>
-            </div>
-        </section>
+        <PageTitle title={t('numbersTitle')} sub={countPhrase(lang, sessions.length, 'session')} />
 
         {/* One chart, three questions. The switch decides what the line is, the
             chips decide how far back it looks, and the number above it is the
@@ -261,7 +259,7 @@ export function Progress({ t, lang, go }: ShellProps) {
             </div>
             <div className="ld-kv">
                 <div><span>{t('prevWeek')}</span><b dir="ltr">{prevTotalSets}</b></div>
-                <div><span>{t('streak')}</span><b>{streakDays(sessions) === 2 && lang === 'ar' ? 'يومان متتاليان' : streakLabel(lang, streakDays(sessions))}</b></div>
+                <div><span>{t('streak')}</span><b>{streakValue}</b></div>
             </div>
         </section>
 

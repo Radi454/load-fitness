@@ -55,12 +55,8 @@ async function dayKcal(page: import('@playwright/test').Page): Promise<number> {
     return Number(text.replace(/[^\d.]/g, ''));
 }
 
-/* KNOWN BROKEN, measured 12 Dec: the sheet shows the edited amount (120 g, 320
-   kcal) but the copy that lands still carries the amount it was logged at, so the
-   day reads 310 instead of 470. Marked fixme so the suite stays green while the
-   gap is real; remove the marker when the copy carries the confirmed amount. */
 for (const lang of ['en', 'ar'] as const) {
-    test.fixme(`${lang}: a repeated meal is written at the amounts confirmed in the sheet`, async ({ page }) => {
+    test(`${lang}: a repeated meal is written at the amounts confirmed in the sheet`, async ({ page }) => {
         const w = WORDS[lang];
         await seed(page, emptySnapshot());
         await page.goto('#nutrition');

@@ -22,6 +22,7 @@ import { countWord, nt } from './i18n';
 import { keyOf } from './format';
 import { failureKind } from './errors';
 import { NUTRITION_SCOPE_EVENT } from '../../../lib/nutrition-bridge';
+import { NUTRITION_CHANGED_EVENT } from '../../../lib/nutrition-ports';
 
 export function NutritionCard({ lang, ports, onOpen, onAdd }: {
     lang: Lang; ports: NutritionPorts; onOpen: () => void; onAdd: () => void;
@@ -53,7 +54,14 @@ export function NutritionCard({ lang, ports, onOpen, onAdd }: {
     useEffect(() => {
         const onScope = () => setTick((n) => n + 1);
         window.addEventListener(NUTRITION_SCOPE_EVENT, onScope);
-        return () => window.removeEventListener(NUTRITION_SCOPE_EVENT, onScope);
+        /* And every write, wherever it was made: a target set on the log screen and
+           a tab change in the same breath must not leave this card reading a record
+           that changed after it mounted. */
+        window.addEventListener(NUTRITION_CHANGED_EVENT, onScope);
+        return () => {
+            window.removeEventListener(NUTRITION_SCOPE_EVENT, onScope);
+            window.removeEventListener(NUTRITION_CHANGED_EVENT, onScope);
+        };
     }, []);
 
     if (!show) return null;

@@ -86,6 +86,7 @@ export const T: Dict = {
     pgHistoryAll: ['Full history', 'السجل كامل'],
     pgWeek: ['week', 'أسبوع'],
     pgLastSession: ['The last session', 'آخر حصة'],
+    streakNone: ['No streak yet', 'مفيش أيام متتالية'],
     todayTitle: ['Your training', 'تدريبك'],
     exercisesTitle: ['Exercises', 'التمارين'],
     builderTitle: ['Workout builder', 'منشئ التمرين'],

@@ -308,12 +308,9 @@
 
 /* ---- the ring ---- */
 .ld-nt-sumcard { align-items: stretch; gap: 14px; }
-.ld-nt-ring { position: relative; width: 208px; max-width: 76vw; margin: 4px auto 0; aspect-ratio: 1; }
-.ld-nt-ring-svg { display: block; width: 100%; height: 100%; }
-.ld-nt-ring-mid {
-    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
-    justify-content: center; gap: 2px; text-align: center; padding: 0 22px;
-}
+.ld-nt-ringwrap { display: flex; justify-content: center; }
+.ld-nt-ringwrap.is-over .gb-ring-value { stroke: var(--ld-warn); }
+
 .ld-nt-ring-big { display: block; }
 .ld-nt-ring-big .ld-nt-num {
     font-family: var(--ds-font-display); font-size: 46px; font-weight: 700; line-height: 1;
@@ -356,6 +353,7 @@
 
 /* ---- the four meals, as one card of rows ---- */
 .ld-nt-meals { padding: 4px 0; gap: 0; overflow: hidden; }
+.gb-group .ld-nt-meal { padding: 0; }
 .ld-nt-meal { border-bottom: 1px solid var(--ld-line); }
 .ld-nt-meal:last-child { border-bottom: 0; }
 .ld-nt-mealrow { display: flex; align-items: center; gap: 2px; padding: 0 10px; }

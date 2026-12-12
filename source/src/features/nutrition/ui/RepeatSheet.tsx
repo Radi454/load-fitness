@@ -53,6 +53,10 @@ export function RepeatSheet({ open, onClose, lang, ports, todayKey, targetDate, 
         amountsNow.current = {};
     }, [open, todayKey]);
 
+    /* `ports` is deliberately not a dependency: the screen builds the ports object
+       on every render, so depending on it re-ran this effect and wiped the amounts
+       the person had just confirmed. The staged amounts belong to the open sheet
+       and the source day, and nothing else clears them. */
     useEffect(() => {
         if (!open) return;
         let alive = true;
@@ -65,7 +69,8 @@ export function RepeatSheet({ open, onClose, lang, ports, todayKey, targetDate, 
             .then((v) => { if (alive) { setView(v); setLoading(false); } })
             .catch(() => { if (alive) { setView(null); setLoading(false); setFailed(true); } });
         return () => { alive = false; };
-    }, [open, source, ports]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [open, source]);
 
     const amountOf = (row: LoggedEntry): number => {
         const edited = amountsNow.current[row.entry.id];

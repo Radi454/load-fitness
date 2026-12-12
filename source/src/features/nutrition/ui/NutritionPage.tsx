@@ -13,8 +13,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Lang } from '../../../lib/types';
 import type { MealSlot } from '../contracts';
-import { Btn, Card } from '../../../ui';
-import { Amount, CalorieRing, Failure, Toast } from './parts';
+import { Btn, Card, Group, PageTitle, Ring } from '../../../ui';
+import { Amount, Failure, Toast } from './parts';
 import { MacroCells, macroLabel } from './QuantityPicker';
 import { AddFoodSheet } from './AddFoodSheet';
 import { NUTRITION_SCOPE_EVENT } from '../../../lib/nutrition-bridge';
@@ -31,6 +31,7 @@ import { countWord, nt } from './i18n';
 import type { DayView, LoggedEntry, MealView, NutritionPorts, SavedMealView } from './ports';
 import { knownTotal } from './ports';
 import { failureKind } from './errors';
+import { NUTRITION_CHANGED_EVENT } from '../../../lib/nutrition-ports';
 
 type ToastState = { text: string; undo?: () => void } | null;
 
@@ -117,9 +118,11 @@ export function NutritionPage({ lang, ports, initialDate, openAddOnMount, onBack
         /* And when the account behind the storage changes: until this re-read the
            log on screen is the previous account's. */
         window.addEventListener(NUTRITION_SCOPE_EVENT, onSynced);
+        window.addEventListener(NUTRITION_CHANGED_EVENT, onSynced);
         return () => {
             window.removeEventListener('load:food-synced', onSynced);
             window.removeEventListener(NUTRITION_SCOPE_EVENT, onSynced);
+            window.removeEventListener(NUTRITION_CHANGED_EVENT, onSynced);
         };
     }, []);
 
@@ -163,13 +166,9 @@ export function NutritionPage({ lang, ports, initialDate, openAddOnMount, onBack
     ));
 
     return <>
-        <section className="ld-section">
-            <div className="ld-section-k">{nt(lang, 'cardKicker')}</div>
-            <div className="ld-section-t">
-                <span>{nt(lang, 'logTitle')}</span>
-                {onBack ? <button type="button" className="ld-mini-btn" onClick={onBack}>{nt(lang, 'back')}</button> : null}
-            </div>
-        </section>
+        <PageTitle title={nt(lang, 'logTitle')}
+            sub={view && !empty ? `${latin(view.totals.entries)} ${countWord(lang, view.totals.entries, 'item')}` : undefined}
+            onBack={onBack} backLabel={nt(lang, 'back')} />
 
         <div className="ld-nt-daynav">
             <button type="button" className="ld-nt-daynav-b" aria-label={nt(lang, 'prevDay')}
@@ -205,14 +204,16 @@ export function NutritionPage({ lang, ports, initialDate, openAddOnMount, onBack
         </Card> : null}
 
         {view ? <Card className="ld-nt-summary ld-nt-sumcard">
-            <CalorieRing ratio={hasTarget && kcal !== null ? kcal / (targetKcal as number) : null} over={over}>
+            <div className={`ld-nt-ringwrap${over ? ' is-over' : ''}`}>
+            <Ring progress={hasTarget && kcal !== null ? kcal / (targetKcal as number) : 0} size={216} stroke={16}>
                 <span className="ld-nt-ring-big">
                     <Amount lang={lang} value={hasTarget ? left : kcal} className="ld-nt-ring-num" />
                 </span>
                 <span className="ld-nt-ring-l">{nt(lang, hasTarget ? 'remainingKcal' : 'kcalEaten')}</span>
-            </CalorieRing>
+            </Ring>
+            </div>
 
-            <div className="ld-nt-ring-foot">
+            <div className="ld-nt-ring-foot ld-nt-card-kcal">
                 <Amount lang={lang} value={kcal} unit="kcal" className="ld-nt-card-big" />
                 {hasTarget
                     ? <>
@@ -258,7 +259,7 @@ export function NutritionPage({ lang, ports, initialDate, openAddOnMount, onBack
             <p className="ld-p">{nt(lang, 'noEntriesHint')}</p>
         </Card> : null}
 
-        {view ? <Card className="ld-nt-meals">
+        {view ? <Group>
             {view.meals.map((group) => {
                 const shown = isOpen(group);
                 return <section key={group.meal} className={`ld-nt-meal${shown ? ' is-open' : ''}`}>
@@ -328,7 +329,7 @@ export function NutritionPage({ lang, ports, initialDate, openAddOnMount, onBack
                     </div> : null}
                 </section>;
             })}
-        </Card> : null}
+        </Group> : null}
 
         {view ? <div className="ld-nt-page-actions">
             <Btn variant="primary" size="lg" full onClick={() => setAddOpen(true)}>

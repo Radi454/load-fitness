@@ -124,8 +124,22 @@ const specs = [
 
 /* A named file that yields no test is a hole in this suite, not a detail: Playwright
    drops an unmatched path without a word as long as another path matches. */
+/* One environment for both spawns, as in the local two-device script: listing loads
+ * every spec file, and a spec file refuses to load unless the run is configured, so
+ * a listing with a narrower env threw at import before it listed anything. */
+const hostedEnv = (extra = {}) => ({
+    ...process.env,
+    LOAD_STACK_URL: url,
+    LOAD_STACK_ANON_KEY: key,
+    LOAD_STACK_ACCOUNTS: accountsFile,
+    LOAD_SYNC_HOSTED: '1',
+    LOAD_SYNC_API_ONLY: '1',
+    LOAD_SYNC_SPECS: '1',
+    ...extra,
+});
+
 const listing = spawnSync(playwright, ['test', '--list', ...specs], {
-    cwd: sourceDir, encoding: 'utf8', env: { ...process.env, LOAD_SYNC_SPECS: '1' },
+    cwd: sourceDir, encoding: 'utf8', env: hostedEnv(),
 });
 const listed = `${listing.stdout ?? ''}${listing.stderr ?? ''}`;
 if (listing.status !== 0) {
@@ -143,16 +157,7 @@ if (silent.length) {
 const run = spawn(playwright, ['test', ...specs], {
     cwd: sourceDir,
     stdio: 'inherit',
-    env: {
-        ...process.env,
-        LOAD_BASE_URL: site.url,
-        LOAD_STACK_URL: url,
-        LOAD_STACK_ANON_KEY: key,
-        LOAD_STACK_ACCOUNTS: accountsFile,
-        LOAD_SYNC_HOSTED: '1',
-        LOAD_SYNC_API_ONLY: '1',
-        LOAD_SYNC_SPECS: '1',
-    },
+    env: hostedEnv({ LOAD_BASE_URL: site.url }),
 });
 
 const status = await new Promise((resolve) => {

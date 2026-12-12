@@ -106,13 +106,19 @@
 /* ---- the one action, fixed in thumb reach ---- */
 .gb-gym-space { height: 88px; flex: 0 0 auto; }
 .gb-gym-bar {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 31;
     max-width: 620px; margin: 0 auto;
     display: flex; gap: 10px; align-items: stretch;
     padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
     background: linear-gradient(to top, var(--ld-bg) 66%, rgba(244, 248, 252, 0));
 }
 [data-ld-theme=dark] .gb-gym-bar { background: linear-gradient(to top, var(--ld-bg) 66%, rgba(10, 17, 32, 0)); }
+/* A shell that still draws the four destinations during a session puts them over
+   the bottom edge, so the bar sits on top of them instead of under them. A shell
+   that hides the navigation for a session (the UI lane's) has no such element and
+   the bar returns to the edge on its own. */
+.ld-app:has(.ld-bottomnav) .gb-gym-bar { bottom: calc(62px + env(safe-area-inset-bottom, 0px)); }
+.ld-app:has(.ld-bottomnav) .gb-gym-toast { bottom: calc(146px + env(safe-area-inset-bottom, 0px)); }
 .gb-gym-primary {
     flex: 1 1 auto; min-height: 58px; border: 0; border-radius: 17px; cursor: pointer;
     color: var(--ld-on-accent); background: var(--ld-grad-primary);

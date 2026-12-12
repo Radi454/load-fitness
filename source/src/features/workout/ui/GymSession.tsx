@@ -131,7 +131,7 @@ export function GymSession({ view: v, actions: a, figure, exercise, saved, error
                     <span aria-hidden="true">ⓘ</span>
                 </button>
                 <div className="gb-gym-titles">
-                    <h2 className="gb-gym-name">{resting ? t('restTitle') : v.exerciseName}</h2>
+                    <h2 className="gb-gym-name ld-session-exname">{resting ? t('restTitle') : v.exerciseName}</h2>
                     {resting
                         ? null
                         : <div className="gb-gym-set ld-session-meta">

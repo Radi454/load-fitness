@@ -53,7 +53,10 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
     }
     const ck = clock.current;
     const startMs = ck.start + ck.offset;
-    const seconds = a ? Math.max(0, Math.floor(((ck.pausedAt ?? now) - startMs) / 1000)) : 0;
+    /* Paused is a fact in the state, not a flag in this component: a paused clock
+       that kept counting after a reopen would claim a duration nobody spent. */
+    const pausedAt = a?.setPausedAt ?? null;
+    const seconds = a ? Math.max(0, Math.floor(((pausedAt ?? now) - startMs) / 1000)) : 0;
 
     const showSaved = (draft: SetDraft, text: string) => {
         setSaved({ text, undo: gt(lang, 'undo'), draft });
@@ -88,7 +91,7 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
         saving: pending,
         groupLabel: ex ? gLabel(ex.group, lang) : '',
         history: db.sessions,
-        setClock: { seconds, running: startMs > 0, paused: ck.pausedAt !== null },
+        setClock: { seconds, running: startMs > 0, paused: pausedAt !== null },
     }) : null;
 
     /* The numbers for the set the person is on: the stored draft if they already
@@ -313,15 +316,16 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
     /* A pause on the set's clock. Measured mode also moves the stamp the log
        keeps, so the duration the set is saved with never counts the pause. */
     const pauseSet = () => {
-        if (ck.pausedAt !== null) return;
-        ck.pausedAt = Date.now();
+        if (pausedAt !== null) return;
+        db.pauseSetClock();
     };
     const resumeSet = () => {
-        if (ck.pausedAt === null) return;
-        const delta = Date.now() - ck.pausedAt;
-        ck.offset += delta;
-        ck.pausedAt = null;
-        if (measured) db.shiftSetStart(delta);
+        if (pausedAt === null) return;
+        /* The fast path's start lives in this screen, so its pause is taken out
+           here; the measured path's start is the state's and resumeSetClock moves
+           it. Both end with the pause out of the duration the log keeps. */
+        if (!a.setStartedAt) ck.offset += Date.now() - pausedAt;
+        db.resumeSetClock();
     };
 
     const swapList = entry ? swapOptions(entry.exId, db.settings.equipment, db.settings.level) : [];

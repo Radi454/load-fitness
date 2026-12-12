@@ -472,6 +472,23 @@ export function logSetTimed(
     return writeSet(withRest, now, patch, { startedAt, finishedAt });
 }
 
+/** «وقّف المؤقت»: the set's clock stops, and the fact that it stopped is part of the
+ *  state, so a reload lands on a stopped clock instead of one that ran on. */
+export function pauseSetClock(a: Active, now: number): Active {
+    if (a.setPausedAt !== null && a.setPausedAt !== undefined) return a;
+    return { ...a, setPausedAt: now };
+}
+
+/** «كمّل المؤقت»: the paused time is taken out of the set's own duration, so the
+ *  log keeps the work and never the pause. */
+export function resumeSetClock(a: Active, now: number): Active {
+    const pausedAt = a.setPausedAt;
+    if (pausedAt === null || pausedAt === undefined) return a;
+    const shift = Math.max(0, now - pausedAt);
+    const startedAt = a.setStartedAt === null || a.setStartedAt === undefined ? a.setStartedAt : a.setStartedAt + shift;
+    return { ...a, setStartedAt: startedAt, setPausedAt: null };
+}
+
 /** A pause on a measured set: its start moves forward by the time that passed, so
  *  the duration the log keeps is the work and never the pause. */
 export function shiftSetStart(a: Active, deltaMs: number): Active {

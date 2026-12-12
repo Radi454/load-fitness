@@ -165,7 +165,11 @@ test('Pause keeps the confirmed set on disk', async ({ page }) => {
   await writesSettled(page);
 
   const after = await readSnapshot(page);
-  expect(after?.active?.pausedLeft, 'the timer is paused').not.toBeNull();
+  /* The paused clock is a fact in the state now, under its own name: `pausedLeft`
+     is the rest deadline's pause and belongs to the rest, not to the set's clock. */
+  /* `not.toBeNull()` passed on `undefined`, so this asserts the type: a missing
+     field must fail, not slip through. */
+  expect(typeof after?.active?.setPausedAt, 'the timer is paused').toBe('number');
   expect(doneInFirstEntry(after), 'the set that was already on disk is still there').toBe(1);
 
   await page.reload();

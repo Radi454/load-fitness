@@ -128,6 +128,10 @@ export type Active = {
        Null in the fast path, which is what makes a set «غير مقاس». */
     setStartedAt?: number | null;
     setFinishedAt?: number | null;
+    /* When the set's clock was paused, if it is paused now. Stored, not kept in the
+       component: a paused clock that keeps counting after a reopen is a lie about
+       the set's duration. */
+    setPausedAt?: number | null;
     /* When the rest that is running now began, and which set it belongs to. The
        exercise index is part of it: the rest after the last set of an exercise
        belongs to that exercise's set, not to the first set of the next one. */

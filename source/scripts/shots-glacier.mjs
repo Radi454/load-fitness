@@ -37,6 +37,11 @@ const PROD = process.env.PROD === '1';
 const SCREENS = (process.env.SCREENS
     || 'today,plans,progress,nutrition,session,rest,info,summary').split(',').filter(Boolean);
 const CHROME = process.env.CHROME || '/usr/bin/google-chrome';
+/* Seeding a published preview: the dev parameters do not exist in a production
+   bundle, so the fixture goes straight into the app's own IndexedDB under the
+   name that build uses (preview builds carry the -preview suffix). */
+const SEED = process.env.SEED === '1' || PROD;
+const DB_SUFFIX = process.env.DB_SUFFIX ?? (process.env.BASE && /load-fitness-preview/.test(process.env.BASE) ? '-preview' : '');
 
 const { chromium } = await import('playwright-core');
 const { startServer } = await import(path.join(WORKTREE, 'scripts', 'serve.mjs'));
@@ -50,11 +55,16 @@ const W = {
         progress: { en: 'Progress', ar: 'التقدّم' },
         nutrition: { en: 'Nutrition', ar: 'التغذية' },
     },
-    startWorkout: { en: /^start workout$/i, ar: /^ابدأ التمرين$/ },
+    /* A profile with a plan offers Start workout; one without a plan offers Quick
+       start by that name (the UI lane's own fix). Either one starts a session. */
+    startWorkout: { en: /^(start workout|quick start)$/i, ar: /^(ابدأ التمرين|بداية سريعة)$/ },
+    resume: { en: /^continue your workout$/i, ar: /^كمّل تمرينك$/ },
     logSet: { en: /^log set$/i, ar: /^سجّل المجموعة$/ },
     startSet: { en: /^start set$/i, ar: /^ابدأ المجموعة$/ },
     howTo: { en: /^how to do it$/i, ar: /^طريقة الأداء$/ },
     summary: { en: /^session summary$/i, ar: /^ملخص الحصة$/ },
+    more: { en: /^more$/i, ar: /^المزيد$/ },
+    finish: { en: /^finish session$/i, ar: /^إنهاء الحصة$/ },
     close: { en: /^close$/i, ar: /^قفل$/ },
 };
 
@@ -88,6 +98,66 @@ async function newPage(width, lang) {
     return { ctx, page, consoleErrors };
 }
 
+/* One snapshot: a profile with a running session on the bench press, rest at
+   five minutes so the countdown is on screen when the shutter opens. */
+function fixture(lang) {
+    const now = Date.now();
+    const set = (reps) => ({ reps, weight: 0, rir: 2, at: 0, done: false, kind: 'work' });
+    return {
+        settings: {
+            lang, theme: 'light', unit: 'kg', defaultRest: 120, activeSet: 40, sound: false, vibrate: false,
+            barStep: 2.5, equipment: ['barbell', 'dumbbell', 'bench', 'machine', 'cable', 'pullup-bar', 'kettlebell', 'band', 'bodyweight'],
+            place: 'gym', timeMin: 45, level: 'beginner', onboarded: true, planId: null, planDay: 0, planCycle: 1,
+            defaultWeight: 20, defaultReps: 10, measureSetTime: false,
+        },
+        sessions: [{
+            id: 'fixture-finished', at: now - 86_400_000, end: now - 86_400_000 + 2_700_000, name: 'Fixture session',
+            entries: [
+                { exId: 'bench-press', target: [8, 10], rest: 120, active: 40, sets: [
+                    { reps: 8, weight: 60, rir: 2, at: now - 86_400_000, done: true, kind: 'work' },
+                    { reps: 8, weight: 62.5, rir: 2, at: now - 86_400_000, done: true, kind: 'work' },
+                ] },
+            ],
+        }],
+        templates: [], body: [], checkins: [], cardio: [],
+        active: {
+            session: {
+                id: 'fixture-running', at: now - 600_000, name: 'Fixture running',
+                entries: [
+                    { exId: 'bench-press', target: [8, 12], rest: 300, active: 40, sets: [set(10), set(10), set(10), set(10)] },
+                    { exId: 'barbell-row', target: [8, 12], rest: 300, active: 40, sets: [set(10), set(10)] },
+                ],
+            },
+            ex: 0, set: 0, phase: 'ready', endsAt: null, pausedLeft: null, startedAt: now - 600_000,
+        },
+        updatedAt: now,
+    };
+}
+
+async function seedProfile(page, lang) {
+    await page.goto(ROOT, { waitUntil: 'load' });
+    await page.waitForSelector('.ld-tabs, .ld-mast', { timeout: 30000 });
+    await page.waitForTimeout(900);
+    await page.evaluate(async ({ name, snapshot }) => {
+        const db = await new Promise((resolve, reject) => {
+            const req = indexedDB.open(name, 1);
+            req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('state')) req.result.createObjectStore('state'); };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+        });
+        await new Promise((resolve, reject) => {
+            const tx = db.transaction('state', 'readwrite');
+            tx.objectStore('state').put(snapshot, 'snapshot');
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+        });
+        db.close();
+    }, { name: `load-db${DB_SUFFIX}`, snapshot: fixture(lang) });
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForSelector('.ld-tabs, .ld-mast', { timeout: 30000 });
+    await page.waitForTimeout(400);
+}
+
 function url(tab, lang) {
     const dev = PROD ? '' : 'dev=1&seed=1&onboarded=1&';
     return `${ROOT}?${dev}lang=${lang}&tab=${tab}#${tab}`;
@@ -102,6 +172,12 @@ async function capture(page, name, lang, width, extra = {}) {
 }
 
 async function goto(page, tab, lang) {
+    if (SEED) {
+        await seedProfile(page, lang);
+        await page.evaluate((t) => { window.location.hash = t; }, tab);
+        await page.waitForTimeout(400);
+        return;
+    }
     await page.goto(url(tab, lang), { waitUntil: 'load' });
     await page.waitForSelector('.ld-tabs, .ld-mast', { timeout: 20000 });
     await page.waitForTimeout(350);
@@ -128,8 +204,12 @@ async function pass(lang, width) {
     const { ctx, page, consoleErrors } = await newPage(width, lang);
     try {
         await goto(page, 'today', lang);
-        const start = page.getByRole('button', { name: W.startWorkout[lang] }).first();
-        await start.click({ timeout: 15000 });
+        if (SEED) {
+            await page.getByRole('button', { name: W.resume[lang] }).first().click({ timeout: 15000 });
+        } else {
+            const start = page.getByRole('button', { name: W.startWorkout[lang] }).first();
+            await start.click({ timeout: 15000 });
+        }
         await page.waitForSelector('[data-gym="set"]', { timeout: 20000 });
         await page.waitForTimeout(500);
 
@@ -156,7 +236,16 @@ async function pass(lang, width) {
         if (only('rest')) await capture(page, 'rest', lang, width, { errors: consoleErrors.splice(0) });
 
         if (only('summary')) {
-            await page.getByRole('button', { name: W.summary[lang] }).first().click({ timeout: 10000 });
+            /* The summary is behind the More menu on the redesigned screen: the
+               menu's Finish session is what opens it. */
+            const direct = page.getByRole('button', { name: W.summary[lang] }).first();
+            if (await direct.count()) {
+                await direct.click({ timeout: 8000 });
+            } else {
+                await page.getByRole('button', { name: W.more[lang] }).first().click({ timeout: 8000 });
+                await page.waitForTimeout(350);
+                await page.getByRole('button', { name: W.finish[lang] }).first().click({ timeout: 8000 });
+            }
             await page.waitForSelector('[data-gym="summary-session"]', { timeout: 10000 });
             await page.waitForTimeout(450);
             await capture(page, 'summary', lang, width, { errors: consoleErrors.splice(0) });

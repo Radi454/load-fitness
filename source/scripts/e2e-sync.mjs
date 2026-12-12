@@ -49,32 +49,6 @@ const specs = [
     'tests/sync-restore-account-switch.spec.ts',
 ];
 
-/* Playwright drops a path that matches no test without a word as long as some other
- * path matches, so a file that was renamed, never landed, or lost its last test would
- * leave this suite quietly smaller while its name still read as coverage. Ask
- * Playwright what each named file yields, and refuse to start if a named file yields
- * nothing. */
-const listing = spawnSync(playwright, ['test', '--list', ...specs], {
-    cwd: sourceDir,
-    encoding: 'utf8',
-    env: { ...process.env, LOAD_SYNC_SPECS: '1' },
-});
-const listed = `${listing.stdout ?? ''}${listing.stderr ?? ''}`;
-if (listing.status !== 0) {
-    console.error(`# could not list the named specs (exit ${listing.status}):`);
-    console.error(listed.trim());
-    process.exit(listing.status ?? 1);
-}
-/* Playwright prints each listed test as `<path from testDir>:<line>:<column> › name`,
- * so the file is matched by its own name, not by the path this script typed. */
-const silent = specs.filter((file) => !listed.includes(`${path.basename(file)}:`));
-if (silent.length) {
-    console.error(`# named spec files that yield no tests: ${silent.join(', ')}`);
-    console.error('# Playwright drops a named path that matches nothing without a word, so this run refuses to start.');
-    process.exit(1);
-}
-console.log(`# named specs: ${specs.length} files, every one yields at least one test`);
-
 const build = spawnSync(process.execPath, ['scripts/build.mjs'], { cwd: sourceDir, stdio: 'inherit' });
 if (build.status !== 0) process.exit(build.status ?? 1);
 
@@ -112,6 +86,48 @@ if (!fixture) {
 }
 console.log(`# stack ${fixture.url}, accounts a and b created by the Auth server`);
 
+/* One environment for both spawns. Listing loads every spec file, and a spec file
+ * refuses to load unless the run is configured, so a listing with a narrower env
+ * threw at import and the job failed before it listed a single test. Handing the
+ * same object to both spawns is what keeps them from drifting apart again. */
+const syncEnv = (extra = {}) => ({
+    ...process.env,
+    LOAD_STACK_URL: fixture.url,
+    LOAD_STACK_ANON_KEY: fixture.anonKey,
+    LOAD_SYNC_DATABASE_URL: fixture.databaseUrl,
+    /* The two-device specs are kept out of the default run (they need the stack
+       this script starts), so the script that does start them has to say so.
+       Without this, `npm run test:e2e:sync` on its own reports "No tests found". */
+    LOAD_SYNC_SPECS: '1',
+    ...extra,
+});
+
+/* Playwright drops a path that matches no test without a word as long as some other
+ * path matches, so a file that was renamed, never landed, or lost its last test would
+ * leave this suite quietly smaller while its name still read as coverage. Ask
+ * Playwright what each named file yields, and refuse to start if a named file yields
+ * nothing. */
+const listing = spawnSync(playwright, ['test', '--list', ...specs], {
+    cwd: sourceDir,
+    encoding: 'utf8',
+    env: syncEnv(),
+});
+const listed = `${listing.stdout ?? ''}${listing.stderr ?? ''}`;
+if (listing.status !== 0) {
+    console.error(`# could not list the named specs (exit ${listing.status}):`);
+    console.error(listed.trim());
+    process.exit(listing.status ?? 1);
+}
+/* Playwright prints each listed test as `<path from testDir>:<line>:<column> › name`,
+ * so the file is matched by its own name, not by the path this script typed. */
+const silent = specs.filter((file) => !listed.includes(`${path.basename(file)}:`));
+if (silent.length) {
+    console.error(`# named spec files that yield no tests: ${silent.join(', ')}`);
+    console.error('# Playwright drops a named path that matches nothing without a word, so this run refuses to start.');
+    process.exit(1);
+}
+console.log(`# named specs: ${specs.length} files, every one yields at least one test`);
+
 const site = await startServer({ root: repoRoot });
 console.log(`# site ${site.url}`);
 
@@ -120,18 +136,7 @@ console.log(`# site ${site.url}`);
 const run = spawn(playwright, ['test', ...specs], {
     cwd: sourceDir,
     stdio: 'inherit',
-    env: {
-        ...process.env,
-        LOAD_BASE_URL: site.url,
-        LOAD_STACK_URL: fixture.url,
-        LOAD_STACK_ANON_KEY: fixture.anonKey,
-        LOAD_STACK_ACCOUNTS: accountsFile,
-        LOAD_SYNC_DATABASE_URL: fixture.databaseUrl,
-        /* The two-device specs are kept out of the default run (they need the stack
-           this script starts), so the script that does start them has to say so.
-           Without this, `npm run test:e2e:sync` on its own reports "No tests found". */
-        LOAD_SYNC_SPECS: '1',
-    },
+    env: syncEnv({ LOAD_BASE_URL: site.url, LOAD_STACK_ACCOUNTS: accountsFile }),
 });
 
 const status = await new Promise((resolve) => {

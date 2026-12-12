@@ -7,6 +7,15 @@ import { DB_SUFFIX } from '../src/lib/features';
  * storage suffix), object store `state`, key `snapshot` (source/src/lib/storage.ts). The tests seed that record directly so
  * they never depend on the app's own development hooks (the thing under test) and
  * never depend on the UI language stored in the profile.
+ *
+ * THE RULE FOR EVERY SPEC THAT WRITES. After a tap that writes, wait on the value
+ * that changes, never on the tap returning and never on a different signal that
+ * happens to move first. Two reds in one night came from breaking this: a day
+ * total read at the instant of the save instead of polled until it reached 700,
+ * and a stored count read immediately after a reload while the device write was
+ * still debounced, so the assertion raced the write. Use expect.poll on the real
+ * readout, and if a wait feels necessary, ask what value is actually being written
+ * and wait on that one.
  */
 
 /* The names the build under test actually uses. Production leaves them alone;

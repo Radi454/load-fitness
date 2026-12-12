@@ -44,9 +44,22 @@ const L = {
   finishSession: { en: /^(finish session|finish workout)$/i, ar: /^إنهاء الحصة$/ },
   resume: { en: /^continue your workout$/i, ar: /^كمّل تمرينك$/ },
   quickStart: { en: /^quick start$/i, ar: /^بداية سريعة$/ },
-  /* Today's plan card starts the session directly: no overview in between on this
-     branch. The pre-session overview is a separate redesign deliverable. */
-  startPlan: { en: /^start next session$/i, ar: /^ابدأ الحصة التالية$/ },
+  /* Today's hero starts the session directly: no overview in between on this branch.
+     The pre-session overview is a separate redesign deliverable.
+     The design branch renamed this control: it read "Start next session" up to
+     502332a and reads "Start workout" (startNow) from the design head on. The old
+     name is deliberately NOT kept as a fallback: a pattern that matches either name
+     would pass on a screen that still shows the old one and hide the next rename.
+     The Today control names live here, in one place, because seven of them moved at
+     once and finding that out one red at a time cost an hour. */
+  startPlan: { en: /^start workout$/i, ar: /^ابدأ التمرين$/ },
+  /* Today's week preview is NOT a Today control any more: it was a link to the Plans
+     tab, and it still exists with the same name on the plan card, on #plans. A spec
+     that drives it has to be on that route first. */
+  weekPreview: { en: /^week preview$/i, ar: /^معاينة الأسبوع$/ },
+  /* Today's own preview control, which only exists inside the active-session hero
+     and opens the next session sheet, not the week sheet. */
+  previewNext: { en: /^preview the next session$/i, ar: /^شوف الحصة الجاية$/ },
   /* Inside the running session: the control that opens the summary sheet. It is not
      the plan card's control, and it is not the last set's Finish session. */
   openSummary: { en: /^session summary$/i, ar: /^ملخص الحصة$/ },

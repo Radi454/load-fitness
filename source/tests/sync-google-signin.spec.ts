@@ -130,8 +130,16 @@ async function backFromGoogle(page: Page): Promise<void> {
 async function signedInAs(page: Page): Promise<string> {
     const card = syncCard(page);
     await expect(card.getByText('Signed in as')).toBeVisible({ timeout: 45_000 });
-    const line = await card.locator('.ld-kv b').first().innerText();
-    return line.trim();
+    /* The row that says who, named by its own label rather than by position. The
+       card's other row is the sync state, so reading `.ld-kv b` first would answer
+       with whatever happened to be on top: it used to be the project URL, and it is
+       the state line once that went. A helper that reads by position can pass on a
+       card it does not describe. */
+    const who = card
+        .locator('.ld-kv > div', { has: page.locator('span', { hasText: 'Signed in as' }) })
+        .locator('b');
+    await expect(who).toHaveCount(1);
+    return (await who.innerText()).trim();
 }
 
 async function storedSession(page: Page): Promise<{ userId?: string; email?: string | null } | null> {

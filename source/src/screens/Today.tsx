@@ -134,7 +134,7 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
             kicker={t('freeSession')}
             title={sessionName(sessionEntries, lang)}
             meta={`${countPhrase(lang, sessionEntries.length, 'exercise')} · ${t('aboutMin')} ${countPhrase(lang, minutes, 'minute')}`}
-            action={<Cta onClick={() => startSession(sessionEntries, sessionName(sessionEntries, lang))} ariaLabel={t('startNow')}>{t('startNow')}<Icon name="chevron" size={16} /></Cta>}
+            action={<Cta onClick={() => startSession(sessionEntries, sessionName(sessionEntries, lang))} ariaLabel={t('quickStart')}>{t('quickStart')}<Icon name="chevron" size={16} /></Cta>}
         /> : null}
 
         <WeekStrip title={t('thisWeek')} days={weekDays} note={weekNote} />

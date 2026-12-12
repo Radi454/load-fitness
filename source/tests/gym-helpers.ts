@@ -62,7 +62,12 @@ const L = {
   previewNext: { en: /^preview the next session$/i, ar: /^شوف الحصة الجاية$/ },
   /* Inside the running session: the control that opens the summary sheet. It is not
      the plan card's control, and it is not the last set's Finish session. */
-  openSummary: { en: /^session summary$/i, ar: /^ملخص الحصة$/ },
+  /* The running screen no longer carries a 'Session summary' control: the
+     reference gives the set screen one primary action and puts swap, skip and
+     finish behind ⋯. The summary is the same sheet, reached one step further in,
+     and `tap(..., 'openSummary')` walks that path so every call site keeps
+     reading as "open the summary". */
+  openSummary: { en: /^finish session$/i, ar: /^إنهاء الحصة$/ },
   lastTime: { en: /^last time/i, ar: /^آخر مرة/ },
   customWeight: { en: /^custom weight$/i, ar: /^وزن مخصص$/ },
   customReps: { en: /^custom reps$/i, ar: /^عدد مخصص$/ },
@@ -96,6 +101,13 @@ export async function tapSheet(page: Page, lang: Lang, key: LabelKey): Promise<v
 }
 
 export async function tap(page: Page, lang: Lang, key: LabelKey): Promise<void> {
+  if (key === 'openSummary') {
+    await page.getByRole('button', { name: lang === 'ar' ? /^المزيد$/ : /^more$/i }).first().click();
+    const row = page.locator('.ld-sheet').last().getByRole('button', { name: L.openSummary[lang] }).first();
+    await expect(row, 'the ⋯ menu offers Finish session, which opens the summary').toBeVisible();
+    await row.click();
+    return;
+  }
   const control = action(page, lang, key);
   await expect(control, `${key} is on screen`).toBeVisible();
   await expect(control, `${key} is enabled`).toBeEnabled();

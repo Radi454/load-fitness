@@ -143,6 +143,72 @@ for (const width of [360, 390]) {
     }
 }
 
+/* 5. a device that already holds records, pressing Google: the records are still
+ *    there afterwards, on the same database, and nothing was written to the project.
+ *    (Whether the account then shows them needs a real session; that is the stub
+ *    suite's case, not this one.) */
+const deviceState = (page) => page.evaluate(async () => {
+    const list = indexedDB.databases ? await indexedDB.databases() : [];
+    const names = list.map((d) => d.name || '').filter((n) => n.indexOf('load-db') === 0).sort((a, b) => a.length - b.length);
+    const name = names[0] ?? null;
+    if (!name) return { name: null, sessions: 0, sets: 0 };
+    const db = await new Promise((resolve, reject) => {
+        const req = indexedDB.open(name, 1);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+    const store = db.objectStoreNames.contains('meta') ? 'meta' : 'state';
+    const snap = await new Promise((resolve) => {
+        const tx = db.transaction(store, 'readonly');
+        const req = tx.objectStore(store).get('snapshot');
+        req.onsuccess = () => resolve(req.result ?? null);
+        req.onerror = () => resolve(null);
+    });
+    db.close();
+    const finished = snap?.sessions ?? [];
+    const open = snap?.active?.session ? [snap.active.session] : [];
+    const all = [...finished, ...open];
+    const sessions = all.length;
+    const sets = all.flatMap((s) => (s.entries ?? []).flatMap((e) => e.sets ?? [])).length;
+    return { name, sessions, sets };
+});
+{
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    const writes = [];
+    await page.route('**/rest/v1/**', (route) => {
+        const m = route.request().method();
+        if (!['GET', 'HEAD', 'OPTIONS'].includes(m)) writes.push(`${m} ${route.request().url()}`);
+        return route.continue();
+    });
+    await page.route('**/auth/v1/authorize**', (route) => route.abort());
+    await page.goto(BASE, { waitUntil: 'load' });
+    await page.waitForTimeout(1500);
+    const skip = page.getByRole('button', { name: 'Skip', exact: true });
+    if (await skip.count()) await skip.first().click();
+    await page.getByRole('button', { name: 'Quick start' }).click();
+    await page.getByRole('button', { name: 'Log set' }).click();
+    await page.waitForTimeout(1500);
+    const before = await deviceState(page);
+    if (before.sessions === 1 && before.sets >= 1) ok('a device can hold its own records before any sign-in', `${before.name}: ${before.sessions} session, ${before.sets} set(s)`);
+    else bad('a device can hold its own records before any sign-in', JSON.stringify(before));
+
+    await page.locator('button.ld-mast-settings').click();
+    await page.locator('.ld-card', { has: page.locator('.ld-card-h', { hasText: 'Sync' }) }).getByRole('button', { name: 'Continue with Google' }).click();
+    await page.waitForTimeout(2000);
+    /* The press leaves this origin for Google; the route stops it there, so the tab
+       is on an error page with no storage. Come back to the build and read what the
+       device kept. */
+    await page.goto(BASE, { waitUntil: 'load' });
+    await page.waitForTimeout(2500);
+    const after = await deviceState(page);
+    if (after.name === before.name && after.sessions === before.sessions && after.sets === before.sets) ok('pressing Google leaves those records exactly as they were', JSON.stringify(after));
+    else bad('pressing Google leaves those records exactly as they were', `before ${JSON.stringify(before)} after ${JSON.stringify(after)}`);
+    if (writes.length === 0) ok('nothing on that device was written to the project', 'no write requests');
+    else bad('nothing on that device was written to the project', JSON.stringify(writes.slice(0, 3)));
+    await context.close();
+}
+
 console.log(results.join('\n'));
 console.log(JSON.stringify(shots, null, 1));
 await browser.close();

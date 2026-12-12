@@ -124,3 +124,28 @@
         --ld-dur-slow: 0s;
     }
 }
+
+/* ---- the second pass: what tonight's reference adds ------------------------
+   The reference draws one card per screen, a calm panel behind the photo, a
+   pill for a value under the thumb, and a ring for a countdown. These are the
+   only new names it needs; every one of them is a role, not a colour. */
+:root {
+    /* a calm panel inside a white card: the photo sits on this, not on the page */
+    --ld-calm: var(--gb-glacier);
+    --ld-calm-2: #EAF4FF;
+
+    /* the accent, used the way the reference uses it: one live dot, never a fill */
+    --ld-live: var(--gb-aqua);
+    --ld-live-soft: rgba(41, 217, 236, .16);
+
+    /* the big card and the ring */
+    --ld-radius-xl: 28px;
+    --ld-ring: 236px;
+    --ld-ring-track: #E4EFFC;
+}
+[data-ld-theme=dark] {
+    --ld-calm: #16233A;
+    --ld-calm-2: #12203A;
+    --ld-live-soft: rgba(41, 217, 236, .20);
+    --ld-ring-track: #22314C;
+}

@@ -163,6 +163,7 @@ export function Icon({ name, size = 28 }: { name: string; size?: number }) {
         bolt: <><path d="M13.5 3L6 13.2h4.6L9.8 21l7.6-10.3h-4.6z" {...S} /></>,
         dumbbell: <><path d="M4 9.5v5M7 7.5v9M17 7.5v9M20 9.5v5M7 12h10" {...S} /></>,
         chevron: <><path d="M9.5 5.5L16 12l-6.5 6.5" {...S} /></>,
+        chevronDown: <><path d="M5.5 9.5L12 16l6.5-6.5" {...S} /></>,
         arrowUp: <><path d="M12 19V5M6.5 10.5L12 5l5.5 5.5" {...S} /></>,
         spark: <><path d="M12 4l1.8 5.2L19 11l-5.2 1.8L12 18l-1.8-5.2L5 11l5.2-1.8z" {...S} /></>,
     };
@@ -325,4 +326,115 @@ export function IconBtn({ icon, label, onClick, dot }: { icon: string; label: st
         <Icon name={icon} size={20} />
         {dot ? <span className="gb-bell-dot" aria-hidden="true" /> : null}
     </button>;
+}
+
+/* ---------------------------------------------------------------------------
+   Glacier Blue, second pass. Tonight's reference fixes the shapes: a light
+   card for the session with the photo on a calm panel, one pill for a value
+   under the thumb, and a ring for a countdown. Everything here reads a token
+   from theme.css; none of it invents a colour or a radius.
+   ------------------------------------------------------------------------- */
+
+/** The page title. One strong line, and one quiet line under it when the screen
+ *  has something true to say there. A back control is the shell's, not a tab's. */
+export function PageTitle({ title, sub, backLabel, onBack }: { title: string; sub?: string; backLabel?: string; onBack?: () => void }) {
+    return <header className="gb-page">
+        {onBack ? <button type="button" className="gb-back" onClick={onBack} aria-label={backLabel || title}>
+            <Icon name="chevron" size={18} />
+        </button> : null}
+        <div className="gb-page-txt">
+            <h1 className="gb-page-t">{title}</h1>
+            {sub ? <div className="gb-page-s">{sub}</div> : null}
+        </div>
+    </header>;
+}
+
+/** The one card a destination leads with: what the session is, how long it
+ *  takes, and the single press that starts or continues it. The photo sits on a
+ *  calm panel so the card stays light and the words keep their contrast. */
+export function SessionCard({ kicker, title, meta, image, imageAlt, action, live }: {
+    kicker?: string; title: string; meta?: React.ReactNode;
+    image?: string; imageAlt?: string; action?: React.ReactNode; live?: boolean;
+}) {
+    return <section className={`gb-session${live ? ' is-live' : ''}`}>
+        <div className="gb-session-txt">
+            {kicker ? <div className="gb-session-k">
+                {live ? <span className="gb-live" aria-hidden="true" /> : null}
+                <span>{kicker}</span>
+            </div> : null}
+            <h2 className="gb-session-t">{title}</h2>
+            {meta ? <div className="gb-session-m">{meta}</div> : null}
+            {action ? <div className="gb-session-a">{action}</div> : null}
+        </div>
+        {image ? <div className="gb-session-art">
+            <img src={image} alt={imageAlt || ''} loading="eager" decoding="async" />
+        </div> : null}
+    </section>;
+}
+
+/** A countdown, or the number a set is about. Latin digits, isolated so a
+ *  right-to-left line cannot reorder them. */
+export function Clock({ value, label, size = 'lg' }: { value: string; label?: string; size?: 'lg' | 'md' }) {
+    return <div className={`gb-clock is-${size}`}>
+        <div className="gb-clock-v" dir="ltr">{value}</div>
+        {label ? <div className="gb-clock-l">{label}</div> : null}
+    </div>;
+}
+
+/** The ring a countdown sits in. `progress` runs 0 to 1, clockwise from the top. */
+export function Ring({ progress, children, size = 236, stroke = 14 }: {
+    progress: number; children?: React.ReactNode; size?: number; stroke?: number;
+}) {
+    const r = (size - stroke) / 2;
+    const c = 2 * Math.PI * r;
+    const share = Math.max(0, Math.min(1, progress));
+    return <div className="gb-ring" style={{ width: size, height: size }}>
+        <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden="true">
+            <circle className="gb-ring-track" cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} />
+            <circle className="gb-ring-value" cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke}
+                strokeLinecap="round" strokeDasharray={`${(c * share).toFixed(2)} ${c.toFixed(2)}`}
+                transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+        </svg>
+        {children ? <div className="gb-ring-in">{children}</div> : null}
+    </div>;
+}
+
+/** A value that opens a picker: weight, reps, a duration. The whole pill is the
+ *  target, and the chevron says it opens something. */
+export function ValuePill({ value, unit, onClick, ariaLabel, disabled }: {
+    value: React.ReactNode; unit?: string; onClick?: () => void; ariaLabel: string; disabled?: boolean;
+}) {
+    return <button type="button" className="gb-value" onClick={onClick} disabled={disabled} aria-label={ariaLabel}>
+        <span className="gb-value-v" dir="ltr">{value}</span>
+        {unit ? <span className="gb-value-u">{unit}</span> : null}
+        <Icon name="chevronDown" size={16} />
+    </button>;
+}
+
+/** A row inside a group: an icon, what it is, and where it goes. */
+export function Row({ icon, title, meta, value, onClick, staticRow }: {
+    icon?: string; title: string; meta?: string; value?: React.ReactNode; onClick?: () => void; staticRow?: boolean;
+}) {
+    const inner = <>
+        {icon ? <span className="gb-row-i"><Icon name={icon} size={19} /></span> : null}
+        <span className="gb-row-txt">
+            <span className="gb-row-t">{title}</span>
+            {meta ? <span className="gb-row-m">{meta}</span> : null}
+        </span>
+        {value ? <span className="gb-row-v">{value}</span> : null}
+        {onClick ? <span className="gb-chev"><Icon name="chevron" size={16} /></span> : null}
+    </>;
+    if (staticRow || !onClick) return <div className="gb-row is-static">{inner}</div>;
+    return <button type="button" className="gb-row" onClick={onClick}>{inner}</button>;
+}
+
+/** Rows on one surface: a hairline between them, nothing else. */
+export function Group({ title, children, action }: { title?: string; children: React.ReactNode; action?: React.ReactNode }) {
+    return <section className="gb-group">
+        {title || action ? <div className="gb-group-h">
+            {title ? <span className="gb-group-t">{title}</span> : null}
+            {action}
+        </div> : null}
+        {children}
+    </section>;
 }

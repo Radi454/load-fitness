@@ -493,26 +493,22 @@ body { background: var(--ld-bg); }
    The palette is the approved set. Nothing here redefines a shared primitive:
    every rule is scoped to a gx- class or to a gx- container.
    ========================================================================= */
+/* The workout surfaces were built against their own copy of the palette before
+   the token layer existed. They keep their names and read the tokens: one
+   palette, one set of radii, one shadow. The only value that moves is the
+   secondary ink (#5A6B85 -> #3B4C68), which is the shared muted navy. */
 :root {
-    --gx-ice: #F4F8FC;
-    --gx-glacier: #DCEEFF;
-    --gx-sky: #60B5FF;
-    --gx-electric: #087BFF;
-    --gx-aqua: #29D9EC;
-    --gx-navy: #101D35;
-    --gx-line: #E3EDF8;
-    --gx-ink2: #5A6B85;
-    --gx-r: 22px;
-    --gx-shadow: 0 10px 26px rgba(16, 29, 53, .07);
-    --gx-gloss: linear-gradient(180deg, #60B5FF 0%, #087BFF 100%);
-}
-[data-ld-theme=dark] {
-    --gx-ice: #0B1220;
-    --gx-line: #22374F;
-    --gx-ink2: #9EB2CB;
-    --gx-navy: #EAF2FB;
-    --gx-glacier: #14253C;
-    --gx-shadow: 0 10px 26px rgba(0, 0, 0, .45);
+    --gx-ice: var(--ld-bg);
+    --gx-glacier: var(--ld-calm);
+    --gx-sky: var(--gb-sky);
+    --gx-electric: var(--ld-accent);
+    --gx-aqua: var(--ld-live);
+    --gx-navy: var(--ld-ink);
+    --gx-line: var(--ld-line);
+    --gx-ink2: var(--ld-ink-2);
+    --gx-r: var(--ld-radius);
+    --gx-shadow: var(--ld-shadow);
+    --gx-gloss: var(--ld-grad-primary);
 }
 
 /* ---- muscle picker ---- */
@@ -686,3 +682,159 @@ body { background: var(--ld-bg); }
    language, and it says nothing the two buttons do not already say. */
 .ld-or { display: flex; align-items: center; gap: 10px; color: var(--ld-ink-3); font-size: 11.5px; }
 .ld-or::before, .ld-or::after { content: ''; flex: 1 1 auto; height: 1px; background: var(--ld-line); }
+
+/* ============================================================================
+   Glacier Blue, second pass — the shapes tonight's reference fixes.
+   One card per screen; the photo on a calm panel; a pill for a value; a ring
+   for a countdown. Tokens only: no colour is written here that theme.css does
+   not name.
+   ========================================================================== */
+
+/* ---- page title ---------------------------------------------------------- */
+.gb-page { display: flex; align-items: flex-start; gap: 10px; padding: 4px 2px 2px; }
+.gb-page-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.gb-page-t {
+    font-family: var(--ds-font-display); font-size: 30px; font-weight: 700;
+    letter-spacing: -.03em; line-height: 1.1; color: var(--ld-ink); margin: 0;
+}
+.gb-page-s { font-size: 13px; color: var(--ld-ink-3); }
+.gb-back {
+    width: 40px; height: 40px; flex: 0 0 auto; margin-top: 2px; border-radius: 13px;
+    border: 1px solid var(--ld-line); background: var(--ld-surface); color: var(--ld-ink);
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.gb-back svg { transform: scaleX(-1); }
+.ld-app[dir=rtl] .gb-back svg { transform: none; }
+
+/* ---- the session card ---------------------------------------------------- */
+.gb-session {
+    display: grid; grid-template-columns: minmax(0, 1fr) 40%;
+    background: var(--ld-surface); border: 1px solid var(--ld-line);
+    border-radius: var(--ld-radius-xl); box-shadow: var(--ld-shadow-2);
+    overflow: hidden; min-height: 176px;
+}
+.gb-session-txt {
+    display: flex; flex-direction: column; gap: 5px; min-width: 0;
+    padding: 18px 16px 16px;
+}
+.gb-session-k {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11.5px; font-weight: 600; color: var(--ld-ink-3);
+}
+.gb-live {
+    width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto;
+    background: var(--ld-live); box-shadow: 0 0 0 3px var(--ld-live-soft);
+}
+.gb-session-t {
+    font-family: var(--ds-font-display); font-size: 23px; font-weight: 700;
+    letter-spacing: -.02em; line-height: 1.15; color: var(--ld-ink); margin: 0;
+    overflow-wrap: break-word;
+}
+.gb-session-m { font-size: 12.5px; color: var(--ld-ink-2); line-height: 1.45; }
+.gb-session-a { margin-top: auto; padding-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+/* The photo sits on the calm panel, flush to the card's edge, so the card reads
+   as one object instead of a picture with a border around it. */
+.gb-session-art {
+    position: relative; overflow: hidden;
+    background: linear-gradient(180deg, var(--ld-calm-2) 0%, var(--ld-calm) 100%);
+}
+.gb-session-art img {
+    width: 100%; height: 100%; object-fit: contain; object-position: bottom center;
+    display: block;
+}
+.ld-app[dir=rtl] .gb-session-art img { transform: scaleX(-1); }
+.gb-session.is-live .gb-session-art { background: linear-gradient(180deg, var(--ld-calm-2) 0%, var(--ld-calm) 100%); }
+
+/* The one primary press on a session card: a pill, the accent gradient, and
+   nothing else on the screen competing with it. */
+.gb-cta {
+    border: 0; border-radius: var(--ld-radius-pill); background: var(--ld-grad-primary);
+    color: var(--ld-on-accent); font-family: inherit; font-weight: 700; font-size: 14.5px;
+    min-height: 46px; padding: 0 20px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    box-shadow: var(--ld-shadow-accent), inset 0 1px 0 rgba(255, 255, 255, .34);
+    transition: transform var(--ld-dur) var(--ld-ease), box-shadow var(--ld-dur) var(--ld-ease);
+}
+.gb-cta:active { transform: translateY(1px); box-shadow: 0 3px 10px rgba(8, 123, 255, .24); }
+.gb-cta:disabled { filter: saturate(.5); box-shadow: none; cursor: default; }
+/* The second press on the same card: an outline, the same height, no fill. */
+.gb-cta-quiet {
+    border: 1px solid var(--ld-line-2); border-radius: var(--ld-radius-pill);
+    background: transparent; color: var(--ld-accent-ink); font-family: inherit;
+    font-weight: 600; font-size: 13.5px; min-height: 46px; padding: 0 16px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+
+/* ---- clock and ring ------------------------------------------------------ */
+.gb-clock { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.gb-clock-v {
+    font-family: var(--ds-num); font-weight: 700; letter-spacing: -.04em;
+    font-variant-numeric: tabular-nums; line-height: 1; color: var(--ld-ink);
+}
+.gb-clock.is-lg .gb-clock-v { font-size: 62px; }
+.gb-clock.is-md .gb-clock-v { font-size: 34px; }
+.gb-clock-l { font-size: 12.5px; color: var(--ld-ink-3); }
+.gb-ring { position: relative; display: grid; place-items: center; margin: 0 auto; }
+.gb-ring-track { stroke: var(--ld-ring-track); }
+.gb-ring-value {
+    stroke: var(--ld-accent); transition: stroke-dasharray var(--ld-dur-slow) var(--ld-ease);
+}
+.gb-ring-in { position: absolute; inset: 0; display: grid; place-items: center; }
+
+/* ---- a value that opens a picker ----------------------------------------- */
+.gb-value {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 52px; min-width: 0; padding: 0 12px; flex: 1 1 0;
+    background: var(--ld-surface); border: 1px solid var(--ld-line);
+    border-radius: var(--ld-radius-md); color: var(--ld-ink); cursor: pointer;
+    font-family: inherit; transition: border-color var(--ld-dur) var(--ld-ease);
+}
+.gb-value:active { border-color: var(--ld-line-2); }
+.gb-value-v {
+    font-family: var(--ds-num); font-size: 19px; font-weight: 700;
+    font-variant-numeric: tabular-nums; letter-spacing: -.02em;
+}
+.gb-value-u { font-size: 12.5px; color: var(--ld-ink-3); }
+.gb-value svg { color: var(--ld-ink-3); flex: 0 0 auto; }
+
+/* ---- rows on one surface ------------------------------------------------- */
+.gb-group {
+    background: var(--ld-surface); border: 1px solid var(--ld-line);
+    border-radius: var(--ld-radius); box-shadow: var(--ld-shadow);
+    padding: 4px 14px; display: flex; flex-direction: column;
+}
+.gb-group-h {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 0 8px;
+}
+.gb-group-t { font-size: 12.5px; font-weight: 700; color: var(--ld-ink-3); letter-spacing: .01em; }
+.gb-row {
+    display: flex; align-items: center; gap: 11px; width: 100%; text-align: start;
+    background: transparent; border: 0; font-family: inherit; color: var(--ld-ink);
+    padding: 13px 0; cursor: pointer; min-height: 56px;
+    border-top: 1px solid var(--ld-line);
+}
+.gb-group-h + .gb-row, .gb-row:first-child { border-top: 0; }
+.gb-row.is-static { cursor: default; }
+.gb-row-i {
+    width: 34px; height: 34px; flex: 0 0 auto; border-radius: 11px;
+    background: var(--ld-accent-soft); color: var(--ld-accent-ink);
+    display: inline-flex; align-items: center; justify-content: center;
+}
+.gb-row-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1 1 auto; }
+.gb-row-t { font-size: 14.5px; font-weight: 600; }
+.gb-row-m { font-size: 11.5px; color: var(--ld-ink-3); }
+.gb-row-v {
+    font-size: 13px; font-weight: 600; color: var(--ld-ink-2);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.gb-chev { display: inline-flex; color: var(--ld-ink-3); flex: 0 0 auto; }
+.ld-app[dir=rtl] .gb-chev svg { transform: scaleX(-1); }
+.gb-chev svg { transform: scaleX(1); }
+
+/* 360: the card's photo narrows rather than the words wrapping under it. */
+@media (max-width: 379px) {
+    .gb-session { grid-template-columns: minmax(0, 1fr) 36%; min-height: 164px; }
+    .gb-session-t { font-size: 21px; }
+    .gb-page-t { font-size: 27px; }
+}

@@ -72,7 +72,6 @@ html,body,#root{margin:0;min-height:100%}body{background:var(--ld-bg);color:var(
 .ld-mast-settings:active { transform: scale(.97); }
 .ld-app { padding-bottom: 12px; }
 .ld-card-hrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.ld-mini-btn { border: 1px solid var(--ld-line); background: var(--ld-surface-2); color: var(--ld-ink-2); border-radius: 999px; padding: 5px 11px; font-size: 11.5px; font-weight: 600; cursor: pointer; font-family: inherit; }
 .ld-fitbox { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; border: 1px solid var(--ld-accent); background: var(--ld-accent-soft); border-radius: 14px; padding: 10px 12px; }
 /* The tagline must read whole on 360 and 390: two lines at most, never an ellipsis. */
 .ld-brand-sub {
@@ -139,11 +138,12 @@ body { background: var(--ld-bg); }
 /* ---- header ------------------------------------------------------------- */
 .ld-mast { border-bottom: 0; padding: 2px 2px 12px; align-items: flex-start; }
 .ld-mast-settings {
-    width: var(--ld-touch); height: var(--ld-touch); border-radius: 14px;
-    background: var(--ld-surface); border: 1px solid var(--ld-line);
-    color: var(--ld-ink-2); box-shadow: var(--ld-shadow);
-    transition: transform var(--ld-dur) var(--ld-ease), box-shadow var(--ld-dur) var(--ld-ease);
+    width: 42px; height: 42px; border-radius: 13px;
+    background: transparent; border: 0;
+    color: var(--ld-ink-2);
+    transition: transform var(--ld-dur) var(--ld-ease), background var(--ld-dur) var(--ld-ease);
 }
+.ld-mast-settings:hover { background: var(--ld-surface); }
 .ld-mast-settings:active { transform: scale(.96); }
 .ld-mark { color: var(--ld-ink); font-size: 24px; letter-spacing: -.03em; }
 .ld-logo { color: var(--ld-accent); }
@@ -473,7 +473,7 @@ body { background: var(--ld-bg); }
 /* Tags and small labels follow the accent, not the ink. */
 .ld-tag { background: var(--ld-surface-2); color: var(--ld-ink-2); }
 .ld-tag-1 { background: var(--ld-accent-soft); color: var(--ld-accent-ink); }
-.ld-mini-btn { background: var(--ld-accent-soft); border-color: transparent; color: var(--ld-accent-ink); }
+.ld-mini-btn { background: transparent; border-color: transparent; color: var(--ld-accent-ink); }
 .ld-banner {
     background: var(--ld-warn-soft); border-color: rgba(180, 105, 14, .28);
     color: var(--ld-warn); border-radius: var(--ld-radius-md);
@@ -838,3 +838,49 @@ body { background: var(--ld-bg); }
     .gb-session-t { font-size: 21px; }
     .gb-page-t { font-size: 27px; }
 }
+
+/* ---- the header, once the storage chip left it ---------------------------- */
+.ld-mast { align-items: center; padding: 2px 2px 12px; }
+.ld-mast-id { flex: 1 1 auto; }
+.ld-mast-back {
+    display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto;
+    border: 1px solid var(--ld-line-2); background: var(--ld-accent-soft);
+    color: var(--ld-accent-ink); border-radius: var(--ld-radius-pill);
+    min-height: 38px; padding: 0 14px 0 10px; font-family: inherit;
+    font-weight: 600; font-size: 13px; cursor: pointer;
+}
+.ld-app[dir=rtl] .ld-mast-back { padding: 0 10px 0 14px; }
+.ld-mast-back svg { display: block; }
+.ld-mast-back-l { line-height: 1; }
+
+/* ---- the week card -------------------------------------------------------- */
+.gb-weekcard .gb-week { gap: 0; padding: 2px 0 4px; }
+.gb-weekcard .gb-dot { width: 34px; height: 34px; }
+.gb-weekcard .gb-week-note {
+    text-align: center; font-size: 12.5px; color: var(--ld-ink-3);
+    padding-top: 4px; font-variant-numeric: tabular-nums;
+}
+.gb-streak {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11.5px; font-weight: 700; color: var(--ld-ink-2);
+    background: var(--ld-live-soft); border-radius: var(--ld-radius-pill);
+    padding: 4px 9px;
+}
+
+/* A session card with no photo is one column: the words and the press take the
+   whole card instead of leaving a white gutter where a picture would be. */
+.gb-session.no-art { grid-template-columns: minmax(0, 1fr); }
+
+/* The muscle groups are a scroller, not a wall: one row the thumb can push,
+   with the fade saying there is more of it. */
+.ld-chips-scroll {
+    flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, #000 92%, transparent);
+    mask-image: linear-gradient(to right, #000 92%, transparent);
+}
+[dir=rtl] .ld-chips-scroll {
+    -webkit-mask-image: linear-gradient(to left, #000 92%, transparent);
+    mask-image: linear-gradient(to left, #000 92%, transparent);
+}
+.ld-chips-scroll::-webkit-scrollbar { display: none; }

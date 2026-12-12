@@ -1,20 +1,20 @@
-import React, { useMemo, useState } from 'react';
-import { Btn, Card, Chip, Hero, HeroBtn, Icon, MetricCard, WeekStrip, Trend, EmptyNote, Sheet } from '../ui';
+import { useMemo, useState } from 'react';
+import { Btn, Card, Chip, Cta, EmptyNote, Group, Icon, PageTitle, Row, SessionCard, Trend, WeekStrip } from '../ui';
 import type { WeekDay } from '../ui';
 import { useDB } from '../lib/store';
 import { buildSession, estimateMinutes, prepareDay, trimToMinutes } from '../lib/plan';
 import { EX_BY_ID } from '../data/exercises';
 import { PROGRAM_BY_ID } from '../data/programs';
-import { cardioWeek, fmtDate, fmtMinutes, sessionStats, sessionVolume, sessionsThisWeek, setsByGroup, streakDays, weekStart } from '../lib/logic';
-import type { Lang, TemplateEntry } from '../lib/types';
+import { cardioWeek, fmtDate, fmtMinutes, sessionStats, sessionVolume, sessionsThisWeek, setsByGroup, weekStart } from '../lib/logic';
+import type { TemplateEntry } from '../lib/types';
 import { NUTRITION } from '../lib/features';
 import { nutritionPorts } from '../lib/nutrition-ports';
 import { NutritionCard } from '../features/nutrition/ui';
 import { GROUPS } from '../lib/types';
 import type { ShellProps } from '../App';
-import { gLabel } from './shared';
+import { gLabel, sessionName } from './shared';
 import { EditSession } from './EditSession';
-import { countLabel, countPhrase, streakLabel } from '../i18n';
+import { countPhrase } from '../i18n';
 
 const DAY = 86400000;
 const HERO_ART = __HERO_URL__;
@@ -26,6 +26,9 @@ function dayStart(ts: number): number {
     return d.getTime();
 }
 
+/* اليوم: one card for the session, a small week under it, and the rest of the
+ * day's work kept quiet below the fold. Nothing here is new state: every number
+ * is the one the old screen read, in the order the reference sets it. */
 export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
     const db = useDB();
     const [editOpen, setEditOpen] = useState(false);
@@ -62,14 +65,7 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
        raise. One workout, one name, taken from the workout. */
     const startPlan = () => {
         if (!plan || !planDay || !prepared || !prepared.entries.length) return;
-        startSession(prepared.entries, sessionTitle(prepared.entries), { id: plan.id, day: dayIndex });
-    };
-
-    const sessionTitle = (list: TemplateEntry[]) => {
-        const groups = list.map((e) => (EX_BY_ID[e.exId] ? EX_BY_ID[e.exId].group : 'core'));
-        const uniq = groups.filter((g, i) => groups.indexOf(g) === i);
-        if (uniq.length >= 4) return lang === 'ar' ? 'جسم كامل' : 'Full body';
-        return uniq.map((g) => gLabel(g, lang)).join(lang === 'ar' ? ' و' : ' & ');
+        startSession(prepared.entries, sessionName(prepared.entries, lang), { id: plan.id, day: dayIndex });
     };
 
     /* ---- the week, and the volume line ------------------------------------
@@ -102,69 +98,77 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
     const deltaTone = delta === null || delta === 0 ? 'is-flat' : delta > 0 ? '' : 'is-down';
     const doneThisWeek = sessionsThisWeek(db.sessions);
 
-    const hour = new Date(now).getHours();
-    const greetKey = hour < 12 ? 'greetMorning' : hour < 17 ? 'greetAfternoon' : 'greetEvening';
+    /* The reference draws the circles on their own and the count underneath, so
+       the weekday name goes: the ring marks today, and the note counts the week. */
+    const weekDays = week.days.map((d) => ({ key: d.key, done: d.done, today: d.today }));
+    const weekNote = `${countPhrase(lang, doneThisWeek, 'session')} · ${countPhrase(lang, weekSets, 'set')}`;
+
+    const sub = plan && planDay
+        ? `${t('planProgress')} ${dayIndex + 1} ${t('ofWord')} ${plan.days.length}`
+        : t('greetReady');
 
     return <>
-        <div className="ld-section" style={{ display: 'none' }} aria-hidden="true">
-            <div className="ld-section-k">{t('tabToday')}</div>
-        </div>
+        <PageTitle title={t('tabToday')} sub={sub} />
 
-        <div className="gb-greet">
-            <div className="gb-greet-k">{t(greetKey)}</div>
-            <h1 className="gb-greet-t">{t('todayTitle')}</h1>
-            {/* The card below already names the workout, and the plan's name can
-                start with those same words ("Full body · 3 days" over a Full body
-                card), so the line under the greeting carries where he is in the
-                plan instead of repeating either name. */}
-            <div className="gb-greet-s">{plan && planDay
-                ? `${t('planProgress')} ${dayIndex + 1} ${t('ofWord')} ${plan.days.length}`
-                : t('greetReady')}</div>
-        </div>
-
-        {active ? <Hero
+        {active ? <SessionCard
+            live
             kicker={t('sessionActive')}
-            icon="bolt"
             title={active.session.name}
-            meta={activeEntry ? `${EX_BY_ID[activeEntry.exId]?.name[lang] || ''} · ${t('setOf')} ${Math.min(active.set + 1, activeEntry.sets.length)} ${t('of')} ${activeEntry.sets.length}` : undefined}
+            meta={activeEntry
+                ? `${EX_BY_ID[activeEntry.exId]?.name[lang] || ''} · ${t('setOf')} ${Math.min(active.set + 1, activeEntry.sets.length)} ${t('of')} ${activeEntry.sets.length}`
+                : undefined}
             image={HERO_ART}
             action={<>
-                <HeroBtn onClick={() => go('session')}>{t('resumeWorkout')}<Icon name="chevron" size={16} /></HeroBtn>
-                {previewNext ? <HeroBtn ghost onClick={previewNext}>{t('nextPreview')}</HeroBtn> : null}
+                <Cta onClick={() => go('session')}>{t('resumeWorkout')}<Icon name="chevron" size={16} /></Cta>
+                {previewNext ? <Cta quiet onClick={previewNext}>{t('nextPreview')}</Cta> : null}
             </>}
         /> : null}
 
-        {!active && plan && planDay && prepared && prepared.entries.length ? <Hero
+        {!active && plan && planDay && prepared && prepared.entries.length ? <SessionCard
             kicker={t('todayWorkout')}
-            icon="dumbbell"
-            title={sessionTitle(prepared.entries)}
+            title={sessionName(prepared.entries, lang)}
             meta={`${countPhrase(lang, prepared.entries.length, 'exercise')} · ${t('aboutMin')} ${countPhrase(lang, prepared.minutes, 'minute')}`}
             image={HERO_ART}
-            action={<HeroBtn onClick={startPlan} ariaLabel={t('startNow')}>{t('startNow')}<Icon name="chevron" size={16} /></HeroBtn>}
+            action={<Cta onClick={startPlan} ariaLabel={t('startNow')}>{t('startNow')}<Icon name="chevron" size={16} /></Cta>}
         /> : null}
 
-        {!active && (!plan || !planDay) ? <Hero
+        {!active && (!plan || !planDay) ? <SessionCard
             kicker={t('freeSession')}
-            icon="dumbbell"
-            title={sessionTitle(sessionEntries)}
+            title={sessionName(sessionEntries, lang)}
             meta={`${countPhrase(lang, sessionEntries.length, 'exercise')} · ${t('aboutMin')} ${countPhrase(lang, minutes, 'minute')}`}
             image={HERO_ART}
-            action={<HeroBtn onClick={() => startSession(sessionEntries, sessionTitle(sessionEntries))} ariaLabel={t('startNow')}>{t('startNow')}<Icon name="chevron" size={16} /></HeroBtn>}
+            action={<Cta onClick={() => startSession(sessionEntries, sessionName(sessionEntries, lang))} ariaLabel={t('startNow')}>{t('startNow')}<Icon name="chevron" size={16} /></Cta>}
         /> : null}
 
-        <WeekStrip
-            title={t('thisWeek')}
-            meta={plan
-                ? <><span dir="ltr">{`${doneThisWeek} / ${plan.days.length}`}</span> {t('daysOfWeek')}</>
-                : <><span dir="ltr">{doneThisWeek}</span> {t('daysOfWeek')}</>}
-            days={week.days}
-            note={`${streakDays(db.sessions)} ${streakLabel(lang, streakDays(db.sessions))}`}
-        />
+        <WeekStrip title={t('thisWeek')} days={weekDays} note={weekNote} />
 
-        <div className="gb-metrics">
-            <MetricCard icon="dumbbell" value={doneThisWeek} label={t('workoutsDone')} />
-            <MetricCard icon="bolt" value={weekSets} label={t('weekSets')} />
-        </div>
+        <Card>
+            <div className="ld-card-hrow">
+                <div className="ld-card-h">{t('editSession')}</div>
+                <button type="button" className="ld-mini-btn" onClick={() => go('settings')}>{t('settings')}</button>
+            </div>
+            <div className="ld-chips ld-chips-scroll">
+                {GROUPS.filter((g) => g !== 'cardio').map((g) => (
+                    <Chip key={g} active={focus.includes(g)} onClick={() => setFocus(focus.includes(g) ? focus.filter((x) => x !== g) : [...focus, g])}>{gLabel(g, lang)}</Chip>
+                ))}
+            </div>
+            <p className="ld-note-fine">
+                {sessionName(sessionEntries, lang)} · {countPhrase(lang, sessionEntries.length, 'exercise')} · {t('aboutMin')} {countPhrase(lang, minutes, 'minute')}
+            </p>
+            {suggestion.shortfall ? <p className="ld-note-fine">{t('couldNotFill')} {countPhrase(lang, suggestion.shortfall.available, 'exercise')}. {t('relaxHint')}</p> : null}
+            {minutes > db.settings.timeMin ? <div className="ld-fitbox">
+                <div className="ld-warn-h">{t('overBudget')}</div>
+                <p className="ld-note-fine">{t('overBudgetHint')}</p>
+                <Btn size="sm" variant="primary" onClick={() => setEntries(trimToMinutes(sessionEntries, db.settings.timeMin))}>{t('shortenTo')} {countPhrase(lang, db.settings.timeMin, 'minute')}</Btn>
+            </div> : null}
+            <div className="ld-row2">
+                <Btn variant="ghost" size="lg" full disabled={!sessionEntries.length} onClick={() => startSession(sessionEntries, sessionName(sessionEntries, lang))}>{t('quickStart')}</Btn>
+                <Btn variant="ghost" size="lg" onClick={() => go('build')}>{t('tabBuild')}</Btn>
+            </div>
+            <div style={{ display: 'flex' }}>
+                <Btn size="sm" variant="quiet" onClick={() => setEditOpen(true)} disabled={!sessionEntries.length}>{t('editSessionList')}</Btn>
+            </div>
+        </Card>
 
         <section className="gb-card">
             <div className="gb-card-h">
@@ -182,62 +186,18 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
 
         {NUTRITION ? <NutritionCard lang={lang} ports={nutritionPorts()} onOpen={() => go('nutrition')} onAdd={() => go('nutrition')} /> : null}
 
-        <Card>
-            <div className="ld-card-hrow">
-                <div className="ld-card-h">{t('editSession')}</div>
-                <button type="button" className="ld-mini-btn" onClick={() => go('settings')}>{t('settings')}</button>
-            </div>
-            <div className="ld-chips">
-                {GROUPS.filter((g) => g !== 'cardio').map((g) => (
-                    <Chip key={g} active={focus.includes(g)} onClick={() => setFocus(focus.includes(g) ? focus.filter((x) => x !== g) : [...focus, g])}>{gLabel(g, lang)}</Chip>
-                ))}
-            </div>
-            <p className="ld-note-fine">
-                {sessionTitle(sessionEntries)} · {countPhrase(lang, sessionEntries.length, 'exercise')} · {t('aboutMin')} {countPhrase(lang, minutes, 'minute')}
-            </p>
-            {suggestion.shortfall ? <p className="ld-note-fine">{t('couldNotFill')} {countPhrase(lang, suggestion.shortfall.available, 'exercise')}. {t('relaxHint')}</p> : null}
-            {minutes > db.settings.timeMin ? <div className="ld-fitbox">
-                <div className="ld-warn-h">{t('overBudget')}</div>
-                <p className="ld-note-fine">{t('overBudgetHint')}</p>
-                <Btn size="sm" variant="primary" onClick={() => setEntries(trimToMinutes(sessionEntries, db.settings.timeMin))}>{t('shortenTo')} {countPhrase(lang, db.settings.timeMin, 'minute')}</Btn>
-            </div> : null}
-            <div className="ld-row2">
-                <Btn variant="primary" size="lg" full disabled={!sessionEntries.length} onClick={() => startSession(sessionEntries, sessionTitle(sessionEntries))}>{t('quickStart')}</Btn>
-                <Btn variant="ghost" size="lg" onClick={() => go('build')}>{t('tabBuild')}</Btn>
-            </div>
-            <div style={{ display: 'flex' }}>
-                <Btn size="sm" variant="quiet" onClick={() => setEditOpen(true)} disabled={!sessionEntries.length}>{t('editSessionList')}</Btn>
-            </div>
-        </Card>
-
-        <Card>
-            <div className="ld-card-h">{t('cardioLog')}</div>
-            <div className="ld-lastrow">
-                <div>
-                    <div className="ld-last-name">{t('cardioWeek')}</div>
-                    <div className="ld-last-meta">{fmtMinutes(cardioWeek(db.cardio, 1)[0].min, lang)}</div>
-                </div>
-                <Btn size="sm" onClick={() => go('cardio')}>{t('logCardio')}</Btn>
-            </div>
-        </Card>
-
-        {last ? <Card>
-            <div className="ld-card-h">{t('lastSession')}</div>
-            <div className="ld-lastrow">
-                <div>
-                    <div className="ld-last-name">{last.name}</div>
-                    <div className="ld-last-meta">{fmtDate(last.at, lang)} · {countPhrase(lang, sessionStats(last).exercisesDone, 'exercise')}</div>
-                </div>
-                <div className="ld-last-vol" dir="ltr">{sessionVolume(last)} kg</div>
-            </div>
-        </Card> : <Card>
-            <div className="ld-card-h">{t('noData')}</div>
-            <p className="ld-p">{t('noDataHint')}</p>
-        </Card>}
+        <Group>
+            <Row icon="cardio" title={t('cardioLog')} meta={t('cardioWeek')}
+                value={<span dir="ltr">{fmtMinutes(cardioWeek(db.cardio, 1)[0].min, lang)}</span>}
+                onClick={() => go('cardio')} />
+            {last ? <Row icon="dumbbell" title={t('lastSession')}
+                meta={`${last.name} · ${fmtDate(last.at, lang)} · ${countPhrase(lang, sessionStats(last).exercisesDone, 'exercise')}`}
+                value={<span dir="ltr">{sessionVolume(last)} kg</span>} staticRow /> : <Row icon="dumbbell" title={t('noData')} meta={t('noDataHint')} staticRow />}
+        </Group>
 
         <EditSession open={editOpen} onClose={() => setEditOpen(false)} entries={sessionEntries}
             onApply={(next) => { setEntries(next); setEditOpen(false); }}
-            onStart={(next) => { setEditOpen(false); startSession(next, sessionTitle(next)); }} t={t} lang={lang} />
+            onStart={(next) => { setEditOpen(false); startSession(next, sessionName(next, lang)); }} t={t} lang={lang} />
     </>;
 }
 

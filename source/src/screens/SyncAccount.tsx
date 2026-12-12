@@ -24,7 +24,7 @@
  */
 
 import { useState } from 'react';
-import { Btn, Card } from '../ui';
+import { Btn, Card, Group, Row, Sheet } from '../ui';
 import { useDB } from '../lib/store';
 
 const STATE_WORD: Record<string, [string, string]> = {
@@ -42,10 +42,10 @@ export function SyncAccountCard({ t, lang }: { t: (key: string) => string; lang:
     const [key, setKey] = useState(db.syncEndpoint?.anonKey ?? '');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
-    /* The setup form is the only place the project URL belongs: a person signing in
-       should see a way in, not the address of a server. It opens by itself on a
-       device with no server, and from the quiet control below when one is set. */
-    const [showServerForm, setShowServerForm] = useState(false);
+    /* The setup form is the only place the project URL belongs, and it opens by
+       itself only on a device that has no server at all. Every other device reads
+       its project in Settings, under the advanced section, so the card below is
+       the way in and nothing else. */
 
     const state = db.sync.state;
     const word = STATE_WORD[state] ?? STATE_WORD.idle;
@@ -63,7 +63,7 @@ export function SyncAccountCard({ t, lang }: { t: (key: string) => string; lang:
         <Card>
             <div className="ld-card-h">{t('syncTitle')}</div>
 
-            {!db.syncEndpoint || showServerForm ? (
+            {!db.syncEndpoint ? (
                 <>
                     <p className="ld-note-fine">{t('syncLocalOnly')}</p>
                     <label className="ld-inline">
@@ -75,10 +75,7 @@ export function SyncAccountCard({ t, lang }: { t: (key: string) => string; lang:
                         <input className="ld-input" dir="ltr" value={key} onChange={(e) => setKey(e.target.value)} placeholder="eyJhbGciOi..." />
                     </label>
                     <p className="ld-note-fine">{t('syncServerNote')}</p>
-                    <Btn full disabled={!url.trim()} onClick={() => { db.configureSync({ url, anonKey: key }); setShowServerForm(false); }}>{t('syncSaveServer')}</Btn>
-                    {db.syncEndpoint ? (
-                        <Btn full variant="quiet" onClick={() => { setUrl(db.syncEndpoint?.url ?? ''); setKey(db.syncEndpoint?.anonKey ?? ''); setShowServerForm(false); }}>{t('close')}</Btn>
-                    ) : null}
+                    <Btn full disabled={!url.trim()} onClick={() => { db.configureSync({ url, anonKey: key }); }}>{t('syncSaveServer')}</Btn>
                 </>
             ) : db.session && db.sync.auth !== 'expired' ? (
                 <>
@@ -157,13 +154,46 @@ export function SyncAccountCard({ t, lang }: { t: (key: string) => string; lang:
                         account, and saying so here is what makes the button an offer
                         rather than a gate. */}
                     <p className="ld-note-fine">{t('syncNoAccountNote')}</p>
-                    {/* Which project this device is on is a setting, not a fact the
-                        person needs to read while signing in. It is one press away. */}
-                    <Btn full variant="quiet" onClick={() => { setUrl(db.syncEndpoint?.url ?? ''); setKey(db.syncEndpoint?.anonKey ?? ''); setShowServerForm(true); }}>
-                        {t('syncChangeServer')}
-                    </Btn>
                 </>
             )}
         </Card>
     );
+}
+
+/** The project this device syncs with, moved out of the sign-in card and into
+ *  its own section in Settings.
+ *
+ *  Signing in is one thing to do: who you are. A server override sitting under
+ *  the email field made the screen read as a form with an escape hatch, and the
+ *  person who wants it is the person who already knows to look in Settings. The
+ *  control is still one press away, it names the project the device is on, and
+ *  the test harness reaches it by the same name a person reads. */
+export function AdvancedSyncCard({ t }: { t: (key: string) => string }) {
+    const db = useDB();
+    const [open, setOpen] = useState(false);
+    const [url, setUrl] = useState(db.syncEndpoint?.url ?? '');
+    const [key, setKey] = useState(db.syncEndpoint?.anonKey ?? '');
+    const host = db.syncEndpoint ? db.syncEndpoint.url.replace(/^https?:\/\//, '') : '';
+    const openSheet = () => {
+        setUrl(db.syncEndpoint?.url ?? '');
+        setKey(db.syncEndpoint?.anonKey ?? '');
+        setOpen(true);
+    };
+    return <>
+        <Group>
+            <Row icon="settings" title={t('syncAdvanced')} meta={host} onClick={openSheet} />
+        </Group>
+        <Sheet open={open} onClose={() => setOpen(false)} title={t('syncAdvanced')} subtitle={t('syncAdvancedHint')}>
+            <label className="ld-inline">
+                <span className="ld-inline-l">{t('syncServerUrl')}</span>
+                <input className="ld-input" dir="ltr" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://project.supabase.co" />
+            </label>
+            <label className="ld-inline">
+                <span className="ld-inline-l">{t('syncAnonKey')}</span>
+                <input className="ld-input" dir="ltr" value={key} onChange={(e) => setKey(e.target.value)} placeholder="eyJhbGciOi..." />
+            </label>
+            <p className="ld-note-fine">{t('syncServerNote')}</p>
+            <Btn variant="primary" full disabled={!url.trim()} onClick={() => { db.configureSync({ url, anonKey: key }); setOpen(false); }}>{t('syncSaveServer')}</Btn>
+        </Sheet>
+    </>;
 }

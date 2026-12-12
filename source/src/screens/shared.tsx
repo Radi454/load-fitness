@@ -3,6 +3,7 @@ import { Btn, Figure, Sheet } from '../ui';
 import type { EquipId, Exercise, GroupId, Lang, Level } from '../lib/types';
 import { MUSCLE_LABEL } from '../lib/types';
 import { ART_NOTES, metaOf } from '../data/extra';
+import { EX_BY_ID } from '../data/exercises';
 import { fmtRest } from '../lib/logic';
 import type { T } from '../App';
 
@@ -15,6 +16,16 @@ export function useTick(ms = 500) {
         window.addEventListener('focus', onVis);
         return () => { window.clearInterval(id); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('focus', onVis); };
     }, [ms]);
+}
+
+/* The name of a session, taken from the exercises it actually holds: four or
+ * more muscle groups is a full body, anything less is named by its groups. اليوم
+ * and خططي both call this, so the same workout cannot be called two things. */
+export function sessionName(entries: { exId: string }[], lang: Lang): string {
+    const groups = entries.map((e) => (EX_BY_ID[e.exId] ? EX_BY_ID[e.exId].group : 'core'));
+    const uniq = groups.filter((g, i) => groups.indexOf(g) === i);
+    if (uniq.length >= 4) return lang === 'ar' ? 'جسم كامل' : 'Full body';
+    return uniq.map((g) => gLabel(g as GroupId, lang)).join(lang === 'ar' ? ' و' : ' & ');
 }
 
 export const GROUP_LABEL: Record<GroupId, { en: string; ar: string }> = {

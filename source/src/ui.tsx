@@ -246,20 +246,22 @@ export function Hero({ kicker, icon, title, meta, image, imageAlt, action }: {
     </section>;
 }
 
-export type WeekDay = { key: string; label: string; done: boolean; today: boolean };
+export type WeekDay = { key: string; label?: string; done: boolean; today: boolean };
 
-/** Seven day circles: filled when something was logged, ringed for today. */
+/** Seven day circles: filled when something was logged, ringed for today. The
+ *  reference draws the circles on their own and the count underneath, so the
+ *  label is optional and the note carries the number. */
 export function WeekStrip({ title, meta, days, note }: { title: string; meta?: React.ReactNode; days: WeekDay[]; note?: string }) {
-    return <section className="gb-card">
+    return <section className="gb-card gb-weekcard">
         <div className="gb-card-h">
             <div className="gb-card-t">{title}</div>
             {meta ? <div className="gb-card-m">{meta}</div> : null}
         </div>
         <div className="gb-week">
             {days.map((d) => <div key={d.key} className="gb-week-col">
-                <div className="gb-week-d">{d.label}</div>
+                {d.label ? <div className="gb-week-d">{d.label}</div> : null}
                 <span className={`gb-dot${d.done ? ' is-done' : ''}${d.today ? ' is-today' : ''}`}>
-                    {d.done ? <Icon name="check" size={14} /> : null}
+                    {d.done ? <Icon name="check" size={15} /> : null}
                 </span>
             </div>)}
         </div>
@@ -356,7 +358,7 @@ export function SessionCard({ kicker, title, meta, image, imageAlt, action, live
     kicker?: string; title: string; meta?: React.ReactNode;
     image?: string; imageAlt?: string; action?: React.ReactNode; live?: boolean;
 }) {
-    return <section className={`gb-session${live ? ' is-live' : ''}`}>
+    return <section className={`gb-session${live ? ' is-live' : ''}${image ? '' : ' no-art'}`}>
         <div className="gb-session-txt">
             {kicker ? <div className="gb-session-k">
                 {live ? <span className="gb-live" aria-hidden="true" /> : null}
@@ -370,6 +372,15 @@ export function SessionCard({ kicker, title, meta, image, imageAlt, action, live
             <img src={image} alt={imageAlt || ''} loading="eager" decoding="async" />
         </div> : null}
     </section>;
+}
+
+/** The one primary press of a state: a pill on the accent gradient. Its quiet
+ *  sibling carries the second action on the same card without competing. */
+export function Cta({ children, onClick, quiet, disabled, ariaLabel }: {
+    children: React.ReactNode; onClick?: () => void; quiet?: boolean; disabled?: boolean; ariaLabel?: string;
+}) {
+    return <button type="button" aria-label={ariaLabel} disabled={disabled} onClick={onClick}
+        className={quiet ? 'gb-cta-quiet' : 'gb-cta'}>{children}</button>;
 }
 
 /** A countdown, or the number a set is about. Latin digits, isolated so a

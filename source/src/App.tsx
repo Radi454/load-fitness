@@ -2,15 +2,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { makeT } from './i18n';
 import { StoreProvider, useDB } from './lib/store';
 import { Btn, Sheet } from './ui';
-import { EXERCISES, EX_BY_ID } from './data/exercises';
-import { metaOf, needsMet } from './data/extra';
-import { estimateMinutes, prepareDay, trimToMinutes } from './lib/plan';
+import { EX_BY_ID } from './data/exercises';
+import { prepareDay } from './lib/plan';
 import { PROGRAM_BY_ID } from './data/programs';
 import { uid } from './lib/logic';
-import { sampleData } from './lib/sample';
 import { applyDevParams, devSkipsOnboarding, installDevHooks } from './lib/devtools';
 import { applyOfflineUpdate, retryStaleShell, useOfflineUpdate } from './lib/sw/client';
-import type { Active, Lang, Session, SessionEntry, SetLog, Settings, TemplateEntry, ThemeMode } from './lib/types';
+import type { Active, Lang, Session, SessionEntry, SetLog, TemplateEntry } from './lib/types';
 import { Today } from './screens/Today';
 import { Plans } from './screens/Plans';
 import { Library } from './screens/Library';
@@ -27,14 +25,14 @@ import { NUTRITION } from './lib/features';
 export type T = (key: string) => string;
 export type Go = (tab: string) => void;
 
+/* Four destinations, in the order the reference sets them: اليوم، خططي،
+   التغذية، التقدّم. The exercise library is a place you go from خططي, not a
+   fifth destination competing for the same thumb; its route still answers. */
 const TABS = [
     { id: 'today', key: 'tabToday', icon: 'today' },
     { id: 'plans', key: 'tabPlans', icon: 'plans' },
-    { id: 'library', key: 'tabLibrary', icon: 'library' },
-    { id: 'progress', key: 'tabProgress', icon: 'progress' },
-    /* Nutrition is a destination, not only a card: the plan says so, and a tab
-       is how someone reaches the log without going through Today first. */
     ...(NUTRITION ? [{ id: 'nutrition', key: 'tabNutrition', icon: 'nutrition' }] : []),
+    { id: 'progress', key: 'tabProgress', icon: 'progress' },
 ];
 const VALID = ['today', 'plans', 'library', 'build', 'cardio', 'progress', 'settings', 'session', ...(NUTRITION ? ['nutrition'] : [])];
 
@@ -54,6 +52,7 @@ const ST = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinec
 
 function TabIcon({ name }: { name: string }) {
     const paths: Record<string, React.ReactNode> = {
+        back: <><path d="M14.5 5.5L8 12l6.5 6.5" {...ST} /></>,
         today: <><circle cx="12" cy="12" r="3.6" {...ST} /><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.9 1.9M16.8 16.8l1.9 1.9M18.7 5.3l-1.9 1.9M7.2 16.8l-1.9 1.9" {...ST} /></>,
         plans: <><path d="M6 4.5h7.5L18 9v10.5H6z" {...ST} /><path d="M9 12.5h6M9 16h4" {...ST} /></>,
         library: <><path d="M4 6.5h16M4 12h16M4 17.5h9" {...ST} /></>,
@@ -205,27 +204,28 @@ function Shell() {
     }, [db.settings.planId, db.settings.planDay, db.settings.equipment, db.settings.level, db.settings.timeMin, db.active, lang, t]);
 
     const props: ShellProps = { t, lang, go, startSession, reviewWorkout: (entries, name, plan) => { setReview({ entries, name, plan }); go('overview'); }, previewNext: nextPreview ? () => setShowNext(true) : undefined };
-    const storageLabel = db.backend === 'device' ? t('storageDevice') : db.backend === 'preview' ? t('tempStorage') : t('storageChecking');
-    const storeOk = db.backend === 'device';
 
     return <div className="ld-app" dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang}>
         <header className="ld-mast">
             <div className="ld-mast-id">
                 <Logo />
-                <span className="ld-mast-txt">
-                    <span className="ld-mark">{t('appName')}</span>
-                    <span className="ld-brand-sub">{t('tagline')}</span>
-                </span>
+                <span className="ld-mark">{t('appName')}</span>
             </div>
-            <span className={`ld-store${storeOk ? ' is-ok' : ' is-off'}`} title={storageLabel}>
-                <span className="ld-store-dot" aria-hidden="true" />
-                <span className="ld-store-t">{storeOk ? t('storage') : storageLabel}</span>
-            </span>
+            {/* A session replaces the way in with the way back. Where the device
+                stores its data is a setting, and it lives in Settings with the
+                other per-device facts instead of over every screen. */}
+            {tab === 'session' ? <button type="button" className="ld-mast-back" onClick={() => go(sessionFrom)}>
+                <TabIcon name="back" />
+                <span className="ld-mast-back-l">{t('back')}</span>
+            </button> : null}
             <button type="button" className="ld-mast-settings" aria-label={t('tabSettings')} title={t('tabSettings')} onClick={() => go('settings')}>
                 <TabIcon name="settings" />
             </button>
         </header>
-        <nav className="ld-tabs ld-bottomnav" aria-label="sections"
+        {/* A session is a place, not a destination: the bar would let a thumb
+            wander out of a workout in progress, so it steps aside until the
+            session is closed and the header carries the way back. */}
+        {tab === 'session' ? null : <nav className="ld-tabs ld-bottomnav" aria-label="sections"
             style={{ gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))` }}>
             {TABS.map((x) => {
                 const current = tab === x.id || (tab === 'session' && sessionFrom === x.id);
@@ -235,7 +235,7 @@ function Shell() {
                     <span className="ld-tab-l">{t(x.key)}</span>
                 </button>;
             })}
-        </nav>
+        </nav>}
         {/* The network was slow or the host was not answering, so this page came
             out of the cache. Say it, and keep asking for the real one. */}
         {offlineUpdate === 'stale' ? <div className="ld-banner ld-update" role="status">
@@ -278,7 +278,7 @@ function Shell() {
                 : <Today {...props} />) : null}
             {NUTRITION && tab === 'nutrition' ? <NutritionScreen lang={lang} go={go} /> : null}
         </main>
-        <div className="ld-navspace" aria-hidden="true" />
+        {tab === 'session' ? null : <div className="ld-navspace" aria-hidden="true" />}
         <Sheet open={showNext} onClose={() => setShowNext(false)} title={nextPreview ? nextPreview.title : t('nextPreview')} subtitle={nextPreview ? nextPreview.sub : undefined}>
             {nextPreview ? <>
                 <div className="ld-sheet-body">

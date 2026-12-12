@@ -82,23 +82,29 @@ export async function signInHere(page: Page, who: AccountName): Promise<string> 
 
     /* The device has to point at the stack before anything is signed in, and from
        3118c74 a fresh device ships with the default public endpoint: the card opens
-       ready to sign in and there is no "Use this server" button until the form is
-       opened. So pressing "Change server" is the first step, not a fallback, and
-       whether the button is there is not something to branch on. The old branch did
-       branch on it, which is how a spec ended up signing the stack's throwaway
-       accounts in against the public project and waiting 45 s for a session that
-       could never arrive. */
-    const changeServer = card.getByRole('button', { name: 'Change server' });
-    if (await changeServer.count()) await changeServer.click();
+       ready to sign in, so the server is not something the card offers any more.
+       The override lives in Settings, under "Advanced sync settings", which is
+       where a person finds it and where this helper now goes. Whether that row is
+       there is not something to branch on: a run that cannot reach it is a run that
+       would sign the stack's throwaway accounts in against the public project and
+       wait 45 s for a session that could never arrive, which is what the old branch
+       on "Use this server" did. */
+    const advanced = page.getByRole('button', { name: 'Advanced sync settings' });
+    await expect(advanced, 'Settings offers the advanced sync section').toBeVisible();
+    await advanced.click();
+    const sheet = page.getByRole('dialog', { name: 'Advanced sync settings' });
+    await expect(sheet, 'the advanced sync section is open').toBeVisible();
 
-    const saveServer = card.getByRole('button', { name: 'Use this server' });
+    const saveServer = sheet.getByRole('button', { name: 'Use this server' });
     await expect(saveServer, 'the server form is open').toBeVisible();
-    const serverInputs = card.locator('label.ld-inline input');
+    const serverInputs = sheet.locator('label.ld-inline input');
     await expect(serverInputs, 'the form has the URL and the key').toHaveCount(2);
     await serverInputs.nth(0).fill(STACK_URL as string);
     await serverInputs.nth(1).fill(STACK_ANON_KEY as string);
     await expect(saveServer, 'a URL is enough to save the server').toBeEnabled();
     await saveServer.click();
+    await expect(sheet, 'saving the server closes the section').toHaveCount(0);
+    await expect(card, 'the sign-in card is back').toBeVisible();
 
     await card.locator('input[type="email"]').fill(email);
     await card.locator('input[type="password"]').fill(password);

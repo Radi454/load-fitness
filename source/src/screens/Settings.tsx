@@ -13,7 +13,7 @@ import type { Lang, Level, Place, Settings, ThemeMode, Unit } from '../lib/types
 import type { ShellProps } from '../App';
 import { eqLabel, lvLabel } from './shared';
 import { countPhrase } from '../i18n';
-import { SyncAccountCard } from './SyncAccount';
+import { AdvancedSyncCard, SyncAccountCard } from './SyncAccount';
 
 /* The largest file this app will read as a backup: 8 MB is far above a real
    LOAD file (a few hundred KB at most) and far below what would stall the tab. */
@@ -181,6 +181,8 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
         {NUTRITION ? <NutritionSettingsRow key={nutritionKey} lang={lang} ports={nutritionPorts()} /> : null}
 
         <SyncAccountCard t={t} lang={lang} />
+
+        <AdvancedSyncCard t={t} />
 
         <Card>
             <div className="ld-card-h">{t('backup')}</div>

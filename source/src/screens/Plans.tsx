@@ -1,14 +1,13 @@
-import React, { useMemo, useState } from 'react';
-import { Btn, Card, Chip, Num, Sheet } from '../ui';
+import { useMemo, useState } from 'react';
+import { Btn, Card, Cta, Group, Icon, PageTitle, Row, SessionCard, Sheet } from '../ui';
 import { useDB } from '../lib/store';
-import { EXERCISES, EX_BY_ID } from '../data/exercises';
+import { EX_BY_ID } from '../data/exercises';
 import { PROGRAMS, PROGRAM_BY_ID } from '../data/programs';
-import { estimateMinutes } from '../lib/plan';
-import { fmtDate, uid } from '../lib/logic';
-import type { GroupId, Lang, Template, TemplateEntry } from '../lib/types';
-import { GROUPS } from '../lib/types';
+import { estimateMinutes, prepareDay } from '../lib/plan';
+import { fmtDate } from '../lib/logic';
+import type { Lang } from '../lib/types';
 import type { ShellProps } from '../App';
-import { ExerciseCard, ExerciseSheet, eqLabel, gLabel } from './shared';
+import { eqLabel, sessionName } from './shared';
 import { countPhrase } from '../i18n';
 
 const DAY_NAMES = { en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], ar: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'] };
@@ -29,83 +28,77 @@ export function weekSchedule(planId: string): { at: number; dayIndex: number | n
     return rows;
 }
 
+/* خططي: the next session is the screen. The full schedule, the library and the
+ * builder are one press away instead of stacked under it, and the next-session
+ * preview the plan keeps is still here. Every number comes from prepareDay, the
+ * same call اليوم reads, so the two destinations cannot disagree about what the
+ * next session is or how long it takes. */
 export function Plans({ t, lang, go, startSession, previewNext }: ShellProps) {
     const db = useDB();
     const [previewId, setPreviewId] = useState<string | null>(null);
+    const [scheduleOpen, setScheduleOpen] = useState(false);
     const plan = db.settings.planId ? PROGRAM_BY_ID[db.settings.planId] : null;
     const dayIndex = plan ? db.settings.planDay % plan.days.length : 0;
 
-    const startDay = (pId: string, idx: number) => {
-        const p = PROGRAM_BY_ID[pId];
-        if (!p) return;
-        const day = p.days[idx];
-        const entries: TemplateEntry[] = day.entries.map((e) => {
-            const ex = EX_BY_ID[e.exId];
-            const needs = ex ? ex.eq : 'bodyweight';
-            const has = db.settings.equipment.includes(needs) || needs === 'bodyweight';
-            return {
-                exId: has ? e.exId : (e.alt || e.exId),
-                sets: e.sets, warmup: e.warmup, reps: e.reps, weight: e.weight, rest: e.rest, active: e.active,
-            };
-        });
-        startSession(entries, day.name[lang], { id: pId, day: idx });
+    /* The day as this device would actually run it: equipment swapped, and
+       shortened to the session length the person set. */
+    const prepared = useMemo(() => (plan ? prepareDay({
+        programId: plan.id, dayIndex, owned: db.settings.equipment, level: db.settings.level, minutes: db.settings.timeMin,
+    }) : null), [plan, dayIndex, db.settings.equipment, db.settings.level, db.settings.timeMin]);
+
+    const nextTitle = prepared && prepared.entries.length ? sessionName(prepared.entries, lang) : (plan ? plan.days[dayIndex].name[lang] : '');
+    const nextMeta = prepared && prepared.entries.length
+        ? `${countPhrase(lang, prepared.minutes, 'minute')} · ${countPhrase(lang, prepared.entries.length, 'exercise')}`
+        : '';
+
+    const startNext = () => {
+        if (!plan || !prepared || !prepared.entries.length) return;
+        startSession(prepared.entries, nextTitle, { id: plan.id, day: dayIndex });
     };
 
     return <>
-        <section className="ld-section">
-            <div className="ld-section-k">{t('tabPlans')}</div>
-            <div className="ld-section-t">
-                <span>{t('plansTitle')}</span>
-                {plan ? <span className="ld-section-m">{plan.name[lang]}</span> : null}
-            </div>
-        </section>
+        <PageTitle title={t('tabPlans')} sub={plan ? plan.name[lang] : undefined} />
 
-        <Card>
-            <div className="ld-card-hrow">
-                <div className="ld-card-h">{t('buildOwn')}</div>
-                <Btn size="sm" variant="primary" onClick={() => go('build')}>{t('tabBuild')}</Btn>
-            </div>
-            <p className="ld-note-fine">{t('buildOwnHint')}</p>
-        </Card>
+        {db.active ? <SessionCard
+            live
+            kicker={t('activeSession')}
+            title={db.active.session.name}
+            image={undefined}
+            action={<>
+                <Cta onClick={() => go('session')}>{t('resumeWorkout')}<Icon name="chevron" size={16} /></Cta>
+                {previewNext ? <Cta quiet onClick={previewNext}>{t('nextPreview')}</Cta> : null}
+            </>}
+        /> : null}
 
-        {db.active ? <Card className="ld-hero">
-            <div className="ld-kicker">{t('activeSession')}</div>
-            <div className="ld-hero-title">{db.active.session.name}</div>
-            <Btn variant="primary" size="lg" full onClick={() => go('session')}>{t('resumeWorkout')}</Btn>
-            {previewNext ? <Btn variant="ghost" full onClick={previewNext}>{t('nextPreview')}</Btn> : null}
-        </Card> : null}
+        {plan && prepared && prepared.entries.length ? <SessionCard
+            kicker={t('planNext')}
+            title={nextTitle}
+            meta={nextMeta}
+            action={<>
+                <Cta onClick={startNext} ariaLabel={t('startNext')}>{t('startNext')}<Icon name="chevron" size={16} /></Cta>
+                {previewNext ? <Cta quiet onClick={previewNext}>{t('nextPreview')}</Cta> : null}
+            </>}
+        /> : null}
 
-        {plan ? <Card className="ld-hero">
-            <div className="ld-hero-top">
-                <div className="ld-kicker">{t('tabPlans')} · {t('cycle')} {db.settings.planCycle}</div>
-                <div className="ld-hero-title">{plan.name[lang]}</div>
-                <div className="ld-hero-meta">{countPhrase(lang, plan.days.length, 'session')} · {t('aboutMin')} {countPhrase(lang, plan.minutes, 'minute')} · {plan.level === 'beginner' ? t('levelQ') + ': ' + t('themeLight') : ''}</div>
-                <p className="ld-p">{plan.desc[lang]}</p>
-            </div>
-            <div className="ld-kicker">{t('planProgress')} {dayIndex + 1} {t('ofWord')} {plan.days.length} · {t('planNext')}: {plan.days[dayIndex].name[lang]}</div>
-            {db.active
-                ? <Btn variant="primary" size="lg" full onClick={() => go('session')}>{t('resumeWorkout')}</Btn>
-                : <Btn variant="primary" size="lg" full onClick={() => startDay(plan.id, dayIndex)}>{t('startNext')}</Btn>}
-        </Card> : <Card>
-            <div className="ld-card-h">{t('noPlan')}</div>
-            <p className="ld-p">{t('choosePlan')}</p>
-        </Card>}
+        <Group>
+            <Row icon="plans" title={t('planWeek')} meta={t('fullScheduleHint')} onClick={() => setScheduleOpen(true)} />
+            <Row icon="library" title={t('tabLibrary')} meta={t('exercisesTitle')} onClick={() => go('library')} />
+            <Row icon="bolt" title={t('buildOwn')} onClick={() => go('build')} />
+        </Group>
 
-        {plan ? <Card>
-            <div className="ld-card-h">{t('planWeek')}</div>
-            <div className="ld-week">
-                {weekSchedule(db.settings.planId || PROGRAMS[0].id).map((row, i) => {
-                    const d = new Date(row.at);
-                    const dayName = DAY_NAMES[lang][d.getDay()];
-                    const planDay = row.dayIndex !== null && db.settings.planId ? PROGRAM_BY_ID[db.settings.planId]?.days[row.dayIndex] : null;
-                    const isNext = row.dayIndex !== null && planDay && row.dayIndex === dayIndex;
-                    return <div key={i} className={`ld-week-row${isNext ? ' is-next' : ''}`}>
-                        <span className="ld-week-d">{i === 0 ? t('planToday') : dayName}</span>
-                        <span className="ld-week-n">{planDay ? planDay.name[lang] : t('planRest')}</span>
-                        {isNext ? <span className="ld-week-b">{t('planNext')}</span> : null}
-                    </div>;
-                })}
-            </div>
+        {db.templates.length ? <Card>
+            <div className="ld-card-h">{t('myTemplates')}</div>
+            <div className="ld-tpls">{db.templates.map((tp) => (
+                <div key={tp.id} className="ld-tpl">
+                    <div className="ld-tpl-name">{tp.name}</div>
+                    <div className="ld-tpl-meta">{countPhrase(lang, tp.entries.length, 'exercise')} · {countPhrase(lang, estimateMinutes(tp.entries), 'minute')}</div>
+                    <div className="ld-tpl-actions">
+                        <Btn size="sm" variant="primary" onClick={() => startSession(tp.entries, tp.name)}>{t('startWorkout')}</Btn>
+                        <Btn size="sm" variant="danger" onClick={() => db.deleteTemplate(tp.id)}>{t('delete')}</Btn>
+                    </div>
+                </div>
+            ))}</div>
+            <Btn variant="ghost" full onClick={() => go('build')}>{t('buildOwn')}</Btn>
         </Card> : null}
 
         <Card>
@@ -128,25 +121,36 @@ export function Plans({ t, lang, go, startSession, previewNext }: ShellProps) {
             </div>
         </Card>
 
-        <Card>
-            <div className="ld-card-h">{t('myTemplates')}</div>
-            {db.templates.length ? <div className="ld-tpls">{db.templates.map((tp) => (
-                <div key={tp.id} className="ld-tpl">
-                    <div className="ld-tpl-name">{tp.name}</div>
-                    <div className="ld-tpl-meta">{countPhrase(lang, tp.entries.length, 'exercise')} · {countPhrase(lang, estimateMinutes(tp.entries), 'minute')}</div>
-                    <div className="ld-tpl-actions">
-                        <Btn size="sm" variant="primary" onClick={() => startSession(tp.entries, tp.name)}>{t('startWorkout')}</Btn>
-                        <Btn size="sm" variant="danger" onClick={() => db.deleteTemplate(tp.id)}>{t('delete')}</Btn>
-                    </div>
+        {/* The full schedule is asked for, not always on screen. */}
+        <Sheet open={scheduleOpen} onClose={() => setScheduleOpen(false)} title={t('planWeek')}
+            subtitle={plan ? `${t('planProgress')} ${dayIndex + 1} ${t('ofWord')} ${plan.days.length}` : undefined}>
+            {plan ? <>
+                <div className="ld-week">
+                    {weekSchedule(plan.id).map((row, i) => {
+                        const d = new Date(row.at);
+                        const dayName = DAY_NAMES[lang][d.getDay()];
+                        const planDay = row.dayIndex !== null ? plan.days[row.dayIndex] : null;
+                        const isNext = row.dayIndex !== null && row.dayIndex === dayIndex;
+                        return <div key={i} className={`ld-week-row${isNext ? ' is-next' : ''}`}>
+                            <span className="ld-week-d">{i === 0 ? t('planToday') : dayName}</span>
+                            <span className="ld-week-n">{planDay ? planDay.name[lang] : t('planRest')}</span>
+                            {isNext ? <span className="ld-week-b">{t('planNext')}</span> : null}
+                        </div>;
+                    })}
                 </div>
-            ))}</div> : <p className="ld-p">{t('noTemplates')}</p>}
-            <Btn variant="ghost" full onClick={() => go('build')}>{t('buildOwn')}</Btn>
-        </Card>
+                {prepared ? <div className="ld-hero-list">
+                    {prepared.entries.map((e) => <span key={e.exId} className="ld-hero-pill">{EX_BY_ID[e.exId]?.name[lang] || e.exId}</span>)}
+                </div> : null}
+                {prepared && prepared.replaced.length ? <p className="ld-note-fine">{t('swappedForEquipment')} {prepared.replaced.map((r) => `${EX_BY_ID[r.from]?.name[lang] || r.from} ← ${EX_BY_ID[r.to]?.name[lang] || r.to}`).join(' · ')}</p> : null}
+                {prepared && prepared.dropped.length ? <p className="ld-note-fine">{t('droppedForEquipment')} {prepared.dropped.map((d) => EX_BY_ID[d]?.name[lang] || d).join(' · ')}</p> : null}
+                {prepared && prepared.trimmed ? <p className="ld-note-fine">{t('shortenedToFit')}</p> : null}
+                <Btn variant="primary" size="lg" full onClick={() => { setScheduleOpen(false); startNext(); }}>{t('startNext')}</Btn>
+            </> : null}
+        </Sheet>
 
         <Sheet open={!!previewId} onClose={() => setPreviewId(null)} title={t('planWeek')}>
             {previewId ? <PlanPreview planId={previewId} t={t} lang={lang} onUse={() => { db.patchSettings({ planId: previewId, planDay: 0, planCycle: 1 }); setPreviewId(null); }} /> : null}
         </Sheet>
-
     </>;
 }
 

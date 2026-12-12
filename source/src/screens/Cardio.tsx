@@ -68,7 +68,7 @@ export function Cardio({ t, lang }: ShellProps) {
             {db.cardio.length ? <div className="ld-list">{db.cardio.slice(0, 10).map((c) => {
                 const ex = EX_BY_ID[c.kind];
                 return <div key={c.id} className="ld-listrow">
-                    <div className="ld-listrow-main"><b>{ex ? ex.name[lang] : c.kind}</b><span>{fmtDate(c.at, lang)} · {fmtMinutes(c.min, lang)}{c.km ? ` · ${c.km} km` : ''}{c.hr ? ` · ${c.hr} bpm` : ''}</span></div>
+                    <div className="ld-listrow-main"><b>{ex ? ex.name[lang] : c.kind}</b><span>{fmtDate(c.at, lang)} · {fmtMinutes(c.min, lang)}{c.km ? ` · ${c.km} km` : ''}{c.hr ? ` · ${c.hr} bpm` : ''}{c.incline ? <> · <span dir="ltr">{c.incline}%</span></> : ''}</span></div>
                     <div className="ld-listrow-v" dir="ltr">RPE {c.rpe}</div>
                 </div>;
             })}</div> : <p className="ld-p">{t('cardioEmpty')}</p>}

@@ -331,6 +331,27 @@ async function main() {
         GOTRUE_DISABLE_SIGNUP: 'false',
         GOTRUE_EXTERNAL_EMAIL_ENABLED: 'true',
         GOTRUE_URI_ALLOW_LIST: 'http://127.0.0.1:8080',
+        /* Opt-in, and off by default so the isolation run is unchanged: a stand-in
+           identity provider, for the Google sign-in suite. The provider is Keycloak's
+           because it is the one the Auth server lets a project point at its own URL;
+           Google's endpoints are compiled in. What is being proven is the Auth
+           server's own side (the flow state, the PKCE challenge, the code, the
+           allow list), and that is the same machinery for every provider. */
+        ...(process.env.LOAD_STACK_OAUTH_URL ? {
+            GOTRUE_EXTERNAL_KEYCLOAK_ENABLED: 'true',
+            GOTRUE_EXTERNAL_KEYCLOAK_CLIENT_ID: process.env.LOAD_STACK_OAUTH_CLIENT_ID || 'load-test-client',
+            GOTRUE_EXTERNAL_KEYCLOAK_SECRET: process.env.LOAD_STACK_OAUTH_CLIENT_SECRET || 'load-test-client-secret',
+            GOTRUE_EXTERNAL_KEYCLOAK_URL: process.env.LOAD_STACK_OAUTH_URL,
+            GOTRUE_EXTERNAL_KEYCLOAK_REDIRECT_URI: `${url}/auth/v1/callback`,
+            /* The two entries the project needs for GitHub Pages: the release
+               directory exactly, and every preview build's directory through one
+               globstar. Proving these is the point of the suite. */
+            GOTRUE_URI_ALLOW_LIST: [
+                'http://127.0.0.1:8080',
+                'https://radi454.github.io/load-fitness/',
+                'https://radi454.github.io/load-fitness-preview/**',
+            ].join(','),
+        } : {}),
         GOTRUE_LOG_LEVEL: 'error',
     }, authPort, 'auth');
     const authTables = await pg.query("select count(*)::int c from information_schema.tables where table_schema = 'auth' and table_name in ('users', 'sessions', 'refresh_tokens')");

@@ -22,6 +22,7 @@ import {
     signIn as authSignIn, signOut as authSignOut, writeEndpoint, writeSession,
 } from './sync/auth';
 import type { AuthEndpoint, SyncSession, TokenSource } from './sync/auth';
+import { completeSignIn, startSignIn, withoutCallback } from './sync/oauth';
 import { PROGRAM_BY_ID } from '../data/programs';
 import {
     confirmSet as confirmSetState, extendRest as extendRestState, finishSet as finishSetState,
@@ -151,8 +152,11 @@ export type DB = {
     session: SyncSession | null;
     signInState: SignInState;
     /** Sets the project this device syncs with. Not a secret: url and publishable key. */
-    configureSync: (endpoint: { url: string; anonKey: string; env?: string }) => void;
+    configureSync: (endpoint: { url: string; anonKey: string; env?: string; provider?: string }) => void;
     signIn: (email: string, password: string) => Promise<boolean>;
+    /** Leaves this page for Google. The way back is handled at boot, by the same
+     *  adoption path a password sign-in uses. */
+    signInWithGoogle: () => void;
     signOut: () => Promise<void>;
     /**
      * Puts the operations the server refused back in the queue and runs a pass.
@@ -568,11 +572,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     /* Signing in writes the session and starts the client on the next render, the
        same way a reload does: one code path, so a sign-in and a reload cannot
        disagree about what a signed-in device is. */
-    const configureSync = useCallback((next: { url: string; anonKey: string; env?: string }) => {
+    const configureSync = useCallback((next: { url: string; anonKey: string; env?: string; provider?: string }) => {
         const clean: AuthEndpoint = {
             url: next.url.trim().replace(/\/+$/, ''),
             anonKey: next.anonKey.trim(),
             env: next.env && next.env.trim() ? next.env.trim() : 'local',
+            ...(next.provider && next.provider.trim() ? { provider: next.provider.trim() } : {}),
         };
         if (!clean.url) return;
         writeEndpoint(window.localStorage, clean);
@@ -606,6 +611,21 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setSnap(queue.replace(next || emptySnapshot()));
     }, [queue]);
 
+    /* One way in, whatever signed the person in. A session from the Auth server is
+     *  put on the device the same way whether it came from a password or from
+     *  Google: the account's own store first, then the session, then the render that
+     *  starts the client. A password sign-in and a Google sign-in therefore cannot
+     *  disagree about what a signed-in device is, and neither can a reload. */
+    const adoptSession = useCallback(async (next: SyncSession): Promise<boolean> => {
+        if (accountLock) return false;
+        await reloadFor(next.userId);
+        writeSession(window.localStorage, next);
+        setSession(next);
+        setSignInState({ busy: false, error: null });
+        setSync((cur) => ({ ...cur, auth: 'ok', email: next.email }));
+        return true;
+    }, [reloadFor, accountLock]);
+
     const signIn = useCallback(async (email: string, password: string): Promise<boolean> => {
         /* A locked tab has no business writing a session: the shared key belongs to
            the account that replaced it, and a sign-in here would overwrite it. */
@@ -617,15 +637,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setSignInState({ busy: true, error: null });
         try {
             const next = await authSignIn(endpoint, { email, password });
-            /* The account's own store before the session is written anywhere, so
-               nothing can read a session whose store is not yet the account's, and
-               the first pull merges into it rather than into the device's history. */
-            await reloadFor(next.userId);
-            writeSession(window.localStorage, next);
-            setSession(next);
-            setSignInState({ busy: false, error: null });
-            setSync((cur) => ({ ...cur, auth: 'ok', email: next.email }));
-            return true;
+            return await adoptSession(next);
         } catch (err) {
             const message = err instanceof AuthError
                 ? (err.offline ? 'the server could not be reached' : err.message)
@@ -633,7 +645,71 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             setSignInState({ busy: false, error: message });
             return false;
         }
-    }, [endpoint, reloadFor, accountLock]);
+    }, [endpoint, adoptSession, accountLock]);
+
+    /* The Google button: the browser leaves for the provider, and the way back is
+     *  handled at boot, by the effect below. Nothing about the session is decided
+     *  here; the verifier this call writes is what the callback is judged against. */
+    const signInWithGoogle = useCallback(() => {
+        if (accountLock) return;
+        if (!endpoint) {
+            setSignInState({ busy: false, error: 'no sync server is set up on this device' });
+            return;
+        }
+        setSignInState({ busy: true, error: null });
+        void startSignIn({ endpoint, storage: window.localStorage, location: window.location })
+            .then(({ url }) => { window.location.assign(url); })
+            .catch((err: unknown) => {
+                setSignInState({ busy: false, error: err instanceof Error ? err.message : String(err) });
+            });
+    }, [endpoint, accountLock]);
+
+    /* The way back from Google, once per page load.
+     *
+     *  The OAuth parameters come out of the URL before anything else runs, so a
+     *  reload of this page is an ordinary load and a code is never offered twice.
+     *  What is left is a code and the record this browser kept for it, and the
+     *  exchange produces a session that goes through adoptSession: the same door, the
+     *  same account store, the same flush on the way out. A code this browser cannot
+     *  spend is reported as expired rather than retried, because a spent or foreign
+     *  code can only ever fail. */
+    const callbackHandled = useRef(false);
+    useEffect(() => {
+        if (callbackHandled.current) return;
+        callbackHandled.current = true;
+        const search = window.location.search;
+        if (!search || !/\b(code|error)=/.test(search)) return;
+        const cleaned = withoutCallback(window.location.href);
+        window.history.replaceState(null, '', cleaned);
+        if (!endpoint) {
+            setSignInState({ busy: false, error: 'this device has no sync server set up, so the sign-in cannot be finished' });
+            return;
+        }
+        setSignInState({ busy: true, error: null });
+        void completeSignIn({ endpoint, storage: window.localStorage, search, location: window.location })
+            .then(async (result) => {
+                if (!result) {
+                    setSignInState({ busy: false, error: null });
+                    return;
+                }
+                if (result.kind === 'session') {
+                    await adoptSession(result.session);
+                    return;
+                }
+                if (result.kind === 'cancelled') {
+                    setSignInState({ busy: false, error: 'google-cancelled' });
+                    return;
+                }
+                if (result.kind === 'stale') {
+                    setSignInState({ busy: false, error: 'google-stale' });
+                    return;
+                }
+                setSignInState({ busy: false, error: result.error.message });
+            })
+            .catch((err: unknown) => {
+                setSignInState({ busy: false, error: err instanceof Error ? err.message : String(err) });
+            });
+    }, [endpoint, adoptSession]);
 
     /* The switch itself, once the pending change is safe. */
     const leaveAccount = useCallback(async () => {
@@ -1147,7 +1223,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         startSet, finishSet, confirmSet, saveSetFast, skipRest, extendRest, settleRest, setDraft, undoLastSet,
         patchSettings, deleteSession, addTemplate, deleteTemplate, addBody, addCheckin, addCardio,
         replaceAll, clearTraining, exportBackup, importBackup,
-        sync, syncEndpoint: endpoint, session, signInState, configureSync, signIn, signOut,
+        sync, syncEndpoint: endpoint, session, signInState, configureSync, signIn, signInWithGoogle, signOut,
         signOutBlocked, signOutAnyway, signingOut, retryFailed,
     };
     /* Locked: the account changed under this tab. Nothing here acts until it

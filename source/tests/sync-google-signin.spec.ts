@@ -1,0 +1,326 @@
+import { test, expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { readSnapshot } from './load-helpers';
+import {
+    BASE_URL,
+    SKIP,
+    STACK_ANON_KEY,
+    STACK_URL,
+    account,
+    deviceDbFor,
+    emptyAccount,
+    serverSessions,
+    signOut,
+    snapshotIn,
+} from './sync-helpers';
+
+/* Signing in with Google, on the app the person actually uses.
+ *
+ * The identity provider is a stand-in (scripts/oauth-idp-stub.mjs): Google's page is
+ * Google's, and the Auth server's Google provider has Google's endpoints compiled in.
+ * Everything else is real: the Auth server mints the code, the app keeps the PKCE
+ * verifier and spends the code, and the session it gets reaches the same database
+ * through the same policies. See scripts/e2e-oauth.mjs, which starts all of it.
+ *
+ * The suite is named in that script and skipped everywhere else, so the ordinary
+ * Playwright job stays green without a stack.
+ */
+
+const OAUTH = process.env.LOAD_STACK_OAUTH_URL;
+const SKIP_OAUTH = SKIP || !OAUTH
+    ? 'needs the local stack and a stand-in provider: npm run test:e2e:google'
+    : false;
+
+const GOOGLE_A = 'load-google-a@example.test';
+const GOOGLE_B = 'load-google-b@example.test';
+
+test.skip(SKIP_OAUTH, 'needs the local stack and a stand-in provider: npm run test:e2e:google');
+test.describe.configure({ mode: 'serial' });
+
+/** What the provider will do on the next consent page: approve as this person, or
+ *  refuse the way a person closing the window does. */
+async function provider(behavior: 'approve' | 'deny', email = GOOGLE_A): Promise<void> {
+    const res = await fetch(`${OAUTH}/__control`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ behavior, email, name: email.split('@')[0] }),
+    });
+    if (!res.ok) throw new Error(`the stand-in provider refused the control call: ${res.status}`);
+}
+
+/** The project this device points at, with the provider id the local stack names.
+ *  These are the two public settings a person types into Settings, plus the provider
+ *  id, which is the stack's and not a choice the screen offers. Config only: no
+ *  session is written here, and the sign-in below is the app's own. */
+async function pointAtStack(page: Page): Promise<void> {
+    await page.goto(BASE_URL);
+    await page.evaluate(({ url, key }) => {
+        localStorage.setItem('load.sync.endpoint', JSON.stringify({ url, anonKey: key, env: 'local', provider: 'keycloak' }));
+    }, { url: STACK_URL as string, key: STACK_ANON_KEY as string });
+    await page.reload();
+}
+
+function syncCard(page: Page) {
+    return page.locator('.ld-card', { has: page.locator('.ld-card-h', { hasText: 'Sync' }) });
+}
+
+async function openSettings(page: Page) {
+    await page.locator('button.ld-mast-settings').click();
+    await expect(syncCard(page)).toBeVisible();
+}
+
+/** One finished session, logged the way the screen in this tree offers.
+ *
+ *  Two session screens live in this repository: the older one ends from a «Finish»
+ *  control and a confirmation, the gym screen from its summary. Whichever is on
+ *  screen, the session is ended by pressing what a person presses, and the check is
+ *  the same: one finished session on the device. */
+async function logOneWorkoutHere(page: Page): Promise<void> {
+    await page.getByRole('button', { name: 'Quick start' }).click();
+    await expect(page.locator('.ld-session-main')).toBeVisible();
+    await page.getByRole('button', { name: 'Log set' }).click();
+    await expect(page.getByText('Set saved.')).toBeVisible();
+    const summary = page.getByRole('button', { name: 'Session summary' });
+    if (await summary.count()) {
+        await summary.first().click();
+        await page.getByRole('button', { name: 'Finish session' }).last().click();
+    } else {
+        await page.getByRole('button', { name: 'Finish', exact: true }).first().click();
+        await page.getByRole('button', { name: 'Finish workout' }).click();
+    }
+    await expect.poll(async () => (await readSnapshot(page))?.sessions.length ?? 0, { timeout: 15_000 }).toBe(1);
+}
+
+/** A brand new account opens on the first-run card. It is not what this suite is
+ *  about, and it sits over the controls the suite presses. */
+async function skipOnboarding(page: Page): Promise<void> {
+    const skip = page.getByRole('button', { name: 'Skip', exact: true });
+    if (await skip.count()) {
+        await skip.first().click();
+        await expect(page.getByRole('button', { name: 'Quick start' })).toBeVisible({ timeout: 20_000 });
+    }
+}
+
+/** One press on the Google button. */
+async function pressGoogle(page: Page): Promise<void> {
+    const card = syncCard(page);
+    await card.getByRole('button', { name: 'Continue with Google' }).click();
+}
+
+/** The wait for the way back: either a session is in storage, or the attempt ended
+ *  (cancelled, stale) and the record it left is gone. No timer decides this. */
+async function backFromGoogle(page: Page): Promise<void> {
+    await page.waitForFunction(() => {
+        const session = localStorage.getItem('load.sync.session');
+        const pending = localStorage.getItem('load.sync.oauth.pending');
+        return !!session || !pending;
+    }, null, { timeout: 45_000 });
+    const settings = page.locator('button.ld-mast-settings');
+    const there = await settings.first().waitFor({ timeout: 8_000 }).then(() => true).catch(() => false);
+    if (!there) {
+        console.log('DIAG url', page.url());
+        console.log('DIAG body', (await page.locator('body').innerText().catch(() => '?')).slice(0, 400).replace(/\n/g, ' | '));
+        console.log('DIAG keys', await page.evaluate(() => JSON.stringify(Object.keys(localStorage))));
+        console.log('DIAG session', await page.evaluate(() => (localStorage.getItem('load.sync.session') ?? 'none').slice(0, 120)));
+    }
+    await settings.first().click();
+    await expect(syncCard(page)).toBeVisible();
+}
+
+async function signedInAs(page: Page): Promise<string> {
+    const card = syncCard(page);
+    await expect(card.getByText('Signed in as')).toBeVisible({ timeout: 45_000 });
+    const line = await card.locator('.ld-kv b').first().innerText();
+    return line.trim();
+}
+
+async function storedSession(page: Page): Promise<{ userId?: string; email?: string | null } | null> {
+    return page.evaluate(() => {
+        const raw = localStorage.getItem('load.sync.session');
+        return raw ? JSON.parse(raw) : null;
+    });
+}
+
+/* 1. A successful sign-in. */
+test('1. one press on Google signs the device in, and the session syncs like any other', async ({ page }) => {
+    await emptyAccount();
+    await provider('approve', GOOGLE_A);
+    await pointAtStack(page);
+    await openSettings(page);
+    await pressGoogle(page);
+    await backFromGoogle(page);
+
+    expect(await signedInAs(page)).toBe(GOOGLE_A);
+    const session = await storedSession(page);
+    expect(session?.email).toBe(GOOGLE_A);
+    expect(session?.userId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+    /* The code is spent and the URL it came back on is clean: a reload cannot replay it. */
+    expect(new URL(page.url()).searchParams.get('code')).toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem('load.sync.oauth.pending'))).toBeNull();
+
+    /* Not just a session in storage: the same outbox, the same pull, the same rows.
+       A workout logged now reaches the account's table through the account's token. */
+    await page.locator('.ld-tab').first().click();
+    await skipOnboarding(page);
+    await logOneWorkoutHere(page);
+    await expect.poll(async () => (await serverSessions()).length, { timeout: 30_000 }).toBe(1);
+});
+
+/* 2. The person cancels at Google. */
+test('2. cancelling at Google changes nothing and says so', async ({ page }) => {
+    await provider('deny');
+    await pointAtStack(page);
+    await openSettings(page);
+    await pressGoogle(page);
+    await backFromGoogle(page);
+
+    const card = syncCard(page);
+    await expect(card.getByText('Google sign-in was cancelled')).toBeVisible({ timeout: 45_000 });
+    expect(await storedSession(page)).toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem('load.sync.oauth.pending'))).toBeNull();
+    await expect(card.getByRole('button', { name: 'Continue with Google' })).toBeEnabled();
+});
+
+/* 3. A code that cannot be spent. Two ways: one this browser never asked for, and one
+ *    the server has already spent. */
+test('3. a stale code is refused as expired, and never signs anyone in', async ({ page }) => {
+    await provider('approve', GOOGLE_A);
+    await pointAtStack(page);
+
+    /* The code this run really gets, taken from the navigation that carries it. */
+    let spent = '';
+    page.on('framenavigated', (frame) => {
+        if (frame !== page.mainFrame()) return;
+        const code = new URL(frame.url()).searchParams.get('code');
+        if (code) spent = code;
+    });
+    await openSettings(page);
+    await pressGoogle(page);
+    await backFromGoogle(page);
+    await signedInAs(page);
+    expect(spent).not.toBe('');
+
+    /* Back to signed out, and a fresh attempt of the app's own making: a verifier in
+       storage and the address it was made for. The code is the spent one. */
+    await signOut(page);
+    await openSettings(page);
+    const redirectTo = await page.evaluate(() => `${location.origin}${location.pathname}`);
+    await page.evaluate((url) => {
+        localStorage.setItem('load.sync.oauth.pending', JSON.stringify({
+            verifier: 'a-verifier-this-browser-made-up-for-the-test',
+            provider: 'keycloak',
+            redirectTo: url,
+            startedAt: Date.now(),
+        }));
+    }, redirectTo);
+    await page.goto(`${BASE_URL}?code=${spent}`);
+
+    const card = syncCard(page);
+    await page.locator('button.ld-mast-settings').click();
+    await expect(card.getByText('That sign-in link has expired')).toBeVisible({ timeout: 45_000 });
+    expect(await storedSession(page)).toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem('load.sync.oauth.pending'))).toBeNull();
+});
+
+/* 4. The callback address with no code in it: an ordinary load. */
+test('4. a callback address with no code is an ordinary load, and changes nothing', async ({ page }) => {
+    await pointAtStack(page);
+    await openSettings(page);
+    const redirectTo = await page.evaluate(() => `${location.origin}${location.pathname}`);
+    await page.evaluate((url) => {
+        localStorage.setItem('load.sync.oauth.pending', JSON.stringify({
+            verifier: 'a-verifier-for-a-sign-in-that-never-came-back',
+            provider: 'keycloak',
+            redirectTo: url,
+            startedAt: Date.now(),
+        }));
+    }, redirectTo);
+
+    /* The address the code would have come back on, with nothing on it. */
+    await page.goto(`${BASE_URL}?state=no-code-here`);
+
+    await page.locator('button.ld-mast-settings').click();
+    const card = syncCard(page);
+    await expect(card.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
+    expect(await storedSession(page)).toBeNull();
+    await expect(card.getByText('expired')).toHaveCount(0);
+    /* The waiting record is left alone: it belongs to an attempt that may still be in
+       the air in another tab, and this page has no code to spend with it. */
+    expect(await page.evaluate(() => localStorage.getItem('load.sync.oauth.pending'))).not.toBeNull();
+});
+
+/* 5. A reload after the callback. */
+test('5. a reload after the callback keeps the session and does not spend anything again', async ({ page }) => {
+    await provider('approve', GOOGLE_A);
+    await pointAtStack(page);
+    await openSettings(page);
+    await pressGoogle(page);
+    await backFromGoogle(page);
+    const first = await storedSession(page);
+    expect(first?.email).toBe(GOOGLE_A);
+
+    const authorizeCalls: string[] = [];
+    page.on('request', (req) => {
+        if (req.url().includes('/auth/v1/authorize')) authorizeCalls.push(req.url());
+    });
+    await page.reload();
+
+    await page.locator('button.ld-mast-settings').click();
+    expect(await signedInAs(page)).toBe(GOOGLE_A);
+    const after = await storedSession(page);
+    expect(after?.userId).toBe(first?.userId);
+    expect(authorizeCalls).toHaveLength(0);
+});
+
+/* 6. Two accounts, and the work of the first one coming back with it. */
+test('6. a workout logged offline under A survives a Google sign-in, a switch to B, and the return to A', async ({ page, context }) => {
+    await emptyAccount();
+    await provider('approve', GOOGLE_A);
+    await pointAtStack(page);
+    await openSettings(page);
+    await pressGoogle(page);
+    await backFromGoogle(page);
+    await signedInAs(page);
+    const aId = (await storedSession(page))?.userId as string;
+
+    /* Logged with the network off: the only copy is in A's own database. */
+    await page.locator('.ld-tab').first().click();
+    await skipOnboarding(page);
+    await context.setOffline(true);
+    await logOneWorkoutHere(page);
+    await context.setOffline(false);
+    await expect.poll(async () => (await serverSessions()).length, { timeout: 45_000 }).toBe(1);
+
+    await signOut(page);
+    await openSettings(page);
+    await provider('approve', GOOGLE_B);
+    await pressGoogle(page);
+    await backFromGoogle(page);
+    expect(await signedInAs(page)).toBe(GOOGLE_B);
+    const bId = (await storedSession(page))?.userId as string;
+    expect(bId).not.toBe(aId);
+
+    /* B is a different account on the same device: not A's sessions on screen, and
+       not A's rows in B's own database. */
+    const bDb = await deviceDbFor(page, bId);
+    expect(bDb).not.toBeNull();
+    expect((await snapshotIn(page, bDb as string))?.sessions.length ?? 0).toBe(0);
+    const aDb = await deviceDbFor(page, aId);
+    expect(aDb).not.toBeNull();
+    expect((await snapshotIn(page, aDb as string))?.sessions.length ?? 0).toBe(1);
+
+    await signOut(page);
+    await openSettings(page);
+    await provider('approve', GOOGLE_A);
+    await pressGoogle(page);
+    await backFromGoogle(page);
+    expect(await signedInAs(page)).toBe(GOOGLE_A);
+    expect((await storedSession(page))?.userId).toBe(aId);
+    const back = await deviceDbFor(page, aId);
+    expect((await snapshotIn(page, back as string))?.sessions.length ?? 0).toBe(1);
+
+    /* And the account's rows are the account's rows: one session, still there. */
+    const rows = await serverSessions();
+    expect(rows).toHaveLength(1);
+    expect(account('a').userId).not.toBe(aId);
+});

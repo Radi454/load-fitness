@@ -451,6 +451,20 @@ export const T: Dict = {
     syncEmail: ['Email', 'البريد الإلكتروني'],
     syncPassword: ['Password', 'كلمة المرور'],
     syncSignIn: ['Sign in', 'تسجيل الدخول'],
+    syncGoogle: ['Continue with Google', 'الدخول بحساب جوجل'],
+    syncGoogleOr: ['or with an email', 'أو بالإيميل'],
+    syncGoogleNote: [
+        'Google signs you in. No password to remember, and the session stays on this device the same way it does after a password sign-in.',
+        'جوجل بيسجّل دخولك. مفيش كلمة مرور تحفظها، والجلسة بتفضل على الجهاز ده زي ما بتفضل بعد الدخول بكلمة المرور.',
+    ],
+    syncGoogleCancelled: [
+        'Google sign-in was cancelled. Nothing changed on this device.',
+        'الدخول بجوجل اتلغى. مفيش حاجة اتغيرت على الجهاز ده.',
+    ],
+    syncGoogleStale: [
+        'That sign-in link has expired or was already used. Press the Google button again.',
+        'رابط الدخول ده انتهت صلاحيته أو اتستخدم قبل كده. اضغط زرار جوجل تاني.',
+    ],
     syncSignOut: ['Sign out', 'تسجيل الخروج'],
     syncSignOutBlocked: [
         'Your last change is not saved to this account yet. Retry saves it; signing out anyway loses it.',

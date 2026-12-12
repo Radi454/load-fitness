@@ -101,6 +101,19 @@ export function SyncAccountCard({ t, lang }: { t: (key: string) => string; lang:
                     <div className="ld-kv">
                         <div><span>{t('syncTitle')}</span><b dir="ltr">{db.syncEndpoint.url}</b></div>
                     </div>
+                    {/* One press, in either language. It leaves this page for Google and
+                        comes back to this build's own directory; the way back is handled
+                        once at boot, by the same path a password sign-in uses. */}
+                    <Btn
+                        variant="primary"
+                        full
+                        disabled={db.signInState.busy}
+                        onClick={() => { db.signInWithGoogle(); }}
+                    >
+                        {t('syncGoogle')}
+                    </Btn>
+                    <p className="ld-note-fine">{t('syncGoogleNote')}</p>
+                    <div className="ld-or"><span>{t('syncGoogleOr')}</span></div>
                     <label className="ld-inline">
                         <span className="ld-inline-l">{t('syncEmail')}</span>
                         <input className="ld-input" dir="ltr" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -109,7 +122,13 @@ export function SyncAccountCard({ t, lang }: { t: (key: string) => string; lang:
                         <span className="ld-inline-l">{t('syncPassword')}</span>
                         <input className="ld-input" dir="ltr" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
                     </label>
-                    {db.signInState.error ? <p className="ld-msg" role="status">{db.signInState.error}</p> : null}
+                    {db.signInState.error ? (
+                        <p className="ld-msg" role="status">
+                            {db.signInState.error === 'google-cancelled' ? t('syncGoogleCancelled')
+                                : db.signInState.error === 'google-stale' ? t('syncGoogleStale')
+                                    : db.signInState.error}
+                        </p>
+                    ) : null}
                     <Btn
                         variant="primary"
                         full

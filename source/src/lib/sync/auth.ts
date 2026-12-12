@@ -39,6 +39,12 @@ export type AuthEndpoint = {
     anonKey: string;
     /** Which environment this device is set up for: `local`, `staging`, `prod`. */
     env: string;
+    /**
+     * The OAuth provider id this project's Auth server has configured, for the
+     * Google button. `google` unless a stack names its provider differently; it is
+     * a property of the server, not a choice the person makes.
+     */
+    provider?: string;
 };
 
 /** The session, as this app keeps it. Tokens are the server's; the shape is ours. */
@@ -109,15 +115,23 @@ export function readEndpoint(storage: Storage | null | undefined): AuthEndpoint 
     const parsed = parse(storage.getItem(ENDPOINT_KEY));
     if (!parsed) return null;
     if (typeof parsed.url !== 'string' || !parsed.url) return null;
-    return {
+    const endpoint: AuthEndpoint = {
         url: parsed.url.replace(/\/+$/, ''),
         anonKey: typeof parsed.anonKey === 'string' ? parsed.anonKey : '',
         env: typeof parsed.env === 'string' && parsed.env ? parsed.env : 'local',
     };
+    /* Named only when the record names it, so a device set up by hand reads back
+       exactly what it was given. */
+    if (typeof parsed.provider === 'string' && parsed.provider) endpoint.provider = parsed.provider;
+    return endpoint;
 }
 
 export function writeEndpoint(storage: Storage, endpoint: AuthEndpoint): void {
-    storage.setItem(ENDPOINT_KEY, JSON.stringify({ ...endpoint, url: endpoint.url.replace(/\/+$/, '') }));
+    const record: Record<string, unknown> = { ...endpoint, url: endpoint.url.replace(/\/+$/, '') };
+    /* An absent provider is `google`, which is what the app asks for; it is not
+       written out, so a device set up by hand holds exactly what the person typed. */
+    if (!endpoint.provider) delete record.provider;
+    storage.setItem(ENDPOINT_KEY, JSON.stringify(record));
 }
 
 export function readSession(storage: Storage | null | undefined): SyncSession | null {

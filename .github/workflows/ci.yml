@@ -184,3 +184,23 @@ jobs:
             echo "::error::the accounts fixture survived the run"; exit 1
           fi
           echo "no fixture left behind"
+
+  google-signin:
+    name: Google sign-in, with a stand-in provider
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: source/.nvmrc
+          cache: npm
+          cache-dependency-path: source/package-lock.json
+      - run: npm ci
+      - name: the Auth server, PostgREST and Postgres, downloaded onto the runner
+        run: npm run test:stack -- --download
+      - name: "the allow list, the PKCE exchange, and the six browser cases"
+        run: npm run test:e2e:google

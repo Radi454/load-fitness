@@ -65,7 +65,6 @@ export function GymSession({ view: v, actions: a, figure, exercise, saved, error
     const resting = v.phase === 'rest' || v.phase === 'confirm' || (!!v.clock && v.clock.mode === 'down');
     const confirming = v.phase === 'confirm';
     const allDone = v.progress.total > 0 && v.progress.done >= v.progress.total;
-    const canEdit = !resting;
 
     const elapsed = v.setClock.seconds;
     const clockOn = v.setClock.running;
@@ -107,6 +106,24 @@ export function GymSession({ view: v, actions: a, figure, exercise, saved, error
         return { label: v.saving ? t('saving') : t('logSet'), onClick: a.onLogSet, disabled: v.saving, hook: 'work' };
     })();
 
+    /* The two numbers, wherever the person is: on the set and on the rest that
+       leads to the next one. Changing the weight during a rest is part of what a
+       rest is for, so the row is not taken away with the clock. */
+    const inputs = () => <div className="gb-gym-inputs">
+        <button type="button" className="gb-gym-dd" onClick={() => setWeightOpen(true)}
+            aria-label={`${t('weight')}: ${weightText}`}>
+            <span className="gb-gym-dd-v" dir="ltr"><span data-gym="weight">{weightText}</span>
+                {weightUnit ? <span className="gb-gym-dd-u">{weightUnit}</span> : null}</span>
+            <span className="gb-chev" aria-hidden="true">⌄</span>
+        </button>
+        <button type="button" className="gb-gym-dd" onClick={() => setRepsOpen(true)}
+            aria-label={`${seconds ? t('seconds') : t('reps')}: ${repsText}`}>
+            <span className="gb-gym-dd-v" dir="ltr"><span data-gym="reps">{repsText}</span>
+                <span className="gb-gym-dd-u">{seconds ? t('secWord') : t('repsUnit')}</span></span>
+            <span className="gb-chev" aria-hidden="true">⌄</span>
+        </button>
+    </div>;
+
     return <>
         <div className={`ld-card ld-session-main gb-gym${resting ? ' is-rest' : ''}`}>
             <div className="gb-gym-head">
@@ -145,23 +162,7 @@ export function GymSession({ view: v, actions: a, figure, exercise, saved, error
                     <div className="gb-next-v">{nextLine}</div>
                 </div>
 
-                {confirming ? <>
-                    <div className="gb-gym-inputs">
-                        <button type="button" className="gb-gym-dd" onClick={() => setWeightOpen(true)}
-                            aria-label={`${t('weight')}: ${weightText}`}>
-                            <span className="gb-gym-dd-v" dir="ltr"><span data-gym="weight">{weightText}</span>
-                                {weightUnit ? <span className="gb-gym-dd-u">{weightUnit}</span> : null}</span>
-                            <span className="gb-chev" aria-hidden="true">⌄</span>
-                        </button>
-                        <button type="button" className="gb-gym-dd" onClick={() => setRepsOpen(true)}
-                            aria-label={`${seconds ? t('seconds') : t('reps')}: ${repsText}`}>
-                            <span className="gb-gym-dd-v" dir="ltr"><span data-gym="reps">{repsText}</span>
-                                {seconds ? <span className="gb-gym-dd-u">{t('secWord')}</span> : null}</span>
-                            <span className="gb-chev" aria-hidden="true">⌄</span>
-                        </button>
-                    </div>
-                    <p className="gb-gym-note">{t('confirmHint')}</p>
-                </> : null}
+                {confirming ? <p className="gb-gym-note">{t('confirmHint')}</p> : null}
 
                 {/* The set that is coming up, with the numbers it will start
                     from: during a rest the person is looking at exactly this. */}
@@ -170,6 +171,8 @@ export function GymSession({ view: v, actions: a, figure, exercise, saved, error
                         {t('lastTime')} <b>{lastText}</b>
                     </button>
                     : null}
+
+                {inputs()}
 
                 <button type="button" className="gb-rest-more" onClick={a.onSkipRest}>{t('skipRest')}</button>
             </> : <>
@@ -184,20 +187,7 @@ export function GymSession({ view: v, actions: a, figure, exercise, saved, error
                     </button> : null}
                 </div>
 
-                <div className="gb-gym-inputs">
-                    <button type="button" className="gb-gym-dd" onClick={() => setWeightOpen(true)} disabled={!canEdit}
-                        aria-label={`${t('weight')}: ${weightText}`}>
-                        <span className="gb-gym-dd-v" dir="ltr"><span data-gym="weight">{weightText}</span>
-                            {weightUnit ? <span className="gb-gym-dd-u">{weightUnit}</span> : null}</span>
-                        <span className="gb-chev" aria-hidden="true">⌄</span>
-                    </button>
-                    <button type="button" className="gb-gym-dd" onClick={() => setRepsOpen(true)} disabled={!canEdit}
-                        aria-label={`${seconds ? t('seconds') : t('reps')}: ${repsText}`}>
-                        <span className="gb-gym-dd-v" dir="ltr"><span data-gym="reps">{repsText}</span>
-                            <span className="gb-gym-dd-u">{seconds ? t('secWord') : t('repsUnit')}</span></span>
-                        <span className="gb-chev" aria-hidden="true">⌄</span>
-                    </button>
-                </div>
+                {inputs()}
 
                 {lastText
                     ? <button type="button" className="gb-gym-last" onClick={a.onPickLast} data-gym="last-time">

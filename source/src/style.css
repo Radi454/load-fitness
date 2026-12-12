@@ -791,3 +791,8 @@ body { background: var(--ld-bg); }
     mask-image: linear-gradient(to left, #000 92%, transparent);
 }
 .ld-chips-scroll::-webkit-scrollbar { display: none; }
+
+/* A chevron points the way the reader goes. In Arabic that is to the left, and
+   the same glyph is mirrored rather than a second path being kept. */
+.ld-app[dir=rtl] .gb-cta svg,
+.ld-app[dir=rtl] .gb-cta-quiet svg { transform: scaleX(-1); }

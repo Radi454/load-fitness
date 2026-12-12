@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react';
-import { Btn, Card, Cta, Group, Icon, PageTitle, Row, SessionCard, Sheet } from '../ui';
+import { Btn, Card, Chip, Cta, Group, Icon, PageTitle, Row, SessionCard, Sheet } from '../ui';
 import { useDB } from '../lib/store';
 import { EX_BY_ID } from '../data/exercises';
 import { PROGRAMS, PROGRAM_BY_ID } from '../data/programs';
-import { estimateMinutes, prepareDay } from '../lib/plan';
+import { buildSession, estimateMinutes, prepareDay, trimToMinutes } from '../lib/plan';
 import { fmtDate } from '../lib/logic';
-import type { Lang } from '../lib/types';
+import type { Lang, TemplateEntry } from '../lib/types';
+import { GROUPS } from '../lib/types';
 import type { ShellProps } from '../App';
-import { eqLabel, sessionName } from './shared';
+import { EditSession } from './EditSession';
+import { eqLabel, gLabel, sessionName } from './shared';
 import { countPhrase } from '../i18n';
 
 const DAY_NAMES = { en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], ar: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'] };
@@ -37,6 +39,11 @@ export function Plans({ t, lang, go, startSession, previewNext }: ShellProps) {
     const db = useDB();
     const [previewId, setPreviewId] = useState<string | null>(null);
     const [scheduleOpen, setScheduleOpen] = useState(false);
+    /* The session editor lives here now: composing a session is خططي's job, and
+       اليوم is the day's card and the week. */
+    const [focus, setFocus] = useState<string[]>(['chest', 'back']);
+    const [entries, setEntries] = useState<TemplateEntry[] | null>(null);
+    const [editOpen, setEditOpen] = useState(false);
     const plan = db.settings.planId ? PROGRAM_BY_ID[db.settings.planId] : null;
     const dayIndex = plan ? db.settings.planDay % plan.days.length : 0;
 
@@ -45,6 +52,16 @@ export function Plans({ t, lang, go, startSession, previewNext }: ShellProps) {
     const prepared = useMemo(() => (plan ? prepareDay({
         programId: plan.id, dayIndex, owned: db.settings.equipment, level: db.settings.level, minutes: db.settings.timeMin,
     }) : null), [plan, dayIndex, db.settings.equipment, db.settings.level, db.settings.timeMin]);
+
+    const suggestion = useMemo(() => buildSession({
+        owned: db.settings.equipment,
+        minutes: db.settings.timeMin,
+        level: db.settings.level,
+        focus: focus as never,
+        activeSet: db.settings.activeSet,
+    }), [db.settings.equipment, db.settings.timeMin, db.settings.level, db.settings.activeSet, focus]);
+    const customEntries = entries || suggestion.entries;
+    const customMinutes = estimateMinutes(customEntries);
 
     const nextTitle = prepared && prepared.entries.length ? sessionName(prepared.entries, lang) : (plan ? plan.days[dayIndex].name[lang] : '');
     const nextMeta = prepared && prepared.entries.length
@@ -85,6 +102,31 @@ export function Plans({ t, lang, go, startSession, previewNext }: ShellProps) {
             <Row icon="library" title={t('tabLibrary')} meta={t('exercisesTitle')} onClick={() => go('library')} />
             <Row icon="bolt" title={t('buildOwn')} onClick={() => go('build')} />
         </Group>
+
+        <Card>
+            <div className="ld-card-hrow">
+                <div className="ld-card-h">{t('editSession')}</div>
+                <button type="button" className="ld-mini-btn" onClick={() => go('settings')}>{t('settings')}</button>
+            </div>
+            <div className="ld-chips ld-chips-scroll">
+                {GROUPS.filter((g) => g !== 'cardio').map((g) => (
+                    <Chip key={g} active={focus.includes(g)} onClick={() => setFocus(focus.includes(g) ? focus.filter((x) => x !== g) : [...focus, g])}>{gLabel(g, lang)}</Chip>
+                ))}
+            </div>
+            <p className="ld-note-fine">
+                {sessionName(customEntries, lang)} · {countPhrase(lang, customEntries.length, 'exercise')} · {t('aboutMin')} {countPhrase(lang, customMinutes, 'minute')}
+            </p>
+            {suggestion.shortfall ? <p className="ld-note-fine">{t('couldNotFill')} {countPhrase(lang, suggestion.shortfall.available, 'exercise')}. {t('relaxHint')}</p> : null}
+            {customMinutes > db.settings.timeMin ? <div className="ld-fitbox">
+                <div className="ld-warn-h">{t('overBudget')}</div>
+                <p className="ld-note-fine">{t('overBudgetHint')}</p>
+                <Btn size="sm" variant="primary" onClick={() => setEntries(trimToMinutes(customEntries, db.settings.timeMin))}>{t('shortenTo')} {countPhrase(lang, db.settings.timeMin, 'minute')}</Btn>
+            </div> : null}
+            <div className="ld-row2">
+                <Btn variant="primary" size="lg" full disabled={!customEntries.length} onClick={() => startSession(customEntries, sessionName(customEntries, lang))}>{t('quickStart')}</Btn>
+                <Btn variant="ghost" size="lg" onClick={() => setEditOpen(true)} disabled={!customEntries.length}>{t('editSessionList')}</Btn>
+            </div>
+        </Card>
 
         {db.templates.length ? <Card>
             <div className="ld-card-h">{t('myTemplates')}</div>
@@ -147,6 +189,10 @@ export function Plans({ t, lang, go, startSession, previewNext }: ShellProps) {
                 <Btn variant="primary" size="lg" full onClick={() => { setScheduleOpen(false); startNext(); }}>{t('startNext')}</Btn>
             </> : null}
         </Sheet>
+
+        <EditSession open={editOpen} onClose={() => setEditOpen(false)} entries={customEntries}
+            onApply={(next) => { setEntries(next); setEditOpen(false); }}
+            onStart={(next) => { setEditOpen(false); startSession(next, sessionName(next, lang)); }} t={t} lang={lang} />
 
         <Sheet open={!!previewId} onClose={() => setPreviewId(null)} title={t('planWeek')}>
             {previewId ? <PlanPreview planId={previewId} t={t} lang={lang} onUse={() => { db.patchSettings({ planId: previewId, planDay: 0, planCycle: 1 }); setPreviewId(null); }} /> : null}

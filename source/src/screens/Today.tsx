@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Btn, Card, Chip, Cta, EmptyNote, Group, Icon, PageTitle, Row, SessionCard, Trend, WeekStrip } from '../ui';
+import { Cta, EmptyNote, Group, Icon, PageTitle, Row, SessionCard, Trend, WeekStrip } from '../ui';
 import type { WeekDay } from '../ui';
 import { useDB } from '../lib/store';
-import { buildSession, estimateMinutes, prepareDay, trimToMinutes } from '../lib/plan';
+import { buildSession, estimateMinutes, prepareDay } from '../lib/plan';
 import { EX_BY_ID } from '../data/exercises';
 import { PROGRAM_BY_ID } from '../data/programs';
 import { cardioWeek, fmtDate, fmtMinutes, sessionStats, sessionVolume, sessionsThisWeek, setsByGroup, weekStart } from '../lib/logic';
@@ -10,10 +10,8 @@ import type { TemplateEntry } from '../lib/types';
 import { NUTRITION } from '../lib/features';
 import { nutritionPorts } from '../lib/nutrition-ports';
 import { NutritionCard } from '../features/nutrition/ui';
-import { GROUPS } from '../lib/types';
 import type { ShellProps } from '../App';
-import { gLabel, sessionName } from './shared';
-import { EditSession } from './EditSession';
+import { sessionName } from './shared';
 import { countPhrase } from '../i18n';
 
 const DAY = 86400000;
@@ -31,23 +29,23 @@ function dayStart(ts: number): number {
  * is the one the old screen read, in the order the reference sets it. */
 export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
     const db = useDB();
-    const [editOpen, setEditOpen] = useState(false);
-    const [focus, setFocus] = useState<string[]>(['chest', 'back']);
-    const [entries, setEntries] = useState<TemplateEntry[] | null>(null);
 
     const plan = db.settings.planId ? PROGRAM_BY_ID[db.settings.planId] : null;
     const dayIndex = plan ? db.settings.planDay % plan.days.length : 0;
     const planDay = plan ? plan.days[dayIndex] : null;
 
+    /* What «بداية سريعة» starts: the session this device would build from the
+       equipment and the time it has. The muscle picker and the fit controls live
+       in خططي, where a session is composed; the day screen only offers the press. */
     const suggestion = useMemo(() => buildSession({
         owned: db.settings.equipment,
         minutes: db.settings.timeMin,
         level: db.settings.level,
-        focus: focus as never,
+        focus: ['chest', 'back'] as never,
         activeSet: db.settings.activeSet,
-    }), [db.settings.equipment, db.settings.timeMin, db.settings.level, db.settings.activeSet, focus]);
+    }), [db.settings.equipment, db.settings.timeMin, db.settings.level, db.settings.activeSet]);
 
-    const sessionEntries = entries || suggestion.entries;
+    const sessionEntries = suggestion.entries;
     const minutes = estimateMinutes(sessionEntries);
     const weekSets = Object.values(setsByGroup(db.sessions, weekStart(Date.now()))).reduce((a, b) => a + b, 0);
     const last = db.sessions[0];
@@ -74,7 +72,7 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
     const now = Date.now();
     const week = useMemo(() => {
         const start = weekStart(now);
-        const wd = new Intl.DateTimeFormat(lang === 'ar' ? 'ar' : 'en-US', { weekday: 'short' });
+        const wd = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', { weekday: 'short' });
         const days: WeekDay[] = [];
         const points: number[] = [];
         const labels: string[] = [];
@@ -129,7 +127,10 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
             title={sessionName(prepared.entries, lang)}
             meta={`${countPhrase(lang, prepared.entries.length, 'exercise')} · ${t('aboutMin')} ${countPhrase(lang, prepared.minutes, 'minute')}`}
             image={HERO_ART}
-            action={<Cta onClick={startPlan} ariaLabel={t('startNow')}>{t('startNow')}<Icon name="chevron" size={16} /></Cta>}
+            action={<>
+                <Cta onClick={startPlan} ariaLabel={t('startNow')}>{t('startNow')}<Icon name="chevron" size={16} /></Cta>
+                <Cta quiet onClick={() => startSession(sessionEntries, sessionName(sessionEntries, lang))}>{t('quickStart')}</Cta>
+            </>}
         /> : null}
 
         {!active && (!plan || !planDay) ? <SessionCard
@@ -141,34 +142,6 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
         /> : null}
 
         <WeekStrip title={t('thisWeek')} days={weekDays} note={weekNote} />
-
-        <Card>
-            <div className="ld-card-hrow">
-                <div className="ld-card-h">{t('editSession')}</div>
-                <button type="button" className="ld-mini-btn" onClick={() => go('settings')}>{t('settings')}</button>
-            </div>
-            <div className="ld-chips ld-chips-scroll">
-                {GROUPS.filter((g) => g !== 'cardio').map((g) => (
-                    <Chip key={g} active={focus.includes(g)} onClick={() => setFocus(focus.includes(g) ? focus.filter((x) => x !== g) : [...focus, g])}>{gLabel(g, lang)}</Chip>
-                ))}
-            </div>
-            <p className="ld-note-fine">
-                {sessionName(sessionEntries, lang)} · {countPhrase(lang, sessionEntries.length, 'exercise')} · {t('aboutMin')} {countPhrase(lang, minutes, 'minute')}
-            </p>
-            {suggestion.shortfall ? <p className="ld-note-fine">{t('couldNotFill')} {countPhrase(lang, suggestion.shortfall.available, 'exercise')}. {t('relaxHint')}</p> : null}
-            {minutes > db.settings.timeMin ? <div className="ld-fitbox">
-                <div className="ld-warn-h">{t('overBudget')}</div>
-                <p className="ld-note-fine">{t('overBudgetHint')}</p>
-                <Btn size="sm" variant="primary" onClick={() => setEntries(trimToMinutes(sessionEntries, db.settings.timeMin))}>{t('shortenTo')} {countPhrase(lang, db.settings.timeMin, 'minute')}</Btn>
-            </div> : null}
-            <div className="ld-row2">
-                <Btn variant="ghost" size="lg" full disabled={!sessionEntries.length} onClick={() => startSession(sessionEntries, sessionName(sessionEntries, lang))}>{t('quickStart')}</Btn>
-                <Btn variant="ghost" size="lg" onClick={() => go('build')}>{t('tabBuild')}</Btn>
-            </div>
-            <div style={{ display: 'flex' }}>
-                <Btn size="sm" variant="quiet" onClick={() => setEditOpen(true)} disabled={!sessionEntries.length}>{t('editSessionList')}</Btn>
-            </div>
-        </Card>
 
         <section className="gb-card">
             <div className="gb-card-h">
@@ -195,9 +168,6 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
                 value={<span dir="ltr">{sessionVolume(last)} kg</span>} staticRow /> : <Row icon="dumbbell" title={t('noData')} meta={t('noDataHint')} staticRow />}
         </Group>
 
-        <EditSession open={editOpen} onClose={() => setEditOpen(false)} entries={sessionEntries}
-            onApply={(next) => { setEntries(next); setEditOpen(false); }}
-            onStart={(next) => { setEditOpen(false); startSession(next, sessionName(next, lang)); }} t={t} lang={lang} />
     </>;
 }
 

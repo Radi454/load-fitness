@@ -326,8 +326,11 @@ async function runOnce(basePath, tag) {
         await mkdir(path.join(root, 'assets'), { recursive: true });
         await cp(path.join(repoDir, 'index.html'), path.join(root, 'index.html'));
         await cp(path.join(repoDir, 'sw.js'), path.join(root, 'sw.js'));
+        /* Assets are not all files: the anatomy images live in a directory under
+           assets/media, and a copy that only handles files fails on the first deploy
+           that ships one. recursive copies either kind. */
         for (const file of await readdir(path.join(repoDir, 'assets'))) {
-            await cp(path.join(repoDir, 'assets', file), path.join(root, 'assets', file));
+            await cp(path.join(repoDir, 'assets', file), path.join(root, 'assets', file), { recursive: true });
         }
         await mkdir(path.join(root, 'data/nutrition'), { recursive: true });
         await cp(CATALOG_DIR, path.join(root, 'data/nutrition'), { recursive: true });
@@ -368,9 +371,17 @@ async function runOnce(basePath, tag) {
             const names = shell.entries.map((p) => p.split('/').pop()).filter(Boolean).sort();
             /* Counted and named against the build in the repository, not by eye:
                a stale precache list passes on a fresh profile and fails on the
-               user's device, which is the one failure this lane exists to stop. */
-            const built = (await readdir(path.join(repoDir, 'assets'))).sort();
-            const expected = ['index.html', ...built].sort();
+               user's device, which is the one failure this lane exists to stop.
+               The shell is the page and the two files it names, and nothing else:
+               assets/ also holds pictures and directories the shell never precaches,
+               so listing the directory made this check fail on the first build that
+               shipped one. Naming the two files keeps it exact, and a stale hash in
+               the precache list still fails here. */
+            const html = await readFile(path.join(repoDir, 'index.html'), 'utf8');
+            const named = html.match(/assets\/(app\.[0-9a-f]+\.js)/);
+            const namedCss = html.match(/assets\/(app\.[0-9a-f]+\.css)/);
+            if (!named || !namedCss) throw new Error('the built index.html names no app script or stylesheet');
+            const expected = ['index.html', named[1], namedCss[1]].sort();
             if (JSON.stringify(names) !== JSON.stringify(expected)) {
                 throw new Error(`cache holds ${JSON.stringify(names)}, the build made ${JSON.stringify(expected)}`);
             }

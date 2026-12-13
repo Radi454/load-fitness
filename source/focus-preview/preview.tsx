@@ -17,7 +17,7 @@ const staticTime = readParams.has('static');
 const label = (lang: Lang, en: string, ar: string) => lang === 'ar' ? ar : en;
 const catalog = (ids: string[], index: number) => EX_BY_ID[ids[index]];
 const atIndex = (lang: Lang, ids: string[], index: number, setIndex: number, target: FocusTarget): FocusSet => ({
-    id: `${index}:${setIndex}`, name: catalog(ids, index).name[lang], index: setIndex,
+    id: `${index}:${setIndex}`, name: catalog(ids, index).name[lang], index: setIndex - 1, number: setIndex,
     total: totalByExercise[index], warmup: index === 0 && setIndex === 1, target,
 });
 const planCount = (lang: Lang, n: number) => {
@@ -77,10 +77,8 @@ function Preview() {
         exercises: sampleSummary ? 3 : new Set(sets.map(row => row.exercise)).size,
         workSets: sampleSummary ? 6 : sets.filter(row => !row.warmup).length,
         warmupSets: sampleSummary ? 1 : sets.filter(row => row.warmup).length,
-        /* The three numbers add up, exactly as the session lane's summary does:
-           work plus rest is the total, and nothing else is counted. */
-        skipped: skips.length, totalSeconds: sampleSummary ? 1322 : sets.reduce((sum, row) => sum + row.seconds, 0),
-        workSeconds: sampleSummary ? 548 : sets.reduce((sum, row) => sum + row.seconds, 0), restSeconds: sampleSummary ? 774 : 0, sets,
+        skipped: skips.length, totalSeconds: sampleSummary ? 1698 : sets.reduce((sum, row) => sum + row.seconds, 0),
+        workSeconds: readParams.has('fast') ? undefined : sampleSummary ? 548 : sets.reduce((sum, row) => sum + row.seconds, 0), restSeconds: sampleSummary ? 774 : 0, sets,
         records: sampleSummary ? [{ id: 'sample-pr', exercise: sets[0].exercise, detail: label(lang, 'Best set · 20 kg × 8', 'أفضل مجموعة · 20 كجم × 8') }] : [],
     };
     const shared = {
@@ -91,7 +89,7 @@ function Preview() {
         swaps: swapIndex == null ? undefined : { rowId: String(swapIndex), choices: [{ id: 'incline-push-up', name: EX_BY_ID['incline-push-up'].name[lang], equipment: label(lang, 'Bodyweight', 'وزن الجسم') }] },
     };
     const set = makeSet(exercise, index, target);
-    const view: FocusView = phase === 'ready' ? { ...shared, phase, set, primary: readParams.has('fast') ? 'log' : 'start', previous: exercise === 0 ? { kind: 'weighted', weight: 17.5, reps: 10 } : undefined, usingDefaults: exercise !== 0 }
+    const view: FocusView = phase === 'ready' ? { ...shared, phase, set, primary: readParams.has('fast') ? 'log' : 'start', previous: exercise === 0 ? { kind: 'weighted', weight: 17.5, reps: 10 } : undefined, usingDefaults: exercise !== 0, receipt: readParams.has('zeroRest') ? { target: weighted, canUndo: true } : undefined }
         : phase === 'work' ? { ...shared, phase, set, elapsedSeconds: elapsed, paused, rir }
             : phase === 'rest' ? { ...shared, phase, next: safeNext, remainingSeconds: remaining, durationSeconds: duration, receipt: receipt ? { target: receipt, canUndo: true } : undefined }
                 : { ...shared, phase, summary };

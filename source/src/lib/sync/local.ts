@@ -37,8 +37,11 @@ export type OutboxOp = {
     last_error: string | null;
 };
 
-/** What one user action writes: the rows it changes and the operations that carry them. */
-export type Unit = { rows?: Row[]; ops?: OutboxOp[] };
+/** What one user action writes: the rows it changes, the rows it takes away, and the
+ *  operations that carry them. `drop` exists for the one action that removes local
+ *  rows on purpose, erasing the training log: a row left behind is a session the next
+ *  pull puts back on the screen. */
+export type Unit = { rows?: Row[]; ops?: OutboxOp[]; drop?: { table: string; id: string }[] };
 
 /** `load-<env>-<accountId>`, as §5 names it. */
 export function localDbName(env: string, accountId: string): string {
@@ -81,6 +84,7 @@ export function commitUnit(db: IDBDatabase, unit: Unit): Promise<void> {
         try {
             const records = tx.objectStore(STORES.records);
             for (const row of unit.rows || []) records.put(row);
+            for (const gone of unit.drop || []) records.delete([gone.table, gone.id]);
 
             /* The queue's own order: a counter in the same transaction, so two operations
                written in the same millisecond still know which came first. */

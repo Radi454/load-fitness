@@ -74,8 +74,8 @@ export function FocusMode({ onExit }: { onExit: () => void }) {
 
     if (!view) return null;
     /* Leaving focus mode never throws anything away: the session stays exactly as it
-       is and the session screen shows it again. It asks first only when there is
-       something logged, because a tap that leaves mid-set should be a decision. */
+       is and the session screen shows it again. It asks first only when a set is
+       logged, because a tap that leaves mid-session should be a decision. */
     const logged = !!db.active && db.active.session.entries.some((e) => e.sets.some((s) => s.done));
     const leave = () => { if (logged) setConfirmExit(true); else onExit(); };
     const command = (cmd: FocusCommand) => { if (cmd.type === 'exit') leave(); else send(cmd); };

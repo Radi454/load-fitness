@@ -131,6 +131,28 @@ assert.match(await page.locator('.lf-note').innerText(), /Skipped/);
 await page.locator('.lf-disclosure > summary').click();
 assert.equal(await page.locator('.lf-plain-list li').count(), 8);
 
+/* The host sends the remaining time and the screen follows it: no timer of its own. */
+await go({ phase: 'work', tick: '' });
+await state('work');
+const first = await page.getByRole('timer').innerText();
+await page.waitForTimeout(1600);
+const second = await page.getByRole('timer').innerText();
+assert.equal(first, '0:20');
+assert.notEqual(second, first, 'the screen re-renders from the host value');
+assert.equal(await page.locator('.lf-clock-number').getAttribute('aria-label'), 'Work time left');
+
+/* A block finished with nothing in it says so, and offers nothing but Done. */
+await go({ phase: 'summary', empty: '' });
+await state('summary');
+assert.equal(await page.locator('.lf-metrics').count(), 0, 'no round numbers for an empty block');
+assert.match(await page.locator('.lf-final-note').innerText(), /Nothing was recorded/);
+assert.equal(await page.locator('.lf-primary').innerText(), 'Done');
+assert.equal(await page.locator('.lf-disclosure').count(), 0);
+await go({ lang: 'ar', phase: 'summary', empty: '' });
+await state('summary');
+assert.match(await page.locator('.lf-final-note').innerText(), /مفيش حاجة اتسجلت/);
+assert.equal(await page.locator('.lf-metrics').count(), 0);
+
 /* A paused countdown is a state, not a phase: the clock stays, the primary resumes. */
 await go({ phase: 'work', paused: '', left: '7' });
 await state('work');
@@ -140,4 +162,4 @@ assert.equal(await page.locator('.lf-phase').innerText(), 'Work');
 
 assert.deepEqual(errors, []);
 await browser.close();
-console.log('Interval preview: 16 state checks, the plan editor, pause/resume, skip, a full 8-round block, the summary and the exit callback passed.');
+console.log('Interval preview: 16 state checks, the plan editor, pause/resume, skip, a full 8-round block, host-driven time, the empty and filled summaries, and the exit callback passed.');

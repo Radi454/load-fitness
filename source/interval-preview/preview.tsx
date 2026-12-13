@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Lang } from '../src/lib/types';
 import { IntervalSession, type IntervalCommand, type IntervalRound, type IntervalSummary, type IntervalView } from '../src/features/workout/interval';
@@ -27,7 +27,15 @@ function Preview() {
     const [paused, setPaused] = useState(readParams.has('paused'));
     const [left, setLeft] = useState<number | null>(readParams.has('left') ? num('left', 0) : null);
     const seed = (count: number): IntervalRound[] => Array.from({ length: count }, (_, index) => ({ round: index + 1, workSeconds: num('work', 20), restSeconds: num('rest', 10) }));
-    const [log, setLog] = useState<IntervalRound[]>(initialPhase === 'summary' ? seed(num('rounds', 8)) : []);
+    const [log, setLog] = useState<IntervalRound[]>(initialPhase === 'summary' ? seed(readParams.has('empty') ? 0 : num('rounds', 8)) : []);
+
+    /* The host owns the clock: this interval only moves the number the host would
+       send, so the screen's own re-render is what the check below measures. */
+    useEffect(() => {
+        if (!readParams.has('tick')) return;
+        const id = setInterval(() => setLeft(current => Math.max(0, (current ?? (phase === 'work' ? workSeconds : restSeconds)) - 1)), 1000);
+        return () => clearInterval(id);
+    }, [phase, workSeconds, restSeconds]);
     const [skipped, setSkipped] = useState(num('skipped', 0));
     const [exits, setExits] = useState(0);
 

@@ -36,10 +36,13 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
        screen edits it before the first round. Preview build only: production keeps
        the card exactly as it is. */
     const startIntervals = () => {
+        /* Only a movement that is cardio or timed can name an interval session. When
+           the suggestion has neither, the session is called what it is — «فترات» —
+           instead of borrowing a bench press it will never ask anyone to do. */
         const timed = sessionEntries.find((e) => {
             const ex = EX_BY_ID[e.exId];
             return !!ex && (ex.group === 'cardio' || ex.unit === 'sec');
-        }) ?? sessionEntries[0];
+        });
         const ex = timed ? EX_BY_ID[timed.exId] : undefined;
         void db.startInterval({
             plan: INTERVAL_PRESETS.tabata,

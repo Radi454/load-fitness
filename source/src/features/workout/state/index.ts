@@ -1,0 +1,28 @@
+/* The session lane's public surface: the running session as a hook, the pure
+ * rules behind it, and the operations on the plan.
+ *
+ * The screen imports `useSession` and draws `state`; it never derives a number
+ * and never writes a set. See README.md for the mapping from each stage to the
+ * one action, and for what the hook guarantees across a reload. */
+export { useSession } from './useSession';
+export { useFocusSession } from './useFocusSession';
+export type { FocusSession } from './useFocusSession';
+export { buildFocusView, draftOf, rowIdOf, rowIndex, shorteningView, swapChoices, targetOf } from './focus';
+export type { FocusContext } from './focus';
+export type {
+    FocusCommand, FocusPlanRow, FocusPrefs, FocusSet, FocusShortening, FocusSummary, FocusTarget, FocusTechnique, FocusView,
+} from './focus-contract';
+export type { UseSessionOptions } from './useSession';
+export { buildSessionState, lastWorkSetInSession } from './build';
+export type { BuildInput } from './build';
+export { clockOf, fieldsOf, primaryOf, seedFor, setModeOf } from './stage';
+export { draftFromLast, lastCompletedSet } from './last-time';
+export { entryStatus, rowOf, rowsOf, summaryViewOf } from './summary';
+export {
+    applyShorten, entryHasDone, firstOpenSet, moveUp, nextOpenEntry, proposeShorten, remainingMs, reorder, skip, swap,
+} from './plan-ops';
+export type { OpResult, ShortenDrop, ShortenProposal } from './plan-ops';
+export type {
+    Clock, DraftPatch, DraftView, EntryStatus, Field, LastTime, PrimaryId, RowView, SessionActions,
+    SessionState, SetMode, SetView, SetWriteResult, Stage, SummaryView,
+} from './types';

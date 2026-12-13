@@ -205,8 +205,15 @@ function Shell() {
 
     const props: ShellProps = { t, lang, go, startSession, reviewWorkout: (entries, name, plan) => { setReview({ entries, name, plan }); go('overview'); }, previewNext: nextPreview ? () => setShowNext(true) : undefined };
 
+    /* The focus screen owns the whole phone while it is open: the shell's header
+       would put a second title and a second way back over a screen that already
+       has both, and a thumb on the way out of a set does not need a tab bar. It is
+       read from the session itself, so a reload lands on the same screen with the
+       same shell around it. */
+    const focusScreen = tab === 'session' && !!(db.active && db.active.focusAt);
+
     return <div className="ld-app" dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang}>
-        <header className="ld-mast">
+        {focusScreen ? null : <header className="ld-mast">
             <div className="ld-mast-id">
                 <Logo />
                 <span className="ld-mark">{t('appName')}</span>
@@ -221,7 +228,7 @@ function Shell() {
             <button type="button" className="ld-mast-settings" aria-label={t('tabSettings')} title={t('tabSettings')} onClick={() => go('settings')}>
                 <TabIcon name="settings" />
             </button>
-        </header>
+        </header>}
         {/* A session is a place, not a destination: the bar would let a thumb
             wander out of a workout in progress, so it steps aside until the
             session is closed and the header carries the way back. */}

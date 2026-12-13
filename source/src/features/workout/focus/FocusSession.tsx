@@ -4,7 +4,7 @@ import { arCount, clockText, focusCopy, progressLabel, setLabel, type FocusCopy 
 import type { FocusCommand, FocusSet, FocusSummary, FocusTarget, FocusView } from './types';
 
 type Send = (command: FocusCommand) => void;
-type Panel = 'technique' | 'plan' | 'rest' | 'shorten' | 'prefs' | 'swaps' | 'skip';
+type Panel = 'technique' | 'plan' | 'rest' | 'shorten' | 'prefs' | 'swaps' | 'skip' | 'exit';
 type IconName = 'back' | 'info' | 'list' | 'play' | 'pause' | 'check' | 'clock' | 'close' | 'sliders' | 'more';
 const paths: Record<IconName, ReactNode> = {
     back: <path d="m14 6-6 6 6 6" />,
@@ -164,11 +164,11 @@ export function FocusSession({ view, send }: { view: FocusView; send: Send }) {
     const restDone = phase === 'rest' && view.remainingSeconds <= 0;
     const activeRow = view.plan.find(row => row.id === rowId);
     const planStatus = { current: t.planCurrent, next: t.planNext, done: t.planDone, skipped: t.planSkipped };
-    const modalTitle = panel === 'technique' ? t.info : panel === 'prefs' ? t.moreOptions : panel === 'rest' ? t.restEdit : panel === 'shorten' ? t.shorten : panel === 'skip' ? t.skipQuestion : panel === 'swaps' ? t.chooseSwap : t.plan;
+    const modalTitle = panel === 'exit' ? t.exitQuestion : panel === 'technique' ? t.info : panel === 'prefs' ? t.moreOptions : panel === 'rest' ? t.restEdit : panel === 'shorten' ? t.shorten : panel === 'skip' ? t.skipQuestion : panel === 'swaps' ? t.chooseSwap : t.plan;
     const preview = requestedPreview ? view.shortening : undefined;
     return <section className="lf-screen" lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'} data-phase={phase}>
         <header className="lf-top">
-            <button className="lf-icon-button" type="button" aria-label={t.back} onClick={() => send({ type: 'exit' })}><Icon name="back" /></button>
+            <button className="lf-icon-button" type="button" aria-label={t.back} disabled={busy} onClick={() => progress.completed > 0 ? setPanel('exit') : send({ type: 'exit' })}><Icon name="back" /></button>
             <div><span className="lf-context">{t.focus}</span><span className="lf-session-title">{view.title}</span></div>
             {phase === 'summary' ? <span /> : <button className="lf-icon-button" type="button" aria-label={t.plan} onClick={openPlan}><Icon name="list" /></button>}
         </header>
@@ -238,6 +238,10 @@ export function FocusSession({ view, send }: { view: FocusView; send: Send }) {
 
         {panel && <Modal title={modalTitle} closeLabel={t.close} onClose={close}>
             {panel === 'technique' && <Technique data={view.technique} t={t} />}
+            {panel === 'exit' && <>
+                <p>{t.exitNote}</p>
+                <div className="lf-actions"><button type="button" onClick={close}>{t.stay}</button><button type="button" disabled={busy} onClick={() => { setPanel(null); send({ type: 'exit' }); }}>{t.back}</button></div>
+            </>}
             {panel === 'plan' && <>
                 <ul className="lf-plan">{view.plan.map((row, index) => <li key={row.id} className="lf-card" data-status={row.status}>
                     <div className="lf-plan-head"><span className="lf-plan-number">{index + 1}</span><div><strong>{row.name}</strong><small>{planStatus[row.status]} · {progressLabel(lang, row.completed, row.total)}</small></div></div>

@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
-import { appReady, emptySnapshot, seed } from './load-helpers';
+import { appReady, emptySnapshot, seed, shot } from './load-helpers';
 
 /* The interval session, end to end on the preview build: the door on اليوم, the
  * three running phases, and a summary that carries no weight and no reps.
  *
- * No screenshots here: a spec asserts, and a path on one machine is not an assertion.
- * The shots that go to a person are taken by hand against the published build.
+ * The screenshots go through `shot()`: Playwright's writable output directory, never a
+ * path that only exists on one machine.
  *
  * The screen is only in the preview flavour (`npm run check:focus` proves production
  * carries none of it), so this spec runs against the preview build. */
@@ -33,6 +33,7 @@ test('the interval door opens a ready screen named after what the person is abou
     expect(text, 'the ready screen is in Arabic').toMatch(/[\u0600-\u06FF]/);
     expect(text, 'the plan is the one the door opened').toContain('20');
     expect(text).toContain('10');
+    await shot(page, 'interval-ar-ready');
 });
 
 test('work rolls into rest, and skip moves the person on to the next round', async ({ page }) => {
@@ -51,9 +52,11 @@ test('work rolls into rest, and skip moves the person on to the next round', asy
     await page.waitForTimeout(2200);
     const later = await screen.getByRole('timer').innerText();
     expect(later, 'the countdown moves by itself').not.toBe(first);
+    await shot(page, 'interval-ar-work');
 
     /* «تخطّي» ends the round where it is: the rest follows, and the round that was
        cut short is still a round that happened. */
     await screen.getByRole('button', { name: /تخطّ/ }).first().click();
     await expect(screen).toHaveAttribute('data-phase', 'rest');
+    await shot(page, 'interval-ar-rest');
 });

@@ -397,9 +397,17 @@ export class SyncClient {
            row the account does not hold would be answered conflict_rev, which the
            drain treats as a stop: the queue would sit on it and every later operation
            would wait behind a session the server never had. Nothing to delete here
-           means nothing to queue. */
+           means nothing to queue.
+
+           The comparison is against the row id the server uses, which is derived from
+           the app's own id: the app names its sessions `s-<time>-<random>`, and the
+           row is keyed by a uuid. Comparing the app's id with the row id matched only
+           for a session that already carried a uuid, so the delete for every session
+           the app named itself was dropped in silence, and the next pull put the
+           session back (fixed 13 December 2026). */
+        const rowId = sessionRowId(sessionId);
         const rows = await readRows(db, 'workout_sessions');
-        if (!rows.some((row) => row.id === sessionId)) return '';
+        if (!rows.some((row) => row.id === rowId)) return '';
         const unit = deleteUnit(sessionId);
         await commitUnit(db, { rows: unit.rows, ops: [unit.op] });
         return unit.op.op_id;

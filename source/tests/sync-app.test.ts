@@ -312,6 +312,30 @@ test('deleting a session the account never received queues nothing', async () =>
     assert.deepEqual((await readOutbox(db, 'pending')).map((o) => o.kind), ['insert', 'delete']);
 });
 
+test('a session the app named itself is deleted, not silently kept', async () => {
+    /* The app names its sessions `s-<time>-<random>` and the account keys them by a
+       uuid derived from that id. The delete compared the app's id with the row id,
+       which only matched for a session that already carried a uuid: for every session
+       the app named itself the comparison failed, nothing was queued, and the next
+       pull brought the session back. The id here is the shape the app actually
+       writes, not a uuid, so this fails if the two spellings are compared again. */
+    const factory = new IDBFactory();
+    const appId = 's-mbk3z1-a1b2';
+    const { fetchImpl } = fakeServer([[], [], []]);
+    const client = new SyncClient(config, factory, fetchImpl);
+    await client.enqueueSession(finished({ id: appId }));
+
+    const opId = await client.deleteSession(appId);
+    assert.match(opId, /^[0-9a-f-]{36}$/, 'the delete was queued');
+
+    const db = await openLocalDb(factory, 'test', USER);
+    const queued = await readOutbox(db, 'pending');
+    assert.deepEqual(queued.map((o) => o.kind), ['insert', 'delete']);
+    const deleteOp = queued.find((o) => o.kind === 'delete');
+    assert.equal(deleteOp?.row_id, sessionUnit(finished({ id: appId }))?.op.row_id, 'it names the row the upload made');
+    assert.notEqual(deleteOp?.row_id, appId, 'the row id is the derived uuid, not the app id');
+});
+
 /* ---------------- what gym mode adds to a session, and what it does not ---------------- */
 
 test('the timing a set carries never reaches the wire, and a pulled session reads as not measured', () => {

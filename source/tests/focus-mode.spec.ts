@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { openGym } from './gym-helpers';
+import { readSnapshot } from './load-helpers';
 
 /* The focus mode's door, from the running session and back.
  *
@@ -63,6 +64,10 @@ test('a reload in the middle of a focus session comes back to the focus screen',
   await expect(page.locator(FOCUS)).toBeVisible();
   await page.locator('.lf-primary').click();
   await expect(page.locator(FOCUS)).toHaveAttribute('data-phase', 'work');
+  /* The reload is the test's own action, so it waits for the write it is about to
+     depend on: the screen says work the moment the tap lands, and the device says
+     work a write later. Reloading before that is a race the test invented. */
+  await expect.poll(async () => (await readSnapshot(page))?.active?.phase, { message: 'the started set reached the device' }).toBe('work');
 
   await page.reload();
 

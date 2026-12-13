@@ -1,4 +1,3 @@
-import './focus.css';
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { Lang, Unit } from '../../../lib/types';
 import { clockText, focusCopy, progressLabel, setLabel, type FocusCopy } from './copy';

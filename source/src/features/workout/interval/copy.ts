@@ -9,7 +9,7 @@ const en = {
     workClock: 'Work time left', restClock: 'Rest time left', next: 'Up next', lastRound: 'Last round',
     roundsDone: 'Rounds', total: 'Total time', workTime: 'Work time', restTime: 'Rest time',
     skipped: 'Skipped', perRound: 'Round by round', finish: 'Done', sec: 'sec',
-    nothingRecorded: 'Nothing was recorded in this block.',
+    nothingRecorded: 'Nothing was recorded in this session.',
 };
 
 const ar: Record<keyof typeof en, string> = {
@@ -21,7 +21,7 @@ const ar: Record<keyof typeof en, string> = {
     workClock: 'وقت الشغل الباقي', restClock: 'وقت الراحة الباقي', next: 'اللي جاي', lastRound: 'آخر جولة',
     roundsDone: 'الجولات', total: 'الوقت الإجمالي', workTime: 'وقت الشغل', restTime: 'وقت الراحة',
     skipped: 'المتخطّى', perRound: 'جولة بجولة', finish: 'تم', sec: 'ث',
-    nothingRecorded: 'مفيش حاجة اتسجلت في البلوك ده.',
+    nothingRecorded: 'مفيش حاجة اتسجلت في الحصة دي.',
 };
 
 export type IntervalCopy = Record<keyof typeof en, string>;

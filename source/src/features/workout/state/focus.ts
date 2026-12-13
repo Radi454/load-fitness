@@ -59,6 +59,7 @@ function setOf(state: SessionState, lang: Lang): FocusSet {
     return {
         id: rowIdOf(state.exIndex, state.exId),
         name: ex ? ex.name[lang] : state.exId,
+        number: state.set.number,
         index: state.set.index,
         total: state.set.count,
         warmup: state.set.kind === 'warmup',
@@ -160,7 +161,7 @@ function summaryOf(state: SessionState, session: Session, ctx: FocusContext): Fo
         warmupSets: state.summary.warmupSets,
         skipped: state.summary.exercisesSkipped + state.summary.exercisesDropped,
         totalSeconds: Math.round(state.summary.totalMs / 1000),
-        workSeconds: Math.round(state.summary.workMs / 1000),
+        ...(ctx.settings.measureSetTime && state.summary.measuredSets > 0 ? { workSeconds: Math.round(state.summary.workMs / 1000) } : {}),
         restSeconds: Math.round(state.summary.restMs / 1000),
         sets,
         records: recordsOf(session, ctx.history, ctx.lang, ctx.unit),
@@ -255,13 +256,27 @@ export function buildFocusView(state: SessionState, ctx: FocusContext): FocusVie
                 ? { kind: 'timed' as const, seconds: state.last.reps }
                 : { kind: 'weighted' as const, weight: toDisplay(state.last.weightKg, unit), reps: state.last.reps }
         : undefined;
+    /* A set that was just written is confirmed here too: with a rest of zero the
+       screen goes straight back to ready, and the person still needs to see that the
+       set landed and to be able to take it back. */
+    const last = state.canUndo ? lastWritten(session) : null;
+    const readyReceipt = last
+        ? {
+            target: ex && ex.unit === 'sec'
+                ? { kind: 'timed' as const, seconds: last.reps }
+                : last.weight <= 0
+                    ? { kind: 'bodyweight' as const, reps: last.reps }
+                    : { kind: 'weighted' as const, weight: toDisplay(last.weight, unit), reps: last.reps },
+            canUndo: state.canUndo,
+        }
+        : null;
     return {
         ...shared,
         phase: 'ready',
         set,
         previous,
         usingDefaults: state.draft.source === 'settings',
-        plannedSeconds: state.plannedSetSeconds,
+        receipt: readyReceipt,
         primary: ctx.settings.measureSetTime ? 'start' : 'log',
     };
 }

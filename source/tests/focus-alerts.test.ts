@@ -68,12 +68,9 @@ test('an exercise a shortened session took out is not counted as an exercise of 
     assert.ok(view.summary.sets.every((s) => s.exercise !== EX_BY_ID['push-up'].name.en), 'and its sets are gone with it');
 });
 
-test('the summary numbers add up: work plus rest is the total, exactly', () => {
-    /* A session with a pause on the set, an unmeasured set, and twenty minutes
-       left open in «جاهز»: none of that is training, and none of it may end up as
-       a difference between the total and the two numbers under it. */
+test('the summary total is the session length, and the work line only exists when work was measured', () => {
     const session: Session = {
-        id: 's', at: T0, end: T0 + 1_800_000, name: 'x',
+        id: 's', at: T0, end: T0 + 1_698_000, name: 'x',
         entries: [{
             ...entryOf('bench-press', 3),
             sets: [
@@ -84,32 +81,32 @@ test('the summary numbers add up: work plus rest is the total, exactly', () => {
         }],
     };
     const summary = summaryViewOf(session, T0 + 1_800_000);
-    assert.equal(summary.totalMs, summary.workMs + summary.restMs, 'the total is the two buckets, not the wall clock');
+    assert.equal(summary.totalMs, 1_698_000, 'the total is the session length, not a sum of parts');
     assert.equal(summary.workMs, 80_000);
     assert.equal(summary.restMs, 210_000);
+    assert.ok(summary.totalMs > summary.workMs + summary.restMs, 'the parts do not have to add up to the total');
     assert.equal(summary.unmeasuredSets, 1, 'the set nobody measured contributes no time at all');
 });
 
-test('the same holds while a rest is still running', () => {
-    const started = activeOf([entryOf('bench-press', 3)]);
-    const running: Active = {
-        ...started,
-        phase: 'rest',
-        ex: 0,
-        set: 1,
-        restStartedAt: T0 + 100_000,
-        endsAt: T0 + 190_000,
-        restTotalMs: 90_000,
-        session: {
-            ...started.session,
-            entries: [{
-                ...started.session.entries[0],
-                sets: [setOf({ done: true, weight: 60, reps: 8, startedAt: T0 + 60_000, finishedAt: T0 + 100_000 }), ...started.session.entries[0].sets.slice(1)],
-            }],
-        },
-    };
-    const summary = summaryViewOf(running.session, T0 + 130_000, { active: running });
-    assert.equal(summary.totalMs, summary.workMs + summary.restMs, 'the running rest is counted up to now, and the three still add up');
-    assert.equal(summary.workMs, 40_000);
-    assert.equal(summary.restMs, 30_000);
+test('with the set timer off, the summary carries no work line at all', () => {
+    const session: Session = { id: 's', at: T0, end: T0 + 600_000, name: 'x', entries: [entryOf('bench-press', 2)] };
+    const active = openSummary({ session, ex: 0, set: 0, phase: 'ready', endsAt: null, pausedLeft: null, startedAt: T0 }, T0 + 600_000);
+    const off = buildSessionState({ active, settings: { ...DEFAULT_SETTINGS, measureSetTime: false }, sessions: [], now: T0 + 601_000 });
+    assert.ok(off);
+    const offView = buildFocusView(off, {
+        lang: 'en', unit: 'kg', settings: { ...DEFAULT_SETTINGS, measureSetTime: false }, history: [],
+        saving: false, error: null, shortening: null, swaps: null, supportsVibration: true, supportsKeepAwake: true,
+    });
+    if (offView.phase !== 'summary') throw new Error('phase');
+    assert.equal(offView.summary.workSeconds, undefined, 'no work line when nothing is measured');
+    assert.equal(offView.summary.totalSeconds, 600);
+
+    const on = buildSessionState({ active, settings: { ...DEFAULT_SETTINGS, measureSetTime: true }, sessions: [], now: T0 + 601_000 });
+    assert.ok(on);
+    const onView = buildFocusView(on, {
+        lang: 'en', unit: 'kg', settings: { ...DEFAULT_SETTINGS, measureSetTime: true }, history: [],
+        saving: false, error: null, shortening: null, swaps: null, supportsVibration: true, supportsKeepAwake: true,
+    });
+    if (onView.phase !== 'summary') throw new Error('phase');
+    assert.equal(onView.summary.workSeconds, undefined, 'measurement on but nothing measured yet: still no line');
 });

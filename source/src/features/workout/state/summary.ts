@@ -90,15 +90,14 @@ export function summaryViewOf(
     }
 
     const statuses = rows.map((r) => r.status);
-    /* The three numbers on the summary add up, by construction: the total is the
-       work that was measured plus the rest that was actually taken, and nothing
-       else. A pause, a set nobody started and the time the session sat open in
-       «جاهز» are not training and are not counted as any of the three; the
-       session's own length (its start and its end) stays on the session record.
-       Two numbers next to each other that do not add up to the one below them
-       read as a mistake, and this one is arithmetic, not rounding. */
+    /* The total is the session's own length: from its first stamp to its end, or to
+       the newest stamp it holds while it is still open. The measured work and the
+       rest actually taken are the two parts under it and do not have to add up to
+       it, because a pause, a set nobody started and the time the session sat open
+       in «جاهز» are none of the three. The difference is not shown anywhere. */
     const work = Math.round(workMs);
     const rest = Math.round(restMs);
+    const end = opts.end ?? session.end ?? lastStamp(session) ?? now;
     return {
         rows,
         exercisesPlanned: session.entries.length,
@@ -110,11 +109,22 @@ export function summaryViewOf(
         workSets,
         warmupSets,
         volume: Math.round(volume),
-        totalMs: work + rest,
+        totalMs: Math.max(0, end - session.at),
         workMs: work,
         restMs: rest,
         measuredSets,
         unmeasuredSets,
         shortened: session.shortened ?? null,
     };
+}
+
+/** The newest stamp the session holds, for one that has not been closed yet. */
+function lastStamp(session: Session): number | null {
+    let at: number | null = null;
+    for (const entry of session.entries) {
+        for (const set of entry.sets) {
+            if (typeof set.at === 'number' && set.at > 0 && (at === null || set.at > at)) at = set.at;
+        }
+    }
+    return at;
 }

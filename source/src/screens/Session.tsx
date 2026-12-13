@@ -34,7 +34,10 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
     const a = db.active;
     useTick(400);
     const [swapOpen, setSwapOpen] = useState(false);
-    const [focusOpen, setFocusOpen] = useState(false);
+    /* Focus mode is a fact in the session, not a screen-local switch: a reload
+       while resting comes back to the same screen, and the shell reads it to step
+       out of the way. */
+    const focusOpen = !!(a && a.focusAt);
     const [summary, setSummary] = useState(false);
     const [saved, setSaved] = useState<{ text: string; undo: string; draft: SetDraft } | null>(null);
     const savedTimer = useRef<number | null>(null);
@@ -180,7 +183,7 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
        keeps the screen below exactly as it is. The screen it replaces is not removed:
        leaving focus mode comes back here. */
     if (__FOCUS_MODE__ && focusOpen) {
-        return <FocusMode onExit={() => setFocusOpen(false)} />;
+        return <FocusMode onExit={() => db.patchActive({ focusAt: null })} />;
     }
 
     const announceSaved = (draft: SetDraft) => {
@@ -350,7 +353,7 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
 
     return <>
         {__FOCUS_MODE__ ? <div className="ld-focus-entry">
-            <button type="button" className="ld-btn ld-btn-lg ld-btn-full" data-focus-entry="1" onClick={() => setFocusOpen(true)}>{t('focusMode')}</button>
+            <button type="button" className="ld-btn ld-btn-lg ld-btn-full" data-focus-entry="1" onClick={() => db.patchActive({ focusAt: Date.now() })}>{t('focusMode')}</button>
         </div> : null}
         <GymSession
             view={view}

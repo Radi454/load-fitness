@@ -284,22 +284,44 @@ export function proposeShorten(a: Active, now: number, budgetMs: number): Shorte
 
 /** Applies a proposal the person agreed to. The logged sets are untouched, the
  *  pointer stays on the set it was on, and what was taken out is counted on the
- *  session so the summary and the history can say the plan was shortened. */
+ *  session so the summary and the history can say the plan was shortened.
+ *
+ *  An exercise the person never started leaves the session instead of staying
+ *  behind as an entry with no sets: an empty entry is a row in the remaining
+ *  list and a line in the history that says nothing was done, and every later
+ *  read would have to know to skip it. Removing it remaps every position the
+ *  session holds, the same as a move or a swap. */
 export function applyShorten(a: Active, proposal: ShortenProposal): Active {
     if (!proposal.sets && !proposal.entries) return a;
     const dropped = new Map(proposal.drop.map((d) => [d.entry, d.sets]));
     const whole = new Set(proposal.dropEntries);
-    const entries = a.session.entries.map((e, i) => {
-        if (whole.has(i)) return { ...e, sets: [] };
+    const entries: SessionEntry[] = [];
+    const at = new Map<number, number>();
+    a.session.entries.forEach((e, i) => {
+        if (whole.has(i)) return;
+        at.set(i, entries.length);
         const n = dropped.get(i) ?? 0;
-        return n > 0 ? { ...e, sets: e.sets.slice(0, Math.max(0, e.sets.length - n)) } : e;
+        entries.push(n > 0 ? { ...e, sets: e.sets.slice(0, Math.max(0, e.sets.length - n)) } : e);
     });
-    const current = entries[a.ex];
+    /* The current exercise is never in the proposal (it is the one in front of
+       the person), so it survives; if it somehow did not, the pointer takes the
+       entry that slid into its place. */
+    const ex = at.get(a.ex) ?? Math.min(a.ex, Math.max(0, entries.length - 1));
+    const current = entries[ex];
     const set = current ? Math.min(a.set, Math.max(0, current.sets.length - 1)) : a.set;
+    const restingOld = a.restingEx ?? null;
+    const restingEx = restingOld === null ? null : at.get(restingOld) ?? null;
+    const lostRest = restingOld !== null && restingEx === null;
     return {
         ...a,
         session: { ...a.session, entries },
+        ex,
         set,
+        restingEx,
+        restingSet: lostRest ? null : a.restingSet ?? null,
+        /* The rest belonged to an exercise that is no longer in the session: it
+           ends with it rather than counting down for a set nobody will do. */
+        ...(lostRest ? { phase: 'work' as const, endsAt: null, pausedLeft: null, restStartedAt: null, restTotalMs: null } : {}),
         shortened: {
             sets: (a.shortened?.sets ?? 0) + proposal.sets,
             entries: (a.shortened?.entries ?? 0) + proposal.entries,

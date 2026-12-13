@@ -9,7 +9,6 @@ import { beep, buzz } from '../lib/logic';
 import { tr } from '../i18n';
 import { FocusSession } from '../features/workout/focus';
 import { useFocusSession } from '../features/workout/state';
-import type { FocusCommand } from '../features/workout/focus';
 import { restEnded } from '../features/workout/state/alerts';
 
 /* The focus screen, mounted only where the build turns it on. It lives in its own
@@ -73,8 +72,8 @@ export function FocusMode({ onExit }: { onExit: () => void }) {
     if (!view) return null;
     /* Leaving focus mode never throws anything away: the session stays exactly as it
        is and the session screen shows it again. The screen owns the exit
-       confirmation itself (it asks when something is logged and it is not busy), so
-       a back tap reaches this only after the person has said yes. */
-    const command = (cmd: FocusCommand) => { if (cmd.type === 'exit') onExit(); else send(cmd); };
-    return <FocusSession view={view} send={command} />;
+       confirmation itself (it asks when something is logged), and it hands the
+       answer to `onExit` on the press: nothing about leaving travels as a command,
+       so nothing about leaving can be lost on the way. */
+    return <FocusSession view={view} send={send} onExit={onExit} />;
 }

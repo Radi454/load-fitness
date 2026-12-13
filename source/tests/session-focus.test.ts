@@ -158,9 +158,58 @@ test('shortening takes only sets nobody started, never changes the plan on its o
     const applied = applyShorten(a, proposal);
     assert.equal(applied.session.entries[0].sets[0].done, true, 'the logged set is still there');
     assert.ok(applied.session.entries[0].sets.length >= 2, 'the set in front of the person stays');
-    assert.equal(applied.session.entries[1].sets.length, 0, 'the exercise nobody started is taken out');
+    /* The exercise nobody started leaves the session instead of staying as an
+       entry with no sets, and the pointer stays on the exercise it was on. */
+    assert.equal(applied.session.entries.length, 1, 'the exercise nobody started is taken out');
+    assert.equal(applied.session.entries[0].exId, 'bench-press');
     assert.ok(applied.shortened && applied.shortened.sets + applied.shortened.entries > 0, 'and the session says so');
     assert.equal(applied.ex, 0);
+    assert.equal(applied.restingEx ?? null, null, 'no rest points at an entry that is gone');
+});
+
+test('taking an exercise out of the plan remaps the pointer and the rest with it', () => {
+    /* The middle exercise goes; the person is on the last one and resting between
+       its sets. Both positions are numbers, so both move down by one. */
+    const a = activeOf([entryOf('bench-press', 2), entryOf('push-up', 2), entryOf('side-plank', 2)], { ex: 2, set: 0 });
+    const resting: Active = { ...a, phase: 'rest', restingEx: 2, restingSet: 0, restStartedAt: T0, endsAt: T0 + 60_000, restTotalMs: 60_000 };
+
+    const applied = applyShorten(resting, {
+        budgetMs: 60_000, beforeMs: 0, afterMs: 0,
+        drop: [], dropEntries: [1], sets: 0, entries: 1,
+    });
+
+    assert.equal(applied.session.entries.length, 2, 'the exercise is out of the session, not left as an empty entry');
+    assert.deepEqual(applied.session.entries.map((e) => e.exId), ['bench-press', 'side-plank']);
+    assert.equal(applied.ex, 1, 'the person is still on the exercise they were on');
+    assert.equal(applied.restingEx, 1, 'and the rest still belongs to its set');
+    assert.equal(applied.session.entries[1].sets.length, 2, 'the sets of the kept exercises are untouched');
+    assert.equal(applied.shortened?.entries, 1);
+});
+
+test('a rest that belonged to an exercise taken out of the plan ends with it', () => {
+    const a = activeOf([entryOf('bench-press', 2), entryOf('push-up', 2)], { ex: 0, set: 0 });
+    const resting: Active = { ...a, phase: 'rest', restingEx: 1, restingSet: 0, restStartedAt: T0, endsAt: T0 + 60_000, restTotalMs: 60_000 };
+
+    const applied = applyShorten(resting, {
+        budgetMs: 60_000, beforeMs: 0, afterMs: 0,
+        drop: [], dropEntries: [1], sets: 0, entries: 1,
+    });
+
+    assert.equal(applied.session.entries.length, 1);
+    assert.equal(applied.restingEx, null, 'no rest points at an exercise that is gone');
+    assert.equal(applied.endsAt, null, 'and nothing is counting down');
+    assert.equal(applied.phase, 'work');
+});
+
+test('an open focus screen is part of the session, so a reload comes back to it', () => {
+    const a = activeOf([entryOf('bench-press', 2)]);
+    const snapshot = {
+        ...emptySnapshot(),
+        active: { ...a, focusAt: T0 + 5_000 },
+    };
+    const loaded = normalizeSnapshot(snapshot as never);
+    assert.ok(loaded.active, 'the session survives');
+    assert.equal(loaded.active?.focusAt, T0 + 5_000, 'the focus screen is still the screen it was on');
 });
 
 test('«آخر مرة» is the last completed set of the same exercise and the same kind', () => {

@@ -193,6 +193,10 @@ export type Active = {
        the session. The fourth stage of the session, and a fact in the state: a
        reload lands back on the summary, not on a set nobody is doing. */
     summaryAt?: number | null;
+    /* Set while the focus screen is open. A fact in the state, so a reload comes
+       back to the screen the person was on rather than to the session screen, and
+       the shell can step out of the way of a screen that owns the whole phone. */
+    focusAt?: number | null;
     /* What «اختصر الحصة» removed from the sets that had not started. Carried into
        the closed Session so the history can say the plan was shortened. */
     shortened?: { sets: number; entries: number } | null;

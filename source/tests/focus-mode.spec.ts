@@ -23,10 +23,9 @@ const exitButton = (page: import('@playwright/test').Page) =>
 const dialog = (page: import('@playwright/test').Page) =>
     page.getByRole('dialog', { name: 'Exit focus mode?', exact: true });
 
-/* The confirmed exit is the one path still red: the dialog opens and «stay» works,
-   and the confirm press does not reach the session screen yet. Marked so the gap is
-   visible in the suite instead of hidden behind a green run. */
-test.fixme('the session screen opens the focus mode, and leaving comes back to it', async ({ page }) => {
+/* The whole way in and out, including the confirm press: the screen asks, the host
+   closes it, and the session is still running underneath. */
+test('the session screen opens the focus mode, and leaving comes back to it', async ({ page }) => {
   await openGym(page, { measureSetTime: true, rest: 30 });
 
   await expect(page.locator(OLD)).toBeVisible();
@@ -36,6 +35,9 @@ test.fixme('the session screen opens the focus mode, and leaving comes back to i
 
   await expect(page.locator(FOCUS)).toBeVisible();
   await expect(page.locator(FOCUS)).toHaveAttribute('data-phase', 'ready');
+  /* The focus screen owns the phone: no shell header over it, and no tab bar. */
+  await expect(page.locator('header.ld-mast')).toHaveCount(0);
+  await expect(page.locator('nav.ld-bottomnav')).toHaveCount(0);
 
   /* A set is logged, so leaving has to be a decision. */
   await page.locator('.lf-primary').click();
@@ -52,6 +54,21 @@ test.fixme('the session screen opens the focus mode, and leaving comes back to i
 
   await expect(page.locator(FOCUS)).toHaveCount(0);
   await expect(page.locator(OLD), 'the session screen is back, with the session still running').toBeVisible();
+  await expect(page.locator('header.ld-mast'), 'and the shell is back around it').toBeVisible();
+});
+
+test('a reload in the middle of a focus session comes back to the focus screen', async ({ page }) => {
+  await openGym(page, { measureSetTime: true, rest: 30 });
+  await page.locator(ENTRY).click();
+  await expect(page.locator(FOCUS)).toBeVisible();
+  await page.locator('.lf-primary').click();
+  await expect(page.locator(FOCUS)).toHaveAttribute('data-phase', 'work');
+
+  await page.reload();
+
+  await expect(page.locator(FOCUS), 'the screen the person was on, not the session screen').toBeVisible();
+  await expect(page.locator(FOCUS)).toHaveAttribute('data-phase', 'work');
+  await expect(page.locator('header.ld-mast')).toHaveCount(0);
 });
 
 test('«stay» keeps the person in the focus mode', async ({ page }) => {

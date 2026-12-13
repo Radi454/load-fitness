@@ -80,8 +80,10 @@ export function arCount(kind: CountKind, count: number): { numeral?: number; tex
 }
 export function progressLabel(lang: Lang, done: number, total: number): string {
     if (lang === 'en') return `${done} of ${total} ${total === 1 ? 'set' : 'sets'} logged`;
-    const noun = total === 1 ? 'مجموعة مسجلة' : total === 2 ? 'مجموعتين مسجلتين'
-        : (total % 100 === 0 || (total % 100 >= 3 && total % 100 <= 10)) ? 'مجموعات مسجلة' : 'مجموعة مسجلة';
+    if (total === 1) return `${done} من مجموعة واحدة مسجلة`;
+    if (total === 2) return `${done} من مجموعتين مسجلتين`;
+    const withinHundred = total % 100;
+    const noun = total === 0 || (withinHundred >= 3 && withinHundred <= 10) ? 'مجموعات مسجلة' : 'مجموعة مسجلة';
     return `${done} من ${total} ${noun}`;
 }
 export function clockText(seconds: number): string {

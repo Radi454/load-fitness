@@ -560,7 +560,14 @@ async function main() {
         });
         await check(`${table}: B cannot change A's rows`, async () => {
             const before = await call(`A counts ${table}`, { path: `/rest/v1/${table}?${spec.select}`, token: tokenA, expect: 200 });
-            const res = await call(`B deletes ${table}`, { method: 'DELETE', path: `/rest/v1/${table}?${spec.key}`, token: tokenB, expect: 204 });
+            /* Since 13 December 2026 a synced table has no DELETE privilege and no
+               delete policy, so this is refused outright (403) instead of matching
+               nothing (204). Either answer means B changed nothing, which is what
+               this check is about. op_ids keeps its privilege, so it answers 204. */
+            const res = await call(`B deletes ${table}`, { method: 'DELETE', path: `/rest/v1/${table}?${spec.key}`, token: tokenB });
+            if (res.status !== 204 && res.status !== 403) {
+                throw new Error(`B deletes ${table}: expected 204 or a refusal, got ${res.status} ${res.text.slice(0, 120)}`);
+            }
             const after = await call(`A still reads ${table}`, { path: `/rest/v1/${table}?${spec.select}`, token: tokenA, expect: 200 });
             eq(after.body.length, before.body.length, `A's rows survived B's delete (B got ${res.status})`);
             return `${before.body.length} row(s) intact after B's delete`;

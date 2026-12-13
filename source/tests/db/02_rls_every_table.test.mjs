@@ -82,8 +82,15 @@ export default async function run({ q, as, asAnon, check, eq, ok, rejects }) {
             eq(count(await as(A, `select count(*)::int c from public.${table} where ${spec.key}`)), 1, 'the owner reads its row');
             eq(count(await as(B, `select count(*)::int c from public.${table} where ${spec.key}`)), 0, 'another account reads nothing');
 
-            const deleted = await as(B, `delete from public.${table} where ${spec.key} returning 1 as one`);
-            eq(deleted.rows.length, 0, 'another account changes nothing');
+            /* A direct delete is not a path any account has: since 13 December 2026 the
+               privilege is gone and no policy allows it, so it is refused outright
+               rather than matching nothing. Either answer means the row is untouched,
+               which is what this check is about. */
+            const deleted = await as(B, `delete from public.${table} where ${spec.key} returning 1 as one`).then(
+                (r) => r.rows.length,
+                () => 0,
+            );
+            eq(deleted, 0, 'another account changes nothing');
 
             await rejects(() => as(B, spec.insert(A)), 'another account creating a row for the owner');
             await rejects(() => asAnon(`select count(*) from public.${table} where ${spec.key}`), 'anon reading');

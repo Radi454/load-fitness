@@ -66,10 +66,12 @@ type Shared = {
     title: string;
     plan: readonly FocusPlanRow[];
     progress: { completed: number; total: number };
+    /** Technique for the visible exercise: `next` during rest, `set` during ready/work. */
     technique?: FocusTechnique;
     busy?: boolean;
     /** Localized by the adapter. Rejections keep the original controls visible. */
     error?: string;
+    /** Supply only when real timer effects are wired and can be controlled. */
     prefs?: FocusPrefs;
     restDefaultEditable?: boolean;
     shortening?: FocusShortening;

@@ -7,21 +7,13 @@
  * numbers come from `intervalView`, which reads the stamps in the state; nothing
  * here holds a countdown, which is what makes a locked phone, a reload and an
  * offline hour land on the right round instead of on a clock that stopped.
- *
- * The commands live here and not in the store, so a build with the switch off never
- * loads this module, the interval rules or the round log: production carries none of
- * it. Everything goes through the store's own newest-state writers, so a tap can
- * never write an older session over a newer one.
  */
 import { useCallback } from 'react';
 import { useDB } from '../../../lib/store';
-import {
-    editIntervalPlan, finishInterval, intervalView, pauseInterval, resumeInterval, settleInterval,
-    skipInterval, startInterval,
-} from './interval';
+import { intervalView } from './interval';
 import type { IntervalView as StateView } from './interval';
 import type { IntervalCommand, IntervalRound, IntervalView } from '../interval/types';
-import type { Active, Lang, IntervalRounds } from '../../../lib/types';
+import type { Lang, IntervalRounds } from '../../../lib/types';
 
 /** The state's own view, in the shape the screen lane's component takes. */
 export function toScreenView(v: StateView, lang: Lang): IntervalView {
@@ -66,12 +58,6 @@ export function toScreenView(v: StateView, lang: Lang): IntervalView {
 
 export type IntervalSessionApi = { view: IntervalView | null; send: (command: IntervalCommand) => void };
 
-/** The settle the host runs every beat: walks the phases whose deadlines passed while
- *  the app was not looking. It lives beside the commands so this module owns both. */
-export function settleIntervalNow(update: (fn: (a: Active) => Active) => void): void {
-    update((a) => settleInterval(a, Date.now()));
-}
-
 export function useIntervalSession(): IntervalSessionApi {
     const db = useDB();
     const lang = db.settings.lang;
@@ -86,29 +72,22 @@ export function useIntervalSession(): IntervalSessionApi {
     });
     const view = state ? toScreenView(state, lang) : null;
 
-    /* Every command is a flush write, not a debounced edit: a skip or a finish in the
-       last quarter second before the tab closes must not be the one tap that is lost,
-       and the round log has to be on disk before the screen says it is. */
-    const write = useCallback((fn: (a: Active) => Active) => {
-        void db.commitActive((cur) => (cur ? fn(cur) : cur));
-    }, [db]);
-
     const send = useCallback((command: IntervalCommand) => {
         switch (command.type) {
             case 'start':
-                write((a) => startInterval(a, Date.now()));
+                db.intervalStart();
                 return;
             case 'pause':
-                write((a) => pauseInterval(a, Date.now()));
+                db.intervalPause();
                 return;
             case 'resume':
-                write((a) => resumeInterval(a, Date.now()));
+                db.intervalResume();
                 return;
             case 'skip':
-                write((a) => skipInterval(a, Date.now()));
+                db.intervalSkip();
                 return;
             case 'finish':
-                write((a) => finishInterval(a, Date.now()));
+                db.intervalFinish();
                 return;
             case 'editPlan': {
                 const plan: Partial<IntervalRounds> = {
@@ -116,7 +95,7 @@ export function useIntervalSession(): IntervalSessionApi {
                     restSec: command.restSeconds,
                     rounds: command.rounds,
                 };
-                write((a) => editIntervalPlan(a, plan));
+                db.intervalEditPlan(plan);
                 return;
             }
             default:
@@ -124,8 +103,7 @@ export function useIntervalSession(): IntervalSessionApi {
                    must not be able to move a session it does not understand. */
                 return;
         }
-    }, [write]);
+    }, [db]);
 
     return { view, send };
 }
-

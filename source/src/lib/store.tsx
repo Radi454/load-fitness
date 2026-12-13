@@ -33,6 +33,11 @@ import {
     closeSummary as closeSummaryState,
 } from './session-state';
 import { applyShorten, moveUp as moveUpOp, proposeShorten, skip as skipOp, swap as swapOp } from '../features/workout/state/plan-ops';
+import {
+    editIntervalPlan, finishInterval, newIntervalSession, pauseInterval as pauseIntervalState,
+    resumeInterval as resumeIntervalState, settleInterval, skipInterval, startInterval as startIntervalState,
+} from '../features/workout/state/interval';
+import type { IntervalRounds } from './types';
 import type { ShortenProposal } from '../features/workout/state/plan-ops';
 import type { SetPatch, SetRefusal, SetWrite } from './session-state';
 import { createSaveQueue } from './save-queue';
@@ -157,6 +162,19 @@ export type DB = {
     /** The fourth stage: the summary is open, and a reload lands back on it. */
     openSummary: () => void;
     closeSummary: () => void;
+    /* The interval session (work, rest, rounds). Each command is applied to the
+       newest state, and every phase's end is a stamp: a round is never counted by a
+       timer in a component. `startInterval` resolves once the session is on disk. */
+    startInterval: (input: { plan: IntervalRounds; name: string; exId: string }) => Promise<boolean>;
+    intervalStart: () => void;
+    intervalPause: () => void;
+    intervalResume: () => void;
+    intervalSkip: () => void;
+    intervalFinish: () => void;
+    /** «تعديل الخطة»: only before the first round. */
+    intervalEditPlan: (plan: Partial<IntervalRounds>) => void;
+    /** Walks the phases whose deadlines passed while the app was not looking. */
+    settleIntervalNow: () => void;
     setDraft: (draft: SetDraft | null) => void;
     /** Takes the last recorded set back out. False when there was nothing to undo,
      *  so the screen does not announce a write that never happened. */
@@ -951,8 +969,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                 const s: Session = { ...a.session, end, ...(a.shortened ? { shortened: a.shortened } : {}) };
                 /* An interval session's work is in `intervalLog`, not in the entries:
                    a session with rounds run is a session that happened. */
-                const hasDone = s.entries.some((e) => e.sets.some((x) => x.done))
-                    || (__FOCUS_MODE__ && (s.intervalLog?.length ?? 0) > 0);
+                const hasDone = s.entries.some((e) => e.sets.some((x) => x.done)) || (s.intervalLog?.length ?? 0) > 0;
                 let settings = base.settings;
                 let sessions = base.sessions;
                 if (hasDone) {
@@ -1226,7 +1243,46 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         if (!current || current.session.mode === 'interval') return;
         if (current.endsAt === null || current.endsAt === undefined) return;
         if (Date.now() < current.endsAt) return;
-        updateActive((a) => settleExpiredRest(a, Date.now()));
+        updateActive((a) => (a.session.mode === 'interval' ? settleInterval(a, Date.now()) : settleExpiredRest(a, Date.now())));
+    }, [queue, updateActive]);
+
+    /* ---- the interval session ---- */
+    const startInterval = useCallback(async (input: { plan: IntervalRounds; name: string; exId: string }) => {
+        const active = newIntervalSession({ ...input, at: Date.now() });
+        return setActive(active);
+    }, [setActive]);
+    const intervalStart = useCallback(() => {
+        /* Flush, not debounce: a skip or a finish in the last quarter second before
+           the tab is closed must not be the one tap that is lost. */
+        void editActiveNow((a) => startIntervalState(a, Date.now()));
+    }, [editActiveNow]);
+    const intervalPause = useCallback(() => {
+        /* Flush, not debounce: a skip or a finish in the last quarter second before
+           the tab is closed must not be the one tap that is lost. */
+        void editActiveNow((a) => pauseIntervalState(a, Date.now()));
+    }, [editActiveNow]);
+    const intervalResume = useCallback(() => {
+        /* Flush, not debounce: a skip or a finish in the last quarter second before
+           the tab is closed must not be the one tap that is lost. */
+        void editActiveNow((a) => resumeIntervalState(a, Date.now()));
+    }, [editActiveNow]);
+    const intervalSkip = useCallback(() => {
+        /* Flush, not debounce: a skip or a finish in the last quarter second before
+           the tab is closed must not be the one tap that is lost. */
+        void editActiveNow((a) => skipInterval(a, Date.now()));
+    }, [editActiveNow]);
+    const intervalFinish = useCallback(() => {
+        /* Flush, not debounce: a skip or a finish in the last quarter second before
+           the tab is closed must not be the one tap that is lost. */
+        void editActiveNow((a) => finishInterval(a, Date.now()));
+    }, [editActiveNow]);
+    const intervalEditPlan = useCallback((plan: Partial<IntervalRounds>) => {
+        updateActive((a) => editIntervalPlan(a, plan));
+    }, [updateActive]);
+    const settleIntervalNow = useCallback(() => {
+        const current = queue.current()?.active;
+        if (!current || current.session.mode !== 'interval') return;
+        updateActive((a) => settleInterval(a, Date.now()));
     }, [queue, updateActive]);
 
     const setDraft = useCallback((draft: SetDraft | null) => {
@@ -1309,6 +1365,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         startSet, finishSet, confirmSet, saveSetFast, shiftSetStart, pauseSetClock, resumeSetClock,
         skipRest, extendRest, setRest, settleRest, setDraft, undoLastSet,
         moveExerciseUp, swapExercise, skipExercise, shortenSession, applyShortening, openSummary, closeSummary,
+        startInterval, intervalStart, intervalPause, intervalResume, intervalSkip, intervalFinish, intervalEditPlan, settleIntervalNow,
         patchSettings, deleteSession, addTemplate, deleteTemplate, addBody, addCheckin, addCardio,
         replaceAll, clearTraining, exportBackup, importBackup,
         sync, syncEndpoint: endpoint, session, signInState, configureSync, signIn, signInWithGoogle, signOut,

@@ -16,16 +16,15 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { useDB } from '../lib/store';
 import { tr } from '../i18n';
 import { IntervalSession } from '../features/workout/interval';
-import { finishInterval } from '../features/workout/state/interval';
-import { settleIntervalNow, useIntervalSession } from '../features/workout/state/useIntervalSession';
+import { useIntervalSession } from '../features/workout/state/useIntervalSession';
 
 export function IntervalMode({ onExit }: { onExit: () => void }) {
     const { view, send } = useIntervalSession();
     const db = useDB();
     const [, tick] = useState(0);
     const [askExit, setAskExit] = useState(false);
-    const settle = useRef(() => settleIntervalNow(db.updateActive));
-    settle.current = () => settleIntervalNow(db.updateActive);
+    const settle = useRef(db.settleIntervalNow);
+    settle.current = db.settleIntervalNow;
     const lang = db.settings.lang;
 
     /* A reload, a tab that comes back, a phone that was locked: the first thing that
@@ -58,7 +57,7 @@ export function IntervalMode({ onExit }: { onExit: () => void }) {
     const leave = useCallback(() => {
         /* The session ends where it stands: the round in play is marked skipped with
            the time it ran, and the closed session keeps its rounds. */
-        db.updateActive((a) => finishInterval(a, Date.now()));
+        db.intervalFinish();
         void db.endActive(Date.now());
         onExit();
     }, [db, onExit]);
@@ -74,8 +73,14 @@ export function IntervalMode({ onExit }: { onExit: () => void }) {
     }, [done, leave, view]);
 
     if (!view) return null;
+    /* «تم» on the summary ends the session: the round log is already on disk, so the
+       only thing left is to close it and leave. Every other command is the screen's. */
+    const command = (c: Parameters<typeof send>[0]) => {
+        if (c.type === 'finish' && view.phase === 'summary') leave();
+        else send(c);
+    };
     return <>
-        <IntervalSession view={view} send={send} onExit={exit} />
+        <IntervalSession view={view} send={command} onExit={exit} />
         {askExit ? <div className="lf-sheet-wrap" role="dialog" aria-modal="true" aria-label={tr(lang, 'intervalExitTitle')}>
             <button type="button" className="lf-sheet-scrim" aria-label={tr(lang, 'intervalExitStay')} onClick={() => setAskExit(false)} />
             <div className="lf-sheet" dir={lang === 'ar' ? 'rtl' : 'ltr'}>

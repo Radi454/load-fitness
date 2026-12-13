@@ -61,11 +61,11 @@ test('a measured set records the duration between the two stamps, not the time s
     const finished = finishSet(started, T0 + 43_000);
     assert.equal(finished.phase, 'confirm');
     assert.equal(finished.setFinishedAt, T0 + 43_000);
-    assert.equal(finished.endsAt, T0 + 43_000 + 90_000, 'the rest starts immediately, for the exercise rest');
+    assert.equal(finished.endsAt, null, 'finishing a set asks for the numbers; the rest has not started');
 
     const view = viewOf(finished, T0 + 50_000);
     assert.equal(view.elapsedSetMs, 42_000, 'the set time is fixed when the set finished');
-    assert.equal(view.restRemainingMs, 83_000, 'the rest keeps running while the set is confirmed');
+    assert.equal(view.restRemainingMs, 0, 'nothing is counting down before the set is recorded');
 
     const written = confirmSet(finished, T0 + 52_000, { weight: 60, reps: 8 });
     assert.equal(written.duplicate, false);
@@ -74,6 +74,9 @@ test('a measured set records the duration between the two stamps, not the time s
     assert.equal(written.set?.done, true);
     assert.equal(written.set?.weight, 60);
     assert.equal(written.active.phase, 'rest');
+    assert.equal(written.active.restStartedAt, T0 + 52_000, 'the rest starts with the write, for the exercise rest');
+    assert.equal(written.active.endsAt, T0 + 52_000 + 90_000);
+    assert.equal(viewOf(written.active, T0 + 60_000).restRemainingMs, 82_000, 'the rest is read from its deadline');
     assert.equal(written.active.ex, 0);
     assert.equal(written.active.set, 1, 'the next set is the one the person is on');
 });
@@ -202,7 +205,11 @@ test('a closed screen comes back to the same set, the same draft and the same re
 
     const finished = finishSet(withDraft, T0 + 50_000);
     const resumed = viewOf(finished, T0 + 60_000);
-    assert.equal(resumed.restRemainingMs, 80_000, 'the rest is read from the deadline, not restarted');
+    assert.equal(resumed.restRemainingMs, 0, 'a set waiting for its numbers is not resting');
+
+    /* The write is what starts the rest, and its deadline is what a reopen reads. */
+    const written = confirmSet(finished, T0 + 52_000, { weight: 62.5, reps: 6 });
+    assert.equal(viewOf(written.active, T0 + 60_000).restRemainingMs, 82_000, 'the rest is read from the deadline, not restarted');
 });
 
 /* ---------------- what the numbers start from ---------------- */
@@ -462,13 +469,15 @@ test('a set the person started and finished keeps its duration when the write is
     const started = startSet(fixture(), T0);
     const finished = finishSet(started, T0 + 1_500);
     const written = logSetFast(finished, T0 + 1_600, { weightKg: 20, reps: 10 });
+    assert.equal(written.active.restStartedAt, T0 + 1_600, 'the rest begins with the write');
+    const settled = skipRest(written.active, T0 + 1_700);
 
-    const closed: Session = { ...written.active.session, end: T0 + 5_000 };
+    const closed: Session = { ...settled.session, end: T0 + 5_000 };
     const summary = summaryOf(closed, T0 + 5_000);
     assert.equal(summary.measuredSets, 1, 'the set was measured');
     assert.equal(summary.unmeasuredSets, 0);
     assert.equal(summary.measuredSetMs, 1_500, 'the duration the two stamps carry');
-    assert.equal(summary.restMs, 100, 'the rest began at the finish and was settled by the log');
+    assert.equal(summary.restMs, 100, 'the rest ran from the write to the skip, and was settled there');
     assert.equal(summary.totalMs, 5_000, 'from the session stamp to the end');
 
     /* And a set nobody started still carries no duration at all. */

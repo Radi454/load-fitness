@@ -29,8 +29,16 @@ import {
     logSetFast as logSetFastState, pauseSetClock as pauseSetClockState,
     resumeSetClock as resumeSetClockState, shiftSetStart as shiftSetStartState,
     settleExpiredRest, skipRest as skipRestState, startSet as startSetState,
-    undoLastSet as undoLastSetState,
+    setRestNow, undoLastSet as undoLastSetState, openSummary as openSummaryState,
+    closeSummary as closeSummaryState,
 } from './session-state';
+import { applyShorten, moveUp as moveUpOp, proposeShorten, skip as skipOp, swap as swapOp } from '../features/workout/state/plan-ops';
+import {
+    editIntervalPlan, finishInterval, newIntervalSession, pauseInterval as pauseIntervalState,
+    resumeInterval as resumeIntervalState, settleInterval, skipInterval, startInterval as startIntervalState,
+} from '../features/workout/state/interval';
+import type { IntervalRounds } from './types';
+import type { ShortenProposal } from '../features/workout/state/plan-ops';
 import type { SetPatch, SetRefusal, SetWrite } from './session-state';
 import { createSaveQueue } from './save-queue';
 import type { SaveQueue } from './save-queue';
@@ -131,7 +139,7 @@ export type DB = {
        commitActive, and the set calls resolve only once the bytes are on disk:
        «تم حفظ المجموعة» is a promise that was kept, and a refused write leaves
        the set out of the state so the same button can retry it. */
-    startSet: () => Promise<boolean>;
+    startSet: (targetSec?: number) => Promise<boolean>;
     finishSet: () => Promise<boolean>;
     confirmSet: (patch?: SetPatch) => Promise<SetWriteResult>;
     saveSetFast: (patch?: SetPatch) => Promise<SetWriteResult>;
@@ -143,7 +151,36 @@ export type DB = {
     resumeSetClock: () => void;
     skipRest: () => Promise<boolean>;
     extendRest: (ms?: number) => void;
+    /** «عدّل الراحة»: the rest that is running gets a new length, from when it began. */
+    setRest: (seconds: number) => void;
     settleRest: () => void;
+    /* The session's plan. Each one is applied to the newest state and remaps the
+       positions the session holds (which exercise is current, which entry a
+       running rest belongs to), so a moved or swapped exercise never leaves the
+       rest or the undo pointing at another exercise's set. */
+    moveExerciseUp: (index: number) => void;
+    swapExercise: (index: number, exId: string) => void;
+    skipExercise: (index: number) => void;
+    /** «اختصر الحصة»: fit what has not started into the time that is left. */
+    shortenSession: (budgetMs: number) => void;
+    /** The same, with a proposal the person already saw and agreed to. */
+    applyShortening: (proposal: ShortenProposal) => void;
+    /** The fourth stage: the summary is open, and a reload lands back on it. */
+    openSummary: () => void;
+    closeSummary: () => void;
+    /* The interval session (work, rest, rounds). Each command is applied to the
+       newest state, and every phase's end is a stamp: a round is never counted by a
+       timer in a component. `startInterval` resolves once the session is on disk. */
+    startInterval: (input: { plan: IntervalRounds; name: string; exId: string }) => Promise<boolean>;
+    intervalStart: () => void;
+    intervalPause: () => void;
+    intervalResume: () => void;
+    intervalSkip: () => void;
+    intervalFinish: () => void;
+    /** «تعديل الخطة»: only before the first round. */
+    intervalEditPlan: (plan: Partial<IntervalRounds>) => void;
+    /** Walks the phases whose deadlines passed while the app was not looking. */
+    settleIntervalNow: () => void;
     setDraft: (draft: SetDraft | null) => void;
     /** Takes the last recorded set back out. False when there was nothing to undo,
      *  so the screen does not announce a write that never happened. */
@@ -957,8 +994,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                 const base = cur || emptySnapshot();
                 const a = safeActive(base.active);
                 if (!a) return base;
-                const s: Session = { ...a.session, end };
-                const hasDone = s.entries.some((e) => e.sets.some((x) => x.done));
+                const s: Session = { ...a.session, end, ...(a.shortened ? { shortened: a.shortened } : {}) };
+                /* An interval session's work is in `intervalLog`, not in the entries:
+                   a session with rounds run is a session that happened. */
+                const hasDone = s.entries.some((e) => e.sets.some((x) => x.done)) || (s.intervalLog?.length ?? 0) > 0;
                 let settings = base.settings;
                 let sessions = base.sessions;
                 if (hasDone) {
@@ -1228,7 +1267,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         return queue.flush();
     }, [updateActive, queue]);
 
-    const startSet = useCallback(() => editActiveNow((a) => startSetState(a, Date.now())), [editActiveNow]);
+    const startSet = useCallback((targetSec?: number) => editActiveNow((a) => startSetState(a, Date.now(), targetSec)), [editActiveNow]);
 
     const finishSet = useCallback(() => editActiveNow((a) => finishSetState(a, Date.now())), [editActiveNow]);
 
@@ -1251,13 +1290,92 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
        left and this returns without touching the state. */
     const settleRest = useCallback(() => {
         const current = queue.current()?.active;
-        if (!current || current.endsAt === null || current.endsAt === undefined) return;
+        if (!current || current.session.mode === 'interval') return;
+        if (current.endsAt === null || current.endsAt === undefined) return;
         if (Date.now() < current.endsAt) return;
-        updateActive((a) => settleExpiredRest(a, Date.now()));
+        updateActive((a) => (a.session.mode === 'interval' ? settleInterval(a, Date.now()) : settleExpiredRest(a, Date.now())));
+    }, [queue, updateActive]);
+
+    /* ---- the interval session ---- */
+    const startInterval = useCallback(async (input: { plan: IntervalRounds; name: string; exId: string }) => {
+        const active = newIntervalSession({ ...input, at: Date.now() });
+        return setActive(active);
+    }, [setActive]);
+    const intervalStart = useCallback(() => {
+        /* Flush, not debounce: a skip or a finish in the last quarter second before
+           the tab is closed must not be the one tap that is lost. */
+        void editActiveNow((a) => startIntervalState(a, Date.now()));
+    }, [editActiveNow]);
+    const intervalPause = useCallback(() => {
+        /* Flush, not debounce: a skip or a finish in the last quarter second before
+           the tab is closed must not be the one tap that is lost. */
+        void editActiveNow((a) => pauseIntervalState(a, Date.now()));
+    }, [editActiveNow]);
+    const intervalResume = useCallback(() => {
+        /* Flush, not debounce: a skip or a finish in the last quarter second before
+           the tab is closed must not be the one tap that is lost. */
+        void editActiveNow((a) => resumeIntervalState(a, Date.now()));
+    }, [editActiveNow]);
+    const intervalSkip = useCallback(() => {
+        /* Flush, not debounce: a skip or a finish in the last quarter second before
+           the tab is closed must not be the one tap that is lost. */
+        void editActiveNow((a) => skipInterval(a, Date.now()));
+    }, [editActiveNow]);
+    const intervalFinish = useCallback(() => {
+        /* Flush, not debounce: a skip or a finish in the last quarter second before
+           the tab is closed must not be the one tap that is lost. */
+        void editActiveNow((a) => finishInterval(a, Date.now()));
+    }, [editActiveNow]);
+    const intervalEditPlan = useCallback((plan: Partial<IntervalRounds>) => {
+        updateActive((a) => editIntervalPlan(a, plan));
+    }, [updateActive]);
+    const settleIntervalNow = useCallback(() => {
+        const current = queue.current()?.active;
+        if (!current || current.session.mode !== 'interval') return;
+        updateActive((a) => settleInterval(a, Date.now()));
     }, [queue, updateActive]);
 
     const setDraft = useCallback((draft: SetDraft | null) => {
         updateActive((a) => ({ ...a, draft }));
+    }, [updateActive]);
+
+    /* «عدّل الراحة»: the deadline moves, the rest that was taken so far does not.
+       Not a save, so it takes the same path as «+30». */
+    const setRest = useCallback((seconds: number) => {
+        updateActive((a) => setRestNow(a, Date.now(), seconds));
+    }, [updateActive]);
+
+    /* The plan's own operations. None of them writes a set, so all of them take
+       the path a draft edit takes. The index remap lives in the operation, not
+       here: a caller cannot reorder the entries without it. */
+    const moveExerciseUp = useCallback((index: number) => {
+        updateActive((a) => moveUpOp(a, index).active);
+    }, [updateActive]);
+
+    const swapExercise = useCallback((index: number, exId: string) => {
+        updateActive((a) => swapOp(a, index, exId).active);
+    }, [updateActive]);
+
+    const skipExercise = useCallback((index: number) => {
+        updateActive((a) => skipOp(a, index, Date.now()).active);
+    }, [updateActive]);
+
+    const shortenSession = useCallback((budgetMs: number) => {
+        updateActive((a) => applyShorten(a, proposeShorten(a, Date.now(), budgetMs)));
+    }, [updateActive]);
+
+    /* A proposal the screen already showed. It takes the same path as every other
+       plan change, so there is one write for the plan and not a second one here. */
+    const applyShortening = useCallback((proposal: ShortenProposal) => {
+        updateActive((a) => applyShorten(a, proposal));
+    }, [updateActive]);
+
+    const openSummary = useCallback(() => {
+        updateActive((a) => openSummaryState(a, Date.now()));
+    }, [updateActive]);
+
+    const closeSummary = useCallback(() => {
+        updateActive((a) => closeSummaryState(a));
     }, [updateActive]);
 
     const undoLastSet = useCallback(async (restore?: SetDraft | null) => {
@@ -1295,7 +1413,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         activeBroken,
         commitActive, updateActive, patchActive, setActive, endActive,
         startSet, finishSet, confirmSet, saveSetFast, shiftSetStart, pauseSetClock, resumeSetClock,
-        skipRest, extendRest, settleRest, setDraft, undoLastSet,
+        skipRest, extendRest, setRest, settleRest, setDraft, undoLastSet,
+        moveExerciseUp, swapExercise, skipExercise, shortenSession, applyShortening, openSummary, closeSummary,
+        startInterval, intervalStart, intervalPause, intervalResume, intervalSkip, intervalFinish, intervalEditPlan, settleIntervalNow,
         patchSettings, deleteSession, addTemplate, deleteTemplate, addBody, addCheckin, addCardio,
         replaceAll, clearTraining, exportBackup, importBackup,
         sync, syncEndpoint: endpoint, session, signInState, configureSync, signIn, signInWithGoogle, signOut,

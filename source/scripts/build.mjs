@@ -49,10 +49,11 @@ const flavor = {
     setup(pluginBuild) {
         pluginBuild.onLoad({ filter: /lib[/\\]features\.ts$/ }, async (args) => {
             const text = await readFile(args.path, 'utf8');
-            const rewritten = text.replace(
-                /export const DB_SUFFIX = '[^']*';/,
-                `export const DB_SUFFIX = '${PREVIEW_SUFFIX}';`,
-            );
+            const rewritten = text
+                .replace(/export const DB_SUFFIX = '[^']*';/, `export const DB_SUFFIX = '${PREVIEW_SUFFIX}';`)
+                /* The focus screen is reachable on the preview and nowhere else until
+                   Ibrahim accepts it; the session screen reads this switch. */
+                .replace(/export const FOCUS_MODE = false;/, 'export const FOCUS_MODE = true;');
             if (rewritten === text) {
                 throw new Error(`the preview flavour found no DB_SUFFIX declaration to set in ${args.path}`);
             }
@@ -74,6 +75,16 @@ async function assertProductionSource() {
             `production build refused: src/lib/features.ts declares DB_SUFFIX = '${declared[1]}'. `
             + 'Production must be empty, so the app keeps reading load-db and load-nutrition; '
             + 'the preview suffix belongs to `npm run build:preview`, which sets it as it bundles.',
+        );
+    }
+    /* Focus mode is reviewed on the preview first. A production build that turned it
+       on would put a screen nobody accepted in front of the log, so it fails by name. */
+    const focus = text.match(/export const FOCUS_MODE = (true|false);/);
+    if (!focus) throw new Error(`${file} has no FOCUS_MODE declaration`);
+    if (focus[1] !== 'false') {
+        throw new Error(
+            `production build refused: src/lib/features.ts declares FOCUS_MODE = ${focus[1]}. `
+            + 'It is on in the preview flavour only, which `npm run build:preview` sets as it bundles.',
         );
     }
 }
@@ -130,7 +141,11 @@ async function buildDev() {
     await build({
         ...shared, minify: false, outdir: devOutDir, entryPoints: [path.join(src, 'main.tsx')],
         format: 'iife', jsx: 'automatic', sourcemap: false,
-        define: { 'process.env.NODE_ENV': '"development"', __DEV__: 'true' },
+        /* Every build defines the switches the source reads. A dev build that left one
+           undefined did not fail at build time: it failed at runtime, in the first
+           render, with a ReferenceError the acceptance job caught and nobody could
+           reproduce locally because the dev control only runs on the runner. */
+        define: { 'process.env.NODE_ENV': '"development"', __DEV__: 'true', __FOCUS_MODE__: 'false' },
         loader: { '.webp': 'dataurl', '.ttf': 'dataurl', '.png': 'dataurl', '.svg': 'dataurl' },
         plugins,
         entryNames: 'assets/app', assetNames: 'assets/app',
@@ -159,7 +174,7 @@ async function main() {
         entryPoints: [path.join(src, 'main.tsx')],
         format: 'iife',
         jsx: 'automatic',
-        define: { 'process.env.NODE_ENV': '"production"', __DEV__: 'false' },
+        define: { 'process.env.NODE_ENV': '"production"', __DEV__: 'false', __FOCUS_MODE__: previewFlavor ? 'true' : 'false' },
         loader: { '.webp': 'dataurl', '.ttf': 'dataurl', '.png': 'dataurl', '.svg': 'dataurl' },
         plugins,
         write: false,

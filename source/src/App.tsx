@@ -209,7 +209,13 @@ function Shell() {
         <header className="ld-mast">
             <div className="ld-mast-id">
                 <Logo />
-                <span className="ld-mark">{t('appName')}</span>
+                {/* The name, and under it the one line that says what the app is
+                    for. It lives here and nowhere else: a tagline on every screen is
+                    noise, and the masthead is the one place every screen shares. */}
+                <span className="ld-mast-txt">
+                    <span className="ld-mark">{t('appName')}</span>
+                    <span className="ld-brand-sub">{t('tagline')}</span>
+                </span>
             </div>
             {/* A session replaces the way in with the way back. Where the device
                 stores its data is a setting, and it lives in Settings with the

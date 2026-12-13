@@ -60,8 +60,8 @@ function Frame({ children }: { children: React.ReactNode }) {
                     </svg>
                 </span>
                 <span className="ld-mast-txt">
-                    <span className="ld-mark">LOAD</span>
-                    <span className="ld-brand-sub">{lang === 'ar' ? 'تدريب مقاومة مبني على الأساس العلمي' : 'Evidence-first strength training'}</span>
+                    <span className="ld-mark">ONE MORE</span>
+                    <span className="ld-brand-sub">'ONE REP CLOSER'</span>
                 </span>
             </div>
             <span className="ld-store is-ok"><span className="ld-store-dot" aria-hidden="true" /><span className="ld-store-t">{nt(lang, 'saved')}</span></span>

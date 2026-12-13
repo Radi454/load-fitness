@@ -1,0 +1,13 @@
+{
+    "name": "ONE MORE",
+    "short_name": "ONE MORE",
+    "description": "ONE REP CLOSER",
+    "lang": "ar",
+    "dir": "rtl",
+    "start_url": "./",
+    "scope": "./",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#F4F8FC",
+    "theme_color": "#F4F8FC"
+}

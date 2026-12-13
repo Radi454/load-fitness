@@ -244,24 +244,68 @@ export async function getRow(db: IDBDatabase, table: string, id: string): Promis
 /** Where the next pull starts. Stored with the rows it came with, never before them. */
 export const CURSOR_KEY = 'pull_cursor';
 
+/**
+ * Set once a pull has read every page below its watermark. A device that pulled
+ * before pages existed has a cursor and no marker, and its cursor may have moved
+ * past rows the server never sent (one page per table, capped by the server). It
+ * reads again from zero once; the rows it already has are written again as they
+ * are, and the ones it never saw arrive.
+ */
+export const PULL_COMPLETE_KEY = 'pull_complete';
+
 /** The queue's counter: which operation was written before which. */
 export const SEQ_KEY = 'outbox_seq';
 
 /**
- * Writes a page of the pull and the cursor that follows it in one transaction, so
- * a crash cannot leave the cursor ahead of rows that were never stored.
+ * A page is older than what this device already has when its watermark is behind
+ * the stored cursor: every row in it was covered by the page that moved the cursor
+ * past it, so it is a late answer to a pull that has already been overtaken (two
+ * tabs, two passes, the slower one answering last). Writing it would put older rows
+ * over newer ones and move the cursor backwards, so it writes nothing at all.
+ *
+ * Dropping the whole page loses nothing: the page that moved the cursor had a
+ * higher watermark and read the same range, so it carried every row this one does.
  */
-export function applyPull(db: IDBDatabase, rows: Row[], cursor: string): Promise<void> {
+export function isStalePage(stored: string | null, incoming: string): boolean {
+    if (!stored) return false;
+    try {
+        return BigInt(incoming) < BigInt(stored);
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * Writes a page of the pull and the cursor that follows it in one transaction, so
+ * a crash cannot leave the cursor ahead of rows that were never stored. Answers
+ * false, having written nothing, when the page is older than the cursor already
+ * stored: see `isStalePage`.
+ */
+export function applyPull(db: IDBDatabase, rows: Row[], cursor: string): Promise<boolean> {
     return new Promise((resolve, reject) => {
         const tx = db.transaction([STORES.records, STORES.meta], 'readwrite');
         let failure: Error | null = null;
-        tx.oncomplete = () => resolve();
+        let applied = false;
+        tx.oncomplete = () => resolve(applied);
         tx.onerror = () => reject(failure || tx.error || new Error('pull-write-failed'));
         tx.onabort = () => reject(failure || tx.error || new Error('pull-write-aborted'));
         try {
             const records = tx.objectStore(STORES.records);
-            for (const row of rows) records.put(row);
-            tx.objectStore(STORES.meta).put(cursor, CURSOR_KEY);
+            const meta = tx.objectStore(STORES.meta);
+            /* The cursor is read inside the write's own transaction, so the
+               comparison is made against the cursor as it is now, not as it was
+               when the page was requested. */
+            const current = meta.get(CURSOR_KEY);
+            current.onsuccess = () => {
+                const stored = typeof current.result === 'string' ? current.result : null;
+                if (isStalePage(stored, cursor)) return;
+                for (const row of rows) records.put(row);
+                meta.put(cursor, CURSOR_KEY);
+                /* The cursor is only worth trusting once a pull read every page below
+                   its watermark; readPullState reads this before resuming from it. */
+                meta.put(true, PULL_COMPLETE_KEY);
+                applied = true;
+            };
         } catch (err) {
             failure = err instanceof Error ? err : new Error(String(err));
             tx.abort();
@@ -271,6 +315,19 @@ export function applyPull(db: IDBDatabase, rows: Row[], cursor: string): Promise
 
 export function readCursor(db: IDBDatabase): Promise<string | null> {
     return readMeta<string>(db, CURSOR_KEY);
+}
+
+/**
+ * Where the next pull starts, and whether the cursor behind it can be trusted.
+ *
+ * `complete` is false on a device that has a cursor but never finished a paged
+ * pull: the cursor may have run past rows the server capped away, and nothing on
+ * the device can tell. Reading from zero once repairs it.
+ */
+export async function readPullState(db: IDBDatabase): Promise<{ cursor: string; complete: boolean }> {
+    const cursor = await readMeta<string>(db, CURSOR_KEY);
+    const complete = await readMeta<boolean>(db, PULL_COMPLETE_KEY);
+    return { cursor: cursor ?? '0', complete: complete === true };
 }
 
 export function readMeta<T>(db: IDBDatabase, key: string): Promise<T | null> {

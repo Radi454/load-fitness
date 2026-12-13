@@ -49,6 +49,14 @@ export type SyncConfig = {
     userId: string;
     /** Which environment this device is set up for: `local`, `staging`, `prod`. */
     env: string;
+    /**
+     * The session, when this device has one. Both sync loops take it from here, and
+     * it is the same instance the workout client was built with: a refresh token is
+     * spent when it is used, so two loops renewing in parallel would make the second
+     * renewal fail and sign the device out. With it, a request carries a token that
+     * is valid at that moment and a 401 is renewed and retried once.
+     */
+    tokens?: TokenSource;
 };
 
 /**
@@ -57,13 +65,14 @@ export type SyncConfig = {
  * now; the client renews through `tokens`, so a long session does not depend on
  * this value still being valid when the next request goes out.
  */
-export function syncConfigFromSession(endpoint: AuthEndpoint, session: SyncSession): SyncConfig {
+export function syncConfigFromSession(endpoint: AuthEndpoint, session: SyncSession, tokens?: TokenSource): SyncConfig {
     return {
         url: endpoint.url,
         anonKey: endpoint.anonKey,
         token: session.accessToken,
         userId: session.userId,
         env: endpoint.env,
+        ...(tokens ? { tokens } : {}),
     };
 }
 

@@ -13,7 +13,7 @@
  * screen, and how a session goes up. Those live in the contract and the UI.
  */
 
-import { applyPull, fail, keepPending, orderOps, readCursor, readOutbox, settle } from './local';
+import { applyPull, fail, keepPending, orderOps, readCursor, readOutbox, readPullState, settle } from './local';
 import type { Ordered, OutboxOp, Row } from './local';
 
 export type OpResult = 'applied' | 'duplicate' | 'conflict_rev' | 'conflict_deleted';
@@ -22,6 +22,13 @@ export type OpResult = 'applied' | 'duplicate' | 'conflict_rev' | 'conflict_dele
 export type Transport = {
     push(op: OutboxOp): Promise<OpResult>;
     pull(cursor: string, tables: string[]): Promise<{ rows: Row[]; cursor: string }>;
+    /**
+     * The revision the server saved for one operation, when the server records it
+     * (`op_revision(op_id)`). Null when it has none: an operation it refused, or one
+     * recorded before the server started keeping the revision. A device that is told
+     * nothing falls back to its own arithmetic and then to the pull.
+     */
+    revision?(opId: string): Promise<number | null>;
 };
 
 export type DrainReport<Op = OutboxOp> = {
@@ -58,8 +65,12 @@ export async function requeueFailed(db: IDBDatabase): Promise<number> {
 export type OutboxQueue<Op> = {
     /** The operations to send, oldest first. */
     pending(): Promise<Op[]>;
-    /** The server took it: drop it, and record what that means for the row. */
-    settle(op: Op, result: 'applied' | 'duplicate'): Promise<void>;
+    /** Claims one operation for this drain before it is sent, when the queue keeps
+     *  a claim: a write that lands while it is in the air must not rewrite it. */
+    claim?(op: Op): Promise<void>;
+    /** The server took it: drop it, and record what that means for the row. `rev` is
+     *  the revision the server saved for it, when it says. */
+    settle(op: Op, result: 'applied' | 'duplicate', rev?: number | null): Promise<void>;
     /** It never reached the server: keep it, with the reason. */
     keepPending(op: Op, error: string): Promise<void>;
     /** The server refused it: keep it as failed, with the reason. */
@@ -87,6 +98,10 @@ export async function drainQueue<Op extends Ordered>(
     let sent = 0;
 
     for (const op of pending) {
+        /* Claimed before it is sent, so a write that lands while it is in the air
+           sees it as frozen and queues its own change behind it instead of
+           rewriting the payload the server is about to answer for. */
+        if (queue.claim) await queue.claim(op);
         let result: OpResult;
         try {
             result = await transport.push(op as unknown as OutboxOp);
@@ -107,7 +122,10 @@ export async function drainQueue<Op extends Ordered>(
         return { sent, remaining: await queue.count(), stopped: { op, result, error: null } };
     }
 
-    return { sent, remaining: 0, stopped: null };
+    /* Asked, not assumed: a write that landed while this drain was sending has
+       queued an operation behind it, and a report that says nothing is waiting is
+       the reason the newer edit looked like it had gone up. */
+    return { sent, remaining: await queue.count(), stopped: null };
 }
 
 /** The workout outbox, as the drain needs it. */
@@ -128,13 +146,17 @@ export async function drainOutbox(db: IDBDatabase, transport: Transport, options
 
 export type PullReport = { from: string; to: string; rows: number };
 
-/** One page down. The cursor only moves forward, and only with the rows it belongs to. */
+/** One pull pass down: every page below the watermark, and the cursor it belongs to. */
 export async function pullOnce(db: IDBDatabase, transport: Transport, tables: string[]): Promise<PullReport> {
-    const from = (await readCursor(db)) || '0';
+    /* A device that pulled before pages existed has a cursor that may have run
+       past rows the server never sent, and nothing on the device can tell. It
+       reads from zero once, and every pull after it resumes from the cursor. */
+    const state = await readPullState(db);
+    const from = state.complete ? state.cursor : '0';
     const page = await transport.pull(from, tables);
-    if (BigInt(page.cursor) < BigInt(from)) {
-        throw new Error(`pull cursor went backwards: ${from} then ${page.cursor}`);
+    if (BigInt(page.cursor) < BigInt(state.cursor)) {
+        throw new Error(`pull cursor went backwards: ${state.cursor} then ${page.cursor}`);
     }
-    await applyPull(db, page.rows, page.cursor);
-    return { from, to: page.cursor, rows: page.rows.length };
+    const applied = await applyPull(db, page.rows, page.cursor);
+    return { from, to: applied ? page.cursor : state.cursor, rows: applied ? page.rows.length : 0 };
 }

@@ -50,6 +50,23 @@ export function lastFoodSync(): FoodOutcome | null {
     return last;
 }
 
+/**
+ * The retry a screen offers after a refusal: every operation the server refused
+ * goes back in the queue with its own op id, and a pass runs at once. Safe to
+ * press twice - an operation the server did take answers `duplicate`.
+ */
+export function retryFoodSync(): void {
+    const food = clientFor();
+    if (!food) return;
+    void food
+        .retryFailed()
+        .then(() => kickFoodSync())
+        .catch((err) => {
+            /* The pass that follows says what the server answered; nothing to add here. */
+            if (typeof console !== 'undefined') console.warn('[food sync] the retry did not run:', err);
+        });
+}
+
 function sameAccount(a: SyncConfig, b: SyncConfig): boolean {
     return a.url === b.url && a.token === b.token && a.userId === b.userId;
 }
@@ -87,7 +104,8 @@ export function kickFoodSync(): void {
             /* Nothing to say here: the operation stays in the outbox with the
                reason, and the next pass tries again. */
             last = {
-                pushed: 0, pending: 0, unreachable: true,
+                pushed: 0, pending: 0, failed: 0, unreachable: true,
+                auth: 'ok', transient: true,
                 error: err instanceof Error ? err.message : String(err),
                 entries: 0, removed: 0, targets: 0, refused: [], targetChanged: false, skipped: null,
             };

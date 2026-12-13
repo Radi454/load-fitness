@@ -1,0 +1,17 @@
+{
+  "batch": "grids-01",
+  "status": "experimental_not_approved",
+  "note": "One file per exercise, keyed by the app's own exerciseId. Each file is a grid of frames read left to right, top row first; `cell` is the frame a card shows. Adding an exercise is an entry here plus its image: no code. The batch is a prototype the owner has not approved, and the library's own drawing stays the fallback for every id that is not listed.",
+  "defaults": { "cols": 3, "rows": 2, "cell": [0, 0] },
+  "exercises": {
+    "one-arm-dumbbell-row": {
+      "file": "assets/media/gym-bro/grids/one-arm-dumbbell-row.webp",
+      "width": 1736,
+      "height": 882,
+      "cols": 3,
+      "rows": 2,
+      "cell": [0, 0],
+      "note": "Sample sheet for the first batch. Technique under review; the frames are not the approved ones."
+    }
+  }
+}

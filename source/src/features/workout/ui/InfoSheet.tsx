@@ -5,10 +5,10 @@
  * cost people the set. It reads and closes; it never touches the session, so
  * closing it lands on the same set with the same numbers and a clock that never
  * stopped. */
-import { Figure, Sheet } from '../../../ui';
+import { Figure, GridFigure, Sheet } from '../../../ui';
 import { MUSCLE_LABEL } from '../../../lib/types';
 import type { Exercise, Lang } from '../../../lib/types';
-import { clipOf } from '../../../data/gym-bro';
+import { clipOf, gridOf } from '../../../data/gym-bro';
 import { gt } from './i18n';
 
 export function InfoSheet({ open, ex, lang, onClose }: {
@@ -26,13 +26,16 @@ export function InfoSheet({ open, ex, lang, onClose }: {
        The motion slot under the still is empty on purpose: cartoon motion may not
        explain an exercise, and the line says what the slot is waiting for. */
     const draft = clipOf(ex.id);
+    /* A grid replaces the still entirely: its six frames are the explanation, so
+       the sheet draws the whole sheet rather than one cell of it. */
+    const grid = gridOf(ex.id);
     return <Sheet open={open} onClose={onClose} title={ex.name[lang]} subtitle={t('howTo')}>
         <div className="gb-info-art">
-            {draft ? <span className="gb-draft-badge">{t('draftBadge')}</span> : null}
-            <Figure ex={ex} height={210} />
+            {grid || draft ? <span className="gb-draft-badge">{t('draftBadge')}</span> : null}
+            {grid ? <GridFigure grid={grid} full /> : <Figure ex={ex} height={210} />}
         </div>
-        {draft && !draft.demo ? <p className="gb-info-pending">{t('motionPending')}</p> : null}
-        <p className="gb-info-credit">{t(draft ? 'draftMediaCredit' : 'mediaCredit')}</p>
+        {!grid && draft && !draft.demo ? <p className="gb-info-pending">{t('motionPending')}</p> : null}
+        <p className="gb-info-credit">{t(grid || draft ? 'draftMediaCredit' : 'mediaCredit')}</p>
 
         <div className="gb-info-kv">
             <span>{t('muscles')}</span>

@@ -2,8 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { Exercise } from './lib/types';
 import { EX_IMG } from './data/media';
 import { PLATE_SIZES } from './data/plate-sizes';
-import { clipOf } from './data/gym-bro';
-import type { Clip } from './data/gym-bro';
+import { clipOf, gridOf } from './data/gym-bro';
+import type { Clip, Grid } from './data/gym-bro';
 
 export function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
     return <div className={`ld-card ${className}`}>{children}</div>;
@@ -154,14 +154,42 @@ export function DraftClip({ clip, height, playing }: { clip: Clip; height: numbe
     </div>;
 }
 
+/* The coloured grid the approved direction asks for, in place of the masked line
+   art. One image per exercise, `cols` x `rows` frames; the card shows one cell and
+   the info sheet shows the whole sheet, because the sequence is the explanation.
+
+   The cell is drawn by moving the whole image inside a clipping box, so the file
+   stays one file per exercise and the crop is arithmetic from the manifest. Both
+   sizes come from the manifest's own width and height, so the drawing keeps its
+   aspect instead of being stretched to a number in this file.
+
+   `loading="lazy"` on both: a library of 87 of these fetches only the cards the
+   person actually scrolled to, and the sheet fetches nothing until it opens. */
+export function GridFigure({ grid, full }: { grid: Grid; full: boolean }) {
+    if (full) {
+        return <div className="gb-grid-full" data-gym="grid" style={{ aspectRatio: `${grid.width} / ${grid.height}` }}>
+            <img src={grid.file} alt="" loading="lazy" decoding="async" />
+        </div>;
+    }
+    const [col, row] = grid.cell;
+    return <div className="gb-grid-cell" data-gym="grid-cell"
+        style={{ aspectRatio: `${grid.width / grid.cols} / ${grid.height / grid.rows}` }}>
+        <img src={grid.file} alt="" loading="lazy" decoding="async"
+            style={{ width: `${grid.cols * 100}%`, height: `${grid.rows * 100}%`, left: `${-col * 100}%`, top: `${-row * 100}%` }} />
+    </div>;
+}
+
 export function Figure({ ex, height = 168, playing = true, clip = playing }: {
     ex: Exercise; height?: number; playing?: boolean;
     /** Whether a Batch-01 clip may move here. The session passes false: on the set
         screen the poster is a still, and the loop is what ⓘ is for. */
     clip?: boolean;
 }) {
-    /* Three exercises carry a Batch-01 draft clip instead of the drawing; the
-       rest of the library keeps its Everkinetic plates below. */
+    /* A manifest entry wins: the grid is the display the owner asked for. Without
+       one, three exercises carry a Batch-01 poster, and the rest of the library
+       keeps its Everkinetic plates below. */
+    const grid = gridOf(ex.id);
+    if (grid) return <GridFigure grid={grid} full={false} />;
     const draft = clipOf(ex.id);
     if (draft) return <DraftClip clip={draft} height={height} playing={clip} />;
     /* A frame is drawn only when it is a whole figure: 0130 is a torso with no

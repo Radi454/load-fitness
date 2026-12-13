@@ -19,6 +19,15 @@
  * - The avatar, the five reactions and the hero are fine and stay tied to the
  *   session's events (features/workout/ui/Coach.tsx, screens/Today.tsx).
  *
+ * What the owner approved on 13 Dec 2026, later the same day: exercise media are
+ * coloured grids of the character, not the masked line art the app draws. The
+ * grid path below is that display. It is data, not code: one manifest keyed by
+ * exerciseId (assets/media/gym-bro/grids/manifest.json), one image per exercise,
+ * and a new exercise is an entry plus its file. The manifest is read at build
+ * time so a card never flashes the old drawing while a fetch lands; the images
+ * are URLs and load when a screen draws them. Only the approved sample is in it
+ * today, and every id that is not listed keeps the drawing.
+ *
  * Two rules this module keeps:
  *
  * 1. The mapping is by exerciseId, and only the three ids the archive actually
@@ -38,6 +47,8 @@
  *    display is swapped in later. That swap is one edit: `GYM_BRO_CLIPS` names
  *    the three ids and their files, `clipOf` is the only reader, and the switch
  *    above it turns the whole thing off without touching a screen. */
+
+import manifest from '../../../assets/media/gym-bro/grids/manifest.json';
 
 export type Clip = {
     /** The still the card shows. */
@@ -66,6 +77,63 @@ export const GYM_BRO_CLIPS: Record<string, Clip> = {
 export function clipOf(exId: string): Clip | undefined {
     if (!GYM_BRO_DRAFT_MEDIA) return undefined;
     return GYM_BRO_CLIPS[exId];
+}
+
+/** A grid of frames for one exercise: the coloured sheet the new display draws.
+ *
+ *  One image per exercise, laid out `cols` x `rows`, read left to right and top
+ *  row first. `cell` is the frame a card shows (the starting position); the info
+ *  sheet draws the whole grid, because the sequence is the explanation.
+ *
+ *  The entry carries its own width and height, so the aspect a screen draws is
+ *  the file's aspect rather than a number in a component. That is also what the
+ *  exercise CSV describes per exercise, and it is why nothing here hard-codes a
+ *  size: adding an exercise is an entry in the manifest and its image. */
+export type Grid = {
+    file: string;
+    width: number;
+    height: number;
+    cols: number;
+    rows: number;
+    cell: [number, number];
+};
+
+/* The manifest is JSON, so its arrays arrive as number[]; the cast is where the
+   shape is pinned once instead of at every read. */
+type GridEntry = {
+    file: string;
+    width: number;
+    height: number;
+    cols?: number;
+    rows?: number;
+    cell?: number[];
+};
+
+const GRID_MANIFEST = manifest as unknown as {
+    defaults?: { cols: number; rows: number; cell: number[] };
+    exercises: Record<string, GridEntry>;
+};
+
+/** The grid for an exercise, or undefined: undefined means keep the drawing. */
+export function gridOf(exId: string): Grid | undefined {
+    if (!GYM_BRO_DRAFT_MEDIA) return undefined;
+    const entry = GRID_MANIFEST.exercises[exId];
+    if (!entry) return undefined;
+    const fallback = GRID_MANIFEST.defaults ?? { cols: 3, rows: 2, cell: [0, 0] };
+    const cell = entry.cell ?? fallback.cell;
+    return {
+        file: entry.file,
+        width: entry.width,
+        height: entry.height,
+        cols: entry.cols ?? fallback.cols,
+        rows: entry.rows ?? fallback.rows,
+        cell: [cell[0] ?? 0, cell[1] ?? 0] as [number, number],
+    };
+}
+
+/** How many exercises the manifest carries. One, until the owner approves a batch. */
+export function gridCount(): number {
+    return Object.keys(GRID_MANIFEST.exercises).length;
 }
 
 /** The five reactions the batch rendered, named after the session event each

@@ -897,6 +897,16 @@ body { background: var(--ld-bg); }
 @keyframes gbCoachIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .gb-coach { animation: none; } }
 
+/* The coloured grid: one image per exercise, cropped by arithmetic. The box takes
+   its aspect from the manifest, so nothing here can stretch a drawing. */
+.gb-grid-cell {
+    position: relative; overflow: hidden; width: 100%;
+    border-radius: 12px; background: var(--ld-surface-2);
+}
+.gb-grid-cell > img { position: absolute; left: 0; top: 0; max-width: none; }
+.gb-grid-full { width: 100%; border-radius: 16px; overflow: hidden; background: var(--ld-surface-2); }
+.gb-grid-full > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+
 .gb-info-pending {
     margin: 0; font-size: 11.5px; color: var(--ld-ink-2);
     background: var(--ld-surface-2); border-radius: 10px; padding: 7px 10px;

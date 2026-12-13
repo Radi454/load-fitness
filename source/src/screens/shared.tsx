@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Btn, Figure, Sheet } from '../ui';
+import { Btn, Figure, GridFigure, Sheet } from '../ui';
 import type { EquipId, Exercise, GroupId, Lang, Level } from '../lib/types';
 import { MUSCLE_LABEL } from '../lib/types';
 import { ART_NOTES, metaOf } from '../data/extra';
 import { EX_BY_ID } from '../data/exercises';
-import { clipOf } from '../data/gym-bro';
+import { clipOf, gridOf } from '../data/gym-bro';
 import { fmtRest } from '../lib/logic';
 import type { T } from '../App';
 
@@ -89,12 +89,13 @@ export function ExerciseSheet({ ex, lang, t, onClose, onAdd, added }: {
     if (!ex) return null;
     const meta = metaOf(ex);
     const note = ART_NOTES[ex.id];
+    const grid = gridOf(ex.id);
     return <Sheet open onClose={onClose} title={ex.name[lang]}>
         <div className="ld-fig-hero">
-            {clipOf(ex.id) ? <span className="gb-draft-badge">{t('draftBadge')}</span> : null}
-            <Figure ex={ex} height={200} />
+            {grid || clipOf(ex.id) ? <span className="gb-draft-badge">{t('draftBadge')}</span> : null}
+            {grid ? <GridFigure grid={grid} full /> : <Figure ex={ex} height={200} />}
         </div>
-        {clipOf(ex.id) ? <p className="ld-note-fine">{t('draftMediaCredit')}</p> : null}
+        {grid || clipOf(ex.id) ? <p className="ld-note-fine">{t('draftMediaCredit')}</p> : null}
         <div className="ld-excard-meta ld-sheet-meta">
             <span>{gLabel(ex.group, lang)}</span><span className="ld-dot" />
             <span>{eqLabel(ex.eq, lang)}</span><span className="ld-dot" />

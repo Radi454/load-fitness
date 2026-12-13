@@ -120,11 +120,53 @@ test('only the three Batch-01 exercises carry a poster; the library keeps its dr
     await appReady(page);
     await expect(page.locator('.ld-exlist'), 'the library is open').toBeVisible();
     await expect(page.locator('[data-gym="clip-poster"]'), 'three cards carry the batch poster').toHaveCount(3);
+    /* The approved direction is the coloured grid, and the manifest carries one
+       exercise: that card draws a cell of the sheet instead of a masked plate. */
+    await expect(page.locator('[data-gym="grid-cell"]'), 'one card carries the grid').toHaveCount(1);
     const drawings = await page.locator('.ld-exlist .ld-fig').count();
     expect(drawings, 'the rest of the library still draws the Everkinetic plate').toBeGreaterThan(60);
     const bench = page.getByRole('button', { name: 'Barbell bench press' }).first();
     await expect(bench.locator('[data-gym="clip-poster"]')).toBeVisible();
     await expect(bench.locator('.gb-tag-draft'), 'the card says the poster is a draft').toHaveText(/draft/i);
+});
+
+test('the one-arm row card draws the coloured grid, and it is fetched only when it is on screen', async ({ page }) => {
+    const gridFile = 'assets/media/gym-bro/grids/one-arm-dumbbell-row.webp';
+    const fetches: string[] = [];
+    page.on('request', (r) => { if (r.url().includes(gridFile)) fetches.push(r.url()); });
+
+    await seed(page, emptySnapshot());
+    await page.goto('./#library');
+    await appReady(page);
+
+    const card = page.getByRole('button', { name: 'One-arm dumbbell row' }).first();
+    await expect(card, 'the card is in the library').toBeVisible();
+    /* The card sits below the first screen, so a lazy image has not been asked
+       for yet: that is the whole point of loading on use. */
+    expect(fetches.length, 'nothing fetched the grid before the card was on screen').toBe(0);
+
+    await card.scrollIntoViewIfNeeded();
+    const cell = card.locator('[data-gym="grid-cell"]');
+    await expect(cell, 'the card draws a cell of the grid').toBeVisible();
+
+    /* The image is the manifest's file, drawn as it is: no CSS mask, which is how
+       the old line art was painted. */
+    const img = cell.locator('img');
+    await expect(img).toHaveAttribute('src', gridFile);
+    const masked = await img.evaluate((el) => {
+        const s = getComputedStyle(el);
+        return !!(s.maskImage && s.maskImage !== 'none') || !!(s.webkitMaskImage && s.webkitMaskImage !== 'none');
+    });
+    expect(masked, 'the coloured image is not painted through a mask').toBe(false);
+    await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth),
+        { message: 'the grid file actually loaded once the card was on screen' }).toBeGreaterThan(0);
+    expect(fetches.length, 'the grid was fetched, and once').toBeGreaterThan(0);
+
+    /* ⓘ (the library sheet) shows the whole sheet, not one cell. */
+    await card.click();
+    const sheet = page.locator('.ld-sheet').last();
+    await expect(sheet.locator('[data-gym="grid"]'), 'the sheet draws the whole grid').toBeVisible();
+    await expect(sheet.locator('.gb-draft-badge'), 'the grid says it is a draft').toBeVisible();
 });
 
 test('اليوم carries the draft hero', async ({ page }) => {

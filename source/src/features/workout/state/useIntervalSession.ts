@@ -86,24 +86,29 @@ export function useIntervalSession(): IntervalSessionApi {
     });
     const view = state ? toScreenView(state, lang) : null;
 
+    /* Every command is a flush write, not a debounced edit: a skip or a finish in the
+       last quarter second before the tab closes must not be the one tap that is lost,
+       and the round log has to be on disk before the screen says it is. */
+    const write = useCallback((fn: (a: Active) => Active) => {
+        void db.commitActive((cur) => (cur ? fn(cur) : cur));
+    }, [db]);
+
     const send = useCallback((command: IntervalCommand) => {
         switch (command.type) {
             case 'start':
-                db.updateActive((a) => startInterval(a, Date.now()));
+                write((a) => startInterval(a, Date.now()));
                 return;
             case 'pause':
-                db.updateActive((a) => pauseInterval(a, Date.now()));
+                write((a) => pauseInterval(a, Date.now()));
                 return;
             case 'resume':
-                db.updateActive((a) => resumeInterval(a, Date.now()));
+                write((a) => resumeInterval(a, Date.now()));
                 return;
             case 'skip':
-                /* Flushed, not debounced: a skip in the last quarter second before
-                   the tab closes must not be the one tap that is lost. */
-                db.updateActive((a) => skipInterval(a, Date.now()));
+                write((a) => skipInterval(a, Date.now()));
                 return;
             case 'finish':
-                db.updateActive((a) => finishInterval(a, Date.now()));
+                write((a) => finishInterval(a, Date.now()));
                 return;
             case 'editPlan': {
                 const plan: Partial<IntervalRounds> = {
@@ -111,7 +116,7 @@ export function useIntervalSession(): IntervalSessionApi {
                     restSec: command.restSeconds,
                     rounds: command.rounds,
                 };
-                db.updateActive((a) => editIntervalPlan(a, plan));
+                write((a) => editIntervalPlan(a, plan));
                 return;
             }
             default:
@@ -119,7 +124,7 @@ export function useIntervalSession(): IntervalSessionApi {
                    must not be able to move a session it does not understand. */
                 return;
         }
-    }, [db]);
+    }, [write]);
 
     return { view, send };
 }

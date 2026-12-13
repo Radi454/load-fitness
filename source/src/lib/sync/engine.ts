@@ -58,6 +58,9 @@ export async function requeueFailed(db: IDBDatabase): Promise<number> {
 export type OutboxQueue<Op> = {
     /** The operations to send, oldest first. */
     pending(): Promise<Op[]>;
+    /** Claims one operation for this drain before it is sent, when the queue keeps
+     *  a claim: a write that lands while it is in the air must not rewrite it. */
+    claim?(op: Op): Promise<void>;
     /** The server took it: drop it, and record what that means for the row. */
     settle(op: Op, result: 'applied' | 'duplicate'): Promise<void>;
     /** It never reached the server: keep it, with the reason. */
@@ -87,6 +90,10 @@ export async function drainQueue<Op extends Ordered>(
     let sent = 0;
 
     for (const op of pending) {
+        /* Claimed before it is sent, so a write that lands while it is in the air
+           sees it as frozen and queues its own change behind it instead of
+           rewriting the payload the server is about to answer for. */
+        if (queue.claim) await queue.claim(op);
         let result: OpResult;
         try {
             result = await transport.push(op as unknown as OutboxOp);
@@ -107,7 +114,10 @@ export async function drainQueue<Op extends Ordered>(
         return { sent, remaining: await queue.count(), stopped: { op, result, error: null } };
     }
 
-    return { sent, remaining: 0, stopped: null };
+    /* Asked, not assumed: a write that landed while this drain was sending has
+       queued an operation behind it, and a report that says nothing is waiting is
+       the reason the newer edit looked like it had gone up. */
+    return { sent, remaining: await queue.count(), stopped: null };
 }
 
 /** The workout outbox, as the drain needs it. */

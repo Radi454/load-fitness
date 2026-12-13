@@ -23,7 +23,7 @@
 import { localDateKey } from '../../features/nutrition/contracts/log';
 import { defaultIdbEnv, openNutritionDb } from '../../features/nutrition/storage/db';
 import type { IdbEnv } from '../../features/nutrition/storage/db';
-import { failOp, keepPendingOp, readOps, settleOp } from '../../features/nutrition/storage/outbox';
+import { claimOp, failOp, isSending, keepPendingOp, readOps, releaseClaims, settleOp } from '../../features/nutrition/storage/outbox';
 import type { FoodOp } from '../../features/nutrition/storage/outbox';
 import { applyFoodPull, readFoodPullState } from '../../features/nutrition/storage/pull';
 import type { PullApplied } from '../../features/nutrition/storage/pull';
@@ -94,7 +94,18 @@ export class FoodSync {
            not go up under whichever account signs in first. */
         const mine = (op: FoodOp) => op.owner === owner;
         return {
-            pending: async () => (await readOps(db, 'pending')).filter(mine),
+            pending: async () => {
+                const now = Date.now();
+                const ops = (await readOps(db, 'pending')).filter(mine);
+                /* An operation another pass has claimed is being sent by it: this
+                   pass neither sends it again nor reads it as free. A claim older
+                   than the claim window is a pass that died, and its operations are
+                   released here so the next pass sends them. */
+                const abandoned = ops.filter((op) => typeof op.sending === 'number' && !isSending(op, now));
+                if (abandoned.length) await releaseClaims(db, abandoned);
+                return ops.filter((op) => !isSending(op, now));
+            },
+            claim: (op) => claimOp(db, op),
             settle: (op, result) => settleOp(db, op, result),
             keepPending: (op, error) => keepPendingOp(db, op, error),
             fail: (op, error) => failOp(db, op, error),

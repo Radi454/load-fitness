@@ -19,15 +19,15 @@
  *   rewrites its pending insert instead of queueing an update behind it; deleting
  *   one drops the insert it supersedes. The server therefore sees one operation
  *   per state a row was left in, and an offline edit never needs a revision the
- *   device has not been told yet.
+ *   device has not been told yet. An operation that is already on its way is not
+ *   collapsed into: see `sending` below.
  * - A base revision is sent with every change, taken from `revisions`, which the
  *   pull fills in. The one guess is `1` for a row this device inserted and has not
  *   pulled back yet, which is the revision a fresh insert lands at; a wrong guess
  *   is answered `conflict_rev` and stops the queue, never silently overwrites.
  */
 import { orderOps } from '../../../lib/sync/local';
-import { META_STORE, OUTBOX_SEQ_KEY, OUTBOX_STORE, REVISIONS_STORE } from './db';
-import { requestResult } from './db';
+import { META_STORE, OUTBOX_SEQ_KEY, OUTBOX_STORE, REVISIONS_STORE, requestResult, runTransaction } from './db';
 import type { FoodLogEntry } from '../contracts/log';
 
 export type FoodOpKind = 'insert' | 'update' | 'delete';
@@ -49,7 +49,26 @@ export type FoodOp = {
     last_error: string | null;
     /** The account the operation was made under. Null until a device signs in. */
     owner: string | null;
+    /**
+     * Which version of this operation's payload is in the queue. Rewriting a
+     * waiting operation in place (an edit that collapses into it) bumps this, so
+     * the answer to the version that was actually sent is never mistaken for the
+     * answer to the version that replaced it.
+     */
+    version?: number;
+    /**
+     * When a drain claimed this operation and started sending it, or null. A
+     * claimed operation is frozen: the payload on its way to the server is the one
+     * the server will answer for, so a change made now is a new operation behind
+     * it rather than a rewrite of it.
+     */
+    sending?: number | null;
 };
+
+/** How long a claim stands. A pass that dies after claiming leaves its claim
+ *  behind, and nothing else clears it: after this long the operation is free again
+ *  and the next pass sends it (its op id makes that a duplicate, not a second meal). */
+export const CLAIM_TTL_MS = 120_000;
 
 /** What one local write changes in the outbox, applied in the same transaction. */
 export type OutboxChange = { put?: FoodOp[]; drop?: string[] };
@@ -101,6 +120,8 @@ export function entryOp(entry: FoodLogEntry, kind: FoodOpKind, baseRev: number, 
         state: 'pending',
         last_error: null,
         owner: stamp.owner,
+        version: 1,
+        sending: null,
     };
 }
 
@@ -128,7 +149,36 @@ export function targetOp(
         state: 'pending',
         last_error: null,
         owner: stamp.owner,
+        version: 1,
+        sending: null,
     };
+}
+
+/** True when a drain is sending this operation right now: claimed, and the claim
+ *  has not aged out. A frozen operation must not be rewritten in place.
+ *
+ *  The age is measured against the wall clock, because that is the clock the drain
+ *  stamps a claim with. A claim stamped in the future is a clock that moved, not a
+ *  live claim, so it does not hold an operation forever. */
+export function isSending(op: FoodOp, now = Date.now()): boolean {
+    if (typeof op.sending !== 'number') return false;
+    const age = now - op.sending;
+    return age < CLAIM_TTL_MS && age > -CLAIM_TTL_MS;
+}
+
+/** Claims one operation for the drain that is about to send it. */
+export function claimOp(db: IDBDatabase, op: FoodOp, now = Date.now()): Promise<void> {
+    return run(db, [OUTBOX_STORE], (tx) => {
+        tx.objectStore(OUTBOX_STORE).put({ ...op, sending: now });
+    });
+}
+
+/** Releases claims left by a pass that died, so their operations are sent again. */
+export function releaseClaims(db: IDBDatabase, ops: FoodOp[]): Promise<void> {
+    return run(db, [OUTBOX_STORE], (tx) => {
+        const outbox = tx.objectStore(OUTBOX_STORE);
+        for (const op of ops) outbox.put({ ...op, sending: null });
+    });
 }
 
 /** Every operation still waiting for one row, oldest first. Read inside the
@@ -200,34 +250,60 @@ function run(db: IDBDatabase, stores: string[], work: (tx: IDBTransaction) => vo
  * the next edit sends a base revision that matches. `duplicate` means the server
  * already had it (a retry after a lost answer), so the revision it reports is not
  * this device's to guess: the next pull brings it.
+ *
+ * The answer belongs to the version that was sent. If the queue holds a newer
+ * version under the same op id - the row was edited again while this one was in
+ * the air - the newer version is kept, rebased on the revision the server just
+ * answered for, instead of being deleted with the answer to the older one.
  */
 export function settleOp(db: IDBDatabase, op: FoodOp, result: 'applied' | 'duplicate'): Promise<void> {
-    return run(db, [OUTBOX_STORE, REVISIONS_STORE], (tx) => {
-        tx.objectStore(OUTBOX_STORE).delete(op.op_id);
-        const revisions = tx.objectStore(REVISIONS_STORE);
-        if (result !== 'applied') return;
-        if (op.table !== 'nutrition_entries') return;
+    return runTransaction(db, [OUTBOX_STORE, REVISIONS_STORE], 'readwrite', async (tx) => {
+        const outbox = tx.objectStore(OUTBOX_STORE);
         /* Every applied change lands one revision past the one it was made on,
            and that includes a delete: its tombstone is at base+1, and the device
            has to remember it, because the undo of that delete is an insert that
            must be at least as new as the tombstone or the server refuses to
            revive the row. A fresh insert is base 0, so it lands at FIRST_REV. */
         const rev = Number(op.base_rev ?? 0) + 1;
-        revisions.put({ id: op.row_id, rev, at: Date.now() });
+        const landed = result === 'applied' && op.table === 'nutrition_entries';
+        if (landed) tx.objectStore(REVISIONS_STORE).put({ id: op.row_id, rev, at: Date.now() });
+
+        const stored = (await requestResult(outbox.get(op.op_id))) as FoodOp | undefined;
+        if (!stored) return;
+        if ((stored.version ?? 1) === (op.version ?? 1)) {
+            outbox.delete(op.op_id);
+            return;
+        }
+        /* The row was changed again while this version was on its way, so what is in
+           the queue now is newer than the answer. It stays queued, on the revision
+           this answer put the row at: deleting it here is what used to lose the
+           later edit, and keeping it with its old base is what used to be answered
+           conflict_rev. A duplicate answer tells this device nothing about the
+           revision, so the newer version keeps the base it has and the pull fills
+           the rest in. */
+        outbox.put({
+            ...stored,
+            kind: stored.kind === 'insert' ? 'update' : stored.kind,
+            /* The payload carries the base revision the server reads, so it is rebased
+               with the operation: leaving it behind is answered conflict_rev. */
+            payload: landed ? { ...stored.payload, baseRev: rev } : stored.payload,
+            base_rev: landed ? rev : stored.base_rev,
+            sending: null,
+        });
     });
 }
 
 /** The operation never reached the server: it keeps its place and its op id. */
 export function keepPendingOp(db: IDBDatabase, op: FoodOp, error: string): Promise<void> {
     return run(db, [OUTBOX_STORE], (tx) => {
-        tx.objectStore(OUTBOX_STORE).put({ ...op, state: 'pending', attempts: op.attempts + 1, last_error: error });
+        tx.objectStore(OUTBOX_STORE).put({ ...op, state: 'pending', attempts: op.attempts + 1, last_error: error, sending: null });
     });
 }
 
 /** The server refused it: it keeps its op id and the reason, and stops there. */
 export function failOp(db: IDBDatabase, op: FoodOp, error: string): Promise<void> {
     return run(db, [OUTBOX_STORE], (tx) => {
-        tx.objectStore(OUTBOX_STORE).put({ ...op, state: 'failed', attempts: op.attempts + 1, last_error: error });
+        tx.objectStore(OUTBOX_STORE).put({ ...op, state: 'failed', attempts: op.attempts + 1, last_error: error, sending: null });
     });
 }
 
@@ -260,8 +336,24 @@ export async function planEntryChange(
     kind: FoodOpKind,
     stamp: OpStamp,
 ): Promise<OutboxChange> {
-    const waiting = (await opsForRow(tx, entry.id)).filter((op) => op.state === 'pending');
+    const now = (stamp.now ?? Date.now)();
+    const all = (await opsForRow(tx, entry.id)).filter((op) => op.state === 'pending');
+    /* An operation the drain is sending right now is frozen: the payload already on
+       its way is the one the server will answer for. What the person just did goes
+       behind it, on the revision the sent operation lands at, so the answer to the
+       older version cannot take this change with it. */
+    const frozen = all.find((op) => isSending(op));
+    const waiting = all.filter((op) => !isSending(op));
     const drop = waiting.map((op) => op.op_id);
+
+    if (frozen) {
+        const base = Number(frozen.base_rev ?? 0) + 1;
+        /* A delete that is in the air is undone by an insert; anything else is a
+           change to a row the server is about to have, so it is an update - or the
+           delete the person asked for. */
+        const next: FoodOpKind = frozen.kind === 'delete' ? 'insert' : kind === 'insert' ? 'update' : kind;
+        return { drop, put: [entryOp(entry, next, base, stamp)] };
+    }
 
     if (kind === 'insert') {
         /* An insert carries the revision this device knows for the row, which is 0
@@ -276,9 +368,16 @@ export async function planEntryChange(
     if (kind === 'update') {
         const rewrite = waiting.find((op) => op.kind === 'insert') ?? waiting.find((op) => op.kind === 'update');
         if (rewrite) {
+            /* Rewritten in place, and its version goes up with it: an answer that
+               arrives for the version it had before this edit is answered for that
+               version, not for this one (settleOp). */
             return {
                 drop: drop.filter((opId) => opId !== rewrite.op_id),
-                put: [{ ...rewrite, payload: entryPayload(entry, Number(rewrite.base_rev ?? 0)) }],
+                put: [{
+                    ...rewrite,
+                    payload: entryPayload(entry, Number(rewrite.base_rev ?? 0)),
+                    version: (rewrite.version ?? 1) + 1,
+                }],
             };
         }
         const rev = (await entryRev(tx, entry.id)) ?? FIRST_REV;

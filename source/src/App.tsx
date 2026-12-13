@@ -65,6 +65,10 @@ function TabIcon({ name }: { name: string }) {
     return <span className="ld-tab-i"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">{paths[name]}</svg></span>;
 }
 
+/* The one place the app's mark is drawn. When the approved logo arrives it replaces the
+   svg below and nothing else moves: the header and every screen read this. The only other
+   file that needs the exported image is site.webmanifest's icons array, which stays empty
+   until then. */
 function Logo() {
     return <span className="ld-logo" aria-hidden="true">
         <svg viewBox="0 0 32 32" width="30" height="30" fill="currentColor">

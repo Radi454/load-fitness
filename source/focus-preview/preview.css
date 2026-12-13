@@ -1,4 +1,5 @@
 @import '../src/theme.css';
+@import '../src/features/workout/focus/focus.css';
 @font-face { font-family: LdArabic; src: url('../src/fonts/NotoSansArabic-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
 @font-face { font-family: LdArabic; src: url('../src/fonts/NotoSansArabic-SemiBold.ttf') format('truetype'); font-weight: 600 700; font-display: swap; }
 body { margin: 0; background: var(--ld-bg); }

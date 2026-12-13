@@ -407,9 +407,14 @@ export const T: Dict = {
     shellSaved: ['You are on the saved copy of LOAD. Looking for the new version.', 'انت على النسخة المحفوظة من LOAD. بندوّر على النسخة الجديدة.'],
     shellCheckNow: ['Check', 'اتأكد'],
     clearTraining: ['Erase training data', 'امسح بيانات التدريب'],
-    clearTrainingNote: ['This deletes sessions, templates, cardio, measurements and the open session. Settings stay.', 'ده بيمسح الحصص والقوالب والكارديو والقياسات والحصة المفتوحة. الإعدادات تفضل.'],
+    clearTrainingNote: ['This deletes sessions, templates, cardio, measurements and the open session. Settings stay. Signed in, it deletes the sessions from your account too.', 'ده بيمسح الحصص والقوالب والكارديو والقياسات والحصة المفتوحة. الإعدادات تفضل. ولو انت مسجل دخول، الحصص بتتمسح من حسابك كمان.'],
     clearAgain: ['Tap again to erase', 'اضغط تاني للمسح'],
     cleared: ['Training data erased.', 'تم مسح بيانات التدريب.'],
+    /* The account half of an erase, said as its own result: what left the device and
+       what the account still owes the server are two different facts. */
+    clearedAccount: ['Training data erased here and from your account.', 'تم مسح بيانات التدريب من هنا ومن حسابك.'],
+    clearedAccountQueued: ['Training data erased here. Your account deletes these when it is online:', 'تم مسح بيانات التدريب من هنا. حسابك هيمسحها لما يبقى متصل:'],
+    clearedAccountFailed: ['Training data erased here. The account could not be reached, so its copy is still there and may come back with the next sync.', 'تم مسح بيانات التدريب من هنا. مقدرناش نوصل لحسابك، فالنسخة اللي عليه لسه موجودة وممكن ترجع مع أول مزامنة.'],
     sampleDataBtn: ['Load sample history', 'حمّل سجل تجريبي'],
     sampleDataNote: ['For trying the progress screens. It adds synthetic sessions to this device only.', 'لتجربة شاشات التقدّم. بيضيف حصص اصطناعية على الجهاز ده بس.'],
     planWeek: ['Week preview', 'معاينة الأسبوع'],

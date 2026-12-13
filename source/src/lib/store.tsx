@@ -78,6 +78,11 @@ export type SignInState = { busy: boolean; error: string | null };
 /** Which save failed: a confirmed set that is not recorded, or a routine save. */
 export type WriteError = 'set' | 'save' | 'close';
 
+/** What erasing the training log did: how many sessions left the device, how many
+ *  tombstones went into the account's queue, and the reason the account's own rows
+ *  could not be reached when they could not. */
+export type ClearOutcome = { sessions: number; queued: number; accountError: string | null };
+
 /** What a set write resolved to. `duplicate` means the newest state already
  *  held this set with these numbers: a retry that changed nothing. */
 export type SetWriteResult = {
@@ -150,7 +155,9 @@ export type DB = {
     addCheckin: (c: Checkin) => void;
     addCardio: (c: CardioEntry) => void;
     replaceAll: (data: Partial<Snapshot>) => void;
-    clearTraining: () => void;
+    /** Erase the training log here and, when signed in, from the account. Resolves
+     *  with what happened, so the screen can say it rather than assume it. */
+    clearTraining: () => Promise<ClearOutcome>;
     exportBackup: () => Promise<string>;
     importBackup: (text: string, mode?: ImportMode) => Promise<{ ok: boolean; error?: string; detail?: string; added?: MergeSummary; restored?: boolean }>;
     sync: SyncStatus;
@@ -411,7 +418,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                    to React state alone left the queue holding the pre-pull snapshot,
                    which the next save then wrote back over the pulled rows. */
                 setSnap(queue.change((cur) => {
-                    const merged = mergePulled(cur || emptySnapshot(), out.rows);
+                    /* The rows this account has asked the server to delete ride along:
+                       a pull that still carries one of them is not a reason to put a
+                       session the person erased back on the screen. */
+                    const merged = mergePulled(cur || emptySnapshot(), out.rows, out.deleting);
                     /* Sync delete wiring: a pull that only removes a session (the
                        tombstone for one this device already has) still changes it. */
                     /* Sync delete wiring: a pull that only removes a session (the
@@ -973,10 +983,32 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         }
     }, [queue, update, syncOnce]);
     const replaceAll = useCallback((data: Partial<Snapshot>) => update((cur) => normalizeSnapshot({ ...cur, ...data, updatedAt: Date.now() })), [update]);
-    const clearTraining = useCallback(() => update((cur) => ({
-        ...cur, sessions: [], templates: [], body: [], checkins: [], cardio: [], active: null,
-        settings: { ...cur.settings, planId: null, planDay: 0, planCycle: 1 },
-    })), [update]);
+    /* Erasing the log is two halves of one act, and the account is the half that used
+       to be missing: the local snapshot was emptied and the sessions were still in the
+       account's own store, so the next pull put every one of them back on the screen.
+       The account's rows go first - one tombstone each, and the local copies of those
+       rows with them - and then the snapshot. A person who asked for the log to be
+       erased gets it erased here even when the account cannot be reached; the screen
+       says which of the two happened instead of claiming both. */
+    const clearTraining = useCallback(async (): Promise<ClearOutcome> => {
+        const before = (queue.current() || emptySnapshot()).sessions.length;
+        let queued = 0;
+        let accountError: string | null = null;
+        const client = syncClient.current;
+        if (client) {
+            try {
+                queued = (await client.clearSessions()).queued;
+                if (queued) void syncOnce(client);
+            } catch (err) {
+                accountError = err instanceof Error ? err.message : String(err);
+            }
+        }
+        update((cur) => ({
+            ...cur, sessions: [], templates: [], body: [], checkins: [], cardio: [], active: null,
+            settings: { ...cur.settings, planId: null, planDay: 0, planCycle: 1 },
+        }));
+        return { sessions: before, queued, accountError };
+    }, [queue, syncOnce, update]);
     /* One file, both halves: the shell's snapshot and the nutrition slice, which
        the nutrition store exports itself so its own validator owns the shape. */
     const exportBackup = useCallback(async () => {

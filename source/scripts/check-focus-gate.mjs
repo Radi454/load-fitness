@@ -20,7 +20,7 @@ const repoDir = path.resolve(sourceDir, '..');
 const assetsDir = path.join(repoDir, 'assets');
 const previewDir = path.join(sourceDir, '.tmp/focus-gate');
 
-/* Two class names that exist in the focus screen and nowhere else. A copy literal
+/* Markers that exist in the focus and interval screens and nowhere else. A copy literal
    would be the other obvious sentinel, but the production bundler escapes non-ASCII
    to \u sequences, so an Arabic label cannot be matched in a production bundle at
    all: a gate that can only ever see one side is not a gate. These two are plain
@@ -28,6 +28,11 @@ const previewDir = path.join(sourceDir, '.tmp/focus-gate');
 export const FOCUS_SENTINELS = [
     ['lf-screen', 'the focus screen’s own root class'],
     ['lf-clock-face', 'the focus screen’s clock face'],
+    /* The interval session's state travels with its screen: the round log is a field
+       no other lane writes, and a production build with the switch off carries none
+       of it. A property name is the sentinel and not a function name, because a
+       minified preview renames the functions and would make this gate blind. */
+    ['intervalLog', 'the interval session’s round log'],
 ];
 
 /** True when the text carries every sentinel, which is what a preview build must. */

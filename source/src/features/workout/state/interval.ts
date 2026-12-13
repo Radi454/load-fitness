@@ -266,11 +266,20 @@ export function editIntervalPlan(a: Active, patch: Partial<IntervalRounds>): Act
     const plan = planOf(a);
     if (!plan || a.summaryAt || a.phase !== 'ready') return a;
     if (intervalLogOf(a).length) return a;
+    const workSec = Math.max(1, Math.round(patch.workSec ?? plan.workSec));
+    const restSec = Math.max(0, Math.round(patch.restSec ?? plan.restSec));
+    const rounds = clampRounds(patch.rounds ?? plan.rounds);
+    /* A preset's name belongs to the preset's own numbers. The moment the person
+       changes them, the plan is theirs and no longer Tabata: a 10/0 x 2 session that
+       still says «تاباتا» in the log would be a lie about what was run. */
+    const preset = INTERVAL_PRESETS.tabata;
+    const isPreset = workSec === preset.workSec && restSec === preset.restSec && rounds === preset.rounds;
+    const named = patch.template ?? plan.template ?? 'tabata';
     const next: IntervalRounds = {
-        workSec: Math.max(1, Math.round(patch.workSec ?? plan.workSec)),
-        restSec: Math.max(0, Math.round(patch.restSec ?? plan.restSec)),
-        rounds: clampRounds(patch.rounds ?? plan.rounds),
-        ...(patch.template !== undefined ? { template: patch.template } : plan.template ? { template: plan.template } : {}),
+        workSec,
+        restSec,
+        rounds,
+        ...(isPreset && named ? { template: named } : {}),
     };
     return { ...a, session: { ...a.session, rounds: next }, round: Math.min(roundOf(a), next.rounds) };
 }

@@ -12,7 +12,7 @@ import { nutritionPorts } from '../lib/nutrition-ports';
 import { NutritionCard } from '../features/nutrition/ui';
 import type { ShellProps } from '../App';
 import { sessionName } from './shared';
-import { INTERVAL_PRESETS, intervalTitleName } from '../features/workout/state';
+import { INTERVAL_PRESETS, intervalTitleName, newIntervalSession } from '../features/workout/state/interval';
 import { countPhrase } from '../i18n';
 
 const DAY = 86400000;
@@ -43,11 +43,15 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
             const ex = EX_BY_ID[e.exId];
             return !!ex && (ex.group === 'cardio' || ex.unit === 'sec');
         });
-        void db.startInterval({
+        const active = newIntervalSession({
             plan: INTERVAL_PRESETS.tabata,
             name: intervalTitleName(sessionEntries, lang, t('intervalMode'), (id) => EX_BY_ID[id]),
             exId: timed?.exId ?? 'cardio-bike',
+            at: Date.now(),
         });
+        /* Written before the screen that shows it, so a session started and left
+           again inside the write window is not lost. */
+        void db.setActive(active);
         go('session');
     };
 

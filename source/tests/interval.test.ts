@@ -248,3 +248,12 @@ test('an interval session is named after a cardio or timed movement, or after it
     assert.equal(intervalTitleName([{ exId: 'bench-press' }], 'ar', 'فترات', lookup), 'فترات', 'weights never name an interval session');
     assert.equal(intervalTitleName([], 'en', 'Intervals', lookup), 'Intervals', 'and neither does an empty suggestion');
 });
+
+test('the preset name goes with the preset numbers', () => {
+    const a = tabata();
+    assert.equal(planOf(a)?.template, 'tabata', 'the door opens on Tabata');
+    const changed = editIntervalPlan(a, { workSec: 10, restSec: 0, rounds: 2 });
+    assert.equal(planOf(changed)?.template, undefined, 'a 10/0 x 2 plan is not Tabata');
+    const back = editIntervalPlan(changed, { workSec: 20, restSec: 10, rounds: 8 });
+    assert.equal(planOf(back)?.template, 'tabata', 'and it is Tabata again when the numbers are');
+});

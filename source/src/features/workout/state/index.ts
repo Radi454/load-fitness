@@ -7,18 +7,6 @@
 export { useSession } from './useSession';
 export { useFocusSession } from './useFocusSession';
 export type { FocusSession } from './useFocusSession';
-/* The interval lane (work, rest, rounds): the pure rules, and the hook the screen
-   draws. Its commands are `IntervalCommand`, and leaving is the host's `onExit`. */
-export { toScreenView, useIntervalSession } from './useIntervalSession';
-export type { IntervalSessionApi } from './useIntervalSession';
-/* The screen's own contract lives with the screen; re-exported here so a host has
-   one import for the hook and the types it passes. */
-export type { IntervalCommand, IntervalRound, IntervalSummary as ScreenIntervalSummary, IntervalView as IntervalScreenView } from '../interval/types';
-export {
-    INTERVAL_PRESETS, editIntervalPlan, intervalTitleName, finishInterval, intervalLogOf, intervalView, isInterval,
-    newIntervalSession, pauseInterval, planOf, resumeInterval, roundOf, settleInterval, skipInterval, startInterval,
-} from './interval';
-export type { IntervalPhase, IntervalRoundView, IntervalSummary, IntervalView, IntervalViewOptions } from './interval';
 export { buildFocusView, draftOf, rowIdOf, rowIndex, shorteningView, swapChoices, targetOf } from './focus';
 export type { FocusContext } from './focus';
 export type {

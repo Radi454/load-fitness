@@ -77,7 +77,9 @@ function Preview() {
         exercises: sampleSummary ? 3 : new Set(sets.map(row => row.exercise)).size,
         workSets: sampleSummary ? 6 : sets.filter(row => !row.warmup).length,
         warmupSets: sampleSummary ? 1 : sets.filter(row => row.warmup).length,
-        skipped: skips.length, totalSeconds: sampleSummary ? 1698 : sets.reduce((sum, row) => sum + row.seconds, 0),
+        /* The three numbers add up, exactly as the session lane's summary does:
+           work plus rest is the total, and nothing else is counted. */
+        skipped: skips.length, totalSeconds: sampleSummary ? 1322 : sets.reduce((sum, row) => sum + row.seconds, 0),
         workSeconds: sampleSummary ? 548 : sets.reduce((sum, row) => sum + row.seconds, 0), restSeconds: sampleSummary ? 774 : 0, sets,
         records: sampleSummary ? [{ id: 'sample-pr', exercise: sets[0].exercise, detail: label(lang, 'Best set · 20 kg × 8', 'أفضل مجموعة · 20 كجم × 8') }] : [],
     };

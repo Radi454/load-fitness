@@ -16,7 +16,7 @@
  * The rows and the cursor that follows them are written in ONE transaction, so a
  * crash cannot leave the cursor ahead of rows that were never stored.
  */
-import { ENTRIES_STORE, FOOD_CURSOR_KEY, META_STORE, OUTBOX_STORE, REVISIONS_STORE, TARGETS_STORE, requestResult, runTransaction } from './db';
+import { ENTRIES_STORE, FOOD_CURSOR_KEY, FOOD_PULL_COMPLETE_KEY, META_STORE, OUTBOX_STORE, REVISIONS_STORE, TARGETS_STORE, requestResult, runTransaction } from './db';
 import { NUTRITION_SETTINGS_KEY } from './settings';
 import type { TargetRow } from './settings';
 import { targetOn } from './settings';
@@ -174,9 +174,30 @@ export async function applyFoodPull(
         }
 
         tx.objectStore(META_STORE).put(cursor, FOOD_CURSOR_KEY);
+        /* The cursor is only worth trusting once a pull has read every page below
+           its watermark; until then a device re-reads from zero (readFoodPullState). */
+        tx.objectStore(META_STORE).put(true, FOOD_PULL_COMPLETE_KEY);
     });
 
     return result;
+}
+
+/**
+ * Where the next pull starts, and whether the cursor behind it can be trusted.
+ *
+ * `complete` is false on a device that has a cursor but never finished a paged
+ * pull: the cursor it holds may have skipped rows the server capped away, and no
+ * later pull can tell. Reading from zero once repairs it - every row is written
+ * again as it is, and the rows it never saw arrive - which is why the answer is a
+ * starting point rather than a stored cursor.
+ */
+export async function readFoodPullState(db: IDBDatabase): Promise<{ cursor: string; complete: boolean }> {
+    return runTransaction(db, [META_STORE], 'readonly', async (tx) => {
+        const store = tx.objectStore(META_STORE);
+        const cursor = await requestResult(store.get(FOOD_CURSOR_KEY));
+        const complete = await requestResult(store.get(FOOD_PULL_COMPLETE_KEY));
+        return { cursor: typeof cursor === 'string' ? cursor : '0', complete: complete === true };
+    });
 }
 
 export function readFoodCursor(db: IDBDatabase): Promise<string | null> {

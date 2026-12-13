@@ -25,7 +25,7 @@ import { defaultIdbEnv, openNutritionDb } from '../../features/nutrition/storage
 import type { IdbEnv } from '../../features/nutrition/storage/db';
 import { failOp, keepPendingOp, readOps, settleOp } from '../../features/nutrition/storage/outbox';
 import type { FoodOp } from '../../features/nutrition/storage/outbox';
-import { applyFoodPull, readFoodCursor } from '../../features/nutrition/storage/pull';
+import { applyFoodPull, readFoodPullState } from '../../features/nutrition/storage/pull';
 import type { PullApplied } from '../../features/nutrition/storage/pull';
 import type { SyncConfig } from './app';
 import { drainQueue } from './engine';
@@ -121,14 +121,18 @@ export class FoodSync {
         return { pushed: report.sent, pending: report.remaining, unreachable, error };
     }
 
-    /** One page down, written with the cursor it belongs to. */
+    /** One pull pass: every page below the watermark, written with the cursor they belong to. */
     async pull(): Promise<PullApplied> {
         await this.open();
         const db = this.need();
-        const from = (await readFoodCursor(db)) || '0';
+        /* A device that pulled before pages existed has a cursor that may have run
+           past rows the server never sent, and nothing on the device can tell. It
+           reads from zero once, and every pull after it resumes from the cursor. */
+        const state = await readFoodPullState(db);
+        const from = state.complete ? state.cursor : '0';
         const page = await this.transport.pull(from, FOOD_TABLES);
-        if (BigInt(page.cursor) < BigInt(from)) {
-            throw new Error(`food pull cursor went backwards: ${from} then ${page.cursor}`);
+        if (BigInt(page.cursor) < BigInt(state.cursor)) {
+            throw new Error(`food pull cursor went backwards: ${state.cursor} then ${page.cursor}`);
         }
         /* Every row this device still has an operation for keeps its local copy:
            the operation is the newer word, and the pull after it lands settles

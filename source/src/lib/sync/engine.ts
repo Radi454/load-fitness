@@ -13,7 +13,7 @@
  * screen, and how a session goes up. Those live in the contract and the UI.
  */
 
-import { applyPull, fail, keepPending, orderOps, readCursor, readOutbox, settle } from './local';
+import { applyPull, fail, keepPending, orderOps, readCursor, readOutbox, readPullState, settle } from './local';
 import type { Ordered, OutboxOp, Row } from './local';
 
 export type OpResult = 'applied' | 'duplicate' | 'conflict_rev' | 'conflict_deleted';
@@ -128,12 +128,16 @@ export async function drainOutbox(db: IDBDatabase, transport: Transport, options
 
 export type PullReport = { from: string; to: string; rows: number };
 
-/** One page down. The cursor only moves forward, and only with the rows it belongs to. */
+/** One pull pass down: every page below the watermark, and the cursor it belongs to. */
 export async function pullOnce(db: IDBDatabase, transport: Transport, tables: string[]): Promise<PullReport> {
-    const from = (await readCursor(db)) || '0';
+    /* A device that pulled before pages existed has a cursor that may have run
+       past rows the server never sent, and nothing on the device can tell. It
+       reads from zero once, and every pull after it resumes from the cursor. */
+    const state = await readPullState(db);
+    const from = state.complete ? state.cursor : '0';
     const page = await transport.pull(from, tables);
-    if (BigInt(page.cursor) < BigInt(from)) {
-        throw new Error(`pull cursor went backwards: ${from} then ${page.cursor}`);
+    if (BigInt(page.cursor) < BigInt(state.cursor)) {
+        throw new Error(`pull cursor went backwards: ${state.cursor} then ${page.cursor}`);
     }
     await applyPull(db, page.rows, page.cursor);
     return { from, to: page.cursor, rows: page.rows.length };

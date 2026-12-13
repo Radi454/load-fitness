@@ -244,6 +244,15 @@ export async function getRow(db: IDBDatabase, table: string, id: string): Promis
 /** Where the next pull starts. Stored with the rows it came with, never before them. */
 export const CURSOR_KEY = 'pull_cursor';
 
+/**
+ * Set once a pull has read every page below its watermark. A device that pulled
+ * before pages existed has a cursor and no marker, and its cursor may have moved
+ * past rows the server never sent (one page per table, capped by the server). It
+ * reads again from zero once; the rows it already has are written again as they
+ * are, and the ones it never saw arrive.
+ */
+export const PULL_COMPLETE_KEY = 'pull_complete';
+
 /** The queue's counter: which operation was written before which. */
 export const SEQ_KEY = 'outbox_seq';
 
@@ -261,7 +270,11 @@ export function applyPull(db: IDBDatabase, rows: Row[], cursor: string): Promise
         try {
             const records = tx.objectStore(STORES.records);
             for (const row of rows) records.put(row);
-            tx.objectStore(STORES.meta).put(cursor, CURSOR_KEY);
+            const meta = tx.objectStore(STORES.meta);
+            meta.put(cursor, CURSOR_KEY);
+            /* The cursor is only worth trusting once a pull read every page below
+               its watermark; readPullState reads this before resuming from it. */
+            meta.put(true, PULL_COMPLETE_KEY);
         } catch (err) {
             failure = err instanceof Error ? err : new Error(String(err));
             tx.abort();
@@ -271,6 +284,19 @@ export function applyPull(db: IDBDatabase, rows: Row[], cursor: string): Promise
 
 export function readCursor(db: IDBDatabase): Promise<string | null> {
     return readMeta<string>(db, CURSOR_KEY);
+}
+
+/**
+ * Where the next pull starts, and whether the cursor behind it can be trusted.
+ *
+ * `complete` is false on a device that has a cursor but never finished a paged
+ * pull: the cursor may have run past rows the server capped away, and nothing on
+ * the device can tell. Reading from zero once repairs it.
+ */
+export async function readPullState(db: IDBDatabase): Promise<{ cursor: string; complete: boolean }> {
+    const cursor = await readMeta<string>(db, CURSOR_KEY);
+    const complete = await readMeta<boolean>(db, PULL_COMPLETE_KEY);
+    return { cursor: cursor ?? '0', complete: complete === true };
 }
 
 export function readMeta<T>(db: IDBDatabase, key: string): Promise<T | null> {

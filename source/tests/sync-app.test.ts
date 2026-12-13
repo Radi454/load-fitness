@@ -164,6 +164,7 @@ type Call = { path: string; body?: unknown };
 
 function fakeServer(pages: Record<string, unknown>[][]) {
     const calls: Call[] = [];
+    const answered = new Set<string>();
     const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
         const path = String(input);
         const body = init && typeof init.body === 'string' ? JSON.parse(init.body) : undefined;
@@ -177,7 +178,12 @@ function fakeServer(pages: Record<string, unknown>[][]) {
         if (path.endsWith('/rpc/pull_watermark')) return answer(900);
         if (path.includes('/rpc/')) return answer('applied');
         const table = path.split('/rest/v1/')[1].split('?')[0];
-        /* The script holds `{ table, id, data }` rows; the server sends the row itself. */
+        /* The script holds `{ table, id, data }` rows; the server sends the row itself.
+           One page per table, and the pull's follow-up request for that table is
+           answered with nothing left: the same answer a server gives when the table
+           has no more rows below the watermark. */
+        if (answered.has(table)) return answer([]);
+        answered.add(table);
         const page = (pages.shift() || []) as { table?: string; data?: unknown }[];
         return answer(page.filter((row) => !row.table || row.table === table).map((row) => (row.data === undefined ? row : row.data)));
     }) as unknown as typeof fetch;

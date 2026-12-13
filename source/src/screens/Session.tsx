@@ -14,6 +14,7 @@ import { ExerciseCard, gLabel, useTick } from './shared';
 import { GymSession, buildView, gt, lastWorkSetInSession } from '../features/workout/ui';
 import type { GymDraftPatch } from '../features/workout/ui';
 import { FocusMode } from './FocusMode';
+import { IntervalMode } from './IntervalMode';
 
 /* The running session, gym mode. The screen itself lives in
  * features/workout/ui; this file owns what it talks to: the state lane's
@@ -184,6 +185,12 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
        leaving focus mode comes back here. */
     if (__FOCUS_MODE__ && focusOpen) {
         return <FocusMode onExit={() => db.patchActive({ focusAt: null })} />;
+    }
+
+    /* An interval session has no sets to draw, so it has no other screen: work,
+       rest and rounds are the session. Same switch, same gate. */
+    if (__FOCUS_MODE__ && a && a.session.mode === 'interval') {
+        return <IntervalMode onExit={() => go('today')} />;
     }
 
     const announceSaved = (draft: SetDraft) => {

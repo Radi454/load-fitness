@@ -1252,20 +1252,30 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         return setActive(active);
     }, [setActive]);
     const intervalStart = useCallback(() => {
-        updateActive((a) => startIntervalState(a, Date.now()));
-    }, [updateActive]);
+        /* Flush, not debounce: a skip or a finish in the last quarter second before
+           the tab is closed must not be the one tap that is lost. */
+        void editActiveNow((a) => startIntervalState(a, Date.now()));
+    }, [editActiveNow]);
     const intervalPause = useCallback(() => {
-        updateActive((a) => pauseIntervalState(a, Date.now()));
-    }, [updateActive]);
+        /* Flush, not debounce: a skip or a finish in the last quarter second before
+           the tab is closed must not be the one tap that is lost. */
+        void editActiveNow((a) => pauseIntervalState(a, Date.now()));
+    }, [editActiveNow]);
     const intervalResume = useCallback(() => {
-        updateActive((a) => resumeIntervalState(a, Date.now()));
-    }, [updateActive]);
+        /* Flush, not debounce: a skip or a finish in the last quarter second before
+           the tab is closed must not be the one tap that is lost. */
+        void editActiveNow((a) => resumeIntervalState(a, Date.now()));
+    }, [editActiveNow]);
     const intervalSkip = useCallback(() => {
-        updateActive((a) => skipInterval(a, Date.now()));
-    }, [updateActive]);
+        /* Flush, not debounce: a skip or a finish in the last quarter second before
+           the tab is closed must not be the one tap that is lost. */
+        void editActiveNow((a) => skipInterval(a, Date.now()));
+    }, [editActiveNow]);
     const intervalFinish = useCallback(() => {
-        updateActive((a) => finishInterval(a, Date.now()));
-    }, [updateActive]);
+        /* Flush, not debounce: a skip or a finish in the last quarter second before
+           the tab is closed must not be the one tap that is lost. */
+        void editActiveNow((a) => finishInterval(a, Date.now()));
+    }, [editActiveNow]);
     const intervalEditPlan = useCallback((plan: Partial<IntervalRounds>) => {
         updateActive((a) => editIntervalPlan(a, plan));
     }, [updateActive]);

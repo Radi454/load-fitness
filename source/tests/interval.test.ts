@@ -213,3 +213,25 @@ test('a closed interval session with rounds is a session that happened', () => {
     assert.equal(loaded.sessions[0].intervalLog?.length, 2, 'two rounds are in the history');
     assert.equal(loaded.sessions[0].entries[0].sets.length, 0);
 });
+
+test('a plan with no rest between rounds: the next round starts the moment the last one ends', () => {
+    const a = startInterval(editIntervalPlan(tabata(), { workSec: 20, restSec: 0, rounds: 3 }), T0);
+    const afterOne = settleInterval(a, T0 + 20_000);
+    assert.equal(afterOne.phase, 'work', 'no rest stage exists when the plan has none');
+    assert.equal(roundOf(afterOne), 2);
+    assert.equal(afterOne.endsAt, T0 + 40_000, 'the next round begins exactly where the last one ended');
+    assert.equal(intervalLogOf(afterOne)[0].restMs, 0, 'and the rest is recorded as the zero it was');
+
+    const view = intervalView(afterOne, { now: T0 + 21_000 });
+    assert.ok(view);
+    assert.equal(view.restSeconds, 0);
+    assert.equal(view.remainingSeconds, 19);
+});
+
+test('the plan is capped at 1..99 rounds in the rule, not in a screen', () => {
+    assert.equal(planOf(editIntervalPlan(tabata(), { rounds: 0 }))?.rounds, 1);
+    assert.equal(planOf(editIntervalPlan(tabata(), { rounds: 400 }))?.rounds, 99);
+    assert.equal(planOf(editIntervalPlan(tabata(), { rounds: 12 }))?.rounds, 12);
+    const built = newIntervalSession({ plan: { workSec: 30, restSec: 15, rounds: 500 }, name: 'x', exId: 'cardio-bike', at: T0 });
+    assert.equal(planOf(built)?.rounds, 99);
+});

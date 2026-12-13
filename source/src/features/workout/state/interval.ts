@@ -71,6 +71,10 @@ export type IntervalViewOptions = {
 };
 
 const ms = (sec: number) => Math.max(0, Math.round(sec)) * 1000;
+/* A plan is a session a person can hold in their head and a device can walk through
+   in one settle: one round at least, ninety-nine at most. The cap is here, in the
+   rule, not in a screen's picker. */
+const clampRounds = (n: number) => Math.min(99, Math.max(1, Math.round(n)));
 const secs = (msec: number) => Math.max(0, Math.round(msec / 1000));
 
 export function isInterval(a: Active | null | undefined): boolean {
@@ -247,7 +251,7 @@ export function editIntervalPlan(a: Active, patch: Partial<IntervalRounds>): Act
     const next: IntervalRounds = {
         workSec: Math.max(1, Math.round(patch.workSec ?? plan.workSec)),
         restSec: Math.max(0, Math.round(patch.restSec ?? plan.restSec)),
-        rounds: Math.max(1, Math.round(patch.rounds ?? plan.rounds)),
+        rounds: clampRounds(patch.rounds ?? plan.rounds),
         ...(patch.template !== undefined ? { template: patch.template } : plan.template ? { template: plan.template } : {}),
     };
     return { ...a, session: { ...a.session, rounds: next }, round: Math.min(roundOf(a), next.rounds) };
@@ -266,7 +270,7 @@ export function newIntervalSession(input: { plan: IntervalRounds; name: string; 
         rounds: {
             workSec: Math.max(1, Math.round(plan.workSec)),
             restSec: Math.max(0, Math.round(plan.restSec)),
-            rounds: Math.max(1, Math.round(plan.rounds)),
+            rounds: clampRounds(plan.rounds),
             ...(plan.template ? { template: plan.template } : {}),
         },
         entries: [{ exId, sets: [], target: [plan.workSec, plan.workSec], rest: plan.restSec, active: plan.workSec }],

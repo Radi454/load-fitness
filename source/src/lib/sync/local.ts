@@ -257,24 +257,55 @@ export const PULL_COMPLETE_KEY = 'pull_complete';
 export const SEQ_KEY = 'outbox_seq';
 
 /**
- * Writes a page of the pull and the cursor that follows it in one transaction, so
- * a crash cannot leave the cursor ahead of rows that were never stored.
+ * A page is older than what this device already has when its watermark is behind
+ * the stored cursor: every row in it was covered by the page that moved the cursor
+ * past it, so it is a late answer to a pull that has already been overtaken (two
+ * tabs, two passes, the slower one answering last). Writing it would put older rows
+ * over newer ones and move the cursor backwards, so it writes nothing at all.
+ *
+ * Dropping the whole page loses nothing: the page that moved the cursor had a
+ * higher watermark and read the same range, so it carried every row this one does.
  */
-export function applyPull(db: IDBDatabase, rows: Row[], cursor: string): Promise<void> {
+export function isStalePage(stored: string | null, incoming: string): boolean {
+    if (!stored) return false;
+    try {
+        return BigInt(incoming) < BigInt(stored);
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * Writes a page of the pull and the cursor that follows it in one transaction, so
+ * a crash cannot leave the cursor ahead of rows that were never stored. Answers
+ * false, having written nothing, when the page is older than the cursor already
+ * stored: see `isStalePage`.
+ */
+export function applyPull(db: IDBDatabase, rows: Row[], cursor: string): Promise<boolean> {
     return new Promise((resolve, reject) => {
         const tx = db.transaction([STORES.records, STORES.meta], 'readwrite');
         let failure: Error | null = null;
-        tx.oncomplete = () => resolve();
+        let applied = false;
+        tx.oncomplete = () => resolve(applied);
         tx.onerror = () => reject(failure || tx.error || new Error('pull-write-failed'));
         tx.onabort = () => reject(failure || tx.error || new Error('pull-write-aborted'));
         try {
             const records = tx.objectStore(STORES.records);
-            for (const row of rows) records.put(row);
             const meta = tx.objectStore(STORES.meta);
-            meta.put(cursor, CURSOR_KEY);
-            /* The cursor is only worth trusting once a pull read every page below
-               its watermark; readPullState reads this before resuming from it. */
-            meta.put(true, PULL_COMPLETE_KEY);
+            /* The cursor is read inside the write's own transaction, so the
+               comparison is made against the cursor as it is now, not as it was
+               when the page was requested. */
+            const current = meta.get(CURSOR_KEY);
+            current.onsuccess = () => {
+                const stored = typeof current.result === 'string' ? current.result : null;
+                if (isStalePage(stored, cursor)) return;
+                for (const row of rows) records.put(row);
+                meta.put(cursor, CURSOR_KEY);
+                /* The cursor is only worth trusting once a pull read every page below
+                   its watermark; readPullState reads this before resuming from it. */
+                meta.put(true, PULL_COMPLETE_KEY);
+                applied = true;
+            };
         } catch (err) {
             failure = err instanceof Error ? err : new Error(String(err));
             tx.abort();

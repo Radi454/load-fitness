@@ -139,6 +139,6 @@ export async function pullOnce(db: IDBDatabase, transport: Transport, tables: st
     if (BigInt(page.cursor) < BigInt(state.cursor)) {
         throw new Error(`pull cursor went backwards: ${state.cursor} then ${page.cursor}`);
     }
-    await applyPull(db, page.rows, page.cursor);
-    return { from, to: page.cursor, rows: page.rows.length };
+    const applied = await applyPull(db, page.rows, page.cursor);
+    return { from, to: applied ? page.cursor : state.cursor, rows: applied ? page.rows.length : 0 };
 }

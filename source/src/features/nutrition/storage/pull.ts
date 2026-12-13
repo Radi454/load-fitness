@@ -17,6 +17,7 @@
  * crash cannot leave the cursor ahead of rows that were never stored.
  */
 import { ENTRIES_STORE, FOOD_CURSOR_KEY, FOOD_PULL_COMPLETE_KEY, META_STORE, OUTBOX_STORE, REVISIONS_STORE, TARGETS_STORE, requestResult, runTransaction } from './db';
+import { isStalePage } from '../../../lib/sync/local';
 import { NUTRITION_SETTINGS_KEY } from './settings';
 import type { TargetRow } from './settings';
 import { targetOn } from './settings';
@@ -116,6 +117,14 @@ export async function applyFoodPull(
         const entries = tx.objectStore(ENTRIES_STORE);
         const revisions = tx.objectStore(REVISIONS_STORE);
         const targets = tx.objectStore(TARGETS_STORE);
+        const meta = tx.objectStore(META_STORE);
+        /* A page older than the cursor this device already holds is a late answer to
+           a pull that another pass has overtaken: it writes nothing, so it cannot put
+           older rows over newer ones or move the cursor backwards. The comparison is
+           made here, inside the write's own transaction, because the two passes were
+           both started from the same cursor and neither saw the other's answer. */
+        const stored = await requestResult(meta.get(FOOD_CURSOR_KEY));
+        if (isStalePage(typeof stored === 'string' ? stored : null, cursor)) return;
         let touchedTarget = false;
 
         for (const row of rows) {
@@ -178,7 +187,6 @@ export async function applyFoodPull(
            its watermark; until then a device re-reads from zero (readFoodPullState). */
         tx.objectStore(META_STORE).put(true, FOOD_PULL_COMPLETE_KEY);
     });
-
     return result;
 }
 

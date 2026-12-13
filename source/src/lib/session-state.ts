@@ -441,13 +441,15 @@ export function extendRest(a: Active, now: number, ms = 30_000): Active {
     return { ...a, endsAt, restTotalMs: Math.max(0, total) + ms };
 }
 
-/** «عدّل الراحة»: the rest that is running gets a new length, counted from when
- *  it began, so the deadline stays the one fact the countdown reads. A rest
- *  shortened past the time already taken ends now rather than in the past. */
+/** «عدّل الراحة»: the rest that is running gets a new length. The number is what
+ *  is left, counted from now, and the total the ring is drawn against becomes the
+ *  time already taken plus what is left, so the arc never jumps backwards. A rest
+ *  set to zero ends now rather than in the past. */
 export function setRestNow(a: Active, now: number, seconds: number): Active {
     if (a.restStartedAt === null || a.restStartedAt === undefined) return a;
-    const total = Math.max(0, Math.round(seconds)) * 1000;
-    return { ...a, endsAt: Math.max(now, a.restStartedAt + total), restTotalMs: total };
+    const remaining = Math.max(0, Math.round(seconds)) * 1000;
+    const elapsed = Math.max(0, now - a.restStartedAt);
+    return { ...a, endsAt: now + remaining, restTotalMs: elapsed + remaining };
 }
 
 /** «تراجع عن التسجيل الأخير»: takes the last recorded set back out of the log and

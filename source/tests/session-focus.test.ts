@@ -218,18 +218,19 @@ test('the one primary action follows the set timer setting', () => {
     assert.equal(rest?.primary, 'skipRest');
 });
 
-test('the rest can be re-timed from when it began, and «+30» grows the ring', () => {
+test('the rest can be re-timed from now, and «+30» grows the ring', () => {
     const started = startSet(activeOf([entryOf('bench-press', 2)]), T0);
     const written = logSetFast(started, T0 + 5_000, { weightKg: 40, reps: 10 });
     assert.equal(written.active.restStartedAt, T0 + 5_000);
     assert.equal(written.active.restTotalMs, 90_000);
 
     const shorter = setRestNow(written.active, T0 + 20_000, 60);
-    assert.equal(shorter.endsAt, T0 + 5_000 + 60_000, 'counted from when the rest began');
-    assert.equal(viewOf(shorter, T0 + 20_000).restRemainingMs, 45_000);
+    assert.equal(shorter.endsAt, T0 + 20_000 + 60_000, 'the number is what is left, counted from now');
+    assert.equal(viewOf(shorter, T0 + 20_000).restRemainingMs, 60_000);
+    assert.equal(shorter.restTotalMs, 75_000, 'the ring is the time taken plus what is left');
 
-    const past = setRestNow(written.active, T0 + 200_000, 30);
-    assert.equal(past.endsAt, T0 + 200_000, 'a rest shortened past what it already took ends now, not in the past');
+    const zero = setRestNow(written.active, T0 + 200_000, 0);
+    assert.equal(zero.endsAt, T0 + 200_000, 'a rest set to zero ends now, not in the past');
 
     const skipped = skipRest(written.active, T0 + 15_000);
     assert.equal(skipped.session.entries[0].sets[0].restMs, 10_000, 'the rest taken is written onto its set');

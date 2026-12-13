@@ -1,0 +1,9 @@
+@import '../src/theme.css';
+@font-face { font-family: LdArabic; src: url('../src/fonts/NotoSansArabic-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: LdArabic; src: url('../src/fonts/NotoSansArabic-SemiBold.ttf') format('truetype'); font-weight: 600 700; font-display: swap; }
+body { margin: 0; background: var(--ld-bg); }
+.lf-fixture { padding: 8px 12px 12px; color: var(--ld-ink-2); background: var(--ld-surface-2); box-sizing: border-box; border-bottom: 1px solid var(--ld-line); text-align: center; font: 600 12px/1.3 var(--ds-font-text); }
+.lf-fixture[dir=rtl] { font-family: LdArabic, var(--ds-font-text); }
+.lf-fixture nav { display: flex; justify-content: center; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
+.lf-fixture nav > * { font: inherit; border-radius: 7px; min-height: 38px; max-width: 100%; padding: 3px 6px; color: var(--ld-ink); background: var(--ld-surface); border: 1px solid var(--ld-line); cursor: pointer; }
+body:has(.lf-fixture) .lf-screen { min-height: calc(100dvh - 82px); }

@@ -41,6 +41,7 @@ function Preview() {
     const [remaining, setRemaining] = useState(initialPhase === 'rest' ? 56 : restSample);
     const [duration, setDuration] = useState(restSample);
     const [defaultRest, setDefaultRest] = useState(restSample);
+    const [exits, setExits] = useState(0);
     const [skips, setSkips] = useState<number[]>(initialPhase === 'summary' ? [3] : []);
     const [abridged, setAbridged] = useState<number[]>([]);
     const [rir, setRir] = useState<number | null>(null);
@@ -135,7 +136,8 @@ function Preview() {
                 </select>
             </nav>
         </div>}
-        <FocusSession view={view} send={send} />
+        <span className="lf-fixture-exits" data-exits={exits} hidden />
+        <FocusSession view={view} send={send} onExit={() => { setExits(n => n + 1); reset(); }} />
     </>;
 }
 

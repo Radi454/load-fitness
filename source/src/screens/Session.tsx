@@ -184,7 +184,7 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
        keeps the screen below exactly as it is. The screen it replaces is not removed:
        leaving focus mode comes back here. */
     if (__FOCUS_MODE__ && focusOpen) {
-        return <FocusMode onExit={() => db.patchActive({ focusAt: null })} />;
+        return <FocusMode onExit={() => { void db.commitActive((cur) => (cur ? { ...cur, focusAt: null } : cur)); }} />;
     }
 
     /* An interval session has no sets to draw, so it has no other screen: work,
@@ -360,7 +360,11 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
 
     return <>
         {__FOCUS_MODE__ ? <div className="ld-focus-entry">
-            <button type="button" className="ld-btn ld-btn-lg ld-btn-full" data-focus-entry="1" onClick={() => db.patchActive({ focusAt: Date.now() })}>{t('focusMode')}</button>
+            <button type="button" className="ld-btn ld-btn-lg ld-btn-full" data-focus-entry="1" onClick={() => {
+                /* Flushed, not debounced: the screen that opens is a fact a reload has
+                   to find on disk, and a reload can come before the next write. */
+                void db.commitActive((cur) => (cur ? { ...cur, focusAt: Date.now() } : cur));
+            }}>{t('focusMode')}</button>
         </div> : null}
         <GymSession
             view={view}

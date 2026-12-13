@@ -128,6 +128,9 @@ export type SessionState = {
     target: [number, number];
     /** The exercise's own rest, in seconds, for the set that is coming. */
     restSec: number;
+    /** How long the set is planned to take, in seconds (the exercise's own work
+     *  time). The ready screen draws its ring against it instead of 0:00. */
+    plannedSetSeconds: number;
     clock: Clock | null;
     primary: PrimaryId | null;
     /** During a rest: the set the rest is leading to. */

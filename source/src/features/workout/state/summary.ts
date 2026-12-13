@@ -89,8 +89,16 @@ export function summaryViewOf(
         if (running > alreadyWritten) restMs += running - alreadyWritten;
     }
 
-    const end = opts.end ?? session.end ?? now;
     const statuses = rows.map((r) => r.status);
+    /* The three numbers on the summary add up, by construction: the total is the
+       work that was measured plus the rest that was actually taken, and nothing
+       else. A pause, a set nobody started and the time the session sat open in
+       «جاهز» are not training and are not counted as any of the three; the
+       session's own length (its start and its end) stays on the session record.
+       Two numbers next to each other that do not add up to the one below them
+       read as a mistake, and this one is arithmetic, not rounding. */
+    const work = Math.round(workMs);
+    const rest = Math.round(restMs);
     return {
         rows,
         exercisesPlanned: session.entries.length,
@@ -102,9 +110,9 @@ export function summaryViewOf(
         workSets,
         warmupSets,
         volume: Math.round(volume),
-        totalMs: Math.max(0, end - session.at),
-        workMs: Math.round(workMs),
-        restMs: Math.round(restMs),
+        totalMs: work + rest,
+        workMs: work,
+        restMs: rest,
         measuredSets,
         unmeasuredSets,
         shortened: session.shortened ?? null,

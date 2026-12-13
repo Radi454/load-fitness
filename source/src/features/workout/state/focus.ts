@@ -152,7 +152,10 @@ function summaryOf(state: SessionState, session: Session, ctx: FocusContext): Fo
         });
     });
     return {
-        exercises: state.summary.exercisesPlanned,
+        /* A row that «اختصر الحصة» took out of the plan keeps its place in the session
+           so the history can say it was dropped, but it is not an exercise of the
+           workout: it is counted apart and never as one that was trained. */
+        exercises: state.summary.exercisesPlanned - state.summary.exercisesDropped,
         workSets: state.summary.workSets,
         warmupSets: state.summary.warmupSets,
         skipped: state.summary.exercisesSkipped + state.summary.exercisesDropped,
@@ -258,6 +261,7 @@ export function buildFocusView(state: SessionState, ctx: FocusContext): FocusVie
         set,
         previous,
         usingDefaults: state.draft.source === 'settings',
+        plannedSeconds: state.plannedSetSeconds,
         primary: ctx.settings.measureSetTime ? 'start' : 'log',
     };
 }

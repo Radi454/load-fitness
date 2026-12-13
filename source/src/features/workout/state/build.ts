@@ -97,6 +97,7 @@ export function buildSessionState(input: BuildInput): SessionState | null {
         lastInSession: lastInSession ? { weightKg: lastInSession.weightKg, reps: lastInSession.reps } : null,
         target: entry.target,
         restSec: restSecondsOf(a),
+        plannedSetSeconds: Math.max(0, entry.active || 40),
         clock: clockOf(a, v),
         primary: primaryOf(v, { allDone, measured: !!settings.measureSetTime, anyDone: done > 0 }),
         next: v.stage === 'rest'

@@ -9,7 +9,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useDB } from '../../../lib/store';
 import { useSession } from './useSession';
 import { buildFocusView, draftOf, rowIndex, rowIdOf, shorteningView, swapChoices } from './focus';
-import { applyShorten, proposeShorten } from './plan-ops';
+import { proposeShorten } from './plan-ops';
 import type { ShortenProposal } from './plan-ops';
 import type { FocusCommand, FocusShortening, FocusView } from './focus-contract';
 
@@ -122,8 +122,7 @@ export function useFocusSession(): FocusSession {
             }
             case 'applyShortening': {
                 if (!shortening) return;
-                const proposal = shortening.proposal;
-                db.updateActive((cur) => applyShorten(cur, proposal));
+                db.applyShortening(shortening.proposal);
                 setShortening(null);
                 return;
             }

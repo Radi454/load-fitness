@@ -79,7 +79,7 @@ type Shared = {
 };
 
 export type FocusView = Shared & (
-    | { phase: 'ready'; primary: 'start' | 'log'; set: FocusSet; previous?: FocusTarget; usingDefaults?: boolean }
+    | { phase: 'ready'; primary: 'start' | 'log'; set: FocusSet; previous?: FocusTarget; usingDefaults?: boolean; plannedSeconds?: number }
     | { phase: 'work'; set: FocusSet; elapsedSeconds: number; paused: boolean; rir: number | null }
     | { phase: 'rest'; next?: FocusSet; remainingSeconds: number; durationSeconds: number;
         receipt?: { target: FocusTarget; canUndo: boolean } }

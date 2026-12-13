@@ -33,6 +33,7 @@ import {
     closeSummary as closeSummaryState,
 } from './session-state';
 import { applyShorten, moveUp as moveUpOp, proposeShorten, skip as skipOp, swap as swapOp } from '../features/workout/state/plan-ops';
+import type { ShortenProposal } from '../features/workout/state/plan-ops';
 import type { SetPatch, SetRefusal, SetWrite } from './session-state';
 import { createSaveQueue } from './save-queue';
 import type { SaveQueue } from './save-queue';
@@ -151,6 +152,8 @@ export type DB = {
     skipExercise: (index: number) => void;
     /** «اختصر الحصة»: fit what has not started into the time that is left. */
     shortenSession: (budgetMs: number) => void;
+    /** The same, with a proposal the person already saw and agreed to. */
+    applyShortening: (proposal: ShortenProposal) => void;
     /** The fourth stage: the summary is open, and a reload lands back on it. */
     openSummary: () => void;
     closeSummary: () => void;
@@ -1251,6 +1254,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         updateActive((a) => applyShorten(a, proposeShorten(a, Date.now(), budgetMs)));
     }, [updateActive]);
 
+    /* A proposal the screen already showed. It takes the same path as every other
+       plan change, so there is one write for the plan and not a second one here. */
+    const applyShortening = useCallback((proposal: ShortenProposal) => {
+        updateActive((a) => applyShorten(a, proposal));
+    }, [updateActive]);
+
     const openSummary = useCallback(() => {
         updateActive((a) => openSummaryState(a, Date.now()));
     }, [updateActive]);
@@ -1295,7 +1304,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         commitActive, updateActive, patchActive, setActive, endActive,
         startSet, finishSet, confirmSet, saveSetFast, shiftSetStart, pauseSetClock, resumeSetClock,
         skipRest, extendRest, setRest, settleRest, setDraft, undoLastSet,
-        moveExerciseUp, swapExercise, skipExercise, shortenSession, openSummary, closeSummary,
+        moveExerciseUp, swapExercise, skipExercise, shortenSession, applyShortening, openSummary, closeSummary,
         patchSettings, deleteSession, addTemplate, deleteTemplate, addBody, addCheckin, addCardio,
         replaceAll, clearTraining, exportBackup, importBackup,
         sync, syncEndpoint: endpoint, session, signInState, configureSync, signIn, signInWithGoogle, signOut,

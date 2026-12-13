@@ -81,19 +81,11 @@ export function useSession(options: UseSessionOptions = {}): { state: SessionSta
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [seedKey]);
 
-    /* A rest whose deadline passed while the tab was away is settled once, so the
-       rest taken is written at the deadline rather than at the reopen. */
-    const settled = useRef('');
-    const endsAt = active?.endsAt ?? null;
-    useEffect(() => {
-        if (!active || endsAt === null || endsAt === undefined) return;
-        if (Date.now() < endsAt) return;
-        const key = `${active.session.id}:${endsAt}`;
-        if (settled.current === key) return;
-        settled.current = key;
-        db.settleRest();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [endsAt, now]);
+    /* A rest whose deadline passed is left on screen: the focus screen shows it
+       complete, offers the next set, and the rest time is settled at the deadline
+       (never at the reopen) by that next tap. Settling it here would take the
+       countdown away the instant it reached zero, which is the moment the person
+       needs to see it, and it would swallow the rest-ended alert. */
 
     const state = useMemo(
         () => (active ? buildSessionState({

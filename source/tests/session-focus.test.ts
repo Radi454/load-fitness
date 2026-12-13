@@ -268,7 +268,7 @@ test('the summary counts warmups apart and never totals a set nobody measured', 
     assert.equal(summary.unmeasuredSets, 2, 'a set nobody started is not 0:00, it is unmeasured');
     assert.equal(summary.workMs, 40_000);
     assert.equal(summary.restMs, 90_000);
-    assert.equal(summary.totalMs, 600_000);
+    assert.equal(summary.totalMs, 130_000, 'the total is the work that was measured plus the rest that was taken');
     assert.equal(summary.volume, 20 * 12 + 60 * 8 + 60 * 8);
 });
 

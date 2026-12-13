@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import { Client } from 'pg';
 import { emptySnapshot, readSnapshot, resolveDbName, seed } from './load-helpers';
 import { action, tap, tapSheet } from './gym-helpers';
@@ -199,7 +200,7 @@ async function apiGetBoth<T>(path: string): Promise<T[]> {
 export async function serverMeals(): Promise<{ id: string; day: string; deleted_at: string | null }[]> {
     if (API_ONLY) {
         return apiGetBoth<{ id: string; day: string; deleted_at: string | null }>(
-            '/rest/v1/nutrition_entries?select=id,day:log_date,deleted_at&order=created_at',
+            '/rest/v1/nutrition_entries?select=id,day:log_date,deleted_at&order=created_at&deleted_at=is.null',
         );
     }
     return withDb(async (client) => {
@@ -237,7 +238,7 @@ export async function serverSessions(): Promise<{ id: string; name: string; sets
         /* PostgREST can count an embedded table, but the shape it returns is nested;
            counting here keeps this function's answer identical in both modes. */
         const [sessions, entries, sets] = await Promise.all([
-            apiGetBoth<{ id: string; name: string }>('/rest/v1/workout_sessions?select=id,name&order=started_at'),
+            apiGetBoth<{ id: string; name: string }>('/rest/v1/workout_sessions?select=id,name&order=started_at&deleted_at=is.null'),
             apiGetBoth<{ id: string; session_id: string }>('/rest/v1/workout_entries?select=id,session_id'),
             apiGetBoth<{ entry_id: string }>('/rest/v1/workout_sets?select=entry_id&deleted_at=is.null'),
         ]);
@@ -261,8 +262,23 @@ export async function serverSessions(): Promise<{ id: string; name: string; sets
     });
 }
 
-/** Deletes rows through the API as their owner, which is the only way to clear an
- *  account on a project that is not ours. */
+/** Calls a write function through the project API as one account. */
+async function apiPost(who: AccountName, path: string, body: unknown): Promise<void> {
+    const token = await accountToken(who);
+    const res = await fetch(`${STACK_URL}${path}`, {
+        method: 'POST',
+        headers: { apikey: STACK_ANON_KEY as string, authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+    });
+    if (res.status !== 200 && res.status !== 204) {
+        throw new Error(`POST ${path} answered ${res.status}: ${(await res.text()).slice(0, 160)}`);
+    }
+}
+
+/** Deletes rows through the API as their owner. Only the op-id ledger can be cleared
+ *  this way: since 13 December 2026 a synced table has no DELETE privilege and no
+ *  policy, because a row that leaves the table without a tombstone is invisible to
+ *  every other device. The ledger is not a synced row, so it has nothing to lose. */
 async function apiDelete(who: AccountName, path: string): Promise<void> {
     const token = await accountToken(who);
     const res = await fetch(`${STACK_URL}${path}`, {
@@ -272,11 +288,35 @@ async function apiDelete(who: AccountName, path: string): Promise<void> {
     if (res.status !== 204 && res.status !== 200) throw new Error(`DELETE ${path} answered ${res.status}`);
 }
 
+/** Empties the workout rows the way the app empties them: a delete per session
+ *  through the operation function, which writes a tombstone. A direct DELETE is
+ *  refused on purpose (13 December 2026), so a reset cannot remove the rows, and the
+ *  reads above count a tombstoned row as gone, which is what the truncate below does
+ *  in the local mode. */
+async function tombstoneSessions(who: AccountName): Promise<void> {
+    const rows = await apiGet<{ id: string }>(who, '/rest/v1/workout_sessions?select=id&deleted_at=is.null');
+    for (const row of rows) {
+        await apiPost(who, '/rest/v1/rpc/apply_session_op', { p_op: randomUUID(), p_kind: 'delete', p_session: { id: row.id } });
+    }
+}
+
+/** The same for the food tables, which some specs clear on their own. */
+async function tombstoneFood(who: AccountName): Promise<void> {
+    const entries = await apiGet<{ id: string }>(who, '/rest/v1/nutrition_entries?select=id&deleted_at=is.null');
+    for (const row of entries) {
+        await apiPost(who, '/rest/v1/rpc/apply_food_op', { p_op: randomUUID(), p_kind: 'delete', p_entry: { id: row.id } });
+    }
+    const days = await apiGet<{ effective_date: string }>(who, '/rest/v1/nutrition_targets?select=effective_date');
+    for (const row of days) {
+        await apiPost(who, '/rest/v1/rpc/apply_target_op', { p_op: randomUUID(), p_kind: 'delete', p_target: { date: row.effective_date } });
+    }
+}
+
 export async function emptyAccount(): Promise<void> {
     if (API_ONLY) {
         for (const who of ['a', 'b'] as AccountName[]) {
             const id = account(who).userId;
-            await apiDelete(who, `/rest/v1/workout_sessions?user_id=eq.${id}`);
+            await tombstoneSessions(who);
             await apiDelete(who, `/rest/v1/op_ids?user_id=eq.${id}`);
         }
         return;
@@ -289,8 +329,7 @@ export async function emptyFoodAccount(): Promise<void> {
     if (API_ONLY) {
         for (const who of ['a', 'b'] as AccountName[]) {
             const id = account(who).userId;
-            await apiDelete(who, `/rest/v1/nutrition_entries?user_id=eq.${id}`);
-            await apiDelete(who, `/rest/v1/nutrition_targets?user_id=eq.${id}`);
+            await tombstoneFood(who);
             await apiDelete(who, `/rest/v1/op_ids?user_id=eq.${id}`);
         }
         return;

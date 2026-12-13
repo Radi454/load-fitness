@@ -89,8 +89,48 @@ export type SetLog = {
     finishedAt?: number;
     restMs?: number;
 };
-export type SessionEntry = { exId: string; sets: SetLog[]; target: [number, number]; rest: number; active: number };
-export type Session = { id: string; at: number; end?: number; name: string; entries: SessionEntry[]; planId?: string; planDay?: number };
+export type SessionEntry = {
+    exId: string;
+    sets: SetLog[];
+    target: [number, number];
+    rest: number;
+    active: number;
+    /* Set when the person moved past this exercise without finishing it. The
+       sets that were done before the skip stay on the entry, so the summary can
+       tell a skipped exercise from one that was partly trained. */
+    skippedAt?: number;
+    /* The exercise this entry replaced, when it was swapped. Kept so the
+       summary and the history can say what was planned and what was done. */
+    swappedFrom?: string;
+};
+
+/* The interval session's counters (phase B). They live on the Session, not on a
+   SetLog: an interval round writes no weight and no reps, and a SetLog is the one
+   shape that does. */
+export type IntervalRounds = {
+    workSec: number;
+    restSec: number;
+    rounds: number;
+    /** A named preset, when the rounds came from one. */
+    template?: 'tabata';
+};
+
+export type Session = {
+    id: string;
+    at: number;
+    end?: number;
+    name: string;
+    entries: SessionEntry[];
+    planId?: string;
+    planDay?: number;
+    /* 'weights' is the default and the only mode an older snapshot can be in.
+       An interval session keeps one entry with no sets, so the snapshot rule that
+       drops an open session with no entries never sees an empty session. */
+    mode?: 'weights' | 'interval';
+    rounds?: IntervalRounds;
+    /* What «اختصر الحصة» took out of the plan that had not started yet. */
+    shortened?: { sets: number; entries: number };
+};
 
 export type TemplateEntry = { exId: string; sets: number; warmup: number; reps: [number, number]; weight: number; rest: number; active: number; alt?: string };
 export type Template = { id: string; name: string; at: number; entries: TemplateEntry[] };
@@ -141,6 +181,25 @@ export type Active = {
     /* The current set's unsaved choice. Survives a lock, a reload and a move
        between screens, because it is part of the snapshot. */
     draft?: SetDraft | null;
+    /* The deadline of a timed set (a hold, a carry, a time-based movement), in
+       wall-clock milliseconds. Null on a rep set, which counts up from
+       `setStartedAt` and has no end. */
+    setEndsAt?: number | null;
+    /* How long the rest that is running was prescribed for, in milliseconds. The
+       deadline is what the countdown reads; this is what the ring is drawn
+       against, and it follows «+30» and an edited rest. */
+    restTotalMs?: number | null;
+    /* Set when the person opened the summary and has not closed it or finished
+       the session. The fourth stage of the session, and a fact in the state: a
+       reload lands back on the summary, not on a set nobody is doing. */
+    summaryAt?: number | null;
+    /* Set while the focus screen is open. A fact in the state, so a reload comes
+       back to the screen the person was on rather than to the session screen, and
+       the shell can step out of the way of a screen that owns the whole phone. */
+    focusAt?: number | null;
+    /* What «اختصر الحصة» removed from the sets that had not started. Carried into
+       the closed Session so the history can say the plan was shortened. */
+    shortened?: { sets: number; entries: number } | null;
 };
 
 export type ProgramDay = { id: string; name: { en: string; ar: string }; entries: TemplateEntry[] };

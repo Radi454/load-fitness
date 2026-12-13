@@ -369,6 +369,8 @@ export const T: Dict = {
     repsWord: ['reps', 'عدّات'],
     swap: ['Swap', 'بدّل'],
     swapTitle: ['Alternatives with the same movement', 'بدائل بنفس نمط الحركة'],
+    restOver: ['Rest over', 'انتهت الراحة'],
+    focusMode: ['Focus mode', 'وضع التركيز'],
     noSwap: ['No alternative with your equipment and level.', 'مفيش بديل بمعداتك ومستواك.'],
     swapKeeps: ['The sets you already logged stay with this exercise.', 'المجموعات اللي سجلتها تفضل على التمرين ده.'],
     sessionPlanTitle: ['Session plan', 'خطة الحصة'],

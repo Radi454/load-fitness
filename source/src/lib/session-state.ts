@@ -126,7 +126,16 @@ export type SessionView = {
     restExpired: boolean;
     /** Rest taken so far in the rest that is running, capped at its deadline. */
     restTakenMs: number;
+    /** How long the running rest was prescribed for, after any «+30» or edit. */
+    restTotalMs: number;
     measured: boolean;
+    /** The four stages the screen draws: ready, work, rest, summary. */
+    stage: SessionStage;
+    /** True while the set's clock is stopped by the person. */
+    paused: boolean;
+    /** Left on a timed set's deadline, zero on a rep set or once it passed. */
+    setRemainingMs: number;
+    setExpired: boolean;
 };
 
 export type SessionSummary = {
@@ -218,26 +227,39 @@ function settleRest(a: Active, now: number): Active {
 /** Starts the measured set: a count-up from `now`, with no deadline. The rest
  *  that was running (if any) is settled first, because the person has started
  *  working again. */
-export function startSet(a: Active, now: number): Active {
+export function startSet(a: Active, now: number, targetSec?: number): Active {
     if (!currentSet(a)) return a;
+    if (a.summaryAt) return a;
     const settled = settleRest(a, now);
-    return { ...settled, phase: 'work', setStartedAt: now, setFinishedAt: null, pausedLeft: null };
+    const target = typeof targetSec === 'number' && Number.isFinite(targetSec) && targetSec > 0 ? targetSec : 0;
+    return {
+        ...settled,
+        phase: 'work',
+        setStartedAt: now,
+        setFinishedAt: null,
+        setPausedAt: null,
+        setEndsAt: target > 0 ? now + Math.round(target * 1000) : null,
+        pausedLeft: null,
+        summaryAt: null,
+    };
 }
 
-/** «خلصت المجموعة»: fixes the set's duration and starts the rest immediately.
- *  The set is not written here; the rest runs while the person confirms. */
+/** «خلصت المجموعة»: the set's duration is fixed and the numbers are asked for.
+ *  The set is not written here and the rest has not started: the rest begins on
+ *  the confirmed write, so the countdown the person sees is the rest they get
+ *  after the set they actually recorded. */
 export function finishSet(a: Active, now: number): Active {
     const current = currentSet(a);
     if (!current || a.phase !== 'work' || a.setStartedAt === null || a.setStartedAt === undefined) return a;
-    const rest = restSecondsOf(a);
+    /* A set whose clock is paused is finished at the moment it was paused: the
+       pause is not work, and the duration the log keeps has to say so. */
+    const finishedAt = a.setPausedAt ?? now;
     return {
         ...a,
         phase: 'confirm',
-        setFinishedAt: now,
-        restStartedAt: now,
-        endsAt: now + rest * 1000,
-        restingEx: a.ex,
-        restingSet: a.set,
+        setFinishedAt: finishedAt,
+        setPausedAt: null,
+        setEndsAt: null,
         pausedLeft: null,
     };
 }
@@ -308,27 +330,41 @@ function writeSet(
         sets: e.sets.map((s, k) => (k !== a.set ? s : written)),
     }));
     const next = positionAfter({ ...a, session: { ...a.session, entries } });
-    /* The rest that is running belongs to the set just written: it is settled
-       when the person starts the next set, skips it, or closes the session. A
-       rest of zero seconds has its deadline at `now`, so there is nothing left
-       to wait for and the next set is ready immediately. */
-    const hasRest = a.endsAt !== null && a.endsAt !== undefined && a.endsAt > now;
-    const resting = hasRest && !next.finished && a.restStartedAt !== null && a.restStartedAt !== undefined;
+    /* The rest starts here, on the confirmed write: «خلصت المجموعة» fixes the
+       set's duration and asks for the numbers, and the countdown the person sees
+       after that begins with the set that was actually recorded. A snapshot
+       written before this rule can still carry a rest that began at «خلصت
+       المجموعة»; that deadline is kept exactly as it is, so an open session is
+       never re-timed by a reload. */
+    const running = a.endsAt !== null && a.endsAt !== undefined && a.endsAt > now
+        && a.restStartedAt !== null && a.restStartedAt !== undefined;
+    const restMs = Math.max(0, restSecondsOf(a)) * 1000;
+    const rest: Pick<Active, 'phase' | 'endsAt' | 'restStartedAt' | 'restingEx' | 'restingSet' | 'restTotalMs'> = !next.finished && (running || restMs > 0)
+        ? {
+            phase: 'rest',
+            endsAt: running ? (a.endsAt as number) : now + restMs,
+            restStartedAt: running ? (a.restStartedAt as number) : now,
+            restingEx: running ? a.restingEx ?? a.ex : a.ex,
+            restingSet: running ? a.restingSet ?? a.set : a.set,
+            restTotalMs: running
+                ? a.restTotalMs ?? Math.max(0, (a.endsAt as number) - (a.restStartedAt as number))
+                : restMs,
+        }
+        : { phase: 'ready', endsAt: null, restStartedAt: null, restingEx: null, restingSet: null, restTotalMs: null };
     return {
         active: {
             ...a,
             session: { ...a.session, entries },
             ex: next.ex,
             set: next.set,
-            phase: resting ? 'rest' : 'ready',
-            endsAt: resting ? a.endsAt : null,
-            restStartedAt: resting ? a.restStartedAt ?? null : null,
-            restingEx: resting ? a.restingEx ?? null : null,
-            restingSet: resting ? a.restingSet ?? null : null,
+            ...rest,
             setStartedAt: null,
             setFinishedAt: null,
+            setPausedAt: null,
+            setEndsAt: null,
             draft: null,
             pausedLeft: null,
+            summaryAt: null,
         },
         set: written,
         duplicate: false,
@@ -363,17 +399,21 @@ export function logSetFast(a: Active, now: number, patch: SetPatch = {}): SetWri
         ...settled,
         restStartedAt: now,
         endsAt: now + restSecondsOf(settled) * 1000,
+        restTotalMs: Math.max(0, restSecondsOf(settled)) * 1000,
         restingEx: settled.ex,
         restingSet: settled.set,
+        summaryAt: null,
     };
     /* The write path the screen happens to choose must not be what decides
        whether a set can be measured. A set the person started and finished carries
        both stamps on the running session, so the one-tap write keeps them; a set
        nobody started carries none, and stays «غير مقاس» as before. */
-    return writeSet(withRest, now, patch, {
-        startedAt: withRest.setStartedAt ?? null,
-        finishedAt: withRest.setFinishedAt ?? null,
-    });
+    /* A set that is still running when the one tap lands is finished at the tap:
+       that is the moment the person said the set was over. A paused set is
+       finished when it was paused, because the pause is not work. */
+    const startedAt = withRest.setStartedAt ?? null;
+    const finishedAt = startedAt === null ? null : withRest.setPausedAt ?? withRest.setFinishedAt ?? now;
+    return writeSet(withRest, now, patch, { startedAt, finishedAt });
 }
 
 /** The rest is over, or the person skipped it: the rest taken is written onto
@@ -393,10 +433,23 @@ export function settleExpiredRest(a: Active, now: number): Active {
 }
 
 /** «+30 ثانية»: pushes the deadline out, so the rest taken can grow past the
- *  original one. */
+ *  original one. The total the ring is drawn against grows with it. */
 export function extendRest(a: Active, now: number, ms = 30_000): Active {
     if (a.endsAt === null || a.endsAt === undefined) return a;
-    return { ...a, endsAt: Math.max(a.endsAt, now) + ms };
+    const endsAt = Math.max(a.endsAt, now) + ms;
+    const total = a.restTotalMs ?? (a.restStartedAt !== null && a.restStartedAt !== undefined ? a.endsAt - a.restStartedAt : 0);
+    return { ...a, endsAt, restTotalMs: Math.max(0, total) + ms };
+}
+
+/** «عدّل الراحة»: the rest that is running gets a new length. The number is what
+ *  is left, counted from now, and the total the ring is drawn against becomes the
+ *  time already taken plus what is left, so the arc never jumps backwards. A rest
+ *  set to zero ends now rather than in the past. */
+export function setRestNow(a: Active, now: number, seconds: number): Active {
+    if (a.restStartedAt === null || a.restStartedAt === undefined) return a;
+    const remaining = Math.max(0, Math.round(seconds)) * 1000;
+    const elapsed = Math.max(0, now - a.restStartedAt);
+    return { ...a, endsAt: now + remaining, restTotalMs: elapsed + remaining };
 }
 
 /** «تراجع عن التسجيل الأخير»: takes the last recorded set back out of the log and
@@ -409,33 +462,50 @@ export function extendRest(a: Active, now: number, ms = 30_000): Active {
  *  numbers instead of the ones that were just taken away. */
 export function undoLastSet(a: Active, restore?: SetDraft | null): Active {
     const entries = a.session.entries.map((e) => ({ ...e, sets: e.sets.map((s) => ({ ...s })) }));
-    for (let i = entries.length - 1; i >= 0; i -= 1) {
-        for (let k = entries[i].sets.length - 1; k >= 0; k -= 1) {
+    /* The set to take back is the one written last, by its own stamp, not the last
+       one in the list. An exercise that was moved, swapped or skipped sits
+       somewhere else in the session, and undoing by position would take a set off
+       another exercise. A snapshot with no stamps falls back to the latest
+       position. */
+    let target: { i: number; k: number; at: number } | null = null;
+    for (let i = 0; i < entries.length; i += 1) {
+        for (let k = 0; k < entries[i].sets.length; k += 1) {
             const set = entries[i].sets[k];
             if (!set.done) continue;
-            entries[i].sets[k] = { reps: set.reps, weight: set.weight, rir: set.rir, at: 0, done: false, kind: set.kind };
-            return {
-                ...a,
-                session: { ...a.session, entries },
-                ex: i,
-                set: k,
-                phase: 'ready',
-                endsAt: null,
-                restStartedAt: null,
-                restingEx: null,
-                restingSet: null,
-                pausedLeft: null,
-                setStartedAt: null,
-                setFinishedAt: null,
-                /* The numbers that were just taken back go into the inputs, so the
-                   person is on the same set with the same weight and reps. */
-                draft: restore ?? null,
-            };
+            const at = typeof set.at === 'number' ? set.at : 0;
+            if (!target || at > target.at || (at === target.at && (i > target.i || (i === target.i && k > target.k)))) {
+                target = { i, k, at };
+            }
         }
     }
-    /* Nothing is recorded: the state is handed back untouched, so the caller can
-       tell that there was nothing to undo and skip the write. */
-    return a;
+    if (!target) {
+        /* Nothing is recorded: the state is handed back untouched, so the caller
+           can tell that there was nothing to undo and skip the write. */
+        return a;
+    }
+    const set = entries[target.i].sets[target.k];
+    entries[target.i].sets[target.k] = { reps: set.reps, weight: set.weight, rir: set.rir, at: 0, done: false, kind: set.kind };
+    return {
+        ...a,
+        session: { ...a.session, entries },
+        ex: target.i,
+        set: target.k,
+        phase: 'ready',
+        endsAt: null,
+        restStartedAt: null,
+        restingEx: null,
+        restingSet: null,
+        restTotalMs: null,
+        pausedLeft: null,
+        setStartedAt: null,
+        setFinishedAt: null,
+        setPausedAt: null,
+        setEndsAt: null,
+        summaryAt: null,
+        /* The numbers that were just taken back go into the inputs, so the person
+           is on the same set with the same weight and reps. */
+        draft: restore ?? null,
+    };
 }
 
 /** «وقّف المؤقت»: the set's clock stops, and the fact that it stopped is part of the
@@ -476,21 +546,42 @@ export function resumeTimer(a: Active, now: number): Active {
 }
 
 /** Everything the screen renders, derived from `now` and nothing else. */
+export type SessionStage = 'ready' | 'work' | 'rest' | 'summary';
+
+/** Which of the four stages the session is in. `confirm` is the end of a set, not
+ *  a stage of its own: the person is still recording that set. */
+export function stageOf(a: Active): SessionStage {
+    if (a.summaryAt !== null && a.summaryAt !== undefined) return 'summary';
+    if (a.phase === 'rest') return 'rest';
+    if (a.phase === 'work' || a.phase === 'confirm') return 'work';
+    return 'ready';
+}
+
+/** Everything the screen renders, derived from `now` and nothing else. */
 export function viewOf(a: Active, now: number): SessionView {
     const current = currentSet(a);
     const entry = entryAt(a, a.ex);
     const set = current?.set;
     const measured = a.setStartedAt !== null && a.setStartedAt !== undefined;
+    const paused = a.setPausedAt !== null && a.setPausedAt !== undefined;
+    /* A paused set's clock is read at the moment it stopped: the elapsed time the
+       screen shows and the duration the log keeps are the same number. */
+    const clockNow = paused ? (a.setPausedAt as number) : now;
     const elapsedSetMs = !measured
         ? null
         : a.phase === 'confirm' && a.setFinishedAt !== null && a.setFinishedAt !== undefined
             ? Math.max(0, a.setFinishedAt - (a.setStartedAt as number))
             : a.phase === 'work'
-                ? Math.max(0, now - (a.setStartedAt as number))
+                ? Math.max(0, clockNow - (a.setStartedAt as number))
                 : null;
     const hasDeadline = a.endsAt !== null && a.endsAt !== undefined;
+    const setDeadline = a.setEndsAt !== null && a.setEndsAt !== undefined ? a.setEndsAt : null;
+    const restTotalMs = a.restTotalMs ?? (hasDeadline && a.restStartedAt !== null && a.restStartedAt !== undefined
+        ? Math.max(0, (a.endsAt as number) - a.restStartedAt)
+        : 0);
     return {
         phase: a.phase,
+        stage: stageOf(a),
         ex: a.ex,
         set: a.set,
         setNumber: a.set + 1,
@@ -498,9 +589,13 @@ export function viewOf(a: Active, now: number): SessionView {
         kind: set ? set.kind : 'work',
         lastSet: positionAfter(a).finished,
         elapsedSetMs,
+        paused,
+        setRemainingMs: setDeadline !== null ? Math.max(0, setDeadline - now) : 0,
+        setExpired: setDeadline !== null && now >= setDeadline,
         restRemainingMs: hasDeadline ? Math.max(0, (a.endsAt as number) - now) : 0,
         restExpired: hasDeadline && now >= (a.endsAt as number),
         restTakenMs: restTakenMs(a.restStartedAt, a.endsAt, now),
+        restTotalMs,
         measured,
     };
 }
@@ -579,4 +674,43 @@ export function summaryOf(session: Session, end: number): SessionSummary {
 export function setLabel(a: Active): { number: number; count: number } {
     const entry = entryAt(a, a.ex);
     return { number: clamp(a.set + 1, 1, Math.max(1, entry ? entry.sets.length : 1)), count: entry ? entry.sets.length : 0 };
+}
+
+/** The rest the state holds is settled now, on the same rule every other
+ *  transition uses: the time taken is written onto the set it followed, up to
+ *  its deadline. Exported so a screen can settle a rest it found expired. */
+export function settleRestAt(a: Active, now: number): Active {
+    return settleRest(a, now);
+}
+
+/** «ملخص الحصة»: the fourth stage. A rest is settled first, so its time is
+ *  written onto its set, and a running set's clock is stopped rather than left
+ *  to grow while nobody is training. A set that is still being confirmed is not
+ *  abandoned by a summary: the call changes nothing, and the screen keeps asking
+ *  for the numbers. */
+export function openSummary(a: Active, now: number): Active {
+    if (!a.session.entries.length) return a;
+    if (a.phase === 'confirm') return a;
+    if (a.summaryAt !== null && a.summaryAt !== undefined) return a;
+    const settled = settleRest(a, now);
+    return {
+        ...settled,
+        phase: 'ready',
+        summaryAt: now,
+        endsAt: null,
+        pausedLeft: null,
+        setPausedAt: settled.phase === 'work' ? now : settled.setPausedAt ?? null,
+    };
+}
+
+/** Back from the summary to the set the person was on. The set's clock stays
+ *  stopped: it is resumed by «كمّل المؤقت», not by closing a sheet. */
+export function closeSummary(a: Active): Active {
+    if (a.summaryAt === null || a.summaryAt === undefined) return a;
+    return { ...a, summaryAt: null };
+}
+
+/** True when the summary is open. */
+export function summaryOpen(a: Active): boolean {
+    return a.summaryAt !== null && a.summaryAt !== undefined;
 }

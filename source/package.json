@@ -21,13 +21,14 @@
         "check:upgrade": "node scripts/upgrade-storage.mjs --old main --new ..",
         "check:unused": "tsc --noEmit --noUnusedLocals --noUnusedParameters",
         "serve": "node scripts/serve.mjs",
-        "verify": "npm run typecheck && npm test && npm run build && npm run check:bundle",
+        "verify": "npm run typecheck && npm test && npm run build && npm run check:bundle && npm run check:focus",
         "db:test": "node scripts/db-test.mjs",
         "db:test:pg": "node scripts/db-test-pg.mjs",
         "test:stack": "node scripts/auth-stack-test.mjs",
         "test:hosted": "node scripts/hosted-stack-test.mjs",
         "test:e2e:sync:hosted": "node scripts/e2e-sync-hosted.mjs",
-        "test:e2e:google": "node scripts/e2e-oauth.mjs"
+        "test:e2e:google": "node scripts/e2e-oauth.mjs",
+        "check:focus": "node scripts/check-focus-gate.mjs"
     },
     "dependencies": {
         "react": "18.3.1",

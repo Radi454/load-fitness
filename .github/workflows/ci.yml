@@ -40,6 +40,8 @@ jobs:
       - run: npm run build
       - name: shipped bundle carries no development-only code
         run: npm run check:bundle
+      - name: the focus screen is in the preview build and absent from production
+        run: npm run check:focus
 
   e2e:
     name: acceptance tests in Chrome

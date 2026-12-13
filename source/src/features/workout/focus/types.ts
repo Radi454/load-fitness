@@ -8,7 +8,9 @@ export type FocusTarget =
 export type FocusSet = {
     id: string;
     name: string;
+    /** Zero-based persistence index. `number` is the human-facing position. */
     index: number;
+    number: number;
     total: number;
     warmup: boolean;
     target: FocusTarget;
@@ -45,8 +47,10 @@ export type FocusSummary = {
     workSets: number;
     warmupSets: number;
     skipped: number;
+    /** Elapsed session time across its first and last recorded timestamps. */
     totalSeconds: number;
-    workSeconds: number;
+    /** Omit unless timing was on and at least one set was measured. */
+    workSeconds?: number;
     restSeconds: number;
     sets: readonly { id: string; exercise: string; warmup: boolean; target: FocusTarget }[];
     records: readonly { id: string; exercise: string; detail: string }[];
@@ -59,6 +63,8 @@ export type FocusPrefs = {
     supportsVibration: boolean;
     supportsKeepAwake: boolean;
 };
+
+export type FocusReceipt = { target: FocusTarget; canUndo: boolean };
 
 type Shared = {
     lang: Lang;
@@ -79,10 +85,10 @@ type Shared = {
 };
 
 export type FocusView = Shared & (
-    | { phase: 'ready'; primary: 'start' | 'log'; set: FocusSet; previous?: FocusTarget; usingDefaults?: boolean }
+    | { phase: 'ready'; primary: 'start' | 'log'; set: FocusSet; previous?: FocusTarget; usingDefaults?: boolean; receipt?: FocusReceipt | null }
     | { phase: 'work'; set: FocusSet; elapsedSeconds: number; paused: boolean; rir: number | null }
     | { phase: 'rest'; next?: FocusSet; remainingSeconds: number; durationSeconds: number;
-        receipt?: { target: FocusTarget; canUndo: boolean } }
+        receipt?: FocusReceipt | null }
     | { phase: 'summary'; summary: FocusSummary }
 );
 

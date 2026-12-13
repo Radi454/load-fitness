@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { Lang, Unit } from '../../../lib/types';
 import { arCount, clockText, focusCopy, progressLabel, setLabel, type FocusCopy } from './copy';
-import type { FocusCommand, FocusSet, FocusSummary, FocusTarget, FocusView } from './types';
+import type { FocusCommand, FocusReceipt, FocusSet, FocusSummary, FocusTarget, FocusView } from './types';
 
 type Send = (command: FocusCommand) => void;
 type Panel = 'technique' | 'plan' | 'rest' | 'shorten' | 'prefs' | 'swaps' | 'skip' | 'exit';
@@ -97,13 +97,19 @@ function TargetEditor({ set, unit, t, disabled, onChange }: { set: FocusSet; uni
 }
 
 function SetMeta({ set, lang, t }: { set: FocusSet; lang: Lang; t: FocusCopy }) {
-    return <div className="lf-set-meta"><span className="lf-set-tag" data-warmup={set.warmup || undefined}>{set.warmup ? t.warmup : t.workSet}</span><span>{setLabel(lang, set.index, set.total)}</span></div>;
+    return <div className="lf-set-meta"><span className="lf-set-tag" data-warmup={set.warmup || undefined}>{set.warmup ? t.warmup : t.workSet}</span><span>{setLabel(lang, set.number, set.total)}</span></div>;
 }
 
 function TargetText({ target, unit, t }: { target: FocusTarget; unit: Unit; t: FocusCopy }) {
     if (target.kind === 'weighted') return <span className="lf-target-text" dir="ltr"><bdi dir="ltr">{target.weight} <bdi>{t[unit]}</bdi></bdi><span>×</span><bdi>{target.reps}</bdi></span>;
     if (target.kind === 'timed') return <span className="lf-target-text" dir="ltr"><bdi>{target.seconds}</bdi><bdi>{t.sec}</bdi></span>;
     return <span className="lf-target-text"><span>{t.body}</span><span>·</span><bdi>{target.reps}</bdi></span>;
+}
+
+function Receipt({ data, unit, t, busy, undo }: { data?: FocusReceipt | null; unit: Unit; t: FocusCopy; busy?: boolean; undo: () => void }) {
+    if (!data) return null;
+    return <div className="lf-receipt"><span role="status"><Icon name="check" size={16}/>{t.setSaved} <TargetText target={data.target} unit={unit} t={t} /></span>
+        {data.canUndo && <button type="button" className="lf-link" disabled={busy} onClick={undo}>{t.undo}</button>}</div>;
 }
 
 function Technique({ data, t }: { data: FocusView['technique']; t: FocusCopy }) {
@@ -128,7 +134,7 @@ function Summary({ data, lang, unit, t }: { data: FocusSummary; lang: Lang; unit
                 {numeral == null ? <strong>{text}</strong> : <><bdi>{numeral}</bdi><span>{text}</span></>}
             </li>;
         })}</ul>
-        <section className="lf-card lf-breakdown" aria-label={t.timeSplit}>{splits.map(([label, value]) => <div key={label}><span>{label}</span><b dir="ltr">{clockText(value)}</b></div>)}</section>
+        <section className="lf-card lf-breakdown" aria-label={t.timeSplit}>{splits.map(([label, value]) => value !== undefined && <div key={label}><span>{label}</span><b dir="ltr">{clockText(value)}</b></div>)}</section>
         <details className="lf-disclosure"><summary>{t.logged}</summary><div>{data.sets.length === 0 ? <p>{t.noSets}</p> : <ul className="lf-plain-list">
             {data.sets.map(set => <li key={set.id}><span>{set.exercise}<small>{set.warmup ? t.warmup : t.workSet}</small></span><TargetText target={set.target} unit={unit} t={t} /></li>)}
         </ul>}</div></details>
@@ -191,6 +197,7 @@ export function FocusSession({ view, send }: { view: FocusView; send: Send }) {
                         <span>{t.last}<TargetText target={view.previous} unit={unit} t={t} /></span><b>{t.useLast}</b>
                     </button> : view.usingDefaults ? <p className="lf-note">{t.defaults}</p> : null}
                 </div>
+                <Receipt data={view.receipt} unit={unit} t={t} busy={busy} undo={() => send({ type: 'undo' })}/>
             </>}
             {phase === 'work' && <>
                 <Clock seconds={view.elapsedSeconds} caption={view.paused ? t.paused : t.workClock} progress={view.set.target.kind === 'timed' ? view.elapsedSeconds / view.set.target.seconds : 1} />
@@ -215,8 +222,7 @@ export function FocusSession({ view, send }: { view: FocusView; send: Send }) {
                     <SetMeta set={view.next} lang={lang} t={t} />
                     {editNext && <TargetEditor key={view.next.id} set={view.next} unit={unit} t={t} disabled={busy} onChange={edit}/>}</section>
                     : <p className="lf-note lf-final-note">{t.finalRest}</p>}
-                {view.receipt && <div className="lf-receipt"><span role="status"><Icon name="check" size={16}/>{t.setSaved} <TargetText target={view.receipt.target} unit={unit} t={t} /></span>
-                    {view.receipt.canUndo && <button type="button" className="lf-link" disabled={busy} onClick={() => send({ type: 'undo' })}>{t.undo}</button>}</div>}
+                <Receipt data={view.receipt} unit={unit} t={t} busy={busy} undo={() => send({ type: 'undo' })}/>
             </>}
             {phase === 'summary' && <>
                 <Clock seconds={view.summary.totalSeconds} caption={t.doneClock} progress={1} complete />
@@ -240,7 +246,7 @@ export function FocusSession({ view, send }: { view: FocusView; send: Send }) {
             {panel === 'technique' && <Technique data={view.technique} t={t} />}
             {panel === 'exit' && <>
                 <p>{t.exitNote}</p>
-                <div className="lf-actions"><button type="button" onClick={close}>{t.stay}</button><button type="button" disabled={busy} onClick={() => { setPanel(null); send({ type: 'exit' }); }}>{t.back}</button></div>
+                <div className="lf-actions"><button type="button" onClick={close}>{t.stay}</button><button type="button" disabled={busy} onClick={() => { send({ type: 'exit' }); setPanel(null); }}>{t.back}</button></div>
             </>}
             {panel === 'plan' && <>
                 <ul className="lf-plan">{view.plan.map((row, index) => <li key={row.id} className="lf-card" data-status={row.status}>

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { IDBFactory } from 'fake-indexeddb';
 import { deleteUnit, mergePulled, sessionUnit, SyncClient } from '../src/lib/sync/app';
-import { openLocalDb, readOutbox } from '../src/lib/sync/local';
+import { openLocalDb, readOutbox, readRows } from '../src/lib/sync/local';
 import { emptySnapshot } from '../src/lib/storage';
 import { summaryOf } from '../src/lib/session-state';
 import type { Session, Snapshot } from '../src/lib/types';
@@ -310,6 +310,82 @@ test('deleting a session the account never received queues nothing', async () =>
     const queued = await client.deleteSession(finished().id);
     assert.match(queued, /^[0-9a-f-]{36}$/);
     assert.deepEqual((await readOutbox(db, 'pending')).map((o) => o.kind), ['insert', 'delete']);
+});
+
+test('a session the app named itself is deleted, not silently kept', async () => {
+    /* The app names its sessions `s-<time>-<random>` and the account keys them by a
+       uuid derived from that id. The delete compared the app's id with the row id,
+       which only matched for a session that already carried a uuid: for every session
+       the app named itself the comparison failed, nothing was queued, and the next
+       pull brought the session back. The id here is the shape the app actually
+       writes, not a uuid, so this fails if the two spellings are compared again. */
+    const factory = new IDBFactory();
+    const appId = 's-mbk3z1-a1b2';
+    const { fetchImpl } = fakeServer([[], [], []]);
+    const client = new SyncClient(config, factory, fetchImpl);
+    await client.enqueueSession(finished({ id: appId }));
+
+    const opId = await client.deleteSession(appId);
+    assert.match(opId, /^[0-9a-f-]{36}$/, 'the delete was queued');
+
+    const db = await openLocalDb(factory, 'test', USER);
+    const queued = await readOutbox(db, 'pending');
+    assert.deepEqual(queued.map((o) => o.kind), ['insert', 'delete']);
+    const deleteOp = queued.find((o) => o.kind === 'delete');
+    assert.equal(deleteOp?.row_id, sessionUnit(finished({ id: appId }))?.op.row_id, 'it names the row the upload made');
+    assert.notEqual(deleteOp?.row_id, appId, 'the row id is the derived uuid, not the app id');
+});
+
+test('erasing the log deletes every session the account holds, and leaves no row to pull back', async () => {
+    /* The reported defect: "Erase training data" emptied the local snapshot and the
+       sessions came straight back from sync, because the account's own rows were still
+       in the local store and every one of them was a session the next pull added. */
+    const factory = new IDBFactory();
+    const first = finished({ id: 's-mbk3z1-a1b2' });
+    const second = finished({ id: 's-mbk3z1-c3d4', name: 'Pull' });
+    const { fetchImpl } = fakeServer([[], [], [], []]);
+    const client = new SyncClient(config, factory, fetchImpl);
+    await client.enqueueSession(first);
+    await client.enqueueSession(second);
+
+    const cleared = await client.clearSessions();
+    assert.equal(cleared.sessions, 2);
+    assert.equal(cleared.queued, 2, 'one tombstone per session row');
+
+    const db = await openLocalDb(factory, 'test', USER);
+    const queued = await readOutbox(db, 'pending');
+    assert.deepEqual(queued.map((o) => o.kind), ['insert', 'insert', 'delete', 'delete']);
+    const deleted = new Set(queued.filter((o) => o.kind === 'delete').map((o) => o.row_id));
+    assert.deepEqual(
+        deleted,
+        new Set([sessionUnit(first)?.op.row_id, sessionUnit(second)?.op.row_id]),
+        'the deletes name the rows the uploads made',
+    );
+
+    assert.equal((await readRows(db, 'workout_sessions')).length, 0, 'no session row is left to pull back');
+    assert.equal((await readRows(db, 'workout_entries')).length, 0);
+    assert.equal((await readRows(db, 'workout_sets')).length, 0);
+
+    assert.deepEqual(new Set(await client.deletingRows()), deleted, 'the pending deletes are reported to the merge');
+});
+
+test('a pull that still carries a session the person erased does not put it back', () => {
+    const session = finished({ id: 's-mbk3z1-a1b2' });
+    const rowId = sessionUnit(session)?.op.row_id as string;
+    const rows = rowsFor(session, rowId);
+
+    /* Without the pending deletes the pull adds it: that is the defect, kept here so
+       the fix cannot pass on a pull that would have added nothing anyway. */
+    assert.equal(mergePulled(snapshotOf([]), rows).added, 1);
+
+    const erased = mergePulled(snapshotOf([]), rows, [rowId]);
+    assert.equal(erased.added, 0, 'the erase stands');
+    assert.equal(erased.next.sessions.length, 0);
+
+    /* A copy that is somehow still on screen goes too, under either id. */
+    const shown = mergePulled(snapshotOf([{ ...session, id: rowId }]), rows, [rowId]);
+    assert.equal(shown.removed, 1);
+    assert.equal(shown.next.sessions.length, 0);
 });
 
 /* ---------------- what gym mode adds to a session, and what it does not ---------------- */

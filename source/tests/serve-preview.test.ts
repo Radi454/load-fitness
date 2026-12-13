@@ -15,10 +15,13 @@ import { stageSite } from '../scripts/serve-preview.mjs';
 async function fixture() {
     const root = await mkdtemp(path.join(os.tmpdir(), 'load-stage-'));
     await mkdir(path.join(root, 'assets'), { recursive: true });
+    await mkdir(path.join(root, 'icons'), { recursive: true });
     await mkdir(path.join(root, 'data', 'nutrition', '2026.12.8', 'foods'), { recursive: true });
     await writeFile(path.join(root, 'index.html'), '<html><script src="assets/app.abc123def456.js"></script></html>');
     await writeFile(path.join(root, 'sw.js'), '/* worker */\n');
     await writeFile(path.join(root, 'assets', 'app.abc123def456.js'), '/* app */\n');
+    await writeFile(path.join(root, 'site.webmanifest'), '{"name":"ONE MORE","icons":[{"src":"./icons/icon-192.png"}]}');
+    await writeFile(path.join(root, 'icons', 'icon-192.png'), 'fixture icon');
     await writeFile(path.join(root, 'data', 'nutrition', 'manifest.json'), '{"releaseId":"2026.12.8"}');
     await writeFile(path.join(root, 'data', 'nutrition', '2026.12.8', 'foods', '00.json'), '{"releaseId":"2026.12.8","foods":{}}');
     return { root, site: path.join(root, '.tmp', 'site') };
@@ -42,4 +45,17 @@ test('the staged preview carries the nutrition catalog the app reads', async () 
     assert.ok(existsSync(path.join(site, 'index.html')));
     assert.ok(existsSync(path.join(site, 'load-fitness-preview', 'sw.js')));
     assert.ok(existsSync(path.join(site, 'load-fitness-preview', 'assets', 'app.abc123def456.js')));
+});
+
+test('both preview URLs resolve the install manifest, icon, worker, and bundle', async () => {
+    const { root, site } = await fixture();
+    await stageSite(site, { from: root });
+
+    for (const served of [site, path.join(site, 'load-fitness-preview')]) {
+        const manifest = JSON.parse(await readFile(path.join(served, 'site.webmanifest'), 'utf8'));
+        assert.equal(manifest.name, 'ONE MORE');
+        assert.equal(await readFile(path.join(served, manifest.icons[0].src), 'utf8'), 'fixture icon');
+        assert.ok(existsSync(path.join(served, 'sw.js')));
+        assert.ok(existsSync(path.join(served, 'assets', 'app.abc123def456.js')));
+    }
 });

@@ -94,7 +94,7 @@ export function useSession(options: UseSessionOptions = {}): { state: SessionSta
             sessions: db.sessions,
             now,
             saving: db.saving,
-            error: db.writeError,
+            error: db.writeError === 'start' ? null : db.writeError,
         }) : null),
         [active, db.settings, db.sessions, db.saving, db.writeError, now],
     );

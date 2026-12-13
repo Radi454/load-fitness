@@ -38,7 +38,7 @@ export function useFocusSession(): FocusSession {
             settings: db.settings,
             history: db.sessions,
             saving: db.saving,
-            error: db.writeError === 'set' ? notSaved(lang) : db.writeError ? notSaved(lang) : null,
+            error: state.error ? notSaved(lang) : null,
             shortening: shortening ? shortening.view : null,
             swaps: swapRow !== null && rowEntry
                 ? { rowId: rowIdOf(swapRow, rowEntry.exId), choices: swapChoices(rowEntry.exId, db.settings, lang) }
@@ -46,7 +46,7 @@ export function useFocusSession(): FocusSession {
             supportsVibration: typeof navigator !== 'undefined' && 'vibrate' in navigator,
             supportsKeepAwake: typeof navigator !== 'undefined' && 'wakeLock' in navigator,
         });
-    }, [state, active, db.settings, db.sessions, db.saving, db.writeError, shortening, swapRow, lang, unit]);
+    }, [state, active, db.settings, db.sessions, db.saving, shortening, swapRow, lang, unit]);
 
     const send = useCallback((command: FocusCommand) => {
         const stage = state ? state.stage : null;

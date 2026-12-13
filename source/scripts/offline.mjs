@@ -42,6 +42,7 @@ const SHOTS = process.env.SHOT_DIR || path.join(tmpdir(), 'load-shots');
 
 const CATALOG_FIXTURE = path.join(sourceDir, 'tests/fixtures/nutrition-catalog/data/nutrition');
 const CATALOG_DIR = process.env.CATALOG_DIR || CATALOG_FIXTURE;
+const UPDATE_READY = 'A new version of ONE MORE is ready';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -404,8 +405,7 @@ async function runOnce(basePath, tag) {
         });
 
         await check('first visit: nothing is offered as an update, because nothing is waiting', async () => {
-            const text = await tab.evaluate('return document.body.innerText;');
-            if (text.includes('A new version of LOAD is ready')) throw new Error('an update banner appeared on a first visit');
+            if (await bannerWith(tab.evaluate, UPDATE_READY)) throw new Error('an update banner appeared on a first visit');
             return 'no banner';
         });
 
@@ -564,7 +564,7 @@ async function runOnce(basePath, tag) {
                 await reg.update();
                 return true;
             `);
-            await poll(() => tab.evaluate("return document.body.innerText.includes('A new version of LOAD is ready');"),
+            await poll(() => bannerWith(tab.evaluate, UPDATE_READY),
                 60000, 'the update banner');
             const after = await tab.evaluate(`
                 const reg = await navigator.serviceWorker.getRegistration();
@@ -711,7 +711,7 @@ async function runOnce(basePath, tag) {
    say on screen that it is a saved copy, retry the document behind the scenes,
    and land the deployed build when it arrives. Each case runs in its own browser,
    so the cache it opens from is exactly the build the warm visit put there. */
-const SAVED_COPY = 'saved copy of LOAD';
+const SAVED_COPY = 'saved copy of ONE MORE';
 
 const savedCopyLine = (evaluate) => evaluate(`
     const line = Array.from(document.querySelectorAll('.ld-banner'))

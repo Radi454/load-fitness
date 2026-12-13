@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { appReady, emptySnapshot, seed, shot } from './load-helpers';
+import { appReady, emptySnapshot, readSnapshot, seed, shot } from './load-helpers';
+import { clearRefusals, installWriteProbe, readProbe, refuseWriteCarrying, writesSettled } from './write-probe';
 
 /* The interval session, end to end on the preview build: the door on اليوم, the
  * three running phases, and a summary that carries no weight and no reps.
@@ -16,6 +17,26 @@ const snapshot = (lang: 'ar' | 'en' = 'ar') => {
     const base = emptySnapshot();
     return { ...base, settings: { ...base.settings, lang, onboarded: true, measureSetTime: true } };
 };
+
+test('an interval opens only after its start is saved', async ({ page }) => {
+    await installWriteProbe(page);
+    await seed(page, snapshot('en'));
+    await appReady(page);
+    await writesSettled(page);
+
+    await refuseWriteCarrying(page, (stored) => stored?.active?.session?.mode === 'interval');
+    const door = page.getByRole('button', { name: 'Intervals', exact: true });
+    await door.click();
+    await expect.poll(async () => (await readProbe(page)).failWhenHits).toBeGreaterThan(0);
+    await expect(door).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: 'could not be started' })).toBeVisible();
+    expect((await readSnapshot(page))?.active).toBeNull();
+
+    await clearRefusals(page);
+    await door.click();
+    await expect(page.locator(FOCUS)).toHaveAttribute('data-phase', 'ready');
+    expect((await readSnapshot(page))?.active?.session?.mode).toBe('interval');
+});
 
 test('the interval door opens a ready screen named after what the person is about to do', async ({ page }) => {
     await seed(page, snapshot('ar'));

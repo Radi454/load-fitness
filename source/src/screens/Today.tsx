@@ -35,7 +35,7 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
        of what the person is about to do. Tabata is only the starting plan; the ready
        screen edits it before the first round. Preview build only: production keeps
        the card exactly as it is. */
-    const startIntervals = () => {
+    const startIntervals = async () => {
         /* Only a movement that is cardio or timed can name an interval session. When
            the suggestion has neither, the session is called what it is — «فترات» —
            instead of borrowing a bench press it will never ask anyone to do. */
@@ -43,12 +43,12 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
             const ex = EX_BY_ID[e.exId];
             return !!ex && (ex.group === 'cardio' || ex.unit === 'sec');
         });
-        void db.startInterval({
+        const started = await db.startInterval({
             plan: INTERVAL_PRESETS.tabata,
             name: intervalTitleName(sessionEntries, lang, t('intervalMode'), (id: string) => EX_BY_ID[id]),
             exId: timed?.exId ?? 'cardio-bike',
         });
-        go('session');
+        if (started) go('session');
     };
 
     const plan = db.settings.planId ? PROGRAM_BY_ID[db.settings.planId] : null;

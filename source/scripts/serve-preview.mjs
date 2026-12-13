@@ -3,11 +3,8 @@
    do (the preview's storage names are chosen from it as well as from the build).
      node scripts/serve-preview.mjs   ->  http://127.0.0.1:8080/load-fitness-preview/
 
-   The staged tree is the published site, file for file: the page, the worker, the
-   hashed assets and the nutrition catalog. The catalog is not optional. The app
-   reads it from `data/nutrition/` next to the page it loaded, so a stage without it
-   serves a preview where every food search answers 404 while the page looks
-   perfectly healthy - which is what a reviewer would have been looking at. */
+   Keep the page and its relative dependencies at both URLs so the service worker,
+   nutrition catalog, and install identity behave as they do on the published site. */
 import { cp, mkdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,27 +23,14 @@ const CATALOG = path.join('data', 'nutrition');
  * starting a server to find out what was copied.
  */
 export async function stageSite(site, { from = repoDir } = {}) {
-    const page = path.join(from, 'index.html');
-    const worker = path.join(from, 'sw.js');
-    const assets = path.join(from, 'assets');
-    const catalog = path.join(from, CATALOG);
-
     await rm(site, { recursive: true, force: true });
-    await mkdir(path.join(site, 'load-fitness-preview'), { recursive: true });
-    await cp(page, path.join(site, 'load-fitness-preview', 'index.html'));
-    /* The worker is part of the build and the app registers it at ./sw.js from the
-       preview path. Without this copy the registration 404s, navigator.serviceWorker
-       .ready never resolves, and every spec that waits for the worker to be active dies
-       in its own setup: that is how the two cold-reopen meal tests failed in CI while
-       passing against the published preview, where the file is served. */
-    await cp(worker, path.join(site, 'load-fitness-preview', 'sw.js'));
-    await cp(assets, path.join(site, 'load-fitness-preview', 'assets'), { recursive: true });
-    /* The catalog, at the path the page under the preview reads it from, and at the
-       root for the same reason the page is copied there: the two serve paths must
-       answer the same site. */
-    await cp(catalog, path.join(site, 'load-fitness-preview', CATALOG), { recursive: true });
-    await cp(catalog, path.join(site, CATALOG), { recursive: true });
-    await cp(page, path.join(site, 'index.html'));
+    const entries = ['index.html', 'sw.js', 'site.webmanifest', 'icons', 'assets', CATALOG];
+    for (const destination of [site, path.join(site, 'load-fitness-preview')]) {
+        await mkdir(destination, { recursive: true });
+        for (const entry of entries) {
+            await cp(path.join(from, entry), path.join(destination, entry), { recursive: true });
+        }
+    }
 }
 
 if (process.argv[1] && process.argv[1].endsWith('serve-preview.mjs')) {

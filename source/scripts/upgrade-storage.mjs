@@ -116,7 +116,7 @@ async function copyBuild(from, to) {
     await mkdir(to, { recursive: true });
     await cp(path.join(from, 'index.html'), path.join(to, 'index.html'));
     await cp(path.join(from, 'assets'), path.join(to, 'assets'), { recursive: true });
-    for (const extra of ['sw.js', 'data', '.nojekyll']) {
+    for (const extra of ['sw.js', 'data', 'site.webmanifest', 'icons', '.nojekyll']) {
         const source = path.join(from, extra);
         if (existsSync(source)) await cp(source, path.join(to, extra), { recursive: true });
     }
@@ -264,8 +264,13 @@ async function main() {
         await buildFromRef(NEW, newBuild);
         say(`new build: git ${NEW} (${short})`);
     }
-    say(`  old artifact: ${await artifact(oldBuild)}`);
-    say(`  new artifact: ${await artifact(newBuild)}`);
+    const oldBundle = await artifact(oldBuild);
+    const newBundle = await artifact(newBuild);
+    if (oldBundle === 'unknown' || newBundle === 'unknown' || oldBundle === newBundle) {
+        throw new Error(`the upgrade check needs two distinct application bundles (${oldBundle} → ${newBundle})`);
+    }
+    say(`  old artifact: ${oldBundle}`);
+    say(`  new artifact: ${newBundle}`);
     say(`path served to both: /${PATH_NAME}/`);
     say();
 
@@ -342,10 +347,16 @@ async function main() {
     /* ---- phase 2: the new build over the same device ---- */
     say('\n== phase 2: the new build, same origin, same path, same profile ==');
     await copyBuild(newBuild, served);
-    say(`  served files swapped for ${await artifact(newBuild)}`);
+    say(`  served files swapped for ${newBundle}`);
     await page.reload({ waitUntil: 'load' });
     await poll(async () => (await page.locator('.ld-app').count()) > 0 && (await page.locator('.ld-boot').count()) === 0,
         25000, 'the new build to boot');
+    const bootedBundle = await page.evaluate((name) => {
+        const url = new URL(`assets/${name}`, document.baseURI).href;
+        return Array.from(document.scripts).some((script) => script.src === url)
+            && performance.getEntriesByName(url, 'resource').some((entry) => entry.initiatorType === 'script');
+    }, newBundle);
+    if (!bootedBundle) throw new Error(`the page booted without the expected new bundle ${newBundle}`);
 
     const names = await databases(page);
     say(`  databases on the device after the upgrade: ${JSON.stringify(names)}`);
@@ -368,8 +379,9 @@ async function main() {
         `before ${JSON.stringify(before.sessions.map((s) => s.doneSets))} / after ${JSON.stringify(after.sessions.map((s) => s.doneSets))}`);
 
     /* the in-progress session, on screen */
-    const resumed = await tap(page, /^(continue your workout|resume)$/i, { optional: true, timeout: 12000 })
-        || await tap(page, /^today$/i, { optional: true }).then(() => tap(page, /^(continue your workout|resume)$/i, { optional: true, timeout: 8000 }));
+    if (await page.locator('.ld-session-main').isVisible()) await tap(page, /^back$/i);
+    await tap(page, /^today$/i, { optional: true, timeout: 2000 });
+    const resumed = await tap(page, /^(continue your workout|resume)$/i, { optional: true });
     check('the in-progress session is offered on the new build', resumed === true);
     const sessionScreen = await poll(async () => (await page.locator('.ld-session-main').count()) > 0, 15000, 'the session screen').catch(() => false);
     check('the session screen opens on the new build', sessionScreen === true);
@@ -395,25 +407,28 @@ async function main() {
     check('the set the session is waiting on is unchanged',
         JSON.stringify(after.active?.sets?.[after.active?.set]) === JSON.stringify(prepared),
         `before ${JSON.stringify(prepared)} / after ${JSON.stringify(after.active?.sets?.[after.active?.set])}`);
-    const afterScreen = await page.locator('body').innerText();
-    const doneLine = (afterScreen.match(/\d+\/\d+ DONE[^\n]*/i) || [''])[0];
     const workDone = loggedSets.filter((s) => s.kind !== 'warmup').length;
     const warmupsDone = loggedSets.length - workDone;
-    /* The screen counts work sets and warm-ups separately: "1/15 DONE · 1 WARM-UP"
-       is two logged sets, one of each kind. */
-    const screenCounts = (doneLine.match(/(\d+)\/\d+ DONE/i) || [])[1];
-    const screenWarmups = (doneLine.match(/(\d+) WARM-?UP/i) || [])[1];
-    check('the screen reports the logged sets as done',
-        Number(screenCounts) === workDone && Number(screenWarmups ?? 0) === warmupsDone,
-        `screen says ${JSON.stringify(doneLine)}; logged before the upgrade: ${workDone} work + ${warmupsDone} warm-up`);
+    await page.screenshot({ path: path.join(OUT, 'after-new-build.png') });
+    await tap(page, /^more$/i);
+    const options = page.getByRole('dialog', { name: 'Set options' });
+    await options.getByRole('button', { name: 'Finish session' }).click();
+    const summary = page.getByRole('dialog', { name: 'Session summary' });
+    const shownCount = async (label) => Number(await summary.locator('.gb-sum-row > div')
+        .filter({ has: page.getByText(label, { exact: true }) }).locator('.gb-sum-n').innerText());
+    const screenWork = await shownCount('Work sets');
+    const screenWarmups = await shownCount('Warm-up sets');
+    check('the summary counts the logged work sets and warm-ups',
+        screenWork === workDone && screenWarmups === warmupsDone,
+        `screen: ${screenWork} work + ${screenWarmups} warm-up; stored: ${workDone} work + ${warmupsDone} warm-up`);
+    await summary.locator('.gb-sum-actions').getByRole('button', { name: 'Close', exact: true }).click();
     check('the session still points at the same set',
         after.active?.id === before.active?.id && after.active?.set === before.active?.set,
         `before set ${before.active?.set} of ${before.active?.id} / after set ${after.active?.set} of ${after.active?.id}`);
 
-    await page.screenshot({ path: path.join(OUT, 'after-new-build.png') });
-
     /* the record where a user would look for it */
-    await tap(page, /^progress$/i, { optional: true });
+    await tap(page, /^back$/i);
+    await tap(page, /^progress$/i);
     const progressText = await page.locator('body').innerText();
     const recordVisible = before.sessions.some((s) => s.name && progressText.includes(s.name));
     check('the record is shown in Progress, where a user would look for it', recordVisible,

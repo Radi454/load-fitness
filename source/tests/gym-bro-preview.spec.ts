@@ -160,6 +160,11 @@ test('the one-arm row card draws the coloured grid, and it is fetched only when 
     expect(masked, 'the coloured image is not painted through a mask').toBe(false);
     await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth),
         { message: 'the grid file actually loaded once the card was on screen' }).toBeGreaterThan(0);
+
+    /* The card's box is square, like every other card's: the cell is cropped to it
+       rather than the box being shaped like the cell. */
+    const box = await cell.boundingBox();
+    expect(box && Math.abs(box.width - box.height) <= 1, 'the card cell is square').toBe(true);
     expect(fetches.length, 'the grid was fetched, and once').toBeGreaterThan(0);
 
     /* ⓘ (the library sheet) shows the whole sheet, not one cell. */

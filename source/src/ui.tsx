@@ -172,10 +172,18 @@ export function GridFigure({ grid, full }: { grid: Grid; full: boolean }) {
         </div>;
     }
     const [col, row] = grid.cell;
-    return <div className="gb-grid-cell" data-gym="grid-cell"
-        style={{ aspectRatio: `${grid.width / grid.cols} / ${grid.height / grid.rows}` }}>
+    /* The card's box is square, the way every other card's drawing box is, and the
+       cell is cropped to that square from its middle: one cell's height is the box,
+       and whatever the cell has beyond that width is cut equally on both sides.
+       Same file, same pixels, no second image; the numbers come from the manifest. */
+    const cellW = (grid.width / grid.cols) * grid.rows / grid.height * 100;
+    const imgW = grid.width * grid.rows / grid.height * 100;
+    return <div className="gb-grid-cell" data-gym="grid-cell" style={{ aspectRatio: '1 / 1' }}>
         <img src={grid.file} alt="" loading="lazy" decoding="async"
-            style={{ width: `${grid.cols * 100}%`, height: `${grid.rows * 100}%`, left: `${-col * 100}%`, top: `${-row * 100}%` }} />
+            style={{
+                width: `${imgW}%`, height: `${grid.rows * 100}%`,
+                left: `${-(col * cellW) - (cellW - 100) / 2}%`, top: `${-row * 100}%`,
+            }} />
     </div>;
 }
 

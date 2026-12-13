@@ -123,7 +123,8 @@ export function IntervalSession({ view, send, onExit }: { view: IntervalView; se
                 </div>}
             </>}
 
-            {phase === 'summary' && <>
+            {phase === 'summary' && view.summary.rounds === 0 && <p className="lf-note lf-final-note">{t.nothingRecorded}</p>}
+            {phase === 'summary' && view.summary.rounds > 0 && <>
                 <ul className="lf-metrics">
                     <li><span>{t.roundsDone}</span><bdi>{view.summary.rounds}</bdi></li>
                     <li><span>{t.total}</span><bdi dir="ltr">{clockText(view.summary.totalSeconds)}</bdi></li>

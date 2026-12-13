@@ -172,7 +172,11 @@ function Shell() {
         });
         const session: Session = { id: uid('s'), at: Date.now(), name, entries: built, planId: plan?.id, planDay: plan?.day };
         const active: Active = { session, ex: 0, set: 0, phase: 'ready', endsAt: null, pausedLeft: null, startedAt: Date.now() };
-        await db.setActive(active);
+        /* The screen follows the write, never the intent. A start the device refused
+           leaves nothing to show: navigating would open a session that a reopen does
+           not have, and the person would log sets into a session that is not on disk.
+           They stay where they are, with the notice saying the start did not save. */
+        if (!(await db.setActive(active))) return;
         go('session');
     };
 
@@ -253,7 +257,8 @@ function Shell() {
         {db.writeError && (db.writeError !== 'close' || db.active) ? <div className="ld-banner" role="alert">
             <div>{db.writeError === 'set'
                 ? (db.active ? t('saveFailed') : t('setLost'))
-                : db.writeError === 'close' ? t('closeFailed') : t('writeFailed')}</div>
+                : db.writeError === 'close' ? t('closeFailed')
+                : db.writeError === 'start' ? t('startFailed') : t('writeFailed')}</div>
             {/* A refused set is recorded with Log set, not retried from here. */}
             {db.writeError === 'save' ? <Btn size="sm" onClick={db.retryWrite}>{t('retry')}</Btn> : null}
             {/* The sign-out was refused because something is not saved yet. Retry

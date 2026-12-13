@@ -75,8 +75,9 @@ export type SyncStatus = {
 /** What a sign-in attempt is doing, for the screen that asks for the password. */
 export type SignInState = { busy: boolean; error: string | null };
 
-/** Which save failed: a confirmed set that is not recorded, or a routine save. */
-export type WriteError = 'set' | 'save' | 'close';
+/** Which save failed: a confirmed set that is not recorded, a routine save, a close
+ *  that left the workout open, or a session whose start was refused. */
+export type WriteError = 'set' | 'save' | 'close' | 'start';
 
 /** What erasing the training log did: how many sessions left the device, how many
  *  tombstones went into the account's queue, and the reason the account's own rows
@@ -253,9 +254,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             /* A routine write's outcome clears only a routine failure: a set that
                was refused stays "not recorded" until a set is actually written. */
             onSettled: (ok) => setWriteError((cur) => (
-                /* A refused set and a refused close stay until they are settled by
-                   their own action, whatever a later routine write does. */
-                cur === 'set' || cur === 'close' ? cur : ok ? null : 'save')),
+                /* A refused set, a refused close and a refused start stay until they
+                   are settled by their own action, whatever a later routine write
+                   does: a start that did not happen is not repaired by the next
+                   debounced save. */
+                cur === 'set' || cur === 'close' || cur === 'start' ? cur : ok ? null : 'save')),
         });
     }
     const queue = queueRef.current;
@@ -899,10 +902,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
        close a moment later: a session begun from a plan and abandoned within the
        debounce was never written at all. So this one writes now instead of waiting
        for the timer, and the navigation that follows does not race it. */
-    const setActive = useCallback((a: Active | null) => {
-        update((cur) => ({ ...cur, active: a }));
-        return queue.flush();
-    }, [update, queue]);
+    const setActive = useCallback(async (a: Active | null) => {
+        /* A critical write, not a flush. A refused flush keeps its edit in the newest
+           state, which for a start is a session that is on screen and not on disk:
+           the next Start would continue it, and a reopen would find nothing. A refused
+           commit never happened, so the person stays where they are and starts again.
+           The screens see the state without it while the write runs (settled()), so
+           nothing can be built on a session that may still be refused. */
+        const res = await queue.commit((cur) => ({ ...(cur || emptySnapshot()), active: a }));
+        publish();
+        /* A start the device refused is its own notice, and the start that lands is
+           what clears it. */
+        setWriteError((cur) => (res.ok ? (cur === 'start' ? null : cur) : a ? 'start' : cur));
+        return res.ok;
+    }, [queue, publish]);
 
     /** Compose the running session on the newest state, never on a render copy. */
     const updateActive = useCallback((fn: (cur: Active) => Active) => {

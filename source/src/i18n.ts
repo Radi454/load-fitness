@@ -203,6 +203,7 @@ export const T: Dict = {
     saveFailed: ['Could not save. Your set is not recorded yet.', 'الحفظ فشل. المجموعة لسه مااتسجلتش.'],
     setLost: ['Could not save. That set is not in the log.', 'الحفظ فشل. المجموعة دي مش في السجل.'],
     closeFailed: ['Could not close the workout. It is still open.', 'قفل التمرين فشل. التمرين لسه مفتوح.'],
+    startFailed: ['The workout could not be started, so nothing was written. Try again.', 'التمرين ماابتداش، فمفيش حاجة اتسجلت. جرّب تاني.'],
     summary: ['Session summary', 'ملخص الجلسة'],
     totalVolume: ['Volume', 'الحجم'],
     totalSets: ['Sets', 'المجموعات'],

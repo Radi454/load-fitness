@@ -3,7 +3,8 @@ import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from '@playwright/test';
-const preview = pathToFileURL(resolve(process.argv[2] ?? '/tmp/load-focus-preview', 'index.html'));
+const location = process.argv[2] ?? '/tmp/load-focus-preview';
+const preview = /^https:\/\//.test(location) ? new URL(location) : pathToFileURL(resolve(location, 'index.html'));
 const shots = process.argv[3] ? resolve(process.argv[3]) : undefined;
 if (shots) await mkdir(shots, { recursive: true });
 const browser = await chromium.launch({ ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), args: ['--no-sandbox', '--allow-file-access-from-files'] });
@@ -102,6 +103,7 @@ assert.match(await page.locator('.lf-metrics').innerText(), /مجموعة إحم
 assert.match(await page.locator('.lf-metrics').innerText(), /تمرين واحد اتخطّى/);
 await go({ lang: 'ar' });
 assert.match(await page.locator('.lf-last').innerText(), /استخدم آخر مرة/);
+assert.equal(await page.locator('.lf-progress span').innerText(), '0 من 9 مجموعات مسجلة');
 await go({ phase: 'summary', theme: 'dark' });
 await page.getByText('Logged sets', { exact: true }).click();
 assert.match(await page.locator('details[open] .lf-plain-list').innerText(), /20 kg\s+×\s+8/);

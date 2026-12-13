@@ -79,10 +79,10 @@ export function arCount(kind: CountKind, count: number): { numeral?: number; tex
     return { numeral: count, text: forms[withinHundred >= 3 && withinHundred <= 10 ? 3 : 4] };
 }
 export function progressLabel(lang: Lang, done: number, total: number): string {
-    if (lang !== 'ar') return `${done} of ${total} ${total === 1 ? 'set' : 'sets'} logged`;
-    if (done === 0) return `لسه مفيش مجموعات مسجّلة من ${total}`;
-    const { numeral, text } = arCount('sets', done);
-    return `اتسجّل ${numeral == null ? '' : `${numeral} `}${text} من ${total}`;
+    if (lang === 'en') return `${done} of ${total} ${total === 1 ? 'set' : 'sets'} logged`;
+    const noun = total === 1 ? 'مجموعة مسجلة' : total === 2 ? 'مجموعتين مسجلتين'
+        : (total % 100 === 0 || (total % 100 >= 3 && total % 100 <= 10)) ? 'مجموعات مسجلة' : 'مجموعة مسجلة';
+    return `${done} من ${total} ${noun}`;
 }
 export function clockText(seconds: number): string {
     const s = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;

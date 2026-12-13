@@ -77,6 +77,24 @@ const ms = (sec: number) => Math.max(0, Math.round(sec)) * 1000;
 const clampRounds = (n: number) => Math.min(99, Math.max(1, Math.round(n)));
 const secs = (msec: number) => Math.max(0, Math.round(msec / 1000));
 
+/** What an interval session is called when it is opened from a suggestion.
+ *
+ *  Only a movement that is cardio or timed can name it: an interval session asks for
+ *  time, and a bench press is not that. When the suggestion has neither, the session
+ *  is called what it is, and no exercise's name is borrowed for it. */
+export function intervalTitleName(
+    entries: { exId: string }[],
+    lang: 'ar' | 'en',
+    fallback: string,
+    lookup: (id: string) => { name: { en: string; ar: string }; group: string; unit: string } | undefined,
+): string {
+    for (const entry of entries) {
+        const ex = lookup(entry.exId);
+        if (ex && (ex.group === 'cardio' || ex.unit === 'sec')) return ex.name[lang];
+    }
+    return fallback;
+}
+
 export function isInterval(a: Active | null | undefined): boolean {
     return !!a && a.session.mode === 'interval' && !!a.session.rounds;
 }

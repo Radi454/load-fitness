@@ -15,7 +15,7 @@ export type { IntervalSessionApi } from './useIntervalSession';
    one import for the hook and the types it passes. */
 export type { IntervalCommand, IntervalRound, IntervalSummary as ScreenIntervalSummary, IntervalView as IntervalScreenView } from '../interval/types';
 export {
-    INTERVAL_PRESETS, editIntervalPlan, finishInterval, intervalLogOf, intervalView, isInterval,
+    INTERVAL_PRESETS, editIntervalPlan, intervalTitleName, finishInterval, intervalLogOf, intervalView, isInterval,
     newIntervalSession, pauseInterval, planOf, resumeInterval, roundOf, settleInterval, skipInterval, startInterval,
 } from './interval';
 export type { IntervalPhase, IntervalRoundView, IntervalSummary, IntervalView, IntervalViewOptions } from './interval';

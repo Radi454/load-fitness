@@ -12,7 +12,7 @@ import { nutritionPorts } from '../lib/nutrition-ports';
 import { NutritionCard } from '../features/nutrition/ui';
 import type { ShellProps } from '../App';
 import { sessionName } from './shared';
-import { INTERVAL_PRESETS } from '../features/workout/state';
+import { INTERVAL_PRESETS, intervalTitleName } from '../features/workout/state';
 import { countPhrase } from '../i18n';
 
 const DAY = 86400000;
@@ -43,10 +43,9 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
             const ex = EX_BY_ID[e.exId];
             return !!ex && (ex.group === 'cardio' || ex.unit === 'sec');
         });
-        const ex = timed ? EX_BY_ID[timed.exId] : undefined;
         void db.startInterval({
             plan: INTERVAL_PRESETS.tabata,
-            name: ex ? ex.name[lang] : t('intervalMode'),
+            name: intervalTitleName(sessionEntries, lang, t('intervalMode'), (id) => EX_BY_ID[id]),
             exId: timed?.exId ?? 'cardio-bike',
         });
         go('session');

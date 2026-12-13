@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     INTERVAL_PRESETS, editIntervalPlan, finishInterval, intervalLogOf, intervalView, newIntervalSession,
-    pauseInterval, planOf, resumeInterval, roundOf, settleInterval, skipInterval, startInterval,
+    intervalTitleName, pauseInterval, planOf, resumeInterval, roundOf, settleInterval, skipInterval, startInterval,
 } from '../src/features/workout/state/interval';
 import { emptySnapshot, normalizeSnapshot } from '../src/lib/storage';
 import type { Active } from '../src/lib/types';
@@ -234,4 +234,17 @@ test('the plan is capped at 1..99 rounds in the rule, not in a screen', () => {
     assert.equal(planOf(editIntervalPlan(tabata(), { rounds: 12 }))?.rounds, 12);
     const built = newIntervalSession({ plan: { workSec: 30, restSec: 15, rounds: 500 }, name: 'x', exId: 'cardio-bike', at: T0 });
     assert.equal(planOf(built)?.rounds, 99);
+});
+
+test('an interval session is named after a cardio or timed movement, or after itself', () => {
+    const lookup = (id: string) => ({
+        'cardio-bike': { name: { en: 'Stationary bike', ar: 'دراجة ثابتة' }, group: 'cardio', unit: 'reps' },
+        'side-plank': { name: { en: 'Side plank', ar: 'بلانك جانبي' }, group: 'core', unit: 'sec' },
+        'bench-press': { name: { en: 'Barbell bench press', ar: 'بنش برس بالبار' }, group: 'chest', unit: 'reps' },
+    } as Record<string, { name: { en: string; ar: string }; group: string; unit: string }>)[id];
+
+    assert.equal(intervalTitleName([{ exId: 'cardio-bike' }], 'ar', 'فترات', lookup), 'دراجة ثابتة', 'cardio names the session');
+    assert.equal(intervalTitleName([{ exId: 'bench-press' }, { exId: 'side-plank' }], 'en', 'Intervals', lookup), 'Side plank', 'a hold names it too, even behind a press');
+    assert.equal(intervalTitleName([{ exId: 'bench-press' }], 'ar', 'فترات', lookup), 'فترات', 'weights never name an interval session');
+    assert.equal(intervalTitleName([], 'en', 'Intervals', lookup), 'Intervals', 'and neither does an empty suggestion');
 });

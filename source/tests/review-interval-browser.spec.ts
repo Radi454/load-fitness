@@ -31,6 +31,16 @@ async function setPlan(page: Page, work: string, rest: string, rounds: string): 
     }
 }
 
+/** Leaving with a round behind the person asks first: answer it the way a person
+ *  who wants to leave would. */
+async function leaveForGood(page: Page): Promise<void> {
+    await page.getByRole('button', { name: 'Exit interval timer' }).click();
+    const ask = page.getByText('Leave the interval timer?');
+    if (await ask.isVisible().catch(() => false)) {
+        await page.getByRole('button', { name: 'Leave', exact: true }).click();
+    }
+}
+
 async function active(page: Page) {
     return (await readSnapshot(page))?.active ?? null;
 }
@@ -52,6 +62,7 @@ test('B1: the door opens Tabata 20/10 x 8, and the plan is editable before the f
         const plan = (await active(page))?.session.rounds;
         return plan ? `${plan.workSec}/${plan.restSec}/${plan.rounds}` : '';
     }, { message: 'the edit reached the device' }).toBe('10/0/2');
+    expect((await active(page))?.session.rounds?.template, 'a plan that is no longer Tabata does not keep its name').toBeUndefined();
 });
 
 test('B1b: a short plan runs to the summary with the rounds that were run', async ({ page }) => {
@@ -152,7 +163,7 @@ test('B6: finishing mid-round keeps the work that was done, and the session is s
     await setPlan(page, '20', '10', '4');
     await page.locator(`${SCREEN} .lf-primary`).click();
     await page.waitForTimeout(2_500);
-    await page.getByRole('button', { name: 'Exit interval timer' }).click();
+    await leaveForGood(page);
     await expect(page.locator(SCREEN)).toHaveCount(0);
     const snap = await readSnapshot(page);
     expect(snap?.active, 'the running session is cleared').toBeFalsy();
@@ -170,7 +181,7 @@ test('B7: no weight, no reps and no RIR reaches the resistance log', async ({ pa
     await setPlan(page, '10', '0', '2');
     await page.locator(`${SCREEN} .lf-primary`).click();
     await expect(page.locator(SCREEN)).toHaveAttribute('data-phase', 'summary', { timeout: 30_000 });
-    await page.getByRole('button', { name: 'Exit interval timer' }).click();
+    await leaveForGood(page);
     const snap = await readSnapshot(page);
     const saved = snap?.sessions?.[0] as unknown as { entries: { sets: unknown[] }[]; intervalLog: Record<string, unknown>[] } | undefined;
     expect(saved?.entries?.every((e) => e.sets.length === 0), 'no SetLog was written').toBe(true);

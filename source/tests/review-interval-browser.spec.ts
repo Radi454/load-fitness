@@ -158,24 +158,6 @@ test('B5: skipping a rest starts the next round now, with the rest it took', asy
     expect(rest).toBeGreaterThan(0.5);
 });
 
-test('B6: finishing mid-round keeps the work that was done, and the session is saved', async ({ page }) => {
-    await openIntervals(page);
-    await setPlan(page, '20', '10', '4');
-    await page.locator(`${SCREEN} .lf-primary`).click();
-    await page.waitForTimeout(2_500);
-    await leaveForGood(page);
-    await expect(page.locator(SCREEN)).toHaveCount(0);
-    const snap = await readSnapshot(page);
-    expect(snap?.active, 'the running session is cleared').toBeFalsy();
-    const saved = snap?.sessions?.[0] as unknown as { mode?: string; intervalLog?: { startedAt: number; finishedAt: number; skipped?: boolean }[] } | undefined;
-    expect(saved?.mode, 'the session went into the history as an interval session').toBe('interval');
-    expect(saved?.intervalLog?.length, 'one round, the one that ran').toBe(1);
-    const ran = (saved!.intervalLog![0].finishedAt - saved!.intervalLog![0].startedAt) / 1000;
-    expect(ran, 'its work is the time it actually ran').toBeGreaterThan(1);
-    expect(ran, 'and never the twenty seconds it was set for').toBeLessThan(6);
-    expect(saved!.intervalLog![0].skipped).toBe(true);
-});
-
 test('B7: no weight, no reps and no RIR reaches the resistance log', async ({ page }) => {
     await openIntervals(page);
     await setPlan(page, '10', '0', '2');
@@ -220,18 +202,44 @@ test('B10: offline through a round and a rest: the clock runs and nothing is los
     expect(a?.round, 'and the next round is running').toBe(2);
 });
 
-test('B11: leaving inside the first round does not ask, and still saves the round it cut', async ({ page }) => {
+test('B11: the back arrow inside the first round cancels the session outright', async ({ page }) => {
     await openIntervals(page);
     await setPlan(page, '20', '10', '4');
     await page.locator(`${SCREEN} .lf-primary`).click();
     await expect(page.locator(SCREEN)).toHaveAttribute('data-phase', 'work');
     await page.waitForTimeout(1_200);
     await page.getByRole('button', { name: 'Exit interval timer' }).click();
-    /* No question: nothing has finished yet. */
+    /* Nothing has finished, so there is nothing to protect and nothing to keep:
+       no question, and no session. */
     await expect(page.getByText('Leave the interval timer?')).toHaveCount(0);
     await expect(page.locator(SCREEN)).toHaveCount(0);
     const snap = await readSnapshot(page);
-    const saved = snap?.sessions?.[0] as unknown as { intervalLog?: { skipped?: boolean; startedAt: number; finishedAt: number }[] } | undefined;
-    expect(saved?.intervalLog?.length, 'the round that was cut is in the session').toBe(1);
-    expect(saved!.intervalLog![0].skipped).toBe(true);
+    expect(snap?.active, 'the running session is gone').toBeFalsy();
+    expect(snap?.sessions?.length ?? 0, 'and nothing was written to the history').toBe(0);
+
+    /* Cancelled means the app is free: another screen opens, and a reload does not
+       land back on a session that is not there. */
+    await page.getByRole('button', { name: /progress|التقدّم|التقدم/i }).first().click();
+    await expect(page.locator(SCREEN), 'another screen opens normally').toHaveCount(0);
+    await page.reload();
+    await page.waitForFunction(() => !!document.querySelector('.ld-app') && !document.querySelector('.ld-boot'));
+    await expect(page.locator(SCREEN), 'a reload does not come back to a cancelled session').toHaveCount(0);
+    await expect(page.locator('.ld-app')).toBeVisible();
+});
+
+test('B12: the back arrow after a finished round asks, and keeps what was finished', async ({ page }) => {
+    await openIntervals(page);
+    await setPlan(page, '10', '30', '3');
+    await page.locator(`${SCREEN} .lf-primary`).click();
+    await expect(page.locator(SCREEN)).toHaveAttribute('data-phase', 'work');
+    /* One round finished, and the rest of it is running. */
+    await expect(page.locator(SCREEN)).toHaveAttribute('data-phase', 'rest', { timeout: 20_000 });
+    await page.getByRole('button', { name: 'Exit interval timer' }).click();
+    await expect(page.getByText('Leave the interval timer?'), 'a session that ran is a decision').toBeVisible();
+    await page.getByRole('button', { name: 'Leave', exact: true }).click();
+    await expect(page.locator(SCREEN)).toHaveCount(0);
+    const snap = await readSnapshot(page);
+    const saved = snap?.sessions?.[0] as unknown as { intervalLog?: { startedAt: number; finishedAt: number }[] } | undefined;
+    expect(saved?.intervalLog?.length, 'the round that finished is in the session').toBe(1);
+    expect((saved!.intervalLog![0].finishedAt - saved!.intervalLog![0].startedAt) / 1000, 'with its own ten seconds').toBeGreaterThanOrEqual(9);
 });

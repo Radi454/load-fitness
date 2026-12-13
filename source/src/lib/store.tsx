@@ -507,6 +507,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         /* The session is what syncs. A legacy static config is only a fallback for a
            device that was set up before this branch; nothing writes one any more. */
         const cfg = syncConfigFromSession(endpoint, current);
+        /* Published with the session, so the food loop renews through the same token
+           source instead of the fixed token it was handed at sign-in. Two sources
+           renewing one refresh token in parallel would make the second renewal fail
+           and sign the device out. */
+        setSyncConfig(syncConfigFromSession(endpoint, current, tokens));
         syncStarted.current = true;
         /* One controller per session: signing out aborts what is still in the air
            instead of letting it answer into the next account's screen. */

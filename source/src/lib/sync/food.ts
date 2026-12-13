@@ -23,11 +23,13 @@
 import { localDateKey } from '../../features/nutrition/contracts/log';
 import { defaultIdbEnv, openNutritionDb } from '../../features/nutrition/storage/db';
 import type { IdbEnv } from '../../features/nutrition/storage/db';
-import { failOp, keepPendingOp, readOps, settleOp } from '../../features/nutrition/storage/outbox';
+import { claimOp, failOp, isSending, keepPendingOp, readOps, releaseClaims, requeueFailedOps, settleOp } from '../../features/nutrition/storage/outbox';
 import type { FoodOp } from '../../features/nutrition/storage/outbox';
-import { applyFoodPull, readFoodCursor } from '../../features/nutrition/storage/pull';
+import { applyFoodPull, readFoodPullState } from '../../features/nutrition/storage/pull';
 import type { PullApplied } from '../../features/nutrition/storage/pull';
 import type { SyncConfig } from './app';
+import { SessionExpiredError } from './auth';
+import type { TokenSource } from './auth';
 import { drainQueue } from './engine';
 import type { OutboxQueue, Transport } from './engine';
 import { HttpError, postgrestTransport } from './postgrest';
@@ -40,30 +42,61 @@ export type FoodDrain = {
     pushed: number;
     /** Operations still waiting, including any that could not be sent. */
     pending: number;
+    /** Operations the server refused outright and no pass will send again until a
+     *  retry is asked for (retryFailed). They are not in `pending`. */
+    failed: number;
     /** The device could not reach the server: nothing was pulled. */
     unreachable: boolean;
+    /**
+     * Whether the pass had a session to run on. `expired` and `signed-out` are not
+     * refusals of the work: the queue kept its place and the screen asks the person
+     * to sign in instead of saying sync is broken.
+     */
+    auth: FoodAuth;
+    /** True when the queue stopped on an answer worth trying again: a lost
+     *  connection, a server that is not ready, or a token the server would not take.
+     *  The operations stay pending and the next pass sends them. */
+    transient: boolean;
     /** The reason the queue stopped, when the server refused an operation. */
     error: string | null;
 };
 
+export type FoodAuth = 'ok' | 'signed-out' | 'expired';
+
 export type FoodOutcome = FoodDrain & PullApplied & {
-    /** Set when the pass did not run: no network, or no server. */
-    skipped: 'offline' | 'unreachable' | null;
+    /** Set when the pass did not run, or did not get as far as a pull. */
+    skipped: 'offline' | 'unreachable' | 'signed-out' | null;
 };
+
+/** An answer that says "not now" rather than "not this": worth trying again. */
+function temporary(status: number): boolean {
+    return status === 408 || status === 425 || status === 429 || status >= 500;
+}
 
 export class FoodSync {
     private db: IDBDatabase | null = null;
     private readonly transport: Transport;
+    /** The session both sync loops share, when this device has one. */
+    private readonly tokens: TokenSource | null;
 
     constructor(
         readonly config: SyncConfig,
         private readonly env?: IdbEnv,
         fetchImpl?: typeof fetch,
+        tokens?: TokenSource,
     ) {
+        /* The account-bound token source the workout client was built with, so both
+           loops carry a token that is valid now, renew it once after a 401, and
+           never renew in parallel over one refresh token. A device that was set up
+           before this has no source: it keeps the static token, and a 401 from it
+           leaves the queue waiting instead of failing it (see `drain`). */
+        const source = config.tokens ?? tokens ?? null;
+        this.tokens = source;
         this.transport = postgrestTransport({
             url: config.url,
             anonKey: config.anonKey,
-            accessToken: config.token,
+            accessToken: source ? () => source.accessToken() : config.token,
+            refreshAccessToken: source ? () => source.refresh() : undefined,
             fetchImpl,
         });
     }
@@ -94,8 +127,32 @@ export class FoodSync {
            not go up under whichever account signs in first. */
         const mine = (op: FoodOp) => op.owner === owner;
         return {
-            pending: async () => (await readOps(db, 'pending')).filter(mine),
-            settle: (op, result) => settleOp(db, op, result),
+            pending: async () => {
+                const now = Date.now();
+                const ops = (await readOps(db, 'pending')).filter(mine);
+                /* An operation another pass has claimed is being sent by it: this
+                   pass neither sends it again nor reads it as free. A claim older
+                   than the claim window is a pass that died, and its operations are
+                   released here so the next pass sends them. */
+                const abandoned = ops.filter((op) => typeof op.sending === 'number' && !isSending(op, now));
+                if (abandoned.length) await releaseClaims(db, abandoned);
+                return ops.filter((op) => !isSending(op, now));
+            },
+            claim: (op) => claimOp(db, op),
+            settle: async (op, result) => {
+                /* The revision the server saved for this operation, when it says. A
+                   lookup that fails changes nothing: the settlement still happens,
+                   on the device's own arithmetic, and the next pull fills the rest in. */
+                let rev: number | null = null;
+                if (result === 'applied' && this.transport.revision) {
+                    try {
+                        rev = await this.transport.revision(op.op_id);
+                    } catch {
+                        rev = null;
+                    }
+                }
+                return settleOp(db, op, result, rev);
+            },
             keepPending: (op, error) => keepPendingOp(db, op, error),
             fail: (op, error) => failOp(db, op, error),
             count: async () => (await readOps(db, 'pending')).filter(mine).length,
@@ -106,29 +163,89 @@ export class FoodSync {
     async drain(): Promise<FoodDrain> {
         await this.open();
         let unreachable = false;
+        let transient = false;
+        let auth: FoodAuth = 'ok';
         const report = await drainQueue(this.queue(), this.transport, {
             retryable: (err) => {
-                const retry = !(err instanceof HttpError);
-                if (retry) unreachable = true;
-                return retry;
+                /* A session the server ended, or a token it will not take even after
+                   the one renewal the transport does, is not the operation's fault:
+                   the queue keeps its place and the pass says so. Failing the
+                   operation here is what used to leave a meal refused forever with
+                   no way back to the queue. */
+                if (err instanceof SessionExpiredError) {
+                    auth = err.reason;
+                    transient = true;
+                    return true;
+                }
+                if (err instanceof HttpError) {
+                    if (err.status === 401) {
+                        auth = 'expired';
+                        transient = true;
+                        return true;
+                    }
+                    if (temporary(err.status)) {
+                        transient = true;
+                        return true;
+                    }
+                    return false;
+                }
+                /* No answer at all: the device is not on the network. */
+                unreachable = true;
+                transient = true;
+                return true;
             },
         });
-        const error = report.stopped
-            ? report.stopped.result === 'error'
-                ? report.stopped.error
-                : String(report.stopped.result)
-            : null;
-        return { pushed: report.sent, pending: report.remaining, unreachable, error };
+        /* What the screen is told: a refusal (the operation is now failed and waits
+           for a retry), or nothing at all when the answer was temporary and the
+           operation is still queued. */
+        const stopped = report.stopped;
+        const error = !stopped
+            ? null
+            : stopped.result !== 'error'
+                ? String(stopped.result)
+                : transient
+                    ? null
+                    : stopped.error;
+        return {
+            pushed: report.sent,
+            pending: report.remaining,
+            failed: await this.failedCount(),
+            unreachable,
+            auth,
+            transient,
+            error,
+        };
     }
 
-    /** One page down, written with the cursor it belongs to. */
+    /** How many operations the server refused and that no pass will send again. */
+    private async failedCount(): Promise<number> {
+        const owner = this.config.userId;
+        return (await readOps(this.need(), 'failed')).filter((op) => op.owner === owner).length;
+    }
+
+    /**
+     * Puts every operation the server refused back in the queue, keeping its op id,
+     * and says how many. This is the retry the screen offers after a refusal (a wrong
+     * key, a policy that said no): nothing sends them by itself, by design, because a
+     * refusal usually means something has to change first.
+     */
+    async retryFailed(): Promise<number> {
+        await this.open();
+        return requeueFailedOps(this.need());
+    }
+
+    /** One pull pass: every page below the watermark, written with the cursor they belong to. */
     async pull(): Promise<PullApplied> {
         await this.open();
         const db = this.need();
-        const from = (await readFoodCursor(db)) || '0';
+        /* A device that pulled before pages existed has a cursor that may have run
+           past rows the server never sent, and nothing on the device can tell. It
+           reads from zero once, and every pull after it resumes from the cursor. */
+        const state = await readFoodPullState(db);
+        const from = state.complete ? state.cursor : '0';
         const page = await this.transport.pull(from, FOOD_TABLES);
-        if (BigInt(page.cursor) < BigInt(from)) {
-            throw new Error(`food pull cursor went backwards: ${from} then ${page.cursor}`);
+        if (BigInt(page.cursor) < BigInt(state.cursor)) {
+            throw new Error(`food pull cursor went backwards: ${state.cursor} then ${page.cursor}`);
         }
         /* Every row this device still has an operation for keeps its local copy:
            the operation is the newer word, and the pull after it lands settles
@@ -153,10 +270,29 @@ export class FoodSync {
             const pending = (await readOps(db, 'pending')).filter(
                 (op) => op.owner === this.config.userId,
             ).length;
-            return { pushed: 0, pending, unreachable: false, error: null, ...empty, skipped: 'offline' };
+            return {
+                pushed: 0, pending, failed: await this.failedCount(), unreachable: false,
+                auth: 'ok', transient: false, error: null, ...empty, skipped: 'offline',
+            };
+        }
+        if (this.tokens && !this.tokens.peek()) {
+            /* Nothing to send under: the queue keeps its place until someone signs in. */
+            const pending = (await readOps(db, 'pending')).filter(
+                (op) => op.owner === this.config.userId,
+            ).length;
+            return {
+                pushed: 0, pending, failed: await this.failedCount(), unreachable: false,
+                auth: 'signed-out', transient: false, error: null, ...empty, skipped: 'signed-out',
+            };
         }
         const drained = await this.drain();
         if (drained.unreachable) return { ...drained, ...empty, skipped: 'unreachable' };
+        /* A refusal, a session that ended, or a server that is not ready: asking for
+           a page would be answered the same way, and the next pass sends the queue.
+           The operations are still there, which is what the screen reports. */
+        if (drained.error || drained.auth !== 'ok' || drained.transient) {
+            return { ...drained, ...empty, skipped: null };
+        }
         const applied = await this.pull();
         return { ...drained, ...applied, skipped: null };
     }

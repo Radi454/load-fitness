@@ -86,7 +86,11 @@ test('a pull takes the watermark first, then each table below it, and keys every
     const { impl, calls } = fakeFetch([
         json(900),
         json([{ id: 'entry-1', sync_xid: 800 }]),
+        /* One more request per table: the page carried no total, so the pull asks
+           once more and is told the table is finished. */
+        json([]),
         json([{ user_id: 'acct-a', effective_date: '2026-12-01', kcal: 2400, sync_xid: 850 }]),
+        json([]),
     ]);
     const transport = postgrestTransport(config(impl));
 
@@ -97,7 +101,7 @@ test('a pull takes the watermark first, then each table below it, and keys every
     assert.equal(entriesUrl.pathname, '/rest/v1/nutrition_entries');
     assert.equal(entriesUrl.searchParams.get('sync_xid') ?? '', 'gte.700');
     assert.deepEqual(entriesUrl.searchParams.getAll('sync_xid'), ['gte.700', 'lt.900']);
-    assert.equal(entriesUrl.searchParams.get('order'), 'sync_xid.asc');
+    assert.equal(entriesUrl.searchParams.get('order'), 'sync_xid.asc,id.asc', 'a page order that is not total can repeat or skip a row');
 
     assert.equal(page.cursor, '900');
     assert.deepEqual(page.rows.map((r) => [r.table, r.id]), [

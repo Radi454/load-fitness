@@ -56,6 +56,15 @@ export const OUTBOX_SEQ_KEY = 'outbox_seq';
 /** Where the next food pull starts. Stored with the rows it came with. */
 export const FOOD_CURSOR_KEY = 'food_pull_cursor';
 
+/**
+ * Set once a pull has read every page below its watermark. A device that pulled
+ * before pages existed has a cursor and no marker, and its cursor may have moved
+ * past rows the server never sent (it answered one page per table and stopped at
+ * its own row cap). Such a device reads again from zero, once: every row it
+ * already has is written again unchanged, and the rows it never saw arrive.
+ */
+export const FOOD_PULL_COMPLETE_KEY = 'food_pull_complete';
+
 export type IdbKeyRangeCtor = {
     bound(lower: string | number, upper: string | number, lowerOpen?: boolean, upperOpen?: boolean): IDBKeyRange;
     only(value: string | number): IDBKeyRange;

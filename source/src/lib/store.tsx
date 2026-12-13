@@ -75,8 +75,14 @@ export type SyncStatus = {
 /** What a sign-in attempt is doing, for the screen that asks for the password. */
 export type SignInState = { busy: boolean; error: string | null };
 
-/** Which save failed: a confirmed set that is not recorded, or a routine save. */
-export type WriteError = 'set' | 'save' | 'close';
+/** Which save failed: a confirmed set that is not recorded, a routine save, a close
+ *  that left the workout open, or a session whose start was refused. */
+export type WriteError = 'set' | 'save' | 'close' | 'start';
+
+/** What erasing the training log did: how many sessions left the device, how many
+ *  tombstones went into the account's queue, and the reason the account's own rows
+ *  could not be reached when they could not. */
+export type ClearOutcome = { sessions: number; queued: number; accountError: string | null };
 
 /** What a set write resolved to. `duplicate` means the newest state already
  *  held this set with these numbers: a retry that changed nothing. */
@@ -150,7 +156,9 @@ export type DB = {
     addCheckin: (c: Checkin) => void;
     addCardio: (c: CardioEntry) => void;
     replaceAll: (data: Partial<Snapshot>) => void;
-    clearTraining: () => void;
+    /** Erase the training log here and, when signed in, from the account. Resolves
+     *  with what happened, so the screen can say it rather than assume it. */
+    clearTraining: () => Promise<ClearOutcome>;
     exportBackup: () => Promise<string>;
     importBackup: (text: string, mode?: ImportMode) => Promise<{ ok: boolean; error?: string; detail?: string; added?: MergeSummary; restored?: boolean }>;
     sync: SyncStatus;
@@ -246,9 +254,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             /* A routine write's outcome clears only a routine failure: a set that
                was refused stays "not recorded" until a set is actually written. */
             onSettled: (ok) => setWriteError((cur) => (
-                /* A refused set and a refused close stay until they are settled by
-                   their own action, whatever a later routine write does. */
-                cur === 'set' || cur === 'close' ? cur : ok ? null : 'save')),
+                /* A refused set, a refused close and a refused start stay until they
+                   are settled by their own action, whatever a later routine write
+                   does: a start that did not happen is not repaired by the next
+                   debounced save. */
+                cur === 'set' || cur === 'close' || cur === 'start' ? cur : ok ? null : 'save')),
         });
     }
     const queue = queueRef.current;
@@ -411,7 +421,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                    to React state alone left the queue holding the pre-pull snapshot,
                    which the next save then wrote back over the pulled rows. */
                 setSnap(queue.change((cur) => {
-                    const merged = mergePulled(cur || emptySnapshot(), out.rows);
+                    /* The rows this account has asked the server to delete ride along:
+                       a pull that still carries one of them is not a reason to put a
+                       session the person erased back on the screen. */
+                    const merged = mergePulled(cur || emptySnapshot(), out.rows, out.deleting);
                     /* Sync delete wiring: a pull that only removes a session (the
                        tombstone for one this device already has) still changes it. */
                     /* Sync delete wiring: a pull that only removes a session (the
@@ -507,6 +520,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         /* The session is what syncs. A legacy static config is only a fallback for a
            device that was set up before this branch; nothing writes one any more. */
         const cfg = syncConfigFromSession(endpoint, current);
+        /* Published with the session, so the food loop renews through the same token
+           source instead of the fixed token it was handed at sign-in. Two sources
+           renewing one refresh token in parallel would make the second renewal fail
+           and sign the device out. */
+        setSyncConfig(syncConfigFromSession(endpoint, current, tokens));
         syncStarted.current = true;
         /* One controller per session: signing out aborts what is still in the air
            instead of letting it answer into the next account's screen. */
@@ -889,10 +907,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
        close a moment later: a session begun from a plan and abandoned within the
        debounce was never written at all. So this one writes now instead of waiting
        for the timer, and the navigation that follows does not race it. */
-    const setActive = useCallback((a: Active | null) => {
-        update((cur) => ({ ...cur, active: a }));
-        return queue.flush();
-    }, [update, queue]);
+    const setActive = useCallback(async (a: Active | null) => {
+        /* A critical write, not a flush. A refused flush keeps its edit in the newest
+           state, which for a start is a session that is on screen and not on disk:
+           the next Start would continue it, and a reopen would find nothing. A refused
+           commit never happened, so the person stays where they are and starts again.
+           The screens see the state without it while the write runs (settled()), so
+           nothing can be built on a session that may still be refused. */
+        const res = await queue.commit((cur) => ({ ...(cur || emptySnapshot()), active: a }));
+        publish();
+        /* A start the device refused is its own notice, and the start that lands is
+           what clears it. */
+        setWriteError((cur) => (res.ok ? (cur === 'start' ? null : cur) : a ? 'start' : cur));
+        return res.ok;
+    }, [queue, publish]);
 
     /** Compose the running session on the newest state, never on a render copy. */
     const updateActive = useCallback((fn: (cur: Active) => Active) => {
@@ -973,10 +1001,32 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         }
     }, [queue, update, syncOnce]);
     const replaceAll = useCallback((data: Partial<Snapshot>) => update((cur) => normalizeSnapshot({ ...cur, ...data, updatedAt: Date.now() })), [update]);
-    const clearTraining = useCallback(() => update((cur) => ({
-        ...cur, sessions: [], templates: [], body: [], checkins: [], cardio: [], active: null,
-        settings: { ...cur.settings, planId: null, planDay: 0, planCycle: 1 },
-    })), [update]);
+    /* Erasing the log is two halves of one act, and the account is the half that used
+       to be missing: the local snapshot was emptied and the sessions were still in the
+       account's own store, so the next pull put every one of them back on the screen.
+       The account's rows go first - one tombstone each, and the local copies of those
+       rows with them - and then the snapshot. A person who asked for the log to be
+       erased gets it erased here even when the account cannot be reached; the screen
+       says which of the two happened instead of claiming both. */
+    const clearTraining = useCallback(async (): Promise<ClearOutcome> => {
+        const before = (queue.current() || emptySnapshot()).sessions.length;
+        let queued = 0;
+        let accountError: string | null = null;
+        const client = syncClient.current;
+        if (client) {
+            try {
+                queued = (await client.clearSessions()).queued;
+                if (queued) void syncOnce(client);
+            } catch (err) {
+                accountError = err instanceof Error ? err.message : String(err);
+            }
+        }
+        update((cur) => ({
+            ...cur, sessions: [], templates: [], body: [], checkins: [], cardio: [], active: null,
+            settings: { ...cur.settings, planId: null, planDay: 0, planCycle: 1 },
+        }));
+        return { sessions: before, queued, accountError };
+    }, [queue, syncOnce, update]);
     /* One file, both halves: the shell's snapshot and the nutrition slice, which
        the nutrition store exports itself so its own validator owns the shape. */
     const exportBackup = useCallback(async () => {

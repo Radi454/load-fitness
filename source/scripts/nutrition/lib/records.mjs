@@ -222,7 +222,10 @@ export function buildUsdaRecord({ entry, source, dataset, datasets, nutrients, r
     return {
         record: {
             foodId,
-            revision: 1,
+            /* The revision is the version of this food's numbers, not of the file:
+               when a value changes, the entry says so here and a logged entry keeps
+               the numbers it froze. */
+            revision: entry.revision ?? 1,
             names: { en: food.description, ar: entry.ar ?? null, aliases },
             preparation: entry.preparation,
             source: {
@@ -289,7 +292,7 @@ export function buildRecipeRecord({ recipe, foods, nutrients, recipeBook }) {
     return {
         record: {
             foodId,
-            revision: 1,
+            revision: recipe.revision ?? 1,
             names: { en: recipe.en, ar: recipe.ar, aliases: recipe.aliases ?? [] },
             preparation: recipe.preparation,
             source: {

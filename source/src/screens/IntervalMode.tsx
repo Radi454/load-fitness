@@ -66,9 +66,12 @@ export function IntervalMode({ onExit }: { onExit: () => void }) {
        round in play is the one that just finished, and in work the one before it. */
     const done = !view ? 0 : view.phase === 'work' ? Math.max(0, view.round - 1) : view.phase === 'rest' ? view.round : view.phase === 'summary' ? view.summary.rounds : 0;
     const exit = useCallback(() => {
-        /* A round behind the person, or a round in play: the session is real, so
-           leaving is a decision. */
-        if (view && (done > 0 || view.phase === 'work' || view.phase === 'rest')) setAskExit(true);
+        /* Leaving asks when it would cut a session that has already run something: a
+           round behind the person and another one in play. A round that has not
+           finished yet is not a session to protect, and a summary is already the end
+           of one, so both of those leave straight away. */
+        const cutting = !!view && done > 0 && (view.phase === 'work' || view.phase === 'rest');
+        if (cutting) setAskExit(true);
         else leave();
     }, [done, leave, view]);
 

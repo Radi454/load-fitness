@@ -149,6 +149,7 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
             action={<>
                 <Cta onClick={startPlan} ariaLabel={t('startNow')}>{t('startNow')}<Icon name="chevron" size={16} /></Cta>
                 <Cta quiet onClick={() => startSession(sessionEntries, sessionName(sessionEntries, lang))}>{t('quickStart')}</Cta>
+                {__FOCUS_MODE__ ? <Cta quiet onClick={startIntervals}>{t('intervalMode')}</Cta> : null}
             </>}
         /> : null}
 

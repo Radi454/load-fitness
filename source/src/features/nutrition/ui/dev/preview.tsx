@@ -23,6 +23,7 @@ import { Card } from '../../../../ui';
 import { createFixturePorts } from './ports-fixture';
 import { keyOf } from '../format';
 import { nt } from '../i18n';
+import mark from '../../../../assets/brand/mark.png';
 
 const params = new URLSearchParams(window.location.search);
 const screen = params.get('screen') || 'log';
@@ -51,13 +52,7 @@ function Frame({ children }: { children: React.ReactNode }) {
         <header className="ld-mast">
             <div className="ld-mast-id">
                 <span className="ld-logo" aria-hidden="true">
-                    <svg viewBox="0 0 32 32" width="30" height="30" fill="currentColor">
-                        <rect x="2.4" y="11.6" width="3.6" height="8.8" rx="1.5" />
-                        <rect x="7.8" y="7.4" width="4.6" height="17.2" rx="1.9" />
-                        <rect x="19.6" y="7.4" width="4.6" height="17.2" rx="1.9" />
-                        <rect x="26" y="11.6" width="3.6" height="8.8" rx="1.5" />
-                        <rect x="14.2" y="14.7" width="3.6" height="2.6" rx="1" />
-                    </svg>
+                    <img src={mark} alt="" width={34} height={34} decoding="async" />
                 </span>
                 <span className="ld-mast-txt">
                     <span className="ld-mark">ONE MORE</span>

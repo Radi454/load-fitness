@@ -21,6 +21,7 @@ import { Cardio } from './screens/Cardio';
 import { NutritionScreen } from './screens/Nutrition';
 import { Overview, type ReviewWorkout } from './screens/Overview';
 import { NUTRITION } from './lib/features';
+import mark from './assets/brand/mark.png';
 
 export type T = (key: string) => string;
 export type Go = (tab: string) => void;
@@ -65,19 +66,14 @@ function TabIcon({ name }: { name: string }) {
     return <span className="ld-tab-i"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">{paths[name]}</svg></span>;
 }
 
-/* The one place the app's mark is drawn. When the approved logo arrives it replaces the
-   svg below and nothing else moves: the header and every screen read this. The only other
-   file that needs the exported image is site.webmanifest's icons array, which stays empty
-   until then. */
+/* The one place the app's mark is drawn, and the only place it is placed. The approved
+   file is cropped to the face and its frame with the wordmark left out: the name is text
+   in the header right here, so a wordmark inside the image would print it twice. The
+   favicons and site.webmanifest's icons are the same crop at launcher sizes, made by
+   scripts/brand-icons.py. Nothing else in the app draws a mark. */
 function Logo() {
     return <span className="ld-logo" aria-hidden="true">
-        <svg viewBox="0 0 32 32" width="30" height="30" fill="currentColor">
-            <rect x="2.4" y="11.6" width="3.6" height="8.8" rx="1.5" />
-            <rect x="7.8" y="7.4" width="4.6" height="17.2" rx="1.9" />
-            <rect x="19.6" y="7.4" width="4.6" height="17.2" rx="1.9" />
-            <rect x="26" y="11.6" width="3.6" height="8.8" rx="1.5" />
-            <rect x="14.2" y="14.7" width="3.6" height="2.6" rx="1" />
-        </svg>
+        <img src={mark} alt="" width={34} height={34} decoding="async" />
     </span>;
 }
 

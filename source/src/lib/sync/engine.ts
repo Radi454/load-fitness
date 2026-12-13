@@ -22,6 +22,13 @@ export type OpResult = 'applied' | 'duplicate' | 'conflict_rev' | 'conflict_dele
 export type Transport = {
     push(op: OutboxOp): Promise<OpResult>;
     pull(cursor: string, tables: string[]): Promise<{ rows: Row[]; cursor: string }>;
+    /**
+     * The revision the server saved for one operation, when the server records it
+     * (`op_revision(op_id)`). Null when it has none: an operation it refused, or one
+     * recorded before the server started keeping the revision. A device that is told
+     * nothing falls back to its own arithmetic and then to the pull.
+     */
+    revision?(opId: string): Promise<number | null>;
 };
 
 export type DrainReport<Op = OutboxOp> = {
@@ -61,8 +68,9 @@ export type OutboxQueue<Op> = {
     /** Claims one operation for this drain before it is sent, when the queue keeps
      *  a claim: a write that lands while it is in the air must not rewrite it. */
     claim?(op: Op): Promise<void>;
-    /** The server took it: drop it, and record what that means for the row. */
-    settle(op: Op, result: 'applied' | 'duplicate'): Promise<void>;
+    /** The server took it: drop it, and record what that means for the row. `rev` is
+     *  the revision the server saved for it, when it says. */
+    settle(op: Op, result: 'applied' | 'duplicate', rev?: number | null): Promise<void>;
     /** It never reached the server: keep it, with the reason. */
     keepPending(op: Op, error: string): Promise<void>;
     /** The server refused it: keep it as failed, with the reason. */

@@ -202,5 +202,15 @@ export function postgrestTransport(config: SupabaseConfig): Transport {
             }
             return { rows, cursor: next };
         },
+
+        /* The revision the server saved for one operation. The server is the only
+           side that knows it for a delete, which does not carry a revision of its
+           own: the device reads it back here instead of guessing base + 1. */
+        async revision(opId: string): Promise<number | null> {
+            const answer = await call('op_revision', { p_op: opId });
+            if (typeof answer === 'number') return Number.isFinite(answer) ? answer : null;
+            if (typeof answer === 'string' && /^\d+$/.test(answer)) return Number(answer);
+            return null;
+        },
     };
 }

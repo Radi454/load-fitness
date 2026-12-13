@@ -256,15 +256,21 @@ function run(db: IDBDatabase, stores: string[], work: (tx: IDBTransaction) => vo
  * the air - the newer version is kept, rebased on the revision the server just
  * answered for, instead of being deleted with the answer to the older one.
  */
-export function settleOp(db: IDBDatabase, op: FoodOp, result: 'applied' | 'duplicate'): Promise<void> {
+export function settleOp(db: IDBDatabase, op: FoodOp, result: 'applied' | 'duplicate', serverRev: number | null = null): Promise<void> {
     return runTransaction(db, [OUTBOX_STORE, REVISIONS_STORE], 'readwrite', async (tx) => {
         const outbox = tx.objectStore(OUTBOX_STORE);
-        /* Every applied change lands one revision past the one it was made on,
-           and that includes a delete: its tombstone is at base+1, and the device
-           has to remember it, because the undo of that delete is an insert that
-           must be at least as new as the tombstone or the server refuses to
-           revive the row. A fresh insert is base 0, so it lands at FIRST_REV. */
-        const rev = Number(op.base_rev ?? 0) + 1;
+        /* The revision this change left the row at. The server is the only side that
+           knows it for a delete - a delete carries no revision of its own and
+           tombstones whatever is there - so its answer is used when it has one, and
+           `base + 1` only stands in when it does not (an older server, a refused op).
+           Every applied change lands one revision past the one it was made on, and
+           that includes a delete: its tombstone is at that revision, and the device
+           has to remember it, because the undo of that delete is an insert that must
+           be at least as new as the tombstone or the server refuses to revive the row.
+           A fresh insert is base 0, so it lands at FIRST_REV. */
+        const rev = typeof serverRev === 'number' && Number.isFinite(serverRev)
+            ? serverRev
+            : Number(op.base_rev ?? 0) + 1;
         const landed = result === 'applied' && op.table === 'nutrition_entries';
         if (landed) tx.objectStore(REVISIONS_STORE).put({ id: op.row_id, rev, at: Date.now() });
 

@@ -139,7 +139,20 @@ export class FoodSync {
                 return ops.filter((op) => !isSending(op, now));
             },
             claim: (op) => claimOp(db, op),
-            settle: (op, result) => settleOp(db, op, result),
+            settle: async (op, result) => {
+                /* The revision the server saved for this operation, when it says. A
+                   lookup that fails changes nothing: the settlement still happens,
+                   on the device's own arithmetic, and the next pull fills the rest in. */
+                let rev: number | null = null;
+                if (result === 'applied' && this.transport.revision) {
+                    try {
+                        rev = await this.transport.revision(op.op_id);
+                    } catch {
+                        rev = null;
+                    }
+                }
+                return settleOp(db, op, result, rev);
+            },
             keepPending: (op, error) => keepPendingOp(db, op, error),
             fail: (op, error) => failOp(db, op, error),
             count: async () => (await readOps(db, 'pending')).filter(mine).length,

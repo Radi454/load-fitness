@@ -170,7 +170,7 @@ async function main() {
         entryPoints: [path.join(src, 'main.tsx')],
         format: 'iife',
         jsx: 'automatic',
-        define: { 'process.env.NODE_ENV': '"production"', __DEV__: 'false' },
+        define: { 'process.env.NODE_ENV': '"production"', __DEV__: 'false', __FOCUS_MODE__: previewFlavor ? 'true' : 'false' },
         loader: { '.webp': 'dataurl', '.ttf': 'dataurl', '.png': 'dataurl', '.svg': 'dataurl' },
         plugins,
         write: false,

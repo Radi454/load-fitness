@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Btn, Card, Figure, Sheet } from '../ui';
 import { useDB } from '../lib/store';
-import { FOCUS_MODE } from '../lib/features';
+/* The focus switch is a build-time literal (__FOCUS_MODE__, see env.d.ts and
+   scripts/build.mjs): the preview flavour turns it on, production turns it off and
+   the bundler drops the branch with the whole focus screen in it. */
 import { EX_BY_ID } from '../data/exercises';
 import { beep, buzz, toKg } from '../lib/logic';
 import { lastPerformance, swapOptions } from '../lib/plan';
@@ -177,7 +179,7 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
        this screen only where the build turns it on (the preview flavour); production
        keeps the screen below exactly as it is. The screen it replaces is not removed:
        leaving focus mode comes back here. */
-    if (FOCUS_MODE && focusOpen) {
+    if (__FOCUS_MODE__ && focusOpen) {
         return <FocusMode onExit={() => setFocusOpen(false)} />;
     }
 
@@ -347,7 +349,7 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
     const swapList = entry ? swapOptions(entry.exId, db.settings.equipment, db.settings.level) : [];
 
     return <>
-        {FOCUS_MODE ? <div className="ld-focus-entry">
+        {__FOCUS_MODE__ ? <div className="ld-focus-entry">
             <button type="button" className="ld-btn ld-btn-lg ld-btn-full" data-focus-entry="1" onClick={() => setFocusOpen(true)}>{t('focusMode')}</button>
         </div> : null}
         <GymSession

@@ -19,7 +19,7 @@ const listeners = new Set<(config: SyncConfig | null) => void>();
 function same(a: SyncConfig | null, b: SyncConfig | null): boolean {
     if (!a || !b) return a === b;
     return a.url === b.url && a.token === b.token && a.userId === b.userId
-        && a.anonKey === b.anonKey && a.env === b.env;
+        && a.anonKey === b.anonKey && a.env === b.env && a.tokens === b.tokens;
 }
 
 /** Called by the one place that builds the config, and nowhere else. */

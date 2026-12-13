@@ -307,6 +307,20 @@ export function failOp(db: IDBDatabase, op: FoodOp, error: string): Promise<void
     });
 }
 
+/** The operations the server refused, back in the queue, keeping their op ids so a
+ *  retry of one the server did take is a duplicate rather than a second meal. */
+export async function requeueFailedOps(db: IDBDatabase): Promise<number> {
+    const failed = await readOps(db, 'failed');
+    if (!failed.length) return 0;
+    await run(db, [OUTBOX_STORE], (tx) => {
+        const outbox = tx.objectStore(OUTBOX_STORE);
+        for (const op of failed) {
+            outbox.put({ ...op, state: 'pending', attempts: op.attempts + 1, sending: null });
+        }
+    });
+    return failed.length;
+}
+
 /** Claims the operations made before this device signed in, so they are sent as
  *  the account that is signed in now and never as one that comes later. */
 /** The revision this device last knew a logged entry to be at, or null. */

@@ -141,7 +141,11 @@ async function buildDev() {
     await build({
         ...shared, minify: false, outdir: devOutDir, entryPoints: [path.join(src, 'main.tsx')],
         format: 'iife', jsx: 'automatic', sourcemap: false,
-        define: { 'process.env.NODE_ENV': '"development"', __DEV__: 'true' },
+        /* Every build defines the switches the source reads. A dev build that left one
+           undefined did not fail at build time: it failed at runtime, in the first
+           render, with a ReferenceError the acceptance job caught and nobody could
+           reproduce locally because the dev control only runs on the runner. */
+        define: { 'process.env.NODE_ENV': '"development"', __DEV__: 'true', __FOCUS_MODE__: 'false' },
         loader: { '.webp': 'dataurl', '.ttf': 'dataurl', '.png': 'dataurl', '.svg': 'dataurl' },
         plugins,
         entryNames: 'assets/app', assetNames: 'assets/app',

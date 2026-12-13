@@ -54,17 +54,18 @@ export function IntervalMode({ onExit }: { onExit: () => void }) {
         };
     }, [running]);
 
-    const leave = useCallback(() => {
-        /* The session ends where it stands: the round in play is marked skipped with
-           the time it ran, and the closed session keeps its rounds. */
-        db.intervalFinish();
-        void db.endActive(Date.now());
-        onExit();
-    }, [db, onExit]);
-
     /* Rounds behind the person, read the way the screen reads them: in a rest the
        round in play is the one that just finished, and in work the one before it. */
     const done = !view ? 0 : view.phase === 'work' ? Math.max(0, view.round - 1) : view.phase === 'rest' ? view.round : view.phase === 'summary' ? view.summary.rounds : 0;
+
+    const leave = useCallback(() => {
+        /* A session with no round behind it is not a session: leaving inside the first
+           round throws it away exactly like the zero-round case, and nothing reaches
+           the history. Only a session that ran gets its last round closed and saved. */
+        if (done > 0) db.intervalFinish();
+        void db.endActive(Date.now());
+        onExit();
+    }, [db, done, onExit]);
     const exit = useCallback(() => {
         /* Leaving asks when it would cut a session that has already run something: a
            round behind the person and another one in play. A round that has not

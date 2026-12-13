@@ -41,7 +41,7 @@ const ar: Record<keyof typeof en, string> = {
     next: 'اللي جاي',
     setSaved: 'اتسجلت', undo: 'تراجع', edit: 'عدّل القيم', restEdit: 'عدّل الراحة',
     weight: 'الوزن', reps: 'العدّات', duration: 'المدة', custom: 'رقم مخصص',
-    apply: 'طبّق', cancel: 'إلغاء', last: 'آخر مرة', useLast: 'استخدم تاني', defaults: 'من إعدادات التمرين',
+    apply: 'طبّق', cancel: 'إلغاء', last: 'آخر مرة', useLast: 'استخدم آخر مرة', defaults: 'من إعدادات التمرين',
     effort: 'المجهود · اختياري', rir: 'العدّات اللي كانت فاضلة (RIR)', clear: 'من غير تحديد', rirHelp: 'كان ممكن تعمل كام عدّة كمان؟',
     audio: 'صوت عند نهاية الراحة', vibrate: 'اهتزاز عند نهاية الراحة', awake: 'خلّي الشاشة منوّرة',
     currentRestOnly: 'التعديل للراحة دي بس، إلا لو حفظته كافتراضي.', makeDefault: 'احفظه كافتراضي كمان',
@@ -64,8 +64,26 @@ export type FocusCopy = Record<keyof typeof en, string>;
 export const focusCopy = (lang: Lang): FocusCopy => lang === 'ar' ? ar : en;
 export const setLabel = (lang: Lang, index: number, total: number) =>
     lang === 'ar' ? `مجموعة ${index} من ${total}` : `Set ${index} of ${total}`;
-export const progressLabel = (lang: Lang, done: number, total: number) =>
-    lang === 'ar' ? `${done} من ${total} اتسجلوا` : `${done} of ${total} sets logged`;
+type CountKind = 'exercises' | 'workSets' | 'warmupSets' | 'skipped' | 'sets';
+const arCounts: Record<CountKind, [string, string, string, string, string]> = {
+    exercises: ['مفيش تمارين', 'تمرين واحد', 'تمرينين', 'تمارين', 'تمرين'],
+    workSets: ['مفيش مجموعات أساسية', 'مجموعة أساسية واحدة', 'مجموعتين أساسيتين', 'مجموعات أساسية', 'مجموعة أساسية'],
+    warmupSets: ['مفيش إحماء', 'مجموعة إحماء واحدة', 'مجموعتين إحماء', 'مجموعات إحماء', 'مجموعة إحماء'],
+    skipped: ['مفيش تخطّي', 'تمرين واحد اتخطّى', 'تمرينين اتخطّوا', 'تمارين اتخطّت', 'تمرين اتخطّى'],
+    sets: ['مفيش مجموعات', 'مجموعة واحدة', 'مجموعتين', 'مجموعات', 'مجموعة'],
+};
+export function arCount(kind: CountKind, count: number): { numeral?: number; text: string } {
+    const forms = arCounts[kind];
+    if (count === 0 || count === 1 || count === 2) return { text: forms[count] };
+    const withinHundred = count % 100;
+    return { numeral: count, text: forms[withinHundred >= 3 && withinHundred <= 10 ? 3 : 4] };
+}
+export function progressLabel(lang: Lang, done: number, total: number): string {
+    if (lang !== 'ar') return `${done} of ${total} ${total === 1 ? 'set' : 'sets'} logged`;
+    if (done === 0) return `لسه مفيش مجموعات مسجّلة من ${total}`;
+    const { numeral, text } = arCount('sets', done);
+    return `اتسجّل ${numeral == null ? '' : `${numeral} `}${text} من ${total}`;
+}
 export function clockText(seconds: number): string {
     const s = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
     const pair = (n: number) => String(n).padStart(2, '0');

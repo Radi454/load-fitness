@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { EX_BY_ID } from '../src/data/exercises';
 import { MUSCLE_LABEL, type Lang } from '../src/lib/types';
 import { FocusSession, type FocusCommand, type FocusView, type FocusSet, type FocusSummary, type FocusTarget } from '../src/features/workout/focus';
+import { arCount } from '../src/features/workout/focus/copy';
 import './preview.css';
 
 const weighted: FocusTarget = { kind: 'weighted', weight: 20, reps: 8 };
@@ -19,7 +20,11 @@ const atIndex = (lang: Lang, ids: string[], index: number, setIndex: number, tar
     id: `${index}:${setIndex}`, name: catalog(ids, index).name[lang], index: setIndex,
     total: totalByExercise[index], warmup: index === 0 && setIndex === 1, target,
 });
-const arNum = (lang: Lang, n: number) => label(lang, `${n} ${n === 1 ? 'set' : 'sets'}`, `${n} مجموعات`);
+const planCount = (lang: Lang, n: number) => {
+    if (lang === 'en') return `${n} ${n === 1 ? 'set' : 'sets'}`;
+    const { numeral, text } = arCount('sets', n);
+    return numeral == null ? text : `${numeral} ${text}`;
+};
 const restSample = 75;
 
 function Preview() {
@@ -81,7 +86,7 @@ function Preview() {
         lang, unit: 'kg' as const, title: label(lang, 'Full body A', 'جسم كامل A'), plan, prefs, restDefaultEditable: true,
         progress: { completed: phase === 'summary' && sampleSummary ? 7 : book.length + completedExamples, total: plan.reduce((sum, row) => sum + row.total, 0) },
         technique: { steps: source.steps[lang], mistakes: source.mistakes[lang], muscles: source.primary.map(m => MUSCLE_LABEL[m]?.[lang] || m).join(lang === 'ar' ? '، ' : ', ') },
-        shortening: budget == null ? undefined : { id: shortId, estimatedMinutes: shortCandidates.length ? budget : 26, changes: shortCandidates.map(row => ({ id: row.id, name: row.name, before: arNum(lang, row.total), after: label(lang, '1 set', 'مجموعة واحدة') })) },
+        shortening: budget == null ? undefined : { id: shortId, estimatedMinutes: shortCandidates.length ? budget : 26, changes: shortCandidates.map(row => ({ id: row.id, name: row.name, before: planCount(lang, row.total), after: label(lang, '1 set', 'مجموعة واحدة') })) },
         swaps: swapIndex == null ? undefined : { rowId: String(swapIndex), choices: [{ id: 'incline-push-up', name: EX_BY_ID['incline-push-up'].name[lang], equipment: label(lang, 'Bodyweight', 'وزن الجسم') }] },
     };
     const set = makeSet(exercise, index, target);

@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { Lang, Unit } from '../../../lib/types';
-import { clockText, focusCopy, progressLabel, setLabel, type FocusCopy } from './copy';
+import { arCount, clockText, focusCopy, progressLabel, setLabel, type FocusCopy } from './copy';
 import type { FocusCommand, FocusSet, FocusSummary, FocusTarget, FocusView } from './types';
 
 type Send = (command: FocusCommand) => void;
@@ -118,11 +118,16 @@ function Technique({ data, t }: { data: FocusView['technique']; t: FocusCopy }) 
     </>;
 }
 
-function Summary({ data, unit, t }: { data: FocusSummary; unit: Unit; t: FocusCopy }) {
-    const metrics = [[t.exercises, data.exercises], [t.workSets, data.workSets], [t.warmups, data.warmupSets], [t.skipped, data.skipped]] as const;
+function Summary({ data, lang, unit, t }: { data: FocusSummary; lang: Lang; unit: Unit; t: FocusCopy }) {
+    const metrics = [['exercises', t.exercises, data.exercises], ['workSets', t.workSets, data.workSets], ['warmupSets', t.warmups, data.warmupSets], ['skipped', t.skipped, data.skipped]] as const;
     const splits = [[t.workTime, data.workSeconds], [t.restTime, data.restSeconds]] as const;
     return <>
-        <dl className="lf-metrics">{metrics.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        <ul className="lf-metrics">{metrics.map(([kind, label, value]) => {
+            const { numeral, text } = lang === 'ar' ? arCount(kind, value) : { numeral: value, text: label };
+            return <li key={kind}>
+                {numeral == null ? <strong>{text}</strong> : <><bdi>{numeral}</bdi><span>{text}</span></>}
+            </li>;
+        })}</ul>
         <section className="lf-card lf-breakdown" aria-label={t.timeSplit}>{splits.map(([label, value]) => <div key={label}><span>{label}</span><b dir="ltr">{clockText(value)}</b></div>)}</section>
         <details className="lf-disclosure"><summary>{t.logged}</summary><div>{data.sets.length === 0 ? <p>{t.noSets}</p> : <ul className="lf-plain-list">
             {data.sets.map(set => <li key={set.id}><span>{set.exercise}<small>{set.warmup ? t.warmup : t.workSet}</small></span><TargetText target={set.target} unit={unit} t={t} /></li>)}
@@ -215,7 +220,7 @@ export function FocusSession({ view, send }: { view: FocusView; send: Send }) {
             </>}
             {phase === 'summary' && <>
                 <Clock seconds={view.summary.totalSeconds} caption={t.doneClock} progress={1} complete />
-                <Summary data={view.summary} unit={unit} t={t} />
+                <Summary data={view.summary} lang={lang} unit={unit} t={t} />
             </>}
         </div>
         <footer className="lf-footer">

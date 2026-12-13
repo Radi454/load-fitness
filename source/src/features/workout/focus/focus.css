@@ -104,10 +104,11 @@
 }
 .lf-screen .lf-more { align-self: center; }
 .lf-screen .lf-error { border-radius: 11px; padding: 8px 10px; color: var(--ld-ink); background: var(--ld-danger-soft); font-size: 13px; }
-.lf-screen .lf-metrics { margin: 0; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 5px; }
-.lf-screen .lf-metrics div { border: 1px solid var(--ld-line); background: var(--ld-surface); border-radius: 13px; padding: 8px 2px; display: flex; flex-direction: column-reverse; gap: 4px; text-align: center; }
-.lf-screen .lf-metrics dt { font-size: 11px; color: var(--ld-ink-2); overflow-wrap: anywhere; }
-.lf-screen .lf-metrics dd { margin: 0; font: 700 23px/1 var(--ds-num); }
+.lf-screen .lf-metrics { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 5px; }
+.lf-screen .lf-metrics li { border: 1px solid var(--ld-line); background: var(--ld-surface); border-radius: 13px; padding: 8px 4px; display: flex; flex-direction: column; justify-content: center; gap: 4px; text-align: center; }
+.lf-screen .lf-metrics li > span { font-size: 11px; color: var(--ld-ink-2); overflow-wrap: anywhere; }
+.lf-screen .lf-metrics li > bdi { font: 700 23px/1 var(--ds-num); }
+.lf-screen .lf-metrics li > strong { font-size: 12px; color: var(--ld-ink); }
 .lf-screen .lf-breakdown { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px 12px; }
 .lf-screen .lf-breakdown > div { display: flex; align-items: center; gap: 3px 7px; justify-content: space-between; flex-wrap: wrap; font-size: 12px; }
 .lf-screen .lf-breakdown > div span { color: var(--ld-ink-2); }

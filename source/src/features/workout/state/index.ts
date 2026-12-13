@@ -7,6 +7,15 @@
 export { useSession } from './useSession';
 export { useFocusSession } from './useFocusSession';
 export type { FocusSession } from './useFocusSession';
+/* The interval lane (work, rest, rounds): the pure rules, and the hook the screen
+   draws. Its commands are `IntervalCommand`, and leaving is the host's `onExit`. */
+export { useIntervalSession } from './useIntervalSession';
+export type { IntervalCommand, IntervalSessionApi } from './useIntervalSession';
+export {
+    INTERVAL_PRESETS, editIntervalPlan, finishInterval, intervalLogOf, intervalView, isInterval,
+    newIntervalSession, pauseInterval, planOf, resumeInterval, roundOf, settleInterval, skipInterval, startInterval,
+} from './interval';
+export type { IntervalPhase, IntervalRoundView, IntervalSummary, IntervalView, IntervalViewOptions } from './interval';
 export { buildFocusView, draftOf, rowIdOf, rowIndex, shorteningView, swapChoices, targetOf } from './focus';
 export type { FocusContext } from './focus';
 export type {

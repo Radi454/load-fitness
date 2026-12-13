@@ -115,6 +115,20 @@ export type IntervalRounds = {
     template?: 'tabata';
 };
 
+/** One work round of an interval session, as it was actually run.
+ *
+ *  It lives on the Session and never becomes a `SetLog`: a round has no weight, no
+ *  reps and no RIR, and `SetLog` is the one shape that carries them. `restMs` is
+ *  the rest actually taken after this round, up to its deadline or the skip. */
+export type IntervalRound = {
+    n: number;
+    startedAt: number;
+    finishedAt: number;
+    restMs?: number;
+    /** The round ended before its own deadline: «تخطّي» or «إنهاء». */
+    skipped?: boolean;
+};
+
 export type Session = {
     id: string;
     at: number;
@@ -128,6 +142,10 @@ export type Session = {
        drops an open session with no entries never sees an empty session. */
     mode?: 'weights' | 'interval';
     rounds?: IntervalRounds;
+    /* The rounds of an interval session, as they were run. The weights lane reads
+       `entries[].sets` and this lane reads this: one session is one or the other,
+       never both. */
+    intervalLog?: IntervalRound[];
     /* What «اختصر الحصة» took out of the plan that had not started yet. */
     shortened?: { sets: number; entries: number };
 };
@@ -193,6 +211,10 @@ export type Active = {
        the session. The fourth stage of the session, and a fact in the state: a
        reload lands back on the summary, not on a set nobody is doing. */
     summaryAt?: number | null;
+    /* The interval session's round, 1-based: the one in front of the person, or the
+       one that is running. `endsAt` carries the running phase's deadline, so a
+       round is never counted by a timer in a component. */
+    round?: number;
     /* Set while the focus screen is open. A fact in the state, so a reload comes
        back to the screen the person was on rather than to the session screen, and
        the shell can step out of the way of a screen that owns the whole phone. */

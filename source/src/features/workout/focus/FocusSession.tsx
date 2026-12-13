@@ -144,8 +144,10 @@ function Summary({ data, lang, unit, t }: { data: FocusSummary; lang: Lang; unit
     </>;
 }
 
-/** Controlled by the host. A render never creates a timer, writes a set or selects the next phase. */
-export function FocusSession({ view, send }: { view: FocusView; send: Send }) {
+/** Controlled by the host. A render never creates a timer, writes a set or selects the next phase.
+ *  Leaving is the host's own callback, not a command: `onExit` runs straight from the press, so the
+ *  exit never depends on a command reaching the host through a dialog. */
+export function FocusSession({ view, send, onExit }: { view: FocusView; send: Send; onExit: () => void }) {
     const { lang, unit, phase, busy, progress } = view;
     const t = focusCopy(lang);
     const [panel, setPanel] = useState<Panel | null>(null);
@@ -174,7 +176,7 @@ export function FocusSession({ view, send }: { view: FocusView; send: Send }) {
     const preview = requestedPreview ? view.shortening : undefined;
     return <section className="lf-screen" lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'} data-phase={phase}>
         <header className="lf-top">
-            <button className="lf-icon-button" type="button" aria-label={t.back} disabled={busy} onClick={() => progress.completed > 0 ? setPanel('exit') : send({ type: 'exit' })}><Icon name="back" /></button>
+            <button className="lf-icon-button" type="button" aria-label={t.back} disabled={busy} onClick={() => progress.completed > 0 ? setPanel('exit') : onExit()}><Icon name="back" /></button>
             <div><span className="lf-context">{t.focus}</span><span className="lf-session-title">{view.title}</span></div>
             {phase === 'summary' ? <span /> : <button className="lf-icon-button" type="button" aria-label={t.plan} onClick={openPlan}><Icon name="list" /></button>}
         </header>
@@ -246,7 +248,7 @@ export function FocusSession({ view, send }: { view: FocusView; send: Send }) {
             {panel === 'technique' && <Technique data={view.technique} t={t} />}
             {panel === 'exit' && <>
                 <p>{t.exitNote}</p>
-                <div className="lf-actions"><button type="button" onClick={close}>{t.stay}</button><button type="button" disabled={busy} onClick={() => { send({ type: 'exit' }); setPanel(null); }}>{t.back}</button></div>
+                <div className="lf-actions"><button type="button" onClick={close}>{t.stay}</button><button type="button" onClick={() => { setPanel(null); onExit(); }}>{t.back}</button></div>
             </>}
             {panel === 'plan' && <>
                 <ul className="lf-plan">{view.plan.map((row, index) => <li key={row.id} className="lf-card" data-status={row.status}>

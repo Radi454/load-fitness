@@ -119,6 +119,12 @@ assert.match(await page.getByRole('dialog').innerText(), /Your logged sets stay/
 await button('Stay in focus mode').click(); await phase('work');
 await button('Exit focus mode').click();
 await page.getByRole('dialog').getByRole('button', { name: 'Exit focus mode' }).click(); await phase('ready');
+assert.equal(await page.locator('[data-exits]').getAttribute('data-exits'), '1');
+await go({});
+await button('Exit focus mode').click();
+assert.equal(await page.getByRole('dialog').count(), 0);
+assert.equal(await page.locator('[data-exits]').getAttribute('data-exits'), '1');
+await phase('ready');
 await go({ lang: 'ar', phase: 'work' });
 await button('اخرج من وضع التركيز').click();
 assert.match(await page.getByRole('dialog').innerText(), /المجموعات اللي اتسجّلت هتفضل في الحصة دي/);

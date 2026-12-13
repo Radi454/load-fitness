@@ -219,3 +219,19 @@ test('B10: offline through a round and a rest: the clock runs and nothing is los
     expect(a?.session.intervalLog?.length, 'one round logged offline').toBe(1);
     expect(a?.round, 'and the next round is running').toBe(2);
 });
+
+test('B11: leaving inside the first round does not ask, and still saves the round it cut', async ({ page }) => {
+    await openIntervals(page);
+    await setPlan(page, '20', '10', '4');
+    await page.locator(`${SCREEN} .lf-primary`).click();
+    await expect(page.locator(SCREEN)).toHaveAttribute('data-phase', 'work');
+    await page.waitForTimeout(1_200);
+    await page.getByRole('button', { name: 'Exit interval timer' }).click();
+    /* No question: nothing has finished yet. */
+    await expect(page.getByText('Leave the interval timer?')).toHaveCount(0);
+    await expect(page.locator(SCREEN)).toHaveCount(0);
+    const snap = await readSnapshot(page);
+    const saved = snap?.sessions?.[0] as unknown as { intervalLog?: { skipped?: boolean; startedAt: number; finishedAt: number }[] } | undefined;
+    expect(saved?.intervalLog?.length, 'the round that was cut is in the session').toBe(1);
+    expect(saved!.intervalLog![0].skipped).toBe(true);
+});

@@ -184,7 +184,7 @@ export function FocusSession({ view, send }: { view: FocusView; send: Send }) {
             </div>
 
             {phase === 'ready' && <>
-                <Clock seconds={0} caption={t.readyClock} />
+                {view.set.target.kind === 'timed' && <Clock seconds={view.set.target.seconds} caption={t.readyClock} />}
                 <div className="lf-card lf-input-card">
                     <TargetEditor key={view.set.id} set={view.set} unit={unit} t={t} disabled={busy} onChange={edit} />
                     {view.previous?.kind === view.set.target.kind ? <button className="lf-last" type="button" disabled={busy} onClick={() => { if (view.previous) edit(view.previous); }}>
@@ -211,7 +211,7 @@ export function FocusSession({ view, send }: { view: FocusView; send: Send }) {
                 </div>
                 {view.next ? <section className="lf-card lf-next">
                     <div className="lf-card-heading"><span>{t.next}</span><button type="button" className="lf-link" disabled={busy} aria-expanded={editNext} onClick={() => setEditNext(value => !value)}>{editNext ? t.close : t.edit}</button></div>
-                    <div className="lf-next-line"><h2>{view.next.name}</h2><TargetText target={view.next.target} unit={unit} t={t} /></div>
+                    <div className="lf-next-line"><div className="lf-next-exercise"><h2>{view.next.name}</h2>{view.technique && <button type="button" className="lf-icon-button" onClick={() => setPanel('technique')} aria-label={t.info}><Icon name="info" /></button>}</div><TargetText target={view.next.target} unit={unit} t={t} /></div>
                     <SetMeta set={view.next} lang={lang} t={t} />
                     {editNext && <TargetEditor key={view.next.id} set={view.next} unit={unit} t={t} disabled={busy} onChange={edit}/>}</section>
                     : <p className="lf-note lf-final-note">{t.finalRest}</p>}

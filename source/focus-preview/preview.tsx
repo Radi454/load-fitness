@@ -48,12 +48,11 @@ function Preview() {
     const [swapIndex, setSwapIndex] = useState<number | null>(null);
     const [budget, setBudget] = useState<number | null>(null);
     const [book, setBook] = useState<(FocusSummary['sets'][number] & { seconds: number })[]>([]);
-    const [prefs, setPrefs] = useState({ sound: false, vibration: false, keepAwake: false, supportsVibration: true, supportsKeepAwake: true });
     const totalFor = (e: number) => abridged.includes(e) ? 1 : totalByExercise[e];
     const nextExercise = index < totalFor(exercise) ? exercise : [exercise + 1, exercise + 2, exercise + 3].find(i => i < choices.length && !skips.includes(i));
     const nextIndex = nextExercise === exercise ? index + 1 : 1;
     const makeSet = (e: number, i: number, value: FocusTarget) => ({ ...atIndex(lang, ids, e, i, value), total: totalFor(e) });
-    const source = catalog(ids, exercise);
+    const source = phase === 'rest' ? (nextExercise == null ? undefined : catalog(ids, nextExercise)) : catalog(ids, exercise);
     const completedExamples = initialPhase === 'rest' ? 2 : initialPhase === 'work' ? 1 : 0;
 
     useEffect(() => {
@@ -83,9 +82,9 @@ function Preview() {
         records: sampleSummary ? [{ id: 'sample-pr', exercise: sets[0].exercise, detail: label(lang, 'Best set · 20 kg × 8', 'أفضل مجموعة · 20 كجم × 8') }] : [],
     };
     const shared = {
-        lang, unit: 'kg' as const, title: label(lang, 'Full body A', 'جسم كامل A'), plan, prefs, restDefaultEditable: true,
+        lang, unit: 'kg' as const, title: label(lang, 'Full body A', 'جسم كامل A'), plan, prefs: undefined, restDefaultEditable: true,
         progress: { completed: phase === 'summary' && sampleSummary ? 7 : book.length + completedExamples, total: plan.reduce((sum, row) => sum + row.total, 0) },
-        technique: { steps: source.steps[lang], mistakes: source.mistakes[lang], muscles: source.primary.map(m => MUSCLE_LABEL[m]?.[lang] || m).join(lang === 'ar' ? '، ' : ', ') },
+        technique: source && { steps: source.steps[lang], mistakes: source.mistakes[lang], muscles: source.primary.map(m => MUSCLE_LABEL[m]?.[lang] || m).join(lang === 'ar' ? '، ' : ', ') },
         shortening: budget == null ? undefined : { id: shortId, estimatedMinutes: shortCandidates.length ? budget : 26, changes: shortCandidates.map(row => ({ id: row.id, name: row.name, before: planCount(lang, row.total), after: label(lang, '1 set', 'مجموعة واحدة') })) },
         swaps: swapIndex == null ? undefined : { rowId: String(swapIndex), choices: [{ id: 'incline-push-up', name: EX_BY_ID['incline-push-up'].name[lang], equipment: label(lang, 'Bodyweight', 'وزن الجسم') }] },
     };
@@ -119,7 +118,7 @@ function Preview() {
             case 'previewShortening': setBudget(action.minutes); break;
             case 'clearShortening': setBudget(null); break;
             case 'applyShortening': if (shortId === action.id) setAbridged(prev => [...prev, ...shortCandidates.map(row => Number(row.id))]); setBudget(null); break;
-            case 'preference': setPrefs(prev => ({ ...prev, [action.key]: action.value })); break;
+            case 'preference': break; // Device effects belong to the integrated app.
         }
     }
     return <>

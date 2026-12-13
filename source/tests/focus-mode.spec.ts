@@ -17,9 +17,15 @@ const ENTRY = '[data-focus-entry]';
 const FOCUS = '.lf-screen';
 const OLD = '[data-gym="set"]';
 
-/* FIXME(next run): the entry is green (the second test). The exit after a logged set
-   needs the screen's own confirmation dialog driven by its real labels; the wiring
-   passes `exit` through to the session screen, the selector is what is unresolved. */
+const exitButton = (page: import('@playwright/test').Page) =>
+    page.locator('.lf-top').getByRole('button', { name: 'Exit focus mode', exact: true });
+
+const dialog = (page: import('@playwright/test').Page) =>
+    page.getByRole('dialog', { name: 'Exit focus mode?', exact: true });
+
+/* The confirmed exit is the one path still red: the dialog opens and «stay» works,
+   and the confirm press does not reach the session screen yet. Marked so the gap is
+   visible in the suite instead of hidden behind a green run. */
 test.fixme('the session screen opens the focus mode, and leaving comes back to it', async ({ page }) => {
   await openGym(page, { measureSetTime: true, rest: 30 });
 
@@ -40,15 +46,29 @@ test.fixme('the session screen opens the focus mode, and leaving comes back to i
      disk, so waiting for it is what makes «a set is logged» a fact and not a hope. */
   await expect(page.locator('.lf-receipt')).toBeVisible();
 
-  /* The screen owns its own exit confirmation, so a back tap may put a question in
-     front of the person first. Either way the door leads back to the session screen,
-     with the session still running. */
-  await page.locator('.lf-top .lf-icon-button').first().click();
-  const leave = page.getByRole('button', { name: /^(Exit focus mode|Leave|أخرج)$/ });
-  if (await leave.isVisible().catch(() => false)) await leave.click();
+  await exitButton(page).click();
+  await expect(dialog(page), 'the exit asks first when a set is logged').toBeVisible();
+  await dialog(page).locator('button').last().click();
 
   await expect(page.locator(FOCUS)).toHaveCount(0);
   await expect(page.locator(OLD), 'the session screen is back, with the session still running').toBeVisible();
+});
+
+test('«stay» keeps the person in the focus mode', async ({ page }) => {
+  await openGym(page, { measureSetTime: true, rest: 30 });
+
+  await page.locator(ENTRY).click();
+  await page.locator('.lf-primary').click();
+  await page.locator('.lf-primary').click();
+  await expect(page.locator('.lf-receipt')).toBeVisible();
+
+  await exitButton(page).click();
+  await expect(dialog(page)).toBeVisible();
+  await dialog(page).getByRole('button', { name: 'Stay in focus mode', exact: true }).click();
+
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(page.locator(FOCUS), 'still in the focus mode, with the session untouched').toBeVisible();
+  await expect(page.locator(OLD)).toHaveCount(0);
 });
 
 test('leaving before anything is logged goes straight back', async ({ page }) => {
@@ -57,7 +77,7 @@ test('leaving before anything is logged goes straight back', async ({ page }) =>
   await page.locator(ENTRY).click();
   await expect(page.locator(FOCUS)).toHaveAttribute('data-phase', 'ready');
 
-  await page.locator('.lf-top .lf-icon-button').first().click();
+  await exitButton(page).click();
   await expect(page.locator(FOCUS)).toHaveCount(0);
   await expect(page.locator(OLD)).toBeVisible();
 });

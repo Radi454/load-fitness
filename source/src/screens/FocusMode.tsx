@@ -3,8 +3,7 @@
  * with the switch off drops this whole graph: the hook, the adapter and the
  * component are referenced from here and from nowhere else.
  */
-import { useEffect, useRef, useState } from 'react';
-import { Btn, Sheet } from '../ui';
+import { useEffect, useRef } from 'react';
 import { useDB } from '../lib/store';
 import { beep, buzz } from '../lib/logic';
 import { tr } from '../i18n';
@@ -19,7 +18,6 @@ import { restEnded } from '../features/workout/state/alerts';
 export function FocusMode({ onExit }: { onExit: () => void }) {
     const { view, send } = useFocusSession();
     const db = useDB();
-    const [confirmExit, setConfirmExit] = useState(false);
     const announced = useRef('');
     const lang = db.settings.lang;
 
@@ -74,19 +72,9 @@ export function FocusMode({ onExit }: { onExit: () => void }) {
 
     if (!view) return null;
     /* Leaving focus mode never throws anything away: the session stays exactly as it
-       is and the session screen shows it again. It asks first only when a set is
-       logged, because a tap that leaves mid-session should be a decision. */
-    const logged = !!db.active && db.active.session.entries.some((e) => e.sets.some((s) => s.done));
-    const leave = () => { if (logged) setConfirmExit(true); else onExit(); };
-    const command = (cmd: FocusCommand) => { if (cmd.type === 'exit') leave(); else send(cmd); };
-    return <>
-        <FocusSession view={view} send={command} />
-        <Sheet open={confirmExit} onClose={() => setConfirmExit(false)} title={tr(lang, 'focusExitTitle')}>
-            <p className="ld-p">{tr(lang, 'focusExitBody')}</p>
-            <div className="ld-inline">
-                <Btn onClick={() => setConfirmExit(false)}>{tr(lang, 'focusExitStay')}</Btn>
-                <Btn variant="primary" onClick={() => { setConfirmExit(false); onExit(); }}>{tr(lang, 'focusExitLeave')}</Btn>
-            </div>
-        </Sheet>
-    </>;
+       is and the session screen shows it again. The screen owns the exit
+       confirmation itself (it asks when something is logged and it is not busy), so
+       a back tap reaches this only after the person has said yes. */
+    const command = (cmd: FocusCommand) => { if (cmd.type === 'exit') onExit(); else send(cmd); };
+    return <FocusSession view={view} send={command} />;
 }

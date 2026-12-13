@@ -2,7 +2,7 @@ import type { Lang } from '../../../lib/types';
 
 const en = {
     focus: 'Focus mode', ready: 'Ready', work: 'Work', rest: 'Rest', summary: 'Summary',
-    back: 'Exit focus mode', plan: 'Session list', info: 'Exercise technique', close: 'Close', moreOptions: 'Timer options',
+    back: 'Exit focus mode', exitQuestion: 'Exit focus mode?', exitNote: 'Your logged sets stay in this session.', stay: 'Stay in focus mode', plan: 'Session list', info: 'Exercise technique', close: 'Close', moreOptions: 'Timer options',
     warmup: 'Warm-up', workSet: 'Work set', warmups: 'Warm-ups', workSets: 'Work sets',
     readyClock: 'Set timer', workClock: 'Elapsed time', restClock: 'Time left', doneClock: 'Total time',
     start: 'Start set', log: 'Log set', saving: 'Saving…', pause: 'Pause', resume: 'Resume',
@@ -32,7 +32,7 @@ const en = {
 
 const ar: Record<keyof typeof en, string> = {
     focus: 'وضع التركيز', ready: 'جاهز', work: 'شغل', rest: 'راحة', summary: 'ملخص',
-    back: 'اخرج من وضع التركيز', plan: 'قائمة الحصة', info: 'شرح التكنيك', close: 'إغلاق', moreOptions: 'خيارات المؤقت',
+    back: 'اخرج من وضع التركيز', exitQuestion: 'تخرج من وضع التركيز؟', exitNote: 'المجموعات اللي اتسجّلت هتفضل في الحصة دي.', stay: 'كمّل في وضع التركيز', plan: 'قائمة الحصة', info: 'شرح التكنيك', close: 'إغلاق', moreOptions: 'خيارات المؤقت',
     warmup: 'إحماء', workSet: 'مجموعة أساسية', warmups: 'مجموعات الإحماء', workSets: 'مجموعات أساسية',
     readyClock: 'مؤقت المجموعة', workClock: 'وقت الشغل', restClock: 'الوقت المتبقي', doneClock: 'الوقت الإجمالي',
     start: 'ابدأ المجموعة', log: 'سجّل المجموعة', saving: 'جاري الحفظ…', pause: 'وقّف مؤقتًا', resume: 'كمّل',

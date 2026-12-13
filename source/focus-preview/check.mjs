@@ -104,6 +104,16 @@ assert.match(await page.locator('.lf-metrics').innerText(), /تمرين واحد
 await go({ lang: 'ar' });
 assert.match(await page.locator('.lf-last').innerText(), /استخدم آخر مرة/);
 assert.equal(await page.locator('.lf-progress span').innerText(), '0 من 9 مجموعات مسجلة');
+await go({ phase: 'work' });
+await button('Exit focus mode').click();
+assert.match(await page.getByRole('dialog').innerText(), /Your logged sets stay/);
+await button('Stay in focus mode').click(); await phase('work');
+await button('Exit focus mode').click();
+await page.getByRole('dialog').getByRole('button', { name: 'Exit focus mode' }).click(); await phase('ready');
+await go({ lang: 'ar', phase: 'work' });
+await button('اخرج من وضع التركيز').click();
+assert.match(await page.getByRole('dialog').innerText(), /المجموعات اللي اتسجّلت هتفضل في الحصة دي/);
+if (shots) await page.screenshot({ path: resolve(shots, 'focus-ar-exit.png'), animations: 'disabled' });
 await go({ phase: 'summary', theme: 'dark' });
 await page.getByText('Logged sets', { exact: true }).click();
 assert.match(await page.locator('details[open] .lf-plain-list').innerText(), /20 kg\s+×\s+8/);

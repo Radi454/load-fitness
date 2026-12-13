@@ -52,8 +52,17 @@ const entry = (id, over = {}) => ({
     ...over,
 });
 
-export default async function run({ pg, as, check, eq }) {
+export default async function run({ pg, as, check, eq, ok }) {
     const guard = readFileSync(path.join(repoRoot, 'supabase/migrations/20261211040000_op_revive_guard.sql'), 'utf8');
+
+    /* The bodies this tree ships, read before anything is installed over them. This
+       spec puts pinned older bodies in force on purpose, so it has to put the tree's
+       own back before it ends: the specs after this one measure the tree, and a body
+       installed here would make them measure something else. */
+    const treeFood = await as(A, "select pg_get_functiondef('public.apply_food_op(uuid,text,jsonb)'::regprocedure) as f")
+        .then((r) => r.rows[0].f);
+    const treeTarget = await as(A, "select pg_get_functiondef('public.apply_target_op(uuid,text,jsonb)'::regprocedure) as f")
+        .then((r) => r.rows[0].f);
 
     let n = 0;
     const op = () => `0bad0000-0000-4000-8000-${String((n += 1)).padStart(12, '0')}`;
@@ -161,5 +170,19 @@ export default async function run({ pg, as, check, eq }) {
         eq(await put(queued), 'applied');
         eq(await put(queued), 'duplicate');
         return 'a replayed goal op answers duplicate on the body the migration restates';
+    });
+
+    await check('the tree\'s own bodies are back in force for the specs that follow', async () => {
+        await pg.exec(treeFood);
+        await pg.exec(treeTarget);
+        const food = await as(A, "select md5(pg_get_functiondef('public.apply_food_op(uuid,text,jsonb)'::regprocedure)) as h")
+            .then((r) => r.rows[0].h);
+        const foodTree = await as(A, 'select md5($1::text) as h', [treeFood]).then((r) => r.rows[0].h);
+        eq(food, foodTree, 'apply_food_op is the tree\'s own body again');
+        const target = await as(A, "select md5(pg_get_functiondef('public.apply_target_op(uuid,text,jsonb)'::regprocedure)) as h")
+            .then((r) => r.rows[0].h);
+        const targetTree = await as(A, 'select md5($1::text) as h', [treeTarget]).then((r) => r.rows[0].h);
+        eq(target, targetTree, 'and so is apply_target_op');
+        return 'the two bodies this spec replaced are restored';
     });
 }

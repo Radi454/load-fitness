@@ -239,6 +239,10 @@ body { background: var(--ld-bg); }
     padding: 4px 9px; font-size: 11.5px; font-weight: 700;
     background: var(--ld-good-soft); color: var(--ld-good); font-variant-numeric: tabular-nums;
 }
+.gb-week-delta { display: inline-flex; align-items: center; gap: 6px; }
+/* «+12%» says how much; this says of what. Small, quiet, and the same ink as the
+   other secondary text, so it reads as the unit of the number beside it. */
+.gb-chip-note { font-size: 11px; color: var(--ld-ink-3); font-weight: 600; }
 .gb-chip-delta.is-flat { background: var(--ld-surface-2); color: var(--ld-ink-3); }
 .gb-chip-delta.is-down { background: var(--ld-warn-soft); color: var(--ld-warn); }
 .gb-chart { display: flex; flex-direction: column; gap: 4px; }

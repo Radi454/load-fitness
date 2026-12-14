@@ -81,6 +81,15 @@ export const T: Dict = {
     pgW12: ['12 weeks', '12 أسبوع'],
     pgInRange: ['In this range', 'في المدة دي'],
     pgPrevRange: ['The range before', 'المدة اللي قبلها'],
+    /* The chip above the chart is a percentage of something. It used to sit
+       next to the range with nothing saying what it was measured against, and
+       a first window printed «The range before: 0». The line under it now names
+       the comparison, and a window with nothing before it says so. */
+    pgNoPrev: ['No earlier period to compare with yet', 'مفيش فترة سابقة للمقارنة لسه'],
+    pgVs4: ['vs the 4 weeks before', 'مقابل الـ4 أسابيع اللي قبلها'],
+    pgVs8: ['vs the 8 weeks before', 'مقابل الـ8 أسابيع اللي قبلها'],
+    pgVs12: ['vs the 12 weeks before', 'مقابل الـ12 أسبوع اللي قبلها'],
+    pgVsLastWeek: ['vs last week', 'مقابل الأسبوع اللي فات'],
     pgChartHintSessions: ['Sessions finished each week.', 'الحصص اللي خلصتها كل أسبوع.'],
     pgChartHintVolume: ['Reps × weight, added up for each week.', 'عدّات × وزن، مجموع كل أسبوع.'],
     pgChartHintExercise: ['The best set of every session that trained it.', 'أفضل مجموعة في كل حصة اتمرن فيها.'],

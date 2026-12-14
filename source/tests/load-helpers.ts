@@ -38,13 +38,10 @@ export async function resolveDbName(page: Page, prefix = 'load-db', fallback = D
   return page.evaluate(
     async ({ prefix, fallback }) => {
       const list = indexedDB.databases ? await indexedDB.databases() : [];
-      const names = list.map((d) => d.name || '').filter((n) => n.indexOf(prefix) === 0);
-      /* The name this run asked for wins when it is there. Choosing the longest
-         match instead meant a preview and the live site on one origin (both under
-         radi454.github.io) resolved to the preview database even while the live
-         page was being judged: the live half of the isolation test then read the
-         preview's own data and could not fail for the reason it exists. */
-      if (names.includes(fallback)) return fallback;
+      const names = list
+        .map((d) => d.name || '')
+        .filter((n) => n.indexOf(prefix) === 0)
+        .sort((a, b) => b.length - a.length);
       return names[0] || fallback;
     },
     { prefix, fallback },
@@ -156,7 +153,11 @@ export async function appReady(page: Page): Promise<void> {
   );
 }
 
-export async function writeSnapshot(page: Page, snap: Snapshot, dbName = DB_NAME): Promise<void> {
+/* A caller that names a database gets that database. The search below is for the
+   callers that do not name one: it follows the build under test by taking the
+   longest matching name, which is right for a single site and wrong on an origin
+   that hosts both a preview and the live site (the isolation test names both). */
+export async function writeSnapshot(page: Page, snap: Snapshot, dbName?: string): Promise<void> {
   await page.evaluate(
     async ({ dbName, store, key, snapshot }) => {
       const db: IDBDatabase = await new Promise((resolve, reject) => {
@@ -177,11 +178,11 @@ export async function writeSnapshot(page: Page, snap: Snapshot, dbName = DB_NAME
       });
       db.close();
     },
-    { dbName: await resolveDbName(page, 'load-db', dbName), store: DB_STORE, key: DB_KEY, snapshot: snap },
+    { dbName: dbName ?? await resolveDbName(page), store: DB_STORE, key: DB_KEY, snapshot: snap },
   );
 }
 
-export async function readSnapshot(page: Page, dbName = DB_NAME): Promise<Snapshot | null> {
+export async function readSnapshot(page: Page, dbName?: string): Promise<Snapshot | null> {
   return page.evaluate(
     async ({ dbName, store, key }) => {
       const db: IDBDatabase = await new Promise((resolve, reject) => {
@@ -202,12 +203,12 @@ export async function readSnapshot(page: Page, dbName = DB_NAME): Promise<Snapsh
       db.close();
       return value as Snapshot | null;
     },
-    { dbName: await resolveDbName(page, 'load-db', dbName), store: DB_STORE, key: DB_KEY },
+    { dbName: dbName ?? await resolveDbName(page), store: DB_STORE, key: DB_KEY },
   );
 }
 
 /** Loads the app once, writes the fixture into device storage, then reloads onto it. */
-export async function seed(page: Page, snap: Snapshot, dbName = DB_NAME): Promise<void> {
+export async function seed(page: Page, snap: Snapshot, dbName?: string): Promise<void> {
   await page.goto('./');
   await appReady(page);
   /* The app debounces its own device writes by 250 ms after boot. Let that

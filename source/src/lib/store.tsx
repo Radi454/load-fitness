@@ -37,6 +37,7 @@ import {
     editIntervalPlan, finishInterval, newIntervalSession, pauseInterval as pauseIntervalState,
     resumeInterval as resumeIntervalState, settleInterval, skipInterval, startInterval as startIntervalState,
 } from '../features/workout/state/interval';
+import type { IntervalStamp } from '../features/workout/state/interval';
 import type { IntervalRounds } from './types';
 import type { ShortenProposal } from '../features/workout/state/plan-ops';
 import type { SetPatch, SetRefusal, SetWrite } from './session-state';
@@ -175,8 +176,9 @@ export type DB = {
     intervalStart: () => void;
     intervalPause: () => void;
     intervalResume: () => void;
-    intervalSkip: () => void;
-    intervalFinish: () => void;
+    /** `drawn` is the phase the press was drawn against (see `IntervalStamp`). */
+    intervalSkip: (drawn?: IntervalStamp) => void;
+    intervalFinish: (drawn?: IntervalStamp) => void;
     /** «تعديل الخطة»: only before the first round. */
     intervalEditPlan: (plan: Partial<IntervalRounds>) => void;
     /** Walks the phases whose deadlines passed while the app was not looking. */
@@ -1324,15 +1326,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
            the tab is closed must not be the one tap that is lost. */
         void editActiveNow((a) => resumeIntervalState(a, Date.now()));
     }, [editActiveNow]);
-    const intervalSkip = useCallback(() => {
+    const intervalSkip = useCallback((drawn?: IntervalStamp) => {
         /* Flush, not debounce: a skip or a finish in the last quarter second before
            the tab is closed must not be the one tap that is lost. */
-        void editActiveNow((a) => skipInterval(a, Date.now()));
+        void editActiveNow((a) => skipInterval(a, Date.now(), drawn));
     }, [editActiveNow]);
-    const intervalFinish = useCallback(() => {
+    const intervalFinish = useCallback((drawn?: IntervalStamp) => {
         /* Flush, not debounce: a skip or a finish in the last quarter second before
            the tab is closed must not be the one tap that is lost. */
-        void editActiveNow((a) => finishInterval(a, Date.now()));
+        void editActiveNow((a) => finishInterval(a, Date.now(), drawn));
     }, [editActiveNow]);
     const intervalEditPlan = useCallback((plan: Partial<IntervalRounds>) => {
         updateActive((a) => editIntervalPlan(a, plan));

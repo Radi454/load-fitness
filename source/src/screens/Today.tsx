@@ -12,6 +12,7 @@ import { nutritionPorts } from '../lib/nutrition-ports';
 import { NutritionCard } from '../features/nutrition/ui';
 import type { ShellProps } from '../App';
 import { sessionName } from './shared';
+import { INTERVAL_PRESETS, intervalTitleName } from '../features/workout/state/interval';
 import { countPhrase } from '../i18n';
 
 const DAY = 86400000;
@@ -28,6 +29,27 @@ function dayStart(ts: number): number {
  * is the one the old screen read, in the order the reference sets it. */
 export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
     const db = useDB();
+
+    /* The interval door: a session of work, rest and rounds, opened with the cardio
+       or timed movement this device would start, so the screen opens with the name
+       of what the person is about to do. Tabata is only the starting plan; the ready
+       screen edits it before the first round. Preview build only: production keeps
+       the card exactly as it is. */
+    const startIntervals = () => {
+        /* Only a movement that is cardio or timed can name an interval session. When
+           the suggestion has neither, the session is called what it is — «فترات» —
+           instead of borrowing a bench press it will never ask anyone to do. */
+        const timed = sessionEntries.find((e) => {
+            const ex = EX_BY_ID[e.exId];
+            return !!ex && (ex.group === 'cardio' || ex.unit === 'sec');
+        });
+        void db.startInterval({
+            plan: INTERVAL_PRESETS.tabata,
+            name: intervalTitleName(sessionEntries, lang, t('intervalMode'), (id: string) => EX_BY_ID[id]),
+            exId: timed?.exId ?? 'cardio-bike',
+        });
+        go('session');
+    };
 
     const plan = db.settings.planId ? PROGRAM_BY_ID[db.settings.planId] : null;
     const dayIndex = plan ? db.settings.planDay % plan.days.length : 0;
@@ -127,6 +149,7 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
             action={<>
                 <Cta onClick={startPlan} ariaLabel={t('startNow')}>{t('startNow')}<Icon name="chevron" size={16} /></Cta>
                 <Cta quiet onClick={() => startSession(sessionEntries, sessionName(sessionEntries, lang))}>{t('quickStart')}</Cta>
+                {__FOCUS_MODE__ ? <Cta quiet onClick={startIntervals}>{t('intervalMode')}</Cta> : null}
             </>}
         /> : null}
 
@@ -134,7 +157,10 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
             kicker={t('freeSession')}
             title={sessionName(sessionEntries, lang)}
             meta={`${countPhrase(lang, sessionEntries.length, 'exercise')} · ${t('aboutMin')} ${countPhrase(lang, minutes, 'minute')}`}
-            action={<Cta onClick={() => startSession(sessionEntries, sessionName(sessionEntries, lang))} ariaLabel={t('quickStart')}>{t('quickStart')}<Icon name="chevron" size={16} /></Cta>}
+            action={<>
+                <Cta onClick={() => startSession(sessionEntries, sessionName(sessionEntries, lang))} ariaLabel={t('quickStart')}>{t('quickStart')}<Icon name="chevron" size={16} /></Cta>
+                {__FOCUS_MODE__ ? <Cta quiet onClick={startIntervals}>{t('intervalMode')}</Cta> : null}
+            </>}
         /> : null}
 
         <WeekStrip title={t('thisWeek')} days={weekDays} note={weekNote} />

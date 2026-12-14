@@ -14,6 +14,7 @@ import { ExerciseCard, gLabel, useTick } from './shared';
 import { GymSession, buildView, gt, lastWorkSetInSession } from '../features/workout/ui';
 import type { GymDraftPatch } from '../features/workout/ui';
 import { FocusMode } from './FocusMode';
+import { IntervalMode } from './IntervalMode';
 
 /* The running session, gym mode. The screen itself lives in
  * features/workout/ui; this file owns what it talks to: the state lane's
@@ -182,6 +183,13 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
        this screen only where the build turns it on (the preview flavour); production
        keeps the screen below exactly as it is. The screen it replaces is not removed:
        leaving focus mode comes back here. */
+    /* An interval session has no sets to draw, so it has no other screen: work,
+       rest and rounds are the session. Same switch, same gate. Checked before the
+       focus entry so an interval session is never drawn as the four weight stages. */
+    if (__FOCUS_MODE__ && a && a.session.mode === 'interval') {
+        return <IntervalMode onExit={() => go('today')} />;
+    }
+
     if (__FOCUS_MODE__ && focusOpen) {
         return <FocusMode onExit={() => { void db.commitActive((cur) => (cur ? { ...cur, focusAt: null } : cur)); }} />;
     }

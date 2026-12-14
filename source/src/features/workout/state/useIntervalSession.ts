@@ -10,7 +10,7 @@
  */
 import { useCallback } from 'react';
 import { useDB } from '../../../lib/store';
-import { intervalView } from './interval';
+import { intervalView, stampOf } from './interval';
 import type { IntervalView as StateView } from './interval';
 import type { IntervalCommand, IntervalRound, IntervalView } from '../interval/types';
 import type { Lang, IntervalRounds } from '../../../lib/types';
@@ -71,6 +71,10 @@ export function useIntervalSession(): IntervalSessionApi {
         error: db.writeError ? (lang === 'ar' ? 'الحصة لم تُحفظ. جرّب تاني.' : 'The session was not saved. Try again.') : null,
     });
     const view = state ? toScreenView(state, lang) : null;
+    /* The phase this render drew. «تخطّي» and «إنهاء» carry it back, so a press that
+       lands after the counter ran out - before the tick has redrawn the screen - is
+       refused instead of being applied to the phase that followed. */
+    const drawn = db.active ? stampOf(db.active) : undefined;
 
     const send = useCallback((command: IntervalCommand) => {
         switch (command.type) {
@@ -84,10 +88,10 @@ export function useIntervalSession(): IntervalSessionApi {
                 db.intervalResume();
                 return;
             case 'skip':
-                db.intervalSkip();
+                db.intervalSkip(drawn);
                 return;
             case 'finish':
-                db.intervalFinish();
+                db.intervalFinish(drawn);
                 return;
             case 'editPlan': {
                 const plan: Partial<IntervalRounds> = {
@@ -103,7 +107,7 @@ export function useIntervalSession(): IntervalSessionApi {
                    must not be able to move a session it does not understand. */
                 return;
         }
-    }, [db]);
+    }, [db, drawn]);
 
     return { view, send };
 }

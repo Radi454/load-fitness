@@ -218,21 +218,39 @@ export function resumeInterval(a: Active, now: number): Active {
     return { ...a, endsAt: now + Math.max(0, left), pausedLeft: null };
 }
 
+/** What a screen drew when the person pressed a phase-ending control: the phase, the
+ *  round in play and the deadline that round was counting to. A command carries it
+ *  back, so the state can tell a press made against this phase from a press made
+ *  against one that has already ended. */
+export type IntervalStamp = { phase: 'work' | 'rest'; round: number; endsAt: number | null };
+
+export function stampOf(a: Active): IntervalStamp {
+    return { phase: a.phase === 'rest' ? 'rest' : 'work', round: roundOf(a), endsAt: a.endsAt ?? null };
+}
+
+function sameStamp(a: IntervalStamp, b: IntervalStamp): boolean {
+    return a.phase === b.phase && a.round === b.round && a.endsAt === b.endsAt;
+}
+
 /** «تخطّي»: the phase in front of the person ends here.
  *
  *  A work round that is skipped is logged as skipped and keeps the time it
  *  actually ran: the summary must not claim a round that was not done, and must
  *  not pretend it never happened either. A rest that is skipped just ends, and the
- *  next round starts now. */
-export function skipInterval(a: Active, now: number): Active {
+ *  next round starts now.
+ *
+ *  `drawn` is the phase the button was drawn against. A counter that ran out while
+ *  the button was still on screen has already moved the session on, and a press
+ *  meant for the phase before it is refused: the round that finished stays a round
+ *  that finished, and the rest it began keeps its own seconds. */
+export function skipInterval(a: Active, now: number, drawn?: IntervalStamp): Active {
     if (!isInterval(a) || a.summaryAt) return a;
-    /* The counter in front of the person is read before the tap is applied. A round
-       whose deadline has already passed has been run, and the tap lands on the phase
-       that followed it: «تخطّي» at the end of the counter ends the rest, instead of
-       logging a round that finished as one that was skipped and giving it the extra
-       seconds the phone sat there. */
+    /* The deadlines that passed are walked first, so the press lands on the phase
+       that is really in front of the person - and is refused when that is not the
+       one it was drawn against. */
     a = settleInterval(a, now);
     if (a.summaryAt) return a;
+    if (drawn && !sameStamp(stampOf(a), drawn)) return a;
     if (a.phase === 'work') {
         const startedAt = roundStart(a, now);
         const logged = logRound({ ...a, pausedLeft: null }, { n: roundOf(a), startedAt, finishedAt: now, skipped: true });
@@ -257,14 +275,15 @@ export function roundsRun(a: Active, now: number): number {
 }
 
 /** «إنهاء»: the session ends here. A round that was running keeps the time it ran
- *  and is marked skipped, so the log never claims a round that was not finished. */
-export function finishInterval(a: Active, now: number): Active {
+ *  and is marked skipped, so the log never claims a round that was not finished.
+ *
+ *  Same rule as «تخطّي»: the deadlines that passed are walked first, and a command
+ *  drawn against a phase that has already ended changes nothing. */
+export function finishInterval(a: Active, now: number, drawn?: IntervalStamp): Active {
     if (!isInterval(a) || a.summaryAt) return a;
-    /* Same rule as «تخطّي»: a round whose deadline passed is a round that was run.
-       Ending the session at the end of the counter closes a session that finished,
-       and never cuts the last round short into a skipped one. */
     a = settleInterval(a, now);
     if (a.summaryAt) return a;
+    if (drawn && !sameStamp(stampOf(a), drawn)) return a;
     if (a.phase === 'work') {
         const startedAt = roundStart(a, now);
         return toSummary(logRound({ ...a, pausedLeft: null }, { n: roundOf(a), startedAt, finishedAt: now, skipped: true }), now);

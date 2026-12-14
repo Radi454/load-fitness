@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
-import { appReady, emptySnapshot, readSnapshot, seed } from './load-helpers';
+import { appReady, emptySnapshot, readSnapshot, seed, shot } from './load-helpers';
+import { clearRefusals, installWriteProbe, refuseWriteCarrying, writesSettled } from './write-probe';
 
 /* The independent reviewer's browser checks for the interval session (PR B), one
  * per acceptance criterion of the agreed scope, on the preview build. */
@@ -261,4 +262,97 @@ test('B12: the back arrow after a finished round asks, and keeps what was finish
     const saved = snap?.sessions?.[0] as unknown as { intervalLog?: { startedAt: number; finishedAt: number }[] } | undefined;
     expect(saved?.intervalLog?.length, 'the round that finished is in the session').toBe(1);
     expect((saved!.intervalLog![0].finishedAt - saved!.intervalLog![0].startedAt) / 1000, 'with its own ten seconds').toBeGreaterThanOrEqual(9);
+});
+
+/* ---- the presses at the end of a counter, and the close that was refused ----
+ *
+ * Both findings are about the same half second: the tick repaints every 500 ms, so a
+ * counter that runs out in between has moved the session on while the screen still
+ * draws the phase before it. These read the state the press produced, on the device.
+ */
+
+const tabataActive = (now: number, id: string) => {
+    const session = {
+        id, at: now - 60_000, name: 'Tabata', mode: 'interval',
+        rounds: { workSec: 20, restSec: 30, rounds: 4, template: 'tabata' },
+        entries: [{ exId: 'cardio-bike', sets: [], target: [20, 20], rest: 30, active: 20 }],
+    };
+    /* The first round's twenty seconds ended one millisecond ago: a round that was
+       run, with the screen not redrawn yet. */
+    return { session, ex: 0, set: 0, phase: 'work', round: 1, endsAt: now - 1, pausedLeft: null, startedAt: now - 60_000, summaryAt: null };
+};
+
+test('B13: the back arrow at the end of the counter asks, and the first round is kept once', async ({ page }) => {
+    const now = Date.now();
+    await page.clock.setFixedTime(new Date(now));
+    await seed(page, { ...base(), active: tabataActive(now, 'interval-end') } as never);
+    await appReady(page);
+    await page.goto(page.url().split('#')[0] + '#session');
+    await expect(page.locator(SCREEN)).toBeVisible();
+
+    /* «رجوع» at that moment is leaving a session that has run a round, so it asks. */
+    await page.getByRole('button', { name: 'Exit interval timer' }).click();
+    await expect(page.getByText('Leave the interval timer?'), 'a round that just finished is a decision').toBeVisible();
+    await page.getByRole('button', { name: 'Leave', exact: true }).click();
+    await expect(page.locator(SCREEN)).toHaveCount(0);
+
+    const after = await readSnapshot(page);
+    expect(after?.active, 'the session is closed').toBeFalsy();
+    expect(after?.sessions?.length, 'one session, closed once').toBe(1);
+    const saved = after!.sessions![0] as unknown as { intervalLog: { startedAt: number; finishedAt: number; skipped?: boolean }[] };
+    expect(saved.intervalLog.length, 'and the round that ran is in it, once').toBe(1);
+    expect(saved.intervalLog[0].skipped, 'as a round that was run').toBeUndefined();
+    expect(saved.intervalLog[0].finishedAt - saved.intervalLog[0].startedAt, 'with its own twenty seconds').toBe(20_000);
+});
+
+test('B14: a counter that ran out leaves the rest its thirty seconds, not a millisecond', async ({ page }) => {
+    const now = Date.now();
+    await page.clock.setFixedTime(new Date(now));
+    await seed(page, { ...base(), active: tabataActive(now, 'interval-rest') } as never);
+    await appReady(page);
+    await page.goto(page.url().split('#')[0] + '#session');
+    const screen = page.locator(SCREEN);
+    await expect(screen, 'the rest follows the round that ran').toHaveAttribute('data-phase', 'rest');
+    await expect(screen.getByText('Round 1 of 4')).toBeVisible();
+    const left = await screen.locator('[role="timer"]').innerText();
+    expect(left, 'the rest keeps its thirty seconds').toBe('00:30');
+    await shot(page, 'b14-rest-keeps-thirty');
+
+    /* The settle is a device write and it is debounced: read the log once it holds
+       the round the screen already draws. */
+    const logOf = async () => ((await active(page))?.session as unknown as { intervalLog?: { skipped?: boolean }[] } | undefined)?.intervalLog ?? [];
+    await expect.poll(async () => (await logOf()).length, { message: 'the round that ran reached the device' }).toBe(1);
+    expect((await active(page))?.round, 'round 2 has not begun').toBe(1);
+    expect((await logOf())[0].skipped, 'and the round is one that was run').toBeUndefined();
+});
+
+test('B15: a refused close keeps the summary open, and the retry closes the session once', async ({ page }) => {
+    await installWriteProbe(page);
+    await openIntervals(page);
+    await setPlan(page, '10', '0', '1');
+    await page.locator(`${SCREEN} .lf-primary`).click();
+    await expect(page.locator(SCREEN)).toHaveAttribute('data-phase', 'summary', { timeout: 30_000 });
+    await writesSettled(page);
+
+    /* The close is the write that carries a closed session: refuse it. */
+    await refuseWriteCarrying(page, (stored: never) => {
+        const snap = stored as unknown as { sessions?: unknown[]; active?: unknown } | null;
+        return (snap?.sessions?.length ?? 0) > 0 && !snap?.active;
+    });
+
+    await page.locator(`${SCREEN} .lf-primary`).click();
+    /* The summary stays, with the notice, and the session is still running: nobody is
+       sent to Today for a session that was never closed. */
+    await expect(page.locator(SCREEN), 'the summary is still the screen').toHaveAttribute('data-phase', 'summary');
+    await expect(page.locator(`${SCREEN} .lf-error`), 'and it says the session was not saved').toBeVisible();
+    expect(await active(page), 'the session is still open on the device').toBeTruthy();
+    await shot(page, 'b15-close-refused');
+
+    /* The same press is the retry, and it writes once. */
+    await clearRefusals(page);
+    await page.locator(`${SCREEN} .lf-primary`).click();
+    await expect(page.locator(SCREEN)).toHaveCount(0);
+    const after = await readSnapshot(page);
+    expect(after?.active, 'the session is closed').toBeFalsy();
+    expect(after?.sessions?.length, 'exactly one session in the history').toBe(1);
 });

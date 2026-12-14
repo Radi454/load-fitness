@@ -227,6 +227,26 @@ function colourOf(rule: Rule, lookup: (name: string) => string | undefined): Rgb
     return toRgba(decl[1].trim(), lookup);
 }
 
+/** Every stylesheet the app ships, so a rule in the gym, focus or interval sheet
+ *  is held to the same rule as the ones in style.css. */
+async function allCss(): Promise<string> {
+    const { readdir } = await import('node:fs/promises');
+    const root = path.join(sourceDir, 'src');
+    const files: string[] = [];
+    const walk = async (dir: string) => {
+        for (const entry of await readdir(dir, { withFileTypes: true })) {
+            const full = path.join(dir, entry.name);
+            if (entry.isDirectory()) await walk(full);
+            else if (entry.name.endsWith('.css')) files.push(full);
+        }
+    };
+    await walk(root);
+    files.sort();
+    const parts: string[] = [];
+    for (const file of files) parts.push(await readFile(file, 'utf8'));
+    return parts.join('\n');
+}
+
 async function lightLookup(): Promise<(name: string) => string | undefined> {
     const css = await readFile(themePath, 'utf8');
     const raw = new Map<string, string>();
@@ -239,10 +259,7 @@ test('every rule that colours an active tab label reaches 4.5:1 on the chip', as
     const soft = toRgba('var(--ld-accent-soft)', lookup);
     assert.ok(soft, 'accent-soft must resolve');
     const chip = hexOf(soft);
-    const css = [
-        await readFile(path.join(sourceDir, 'src/style.css'), 'utf8'),
-        await readFile(path.join(sourceDir, 'src/features/nutrition/ui/nutrition.css'), 'utf8'),
-    ].join('\n');
+    const css = await allCss();
     const measured: string[] = [];
     const under: string[] = [];
     for (const rule of rulesOf(css)) {
@@ -266,10 +283,7 @@ test('every rule that colours an active tab label reaches 4.5:1 on the chip', as
 const ACCENT_AS_TEXT_ALLOWED = new Set(['.ld-logo', '.ld-stat-v.is-accent']);
 
 test('no rule paints text with the accent fill colour', async () => {
-    const css = [
-        await readFile(path.join(sourceDir, 'src/style.css'), 'utf8'),
-        await readFile(path.join(sourceDir, 'src/features/nutrition/ui/nutrition.css'), 'utf8'),
-    ].join('\n');
+    const css = await allCss();
     const found = new Set<string>();
     for (const rule of rulesOf(css)) {
         if (!/(?:^|;)\s*color\s*:\s*var\(--ld-accent\)/.test(rule.body)) continue;

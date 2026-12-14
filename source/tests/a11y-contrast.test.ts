@@ -279,7 +279,9 @@ test('every rule that colours an active tab label reaches 4.5:1 on the chip', as
  * it is either a mistake or needs the large-text exemption, and both have to be
  * said here rather than discovered in a review:
  *   .ld-logo              the brand mark, an SVG icon (currentColor), not text
- *   .ld-stat-v.is-accent  a 29 px bold number: large text, held to 3:1 */
+ *   .ld-stat-v.is-accent  a 29 px bold number: 3.97:1 on the card, which clears the
+ *                         3:1 row because large text starts at 24 px, or at 18.66 px
+ *                         when it is bold. 29 px bold is large text. */
 const ACCENT_AS_TEXT_ALLOWED = new Set(['.ld-logo', '.ld-stat-v.is-accent']);
 
 test('no rule paints text with the accent fill colour', async () => {
@@ -290,4 +292,27 @@ test('no rule paints text with the accent fill colour', async () => {
         found.add(rule.selector);
     }
     assert.deepEqual([...found].sort(), [...ACCENT_AS_TEXT_ALLOWED].sort());
+});
+
+/* The other direction: text drawn in the on-accent colour on a flat accent fill.
+ * White on --ld-accent (#087BFF) is 3.97:1, so any rule that fills with the
+ * accent and writes on it in white is under the floor unless the fill is the
+ * darker accent ink (white on #0560CE is 5.88:1).
+ *
+ * `.ld-btn-primary` is the one exception and it is not really one: the rule in
+ * the base sheet is superseded later in the same file by
+ * `background: var(--ld-grad-primary)`, so the button's real background is the
+ * brand gradient and has no single colour to measure. The matrix skips gradient
+ * backgrounds for the same reason. */
+const ON_ACCENT_ON_FLAT_ACCENT_ALLOWED = new Set(['.ld-btn-primary']);
+
+test('no rule writes on-accent text on a flat accent fill', async () => {
+    const css = await allCss();
+    const found = new Set<string>();
+    for (const rule of rulesOf(css)) {
+        const colour = /(?:^|;)\s*color\s*:\s*var\(--ld-on-accent\)/.test(rule.body);
+        const fill = /(?:^|;)\s*background(?:-color)?\s*:\s*var\(--ld-accent\)\s*(?:;|$)/.test(rule.body);
+        if (colour && fill) found.add(rule.selector);
+    }
+    assert.deepEqual([...found].sort(), [...ON_ACCENT_ON_FLAT_ACCENT_ALLOWED].sort());
 });

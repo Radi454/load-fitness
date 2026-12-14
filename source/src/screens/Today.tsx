@@ -1,8 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Cta, EmptyNote, Group, Icon, PageTitle, Row, SessionCard, Trend, WeekStrip } from '../ui';
 import type { WeekDay } from '../ui';
 import { useDB } from '../lib/store';
-import { buildSession, estimateMinutes, prepareDay } from '../lib/plan';
 import { EX_BY_ID } from '../data/exercises';
 import { PROGRAM_BY_ID } from '../data/programs';
 import { cardioWeek, fmtDate, fmtMinutes, sessionStats, sessionVolume, sessionsThisWeek, setsByGroup, weekStart } from '../lib/logic';
@@ -35,57 +34,41 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
        of what the person is about to do. Tabata is only the starting plan; the ready
        screen edits it before the first round. Preview build only: production keeps
        the card exactly as it is. */
+    /* The one session: اليوم, خططي and «بداية سريعة» read this draft and start these
+       entries, so the number on the card is the session that starts. It is built in
+       the store from the settings and the plan day (lib/plan.ts `nextDraft`), fitted
+       to the time, and it is the same draft after a reload. */
+    const draft = db.planDraft;
+    const draftName = sessionName(draft.entries, lang);
+    const plan = draft.plan ? PROGRAM_BY_ID[draft.plan.id] : null;
+    const dayIndex = draft.plan && plan ? draft.plan.day % plan.days.length : 0;
+    const planDay = plan ? plan.days[dayIndex] : null;
+
+    const startDraft = (asPlan: boolean) => {
+        if (!draft.entries.length) return;
+        startSession(draft.entries, draftName, asPlan && draft.plan ? draft.plan : undefined);
+    };
+
     const startIntervals = async () => {
         /* Only a movement that is cardio or timed can name an interval session. When
-           the suggestion has neither, the session is called what it is — «فترات» —
+           the draft has neither, the session is called what it is — «فترات» —
            instead of borrowing a bench press it will never ask anyone to do. */
-        const timed = sessionEntries.find((e) => {
+        const timed = draft.entries.find((e) => {
             const ex = EX_BY_ID[e.exId];
             return !!ex && (ex.group === 'cardio' || ex.unit === 'sec');
         });
         const started = await db.startInterval({
             plan: INTERVAL_PRESETS.tabata,
-            name: intervalTitleName(sessionEntries, lang, t('intervalMode'), (id: string) => EX_BY_ID[id]),
+            name: intervalTitleName(draft.entries, lang, t('intervalMode'), (id: string) => EX_BY_ID[id]),
             exId: timed?.exId ?? 'cardio-bike',
         });
         if (started) go('session');
     };
 
-    const plan = db.settings.planId ? PROGRAM_BY_ID[db.settings.planId] : null;
-    const dayIndex = plan ? db.settings.planDay % plan.days.length : 0;
-    const planDay = plan ? plan.days[dayIndex] : null;
-
-    /* What «بداية سريعة» starts: the session this device would build from the
-       equipment and the time it has. The muscle picker and the fit controls live
-       in خططي, where a session is composed; the day screen only offers the press. */
-    const suggestion = useMemo(() => buildSession({
-        owned: db.settings.equipment,
-        minutes: db.settings.timeMin,
-        level: db.settings.level,
-        focus: ['chest', 'back'] as never,
-        activeSet: db.settings.activeSet,
-    }), [db.settings.equipment, db.settings.timeMin, db.settings.level, db.settings.activeSet]);
-
-    const sessionEntries = suggestion.entries;
-    const minutes = estimateMinutes(sessionEntries);
     const weekSets = Object.values(setsByGroup(db.sessions, weekStart(Date.now()))).reduce((a, b) => a + b, 0);
     const last = db.sessions[0];
     const active = db.active;
     const activeEntry = active ? active.session.entries[active.ex] : null;
-
-    const prepared = useMemo(() => (plan ? prepareDay({
-        programId: plan.id, dayIndex, owned: db.settings.equipment, level: db.settings.level, minutes: db.settings.timeMin,
-    }) : null), [plan, dayIndex, db.settings.equipment, db.settings.level, db.settings.timeMin]);
-
-    /* The session is named by the exercises prepareDay actually selected, which
-       is also what the card shows. The plan day's stored label can describe a
-       different workout: on the seeded plan it says Chest & Back while the day
-       resolves to a goblet squat, an incline press, a one-arm row and a lateral
-       raise. One workout, one name, taken from the workout. */
-    const startPlan = () => {
-        if (!plan || !planDay || !prepared || !prepared.entries.length) return;
-        startSession(prepared.entries, sessionName(prepared.entries, lang), { id: plan.id, day: dayIndex });
-    };
 
     /* ---- the week, and the volume line ------------------------------------
        Real sessions only: a day is filled when something was logged on it, and
@@ -142,26 +125,25 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
             </>}
         /> : null}
 
-        {!active && plan && planDay && prepared && prepared.entries.length ? <SessionCard
-            kicker={t('todayWorkout')}
-            title={sessionName(prepared.entries, lang)}
-            meta={`${countPhrase(lang, prepared.entries.length, 'exercise')} · ${t('aboutMin')} ${countPhrase(lang, prepared.minutes, 'minute')}`}
+        {!active && draft.entries.length ? <SessionCard
+            kicker={draft.plan ? t('todayWorkout') : t('freeSession')}
+            title={draftName}
+            meta={<span data-draft-minutes={draft.minutes} data-draft-fits={draft.fits ? '1' : '0'} data-draft-exercises={draft.entries.length} data-draft-ex={draft.entries.map((e) => e.exId).join(',')}>
+                {`${countPhrase(lang, draft.entries.length, 'exercise')} · ${t('aboutMin')} ${countPhrase(lang, draft.minutes, 'minute')}`}
+            </span>}
             action={<>
-                <Cta onClick={startPlan} ariaLabel={t('startNow')}>{t('startNow')}<Icon name="chevron" size={16} /></Cta>
-                <Cta quiet onClick={() => startSession(sessionEntries, sessionName(sessionEntries, lang))}>{t('quickStart')}</Cta>
+                <Cta onClick={() => startDraft(true)} ariaLabel={t('startNow')}>{t('startNow')}<Icon name="chevron" size={16} /></Cta>
+                <Cta quiet onClick={() => startDraft(false)}>{t('quickStart')}</Cta>
                 {__FOCUS_MODE__ ? <Cta quiet onClick={startIntervals}>{t('intervalMode')}</Cta> : null}
             </>}
         /> : null}
 
-        {!active && (!plan || !planDay) ? <SessionCard
-            kicker={t('freeSession')}
-            title={sessionName(sessionEntries, lang)}
-            meta={`${countPhrase(lang, sessionEntries.length, 'exercise')} · ${t('aboutMin')} ${countPhrase(lang, minutes, 'minute')}`}
-            action={<>
-                <Cta onClick={() => startSession(sessionEntries, sessionName(sessionEntries, lang))} ariaLabel={t('quickStart')}>{t('quickStart')}<Icon name="chevron" size={16} /></Cta>
-                {__FOCUS_MODE__ ? <Cta quiet onClick={startIntervals}>{t('intervalMode')}</Cta> : null}
-            </>}
-        /> : null}
+        {/* The time asked for cannot be met without dropping a rest or a warm-up set,
+            and neither is dropped: the card says what the session really takes, before
+            the start, instead of offering a 41-minute session to a 20-minute budget. */}
+        {!active && draft.entries.length && !draft.fits ? <p className="ld-note-fine" data-draft-short="1">
+            {`${t('minDuration')} ${countPhrase(lang, draft.minutes, 'minute')} · ${t('minDurationHint')}`}
+        </p> : null}
 
         <WeekStrip title={t('thisWeek')} days={weekDays} note={weekNote} />
 

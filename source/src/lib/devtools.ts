@@ -10,7 +10,7 @@
    bundle, not merely unreachable. */
 import { EXERCISES, EX_BY_ID } from '../data/exercises';
 import { metaOf, needsMet } from '../data/extra';
-import { estimateMinutes, prepareDay, trimToMinutes } from './plan';
+import { buildDraft, estimateMinutes, fitToMinutes, nextDraft, prepareDay } from './plan';
 import { sampleData } from './sample';
 import type { DB } from './store';
 import type { Lang, Settings, ThemeMode } from './types';
@@ -67,6 +67,8 @@ export function installDevHooks(): void {
         names: () => EXERCISES.map((e) => [e.id, e.name.ar, e.name.en]),
         estimate: estimateMinutes,
         prepareDay,
-        trimToMinutes,
+        fitToMinutes,
+        buildDraft,
+        nextDraft,
     };
 }

@@ -132,3 +132,73 @@ for (const theme of ['light', 'dark'] as const) {
         assert.deepEqual(failures, [], `under 4.5:1 in the ${theme} theme:\n${failures.join('\n')}`);
     });
 }
+
+/* The active state of a tab, a filter chip, a value tag and the «meal add» chip
+ * draws its text on the accent-soft surface. It was --ld-accent (#087BFF), which
+ * is 3.48:1 on that surface: the review found it on the active tab of the Today
+ * screen, and the Chrome matrix failed on it in all four light combinations.
+ * It is --ld-accent-ink now (#0560CE, 5.15:1).
+ *
+ * The dark theme's accent-soft is rgba, so this one composites it over the card
+ * surface the chip sits on before measuring, which is what the screen does. */
+
+type Rgba = { r: number; g: number; b: number; a: number };
+
+function toRgba(value: string, lookup: (name: string) => string | undefined, seen = 0): Rgba | null {
+    const text = value.trim();
+    const hex = /^#([0-9A-Fa-f]{6})$/.exec(text);
+    if (hex) {
+        const h = hex[1];
+        return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16), a: 1 };
+    }
+    const fn = /^rgba?\(([^)]+)\)$/.exec(text);
+    if (fn) {
+        const parts = fn[1].split(',').map((part) => Number(part.trim()));
+        if (parts.length >= 3 && parts.slice(0, 3).every((n) => Number.isFinite(n))) {
+            return { r: parts[0], g: parts[1], b: parts[2], a: parts.length > 3 ? parts[3] : 1 };
+        }
+        return null;
+    }
+    const ref = /^var\((--[a-z0-9-]+)\)$/.exec(text);
+    if (ref && seen < 5) {
+        const next = lookup(ref[1]);
+        return next ? toRgba(next, lookup, seen + 1) : null;
+    }
+    return null;
+}
+
+const hexOf = (c: Rgba) => `#${[c.r, c.g, c.b].map((n) => Math.round(n).toString(16).padStart(2, '0')).join('')}`;
+
+/** What the eye sees: the translucent layer laid over what is behind it. */
+function composite(front: Rgba, back: Rgba): Rgba {
+    return {
+        r: front.r * front.a + back.r * (1 - front.a),
+        g: front.g * front.a + back.g * (1 - front.a),
+        b: front.b * front.a + back.b * (1 - front.a),
+        a: 1,
+    };
+}
+
+for (const theme of ['light', 'dark'] as const) {
+    test(`the active-state text on the accent-soft chip is 4.5:1 in the ${theme} theme`, async () => {
+        const css = await readFile(themePath, 'utf8');
+        const raw = new Map<string, string>();
+        for (const [name, value] of blockDeclarations(css, ':root')) raw.set(name, value);
+        if (theme === 'dark') {
+            for (const [name, value] of blockDeclarations(css, '[data-ld-theme=dark]')) raw.set(name, value);
+        }
+        const lookup = (name: string) => raw.get(name);
+
+        const ink = toRgba('var(--ld-accent-ink)', lookup);
+        const soft = toRgba('var(--ld-accent-soft)', lookup);
+        const surface = toRgba('var(--ld-surface)', lookup);
+        assert.ok(ink && soft && surface, 'accent-ink, accent-soft and surface must resolve');
+
+        const chip = soft.a >= 1 ? soft : composite(soft, surface);
+        const measured = ratio(hexOf(ink), hexOf(chip));
+        assert.ok(
+            measured >= 4.5,
+            `the active-state text is ${measured.toFixed(2)}:1 on the accent-soft chip in the ${theme} theme`,
+        );
+    });
+}

@@ -28,7 +28,7 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { sessionRowId } from '../src/lib/sync/migrate';
-import { BASE_URL, SKIP, apiRows, deviceDbFor, emptyAccount, logOneWorkout, outboxOf, serverSessions, signIn, signInHere, signOut, snapshotIn, withDb, emptyFoodAccount, serverSessionOwners, opCountFor } from './sync-helpers';
+import { BASE_URL, SKIP, apiRows, deviceDbFor, emptyAccount, logOneWorkout, outboxOf, serverSessions, signIn, signInHere, signOut, snapshotIn, withDb, emptyFoodAccount, serverSessionOwners, opCountFor, storedSession } from './sync-helpers';
 
 test.skip(SKIP, 'needs the local stack: npm run test:e2e:sync');
 
@@ -214,9 +214,9 @@ test('a second tab that signs out and signs in as B never carries A\'s queued se
     }
 
     /* The session in storage is still B's, read from the old tab too: untouched. */
-    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('load.sync.session') || '{}').userId);
+    const stored = (await storedSession(page)).userId;
     expect(stored).toBe(userB);
-    const stillB = await second.evaluate(() => JSON.parse(localStorage.getItem('load.sync.session') || '{}').userId);
+    const stillB = (await storedSession(second)).userId;
     expect(stillB).toBe(userB);
 
     /* --- A comes back: the row is A's, and the queue drained once -----------------

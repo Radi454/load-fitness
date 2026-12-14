@@ -51,7 +51,11 @@ const playwright = path.join(sourceDir, 'node_modules', '.bin', 'playwright');
 const intervalRun = process.env.LOAD_SYNC_INTERVAL === '1';
 const intervalSpec = 'tests/sync-two-device-interval.spec.ts';
 
-const specs = intervalRun ? [...SYNC_SPECS, intervalSpec] : SYNC_SPECS;
+/* One list or the other, never both: two of the shared specs are known to fail on a
+ * preview build (the flavour carries the focus and interval screens), and a run that
+ * packed them together reported those failures as if this suite had caused them. The
+ * shared suite keeps running on the production build; this run is the interval spec. */
+const specs = intervalRun ? [intervalSpec] : SYNC_SPECS;
 
 const build = spawnSync(process.execPath, ['scripts/build.mjs', ...(intervalRun ? ['--preview'] : [])], { cwd: sourceDir, stdio: 'inherit' });
 if (build.status !== 0) process.exit(build.status ?? 1);

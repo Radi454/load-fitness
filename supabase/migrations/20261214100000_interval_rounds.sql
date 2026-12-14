@@ -38,7 +38,7 @@ alter table public.workout_sets
 create table public.workout_rounds (
     id uuid primary key,
     user_id uuid not null references auth.users (id) on delete cascade,
-    session_id uuid not null references public.workout_sessions (id) on delete cascade,
+    session_id uuid not null,
     n integer not null,
     started_at bigint not null,
     finished_at bigint not null,
@@ -50,19 +50,36 @@ create table public.workout_rounds (
     updated_at timestamptz not null default now()
 );
 
+-- A round and its session belong to the same account, enforced by the key and not
+-- only by row level security: the same relationship `20261214072309` gives every
+-- synced child, so a privileged connection cannot hang one account's round off
+-- another account's session either.
+alter table public.workout_rounds
+    add constraint workout_rounds_owned_session_fkey
+        foreign key (user_id, session_id)
+        references public.workout_sessions (user_id, id) on delete cascade;
+
 -- One round number per session, so a retry that lands twice cannot double a round
 -- the way a second insert of the same id cannot. The id is the primary key; this is
 -- the rule the device relies on when it derives a round's id from its own log.
 create unique index workout_rounds_session_n on public.workout_rounds (session_id, n);
+create index workout_rounds_session_owner_idx on public.workout_rounds (session_id, user_id);
 create index workout_rounds_sync on public.workout_rounds (user_id, sync_xid);
 
 create trigger workout_rounds_stamp before insert or update on public.workout_rounds
     for each row execute function public.stamp_sync();
 
 alter table public.workout_rounds enable row level security;
-create policy workout_rounds_owner on public.workout_rounds for all to authenticated
+/* Per command, and no delete: a row leaves through a tombstone, never through a
+   DELETE (20261213103000). The operation functions only ever insert or update, so
+   they are unaffected. */
+create policy workout_rounds_select on public.workout_rounds for select to authenticated
+    using (user_id = auth.uid());
+create policy workout_rounds_insert on public.workout_rounds for insert to authenticated
+    with check (user_id = auth.uid());
+create policy workout_rounds_update on public.workout_rounds for update to authenticated
     using (user_id = auth.uid()) with check (user_id = auth.uid());
-grant select, insert, update, delete on public.workout_rounds to authenticated;
+grant select, insert, update on public.workout_rounds to authenticated;
 
 -- The upload now carries the session's mode and plan, the rounds it ran, and each
 -- set's measured work and rest. The shape of the call is unchanged, so a device on
@@ -102,6 +119,13 @@ begin
             -- nothing, and the device that sent it is up to date after its next pull.
             return 'duplicate';
         end if;
+        /* The rounds go the same way as their session, as tombstones: a device that
+           pulls after this delete learns the rounds are gone instead of being handed
+           the rounds of a workout it no longer has. The rows stay where they are, so
+           the delete stays one revision of one record and nothing is destroyed. */
+        update public.workout_rounds
+           set deleted_at = now(), rev = rev + 1
+         where session_id = v_id and user_id = v_uid and deleted_at is null;
         return 'applied';
     end if;
 

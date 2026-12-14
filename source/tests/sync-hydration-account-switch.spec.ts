@@ -16,7 +16,7 @@
  * The gate is on IndexedDB.open for this page only, which is the seam the user blocked.
  */
 import { test, expect } from '@playwright/test';
-import { BASE_URL, SKIP, emptyAccount, logOneWorkout, signIn, signInHere, signOut, withDb, emptyFoodAccount } from './sync-helpers';
+import { BASE_URL, SKIP, emptyAccount, logOneWorkout, signIn, signInHere, signOut, withDb, emptyFoodAccount, storedSession } from './sync-helpers';
 
 test.skip(SKIP, 'needs the local stack: npm run test:e2e:sync');
 
@@ -74,6 +74,6 @@ test('a first load that finishes after another account signed in locks instead o
     /* And it must not have spoken as that account: no request of its may carry B's token. */
     expect(tokenOwners.filter((sub) => sub === userB), "a request from the loading tab carried the other account's token").toEqual([]);
     /* The session that signed in is untouched. */
-    const stored = await first.evaluate(() => JSON.parse(localStorage.getItem('load.sync.session') || '{}').userId);
+    const stored = (await storedSession(first)).userId;
     expect(stored).toBe(userB);
 });

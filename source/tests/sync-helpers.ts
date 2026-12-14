@@ -126,7 +126,7 @@ export async function signInHere(page: Page, who: AccountName): Promise<string> 
 /** The session the app stored on this device, read by prefix: the key carries the
  *  build's storage suffix (`load.sync.session-preview` on the preview flavour), and a
  *  spec that hard-coded the production key read nothing at all on a preview run. */
-async function storedSession(page: Page): Promise<{ userId?: string; accessToken?: string }> {
+export async function storedSession(page: Page): Promise<{ userId?: string; accessToken?: string }> {
     return page.evaluate(() => {
         const key = Object.keys(localStorage).find((k) => k.startsWith('load.sync.session'));
         return JSON.parse((key && localStorage.getItem(key)) || '{}');

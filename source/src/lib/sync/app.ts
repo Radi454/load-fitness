@@ -49,6 +49,14 @@ export type SyncConfig = {
     userId: string;
     /** Which environment this device is set up for: `local`, `staging`, `prod`. */
     env: string;
+    /**
+     * The session, when this device has one. Both sync loops take it from here, and
+     * it is the same instance the workout client was built with: a refresh token is
+     * spent when it is used, so two loops renewing in parallel would make the second
+     * renewal fail and sign the device out. With it, a request carries a token that
+     * is valid at that moment and a 401 is renewed and retried once.
+     */
+    tokens?: TokenSource;
 };
 
 /**
@@ -57,13 +65,14 @@ export type SyncConfig = {
  * now; the client renews through `tokens`, so a long session does not depend on
  * this value still being valid when the next request goes out.
  */
-export function syncConfigFromSession(endpoint: AuthEndpoint, session: SyncSession): SyncConfig {
+export function syncConfigFromSession(endpoint: AuthEndpoint, session: SyncSession, tokens?: TokenSource): SyncConfig {
     return {
         url: endpoint.url,
         anonKey: endpoint.anonKey,
         token: session.accessToken,
         userId: session.userId,
         env: endpoint.env,
+        ...(tokens ? { tokens } : {}),
     };
 }
 
@@ -190,15 +199,21 @@ const num = (value: unknown, fallback = 0): number => {
  * session is gone, so the local copy goes too. Without this a device would keep
  * showing a workout the account deleted, because the row it already has is never
  * touched by the merge (decided 10 December 2026).
+ *
+ * `gone` carries the row ids this device has already asked the server to delete and
+ * that are still queued. A page that still holds the live row - pulled before the
+ * delete drained, or after a delete the server refused - is not a reason to put the
+ * session back on the screen: the person erased it, and the erase is what stands.
  */
 export function mergePulled(
     snapshot: Snapshot,
     rows: Row[],
+    gone: readonly string[] = [],
 ): { next: Snapshot; added: number; removed: number; changed: number } {
     const sessions = new Map<string, Record<string, unknown>>();
     const entries = new Map<string, Record<string, unknown>>();
     const sets = new Map<string, Record<string, unknown>>();
-    const deleted = new Set<string>();
+    const deleted = new Set<string>(gone);
     for (const row of rows) {
         if (row.data.deleted_at) {
             if (row.table === 'workout_sessions') deleted.add(row.id);
@@ -221,7 +236,7 @@ export function mergePulled(
     const known = new Set(snapshot.sessions.flatMap((s) => [s.id, sessionRowId(s.id)]));
     const added: Session[] = [];
     for (const [id, data] of sessions) {
-        if (known.has(id)) continue;
+        if (deleted.has(id) || known.has(id)) continue;
         const own = [...entries.values()]
             .filter((e) => String(e.session_id) === id)
             .sort((a, b) => num(a.position) - num(b.position));
@@ -312,6 +327,12 @@ export type SyncOutcome = {
     errorKind?: SyncErrorKind;
     /** Every row this account has locally, ready for `mergePulled`. */
     rows: Row[];
+    /**
+     * Session rows this account has asked the server to delete and that are still
+     * waiting (queued, or refused). A pull is merged with these so a row that has not
+     * been deleted yet cannot bring a session the person erased back on the screen.
+     */
+    deleting?: string[];
     /** The reason the last operation stopped, when it was the server that refused it. */
     error: string | null;
     /**
@@ -397,12 +418,57 @@ export class SyncClient {
            row the account does not hold would be answered conflict_rev, which the
            drain treats as a stop: the queue would sit on it and every later operation
            would wait behind a session the server never had. Nothing to delete here
-           means nothing to queue. */
+           means nothing to queue.
+
+           The comparison is against the row id the server uses, which is derived from
+           the app's own id: the app names its sessions `s-<time>-<random>`, and the
+           row is keyed by a uuid. Comparing the app's id with the row id matched only
+           for a session that already carried a uuid, so the delete for every session
+           the app named itself was dropped in silence, and the next pull put the
+           session back (fixed 13 December 2026). */
+        const rowId = sessionRowId(sessionId);
         const rows = await readRows(db, 'workout_sessions');
-        if (!rows.some((row) => row.id === sessionId)) return '';
+        if (!rows.some((row) => row.id === rowId)) return '';
         const unit = deleteUnit(sessionId);
         await commitUnit(db, { rows: unit.rows, ops: [unit.op] });
         return unit.op.op_id;
+    }
+
+    /**
+     * Erasing the training log on a signed-in device. Every session row the account
+     * holds is queued as its own tombstone, and the local copies of those rows (the
+     * sessions, their entries and their sets) are taken away in the same transaction,
+     * so the next pull cannot put back a session this device just erased.
+     *
+     * A session this device recorded before anyone signed in has no row here: it was
+     * never uploaded, and the local erase is the whole story for it.
+     */
+    async clearSessions(): Promise<{ queued: number; sessions: number }> {
+        await this.open();
+        const db = this.need();
+        const sessions = await readRows(db, 'workout_sessions');
+        const entries = await readRows(db, 'workout_entries');
+        const sets = await readRows(db, 'workout_sets');
+        if (!sessions.length) return { queued: 0, sessions: 0 };
+        const now = Date.now();
+        /* The rows are already keyed by the id the server uses, so the delete names
+           them as they are: the derivation in deleteUnit leaves a uuid alone. */
+        const ops = sessions.map((row) => deleteUnit(row.id, now).op);
+        const drop = [...sessions, ...entries, ...sets].map((row) => ({ table: row.table, id: row.id }));
+        await commitUnit(db, { ops, drop });
+        return { queued: ops.length, sessions: sessions.length };
+    }
+
+    /**
+     * The session rows this account has been asked to delete and the server has not
+     * taken yet: queued, or refused and waiting for a person. A pull that still
+     * carries one of them must not put the session back on the screen, which is what
+     * `mergePulled` does with these ids.
+     */
+    async deletingRows(): Promise<string[]> {
+        await this.open();
+        const ops = await readOutbox(this.need());
+        return [...new Set(ops.filter((op) => op.kind === 'delete' && op.table === 'workout_sessions').map((op) => op.row_id))];
     }
 
     /**
@@ -473,6 +539,6 @@ export class SyncClient {
             ...(await readRows(db, 'workout_entries')),
             ...(await readRows(db, 'workout_sets')),
         ];
-        return { pushed: drained.sent, pending, failed: await failedNow(), rows, error, auth: 'ok' };
+        return { pushed: drained.sent, pending, failed: await failedNow(), rows, deleting: await this.deletingRows(), error, auth: 'ok' };
     }
 }

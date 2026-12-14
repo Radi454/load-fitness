@@ -218,9 +218,19 @@ export function SettingsScreen({ t, lang, onBack }: ShellProps & { onBack: () =>
             <p className="ld-note-fine">{t('clearTrainingNote')}</p>
             <Btn variant="danger" full onClick={() => {
                 if (!confirmClear) { setConfirmClear(true); return; }
-                db.clearTraining();
                 setConfirmClear(false);
-                setMsg(t('cleared'));
+                void db.clearTraining().then((out) => {
+                    /* The result is what happened, not what was asked for: a device
+                       with no account has only the local half, and an account that
+                       could not be reached keeps its copy until the next sync. */
+                    setMsg(out.accountError
+                        ? t('clearedAccountFailed')
+                        : !db.session
+                            ? t('cleared')
+                            : out.queued
+                                ? `${t('clearedAccountQueued')} ${countPhrase(lang, out.queued, 'session')}`
+                                : t('clearedAccount'));
+                });
             }}>{confirmClear ? t('clearAgain') : t('clearTraining')}</Btn>
         </Card>
 

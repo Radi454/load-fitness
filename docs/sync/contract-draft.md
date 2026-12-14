@@ -21,8 +21,15 @@ session hand-off between two devices is out of scope.
   on the server yet.
 - Every operation carries an `op_id` (UUID), unique per account. `op_ids` has a
   primary key on `(user_id, op_id)`, and the row is inserted in the same
-  transaction as the change it causes. A retry after a lost response, or a second
-  tab sending the same operation, returns `duplicate` and changes nothing.
+  transaction as the change it causes. The answer the operation gave is written to
+  that row before the transaction commits, and a retry is told it again: a refusal
+  (`conflict_rev`, `conflict_deleted`) is replayed word for word, so a lost answer
+  cannot turn a refusal into a success the client settles, and an operation that
+  landed answers `duplicate`, which is the true statement about the second call.
+  The revision the operation left its row at is written there too, and
+  `op_revision(op_id)` hands it back: the one fact a device cannot compute, and what
+  the undo of a delete needs (a delete is not revision-checked, so its tombstone's
+  revision is the server's to tell).
 
 Both halves of that sentence are tested with two connections open, in
 `source/tests/db-pg/02_op_atomicity.test.mjs`: a rollback takes the op id with
@@ -57,6 +64,10 @@ set means it did not happen, and the history should say so.
   `conflict_deleted` and the entry stays deleted. The client keeps the user's
   edited value in the local outbox result so the UI can offer "log it again",
   instead of silently resurrecting a row the other device removed.
+- **A delete is a tombstone, and only the operation path writes one**: the tables
+  grant no DELETE policy, so a row cannot be removed straight out of a table. A row
+  that vanished instead of being tombstoned is invisible to every other device,
+  which is the one failure the pull cannot repair.
 - **Log it again** is the user's explicit choice, never an automatic repair: it
   creates a new record with a new id, shows the deleted entry's values so they can
   be reviewed before it is logged, and never touches the tombstone (decided 10 Dec

@@ -234,3 +234,17 @@ export function digest(snap: Snapshot | null) {
 export async function settle(page: Page): Promise<void> {
   await page.waitForTimeout(1_500);
 }
+
+/* Screenshots, where the runner can actually write them.
+ *
+ * A path under /downloads is a path on one machine: on CI it does not exist, and a
+ * spec that writes there fails with ENOENT even when the screen is right. Playwright
+ * gives every run a writable output directory, so the shots go there, and
+ * LOAD_SHOTS_DIR overrides it when a person wants them somewhere they can open. */
+export async function shot(page: Page, name: string): Promise<void> {
+  const { mkdir } = await import('node:fs/promises');
+  const path = await import('node:path');
+  const dir = process.env.LOAD_SHOTS_DIR || path.join('test-results', 'shots');
+  await mkdir(dir, { recursive: true });
+  await page.screenshot({ path: path.join(dir, `${name}.png`) });
+}

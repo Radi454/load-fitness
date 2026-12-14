@@ -29,8 +29,16 @@ import {
     logSetFast as logSetFastState, pauseSetClock as pauseSetClockState,
     resumeSetClock as resumeSetClockState, shiftSetStart as shiftSetStartState,
     settleExpiredRest, skipRest as skipRestState, startSet as startSetState,
-    undoLastSet as undoLastSetState,
+    setRestNow, undoLastSet as undoLastSetState, openSummary as openSummaryState,
+    closeSummary as closeSummaryState,
 } from './session-state';
+import { applyShorten, moveUp as moveUpOp, proposeShorten, skip as skipOp, swap as swapOp } from '../features/workout/state/plan-ops';
+import {
+    editIntervalPlan, finishInterval, newIntervalSession, pauseInterval as pauseIntervalState,
+    resumeInterval as resumeIntervalState, settleInterval, skipInterval, startInterval as startIntervalState,
+} from '../features/workout/state/interval';
+import type { IntervalRounds } from './types';
+import type { ShortenProposal } from '../features/workout/state/plan-ops';
 import type { SetPatch, SetRefusal, SetWrite } from './session-state';
 import { createSaveQueue } from './save-queue';
 import type { SaveQueue } from './save-queue';
@@ -75,8 +83,14 @@ export type SyncStatus = {
 /** What a sign-in attempt is doing, for the screen that asks for the password. */
 export type SignInState = { busy: boolean; error: string | null };
 
-/** Which save failed: a confirmed set that is not recorded, or a routine save. */
-export type WriteError = 'set' | 'save' | 'close';
+/** Which save failed: a confirmed set that is not recorded, a routine save, a close
+ *  that left the workout open, or a session whose start was refused. */
+export type WriteError = 'set' | 'save' | 'close' | 'start';
+
+/** What erasing the training log did: how many sessions left the device, how many
+ *  tombstones went into the account's queue, and the reason the account's own rows
+ *  could not be reached when they could not. */
+export type ClearOutcome = { sessions: number; queued: number; accountError: string | null };
 
 /** What a set write resolved to. `duplicate` means the newest state already
  *  held this set with these numbers: a retry that changed nothing. */
@@ -125,7 +139,7 @@ export type DB = {
        commitActive, and the set calls resolve only once the bytes are on disk:
        «تم حفظ المجموعة» is a promise that was kept, and a refused write leaves
        the set out of the state so the same button can retry it. */
-    startSet: () => Promise<boolean>;
+    startSet: (targetSec?: number) => Promise<boolean>;
     finishSet: () => Promise<boolean>;
     confirmSet: (patch?: SetPatch) => Promise<SetWriteResult>;
     saveSetFast: (patch?: SetPatch) => Promise<SetWriteResult>;
@@ -137,7 +151,36 @@ export type DB = {
     resumeSetClock: () => void;
     skipRest: () => Promise<boolean>;
     extendRest: (ms?: number) => void;
+    /** «عدّل الراحة»: the rest that is running gets a new length, from when it began. */
+    setRest: (seconds: number) => void;
     settleRest: () => void;
+    /* The session's plan. Each one is applied to the newest state and remaps the
+       positions the session holds (which exercise is current, which entry a
+       running rest belongs to), so a moved or swapped exercise never leaves the
+       rest or the undo pointing at another exercise's set. */
+    moveExerciseUp: (index: number) => void;
+    swapExercise: (index: number, exId: string) => void;
+    skipExercise: (index: number) => void;
+    /** «اختصر الحصة»: fit what has not started into the time that is left. */
+    shortenSession: (budgetMs: number) => void;
+    /** The same, with a proposal the person already saw and agreed to. */
+    applyShortening: (proposal: ShortenProposal) => void;
+    /** The fourth stage: the summary is open, and a reload lands back on it. */
+    openSummary: () => void;
+    closeSummary: () => void;
+    /* The interval session (work, rest, rounds). Each command is applied to the
+       newest state, and every phase's end is a stamp: a round is never counted by a
+       timer in a component. `startInterval` resolves once the session is on disk. */
+    startInterval: (input: { plan: IntervalRounds; name: string; exId: string }) => Promise<boolean>;
+    intervalStart: () => void;
+    intervalPause: () => void;
+    intervalResume: () => void;
+    intervalSkip: () => void;
+    intervalFinish: () => void;
+    /** «تعديل الخطة»: only before the first round. */
+    intervalEditPlan: (plan: Partial<IntervalRounds>) => void;
+    /** Walks the phases whose deadlines passed while the app was not looking. */
+    settleIntervalNow: () => void;
     setDraft: (draft: SetDraft | null) => void;
     /** Takes the last recorded set back out. False when there was nothing to undo,
      *  so the screen does not announce a write that never happened. */
@@ -150,7 +193,9 @@ export type DB = {
     addCheckin: (c: Checkin) => void;
     addCardio: (c: CardioEntry) => void;
     replaceAll: (data: Partial<Snapshot>) => void;
-    clearTraining: () => void;
+    /** Erase the training log here and, when signed in, from the account. Resolves
+     *  with what happened, so the screen can say it rather than assume it. */
+    clearTraining: () => Promise<ClearOutcome>;
     exportBackup: () => Promise<string>;
     importBackup: (text: string, mode?: ImportMode) => Promise<{ ok: boolean; error?: string; detail?: string; added?: MergeSummary; restored?: boolean }>;
     sync: SyncStatus;
@@ -246,9 +291,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             /* A routine write's outcome clears only a routine failure: a set that
                was refused stays "not recorded" until a set is actually written. */
             onSettled: (ok) => setWriteError((cur) => (
-                /* A refused set and a refused close stay until they are settled by
-                   their own action, whatever a later routine write does. */
-                cur === 'set' || cur === 'close' ? cur : ok ? null : 'save')),
+                /* A refused set, a refused close and a refused start stay until they
+                   are settled by their own action, whatever a later routine write
+                   does: a start that did not happen is not repaired by the next
+                   debounced save. */
+                cur === 'set' || cur === 'close' || cur === 'start' ? cur : ok ? null : 'save')),
         });
     }
     const queue = queueRef.current;
@@ -411,7 +458,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                    to React state alone left the queue holding the pre-pull snapshot,
                    which the next save then wrote back over the pulled rows. */
                 setSnap(queue.change((cur) => {
-                    const merged = mergePulled(cur || emptySnapshot(), out.rows);
+                    /* The rows this account has asked the server to delete ride along:
+                       a pull that still carries one of them is not a reason to put a
+                       session the person erased back on the screen. */
+                    const merged = mergePulled(cur || emptySnapshot(), out.rows, out.deleting);
                     /* Sync delete wiring: a pull that only removes a session (the
                        tombstone for one this device already has) still changes it. */
                     /* Sync delete wiring: a pull that only removes a session (the
@@ -507,6 +557,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         /* The session is what syncs. A legacy static config is only a fallback for a
            device that was set up before this branch; nothing writes one any more. */
         const cfg = syncConfigFromSession(endpoint, current);
+        /* Published with the session, so the food loop renews through the same token
+           source instead of the fixed token it was handed at sign-in. Two sources
+           renewing one refresh token in parallel would make the second renewal fail
+           and sign the device out. */
+        setSyncConfig(syncConfigFromSession(endpoint, current, tokens));
         syncStarted.current = true;
         /* One controller per session: signing out aborts what is still in the air
            instead of letting it answer into the next account's screen. */
@@ -889,10 +944,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
        close a moment later: a session begun from a plan and abandoned within the
        debounce was never written at all. So this one writes now instead of waiting
        for the timer, and the navigation that follows does not race it. */
-    const setActive = useCallback((a: Active | null) => {
-        update((cur) => ({ ...cur, active: a }));
-        return queue.flush();
-    }, [update, queue]);
+    const setActive = useCallback(async (a: Active | null) => {
+        /* A critical write, not a flush. A refused flush keeps its edit in the newest
+           state, which for a start is a session that is on screen and not on disk:
+           the next Start would continue it, and a reopen would find nothing. A refused
+           commit never happened, so the person stays where they are and starts again.
+           The screens see the state without it while the write runs (settled()), so
+           nothing can be built on a session that may still be refused. */
+        const res = await queue.commit((cur) => ({ ...(cur || emptySnapshot()), active: a }));
+        publish();
+        /* A start the device refused is its own notice, and the start that lands is
+           what clears it. */
+        setWriteError((cur) => (res.ok ? (cur === 'start' ? null : cur) : a ? 'start' : cur));
+        return res.ok;
+    }, [queue, publish]);
 
     /** Compose the running session on the newest state, never on a render copy. */
     const updateActive = useCallback((fn: (cur: Active) => Active) => {
@@ -929,8 +994,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                 const base = cur || emptySnapshot();
                 const a = safeActive(base.active);
                 if (!a) return base;
-                const s: Session = { ...a.session, end };
-                const hasDone = s.entries.some((e) => e.sets.some((x) => x.done));
+                const s: Session = { ...a.session, end, ...(a.shortened ? { shortened: a.shortened } : {}) };
+                /* An interval session's work is in `intervalLog`, not in the entries:
+                   a session with rounds run is a session that happened. */
+                const hasDone = s.entries.some((e) => e.sets.some((x) => x.done)) || (s.intervalLog?.length ?? 0) > 0;
                 let settings = base.settings;
                 let sessions = base.sessions;
                 if (hasDone) {
@@ -973,10 +1040,32 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         }
     }, [queue, update, syncOnce]);
     const replaceAll = useCallback((data: Partial<Snapshot>) => update((cur) => normalizeSnapshot({ ...cur, ...data, updatedAt: Date.now() })), [update]);
-    const clearTraining = useCallback(() => update((cur) => ({
-        ...cur, sessions: [], templates: [], body: [], checkins: [], cardio: [], active: null,
-        settings: { ...cur.settings, planId: null, planDay: 0, planCycle: 1 },
-    })), [update]);
+    /* Erasing the log is two halves of one act, and the account is the half that used
+       to be missing: the local snapshot was emptied and the sessions were still in the
+       account's own store, so the next pull put every one of them back on the screen.
+       The account's rows go first - one tombstone each, and the local copies of those
+       rows with them - and then the snapshot. A person who asked for the log to be
+       erased gets it erased here even when the account cannot be reached; the screen
+       says which of the two happened instead of claiming both. */
+    const clearTraining = useCallback(async (): Promise<ClearOutcome> => {
+        const before = (queue.current() || emptySnapshot()).sessions.length;
+        let queued = 0;
+        let accountError: string | null = null;
+        const client = syncClient.current;
+        if (client) {
+            try {
+                queued = (await client.clearSessions()).queued;
+                if (queued) void syncOnce(client);
+            } catch (err) {
+                accountError = err instanceof Error ? err.message : String(err);
+            }
+        }
+        update((cur) => ({
+            ...cur, sessions: [], templates: [], body: [], checkins: [], cardio: [], active: null,
+            settings: { ...cur.settings, planId: null, planDay: 0, planCycle: 1 },
+        }));
+        return { sessions: before, queued, accountError };
+    }, [queue, syncOnce, update]);
     /* One file, both halves: the shell's snapshot and the nutrition slice, which
        the nutrition store exports itself so its own validator owns the shape. */
     const exportBackup = useCallback(async () => {
@@ -1178,7 +1267,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         return queue.flush();
     }, [updateActive, queue]);
 
-    const startSet = useCallback(() => editActiveNow((a) => startSetState(a, Date.now())), [editActiveNow]);
+    const startSet = useCallback((targetSec?: number) => editActiveNow((a) => startSetState(a, Date.now(), targetSec)), [editActiveNow]);
 
     const finishSet = useCallback(() => editActiveNow((a) => finishSetState(a, Date.now())), [editActiveNow]);
 
@@ -1201,13 +1290,92 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
        left and this returns without touching the state. */
     const settleRest = useCallback(() => {
         const current = queue.current()?.active;
-        if (!current || current.endsAt === null || current.endsAt === undefined) return;
+        if (!current || current.session.mode === 'interval') return;
+        if (current.endsAt === null || current.endsAt === undefined) return;
         if (Date.now() < current.endsAt) return;
-        updateActive((a) => settleExpiredRest(a, Date.now()));
+        updateActive((a) => (a.session.mode === 'interval' ? settleInterval(a, Date.now()) : settleExpiredRest(a, Date.now())));
+    }, [queue, updateActive]);
+
+    /* ---- the interval session ---- */
+    const startInterval = useCallback(async (input: { plan: IntervalRounds; name: string; exId: string }) => {
+        const active = newIntervalSession({ ...input, at: Date.now() });
+        return setActive(active);
+    }, [setActive]);
+    const intervalStart = useCallback(() => {
+        /* Flush, not debounce: a skip or a finish in the last quarter second before
+           the tab is closed must not be the one tap that is lost. */
+        void editActiveNow((a) => startIntervalState(a, Date.now()));
+    }, [editActiveNow]);
+    const intervalPause = useCallback(() => {
+        /* Flush, not debounce: a skip or a finish in the last quarter second before
+           the tab is closed must not be the one tap that is lost. */
+        void editActiveNow((a) => pauseIntervalState(a, Date.now()));
+    }, [editActiveNow]);
+    const intervalResume = useCallback(() => {
+        /* Flush, not debounce: a skip or a finish in the last quarter second before
+           the tab is closed must not be the one tap that is lost. */
+        void editActiveNow((a) => resumeIntervalState(a, Date.now()));
+    }, [editActiveNow]);
+    const intervalSkip = useCallback(() => {
+        /* Flush, not debounce: a skip or a finish in the last quarter second before
+           the tab is closed must not be the one tap that is lost. */
+        void editActiveNow((a) => skipInterval(a, Date.now()));
+    }, [editActiveNow]);
+    const intervalFinish = useCallback(() => {
+        /* Flush, not debounce: a skip or a finish in the last quarter second before
+           the tab is closed must not be the one tap that is lost. */
+        void editActiveNow((a) => finishInterval(a, Date.now()));
+    }, [editActiveNow]);
+    const intervalEditPlan = useCallback((plan: Partial<IntervalRounds>) => {
+        updateActive((a) => editIntervalPlan(a, plan));
+    }, [updateActive]);
+    const settleIntervalNow = useCallback(() => {
+        const current = queue.current()?.active;
+        if (!current || current.session.mode !== 'interval') return;
+        updateActive((a) => settleInterval(a, Date.now()));
     }, [queue, updateActive]);
 
     const setDraft = useCallback((draft: SetDraft | null) => {
         updateActive((a) => ({ ...a, draft }));
+    }, [updateActive]);
+
+    /* «عدّل الراحة»: the deadline moves, the rest that was taken so far does not.
+       Not a save, so it takes the same path as «+30». */
+    const setRest = useCallback((seconds: number) => {
+        updateActive((a) => setRestNow(a, Date.now(), seconds));
+    }, [updateActive]);
+
+    /* The plan's own operations. None of them writes a set, so all of them take
+       the path a draft edit takes. The index remap lives in the operation, not
+       here: a caller cannot reorder the entries without it. */
+    const moveExerciseUp = useCallback((index: number) => {
+        updateActive((a) => moveUpOp(a, index).active);
+    }, [updateActive]);
+
+    const swapExercise = useCallback((index: number, exId: string) => {
+        updateActive((a) => swapOp(a, index, exId).active);
+    }, [updateActive]);
+
+    const skipExercise = useCallback((index: number) => {
+        updateActive((a) => skipOp(a, index, Date.now()).active);
+    }, [updateActive]);
+
+    const shortenSession = useCallback((budgetMs: number) => {
+        updateActive((a) => applyShorten(a, proposeShorten(a, Date.now(), budgetMs)));
+    }, [updateActive]);
+
+    /* A proposal the screen already showed. It takes the same path as every other
+       plan change, so there is one write for the plan and not a second one here. */
+    const applyShortening = useCallback((proposal: ShortenProposal) => {
+        updateActive((a) => applyShorten(a, proposal));
+    }, [updateActive]);
+
+    const openSummary = useCallback(() => {
+        updateActive((a) => openSummaryState(a, Date.now()));
+    }, [updateActive]);
+
+    const closeSummary = useCallback(() => {
+        updateActive((a) => closeSummaryState(a));
     }, [updateActive]);
 
     const undoLastSet = useCallback(async (restore?: SetDraft | null) => {
@@ -1245,7 +1413,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         activeBroken,
         commitActive, updateActive, patchActive, setActive, endActive,
         startSet, finishSet, confirmSet, saveSetFast, shiftSetStart, pauseSetClock, resumeSetClock,
-        skipRest, extendRest, settleRest, setDraft, undoLastSet,
+        skipRest, extendRest, setRest, settleRest, setDraft, undoLastSet,
+        moveExerciseUp, swapExercise, skipExercise, shortenSession, applyShortening, openSummary, closeSummary,
+        startInterval, intervalStart, intervalPause, intervalResume, intervalSkip, intervalFinish, intervalEditPlan, settleIntervalNow,
         patchSettings, deleteSession, addTemplate, deleteTemplate, addBody, addCheckin, addCardio,
         replaceAll, clearTraining, exportBackup, importBackup,
         sync, syncEndpoint: endpoint, session, signInState, configureSync, signIn, signInWithGoogle, signOut,

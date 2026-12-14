@@ -111,6 +111,36 @@ export function createCatalog(options: CatalogOptions): Catalog {
         }
     }
 
+    /** Drops one entry from memory and from storage. A cached file that is not what
+     *  it claims to be is not evidence of anything: keeping it means every later load
+     *  reads the same wrong bytes. */
+    function forget(key: string): void {
+        memory.delete(key);
+        if (!storage) return;
+        try {
+            storage.removeItem(key);
+        } catch {
+            /* ignore: a storage that refuses the removal still loses the memory copy */
+        }
+    }
+
+    /**
+     * Reads a cached file only if it still says what it must. A cached copy that is
+     * malformed, or that belongs to a release other than the one the manifest names,
+     * is dropped and read as a miss, so the next load fetches it again.
+     *
+     * Before this, only a JSON parse error was a miss: a cached file with the right
+     * shape and the wrong release threw on every load and was never replaced, which
+     * is a cache that cannot recover without the person clearing their storage.
+     */
+    function readVerified<T>(key: string, accept: (value: unknown) => boolean): T | null {
+        const cached = readCache<unknown>(key);
+        if (cached === null || cached === undefined) return null;
+        if (accept(cached)) return cached as T;
+        forget(key);
+        return null;
+    }
+
     function writeCache(key: string, value: unknown): void {
         memory.set(key, value);
         if (!storage) return;
@@ -155,7 +185,14 @@ export function createCatalog(options: CatalogOptions): Catalog {
         if (!manifestPromise) {
             manifestPromise = (async () => {
                 const url = joinUrl(baseUrl, 'manifest.json');
-                const cached = readCache<CatalogManifest>(cacheKey('manifest', 'manifest.json'));
+                const cached = readVerified<CatalogManifest>(cacheKey('manifest', 'manifest.json'), (value) => {
+                    try {
+                        assertCatalogManifest(value);
+                        return true;
+                    } catch {
+                        return false;
+                    }
+                });
                 const raw = cached ?? (await fetchJson(url));
                 const manifest = assertCatalogManifest(raw);
                 if (options.releaseId && manifest.releaseId !== options.releaseId) {
@@ -177,7 +214,10 @@ export function createCatalog(options: CatalogOptions): Catalog {
             indexPromise = (async () => {
                 const manifest = await loadManifest();
                 const path = `${manifest.releaseId}/index.json`;
-                const cached = readCache<CatalogIndex>(cacheKey(manifest.releaseId, 'index.json'));
+                const cached = readVerified<CatalogIndex>(
+                    cacheKey(manifest.releaseId, 'index.json'),
+                    (value) => isIndex(value) && value.releaseId === manifest.releaseId,
+                );
                 const raw = cached ?? (await fetchJson(joinUrl(baseUrl, path)));
                 if (!isIndex(raw)) throw new CatalogError(`catalog: ${path} is not a name index`);
                 if (raw.releaseId !== manifest.releaseId) {
@@ -200,7 +240,10 @@ export function createCatalog(options: CatalogOptions): Catalog {
         if (existing) return existing;
         const path = `${manifest.releaseId}/foods/${shard}.json`;
         const promise = (async () => {
-            const cached = readCache<{ releaseId: string; foods: Record<string, FoodRevision> }>(cacheKey(manifest.releaseId, `foods/${shard}.json`));
+            const cached = readVerified<{ releaseId: string; foods: Record<string, FoodRevision> }>(
+                cacheKey(manifest.releaseId, `foods/${shard}.json`),
+                (value) => isShard(value) && value.releaseId === manifest.releaseId,
+            );
             const raw = cached ?? (await fetchJson(joinUrl(baseUrl, path)));
             if (!isShard(raw)) throw new CatalogError(`catalog: ${path} is not a detail shard`);
             if (raw.releaseId !== manifest.releaseId) {

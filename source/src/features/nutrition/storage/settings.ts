@@ -12,7 +12,7 @@
  * the server keeps for "cleared from this day on" - so clearing a goal travels
  * the same way as setting one. */
 import { META_STORE, OUTBOX_STORE, REVISIONS_STORE, TARGETS_STORE, requestResult, runTransaction } from './db';
-import { applyOutboxChange, FIRST_REV, opsForRow, targetOp, targetPayload } from './outbox';
+import { applyOutboxChange, FIRST_REV, isSending, opsForRow, targetOp, targetPayload } from './outbox';
 import type { OpStamp, OutboxChange } from './outbox';
 import { settingsOrDefaults, validateNutritionSettings } from './validate';
 import type { NutritionSettings } from '../contracts/backup';
@@ -84,14 +84,30 @@ export async function setTargetForDay(
         let change: OutboxChange = {};
         let nextRev = row?.rev ?? FIRST_REV;
         if (sync) {
-            const waiting = (await opsForRow(tx, day)).filter(
+            const all = (await opsForRow(tx, day)).filter(
                 (op) => op.state === 'pending' && op.table === 'nutrition_targets',
             );
+            /* A goal that is on its way to the server is frozen: what the person
+               just typed goes behind it, on the revision the sent operation lands
+               at, so the answer to the older goal cannot erase this one. */
+            const frozen = all.find((op) => isSending(op));
+            const waiting = all.filter((op) => !isSending(op));
             const kind: 'insert' | 'update' | 'delete' = kcal === null ? 'delete' : row ? 'update' : 'insert';
             const baseRev = row ? row.rev : 0;
-            if (waiting.length) {
+            if (frozen) {
+                const base = Number(frozen.base_rev ?? 0) + 1;
+                const next: 'insert' | 'update' | 'delete' = frozen.kind === 'delete'
+                    ? (kcal === null ? 'delete' : 'insert')
+                    : kind;
+                change = {
+                    drop: waiting.map((op) => op.op_id),
+                    put: [targetOp(day, kcal, next, base, sync)],
+                };
+                nextRev = base;
+            } else if (waiting.length) {
                 /* The goal has not gone up yet: the newest word replaces it, so a
-                   second change on the same day is one operation, not two. */
+                   second change on the same day is one operation, not two. Its
+                   version goes up with the payload (settleOp). */
                 const op = waiting[0];
                 change = {
                     drop: waiting.slice(1).map((extra) => extra.op_id),
@@ -99,6 +115,7 @@ export async function setTargetForDay(
                         ...op,
                         kind: op.kind === 'insert' ? (kcal === null ? 'delete' : 'insert') : kind,
                         payload: targetPayload(day, kcal, Number(op.base_rev ?? 0)),
+                        version: (op.version ?? 1) + 1,
                     }],
                 };
                 nextRev = row?.rev ?? Number(op.base_rev ?? 0) + 1;

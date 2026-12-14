@@ -21,6 +21,7 @@ import { Cardio } from './screens/Cardio';
 import { NutritionScreen } from './screens/Nutrition';
 import { Overview, type ReviewWorkout } from './screens/Overview';
 import { NUTRITION } from './lib/features';
+import mark from './assets/brand/mark.png';
 
 export type T = (key: string) => string;
 export type Go = (tab: string) => void;
@@ -65,15 +66,14 @@ function TabIcon({ name }: { name: string }) {
     return <span className="ld-tab-i"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">{paths[name]}</svg></span>;
 }
 
+/* The one place the app's mark is drawn, and the only place it is placed. The approved
+   file is cropped to the face and its frame with the wordmark left out: the name is text
+   in the header right here, so a wordmark inside the image would print it twice. The
+   favicons and site.webmanifest's icons are the same crop at launcher sizes, made by
+   scripts/brand-icons.py. Nothing else in the app draws a mark. */
 function Logo() {
     return <span className="ld-logo" aria-hidden="true">
-        <svg viewBox="0 0 32 32" width="30" height="30" fill="currentColor">
-            <rect x="2.4" y="11.6" width="3.6" height="8.8" rx="1.5" />
-            <rect x="7.8" y="7.4" width="4.6" height="17.2" rx="1.9" />
-            <rect x="19.6" y="7.4" width="4.6" height="17.2" rx="1.9" />
-            <rect x="26" y="11.6" width="3.6" height="8.8" rx="1.5" />
-            <rect x="14.2" y="14.7" width="3.6" height="2.6" rx="1" />
-        </svg>
+        <img src={mark} alt="" width={34} height={34} decoding="async" />
     </span>;
 }
 
@@ -172,7 +172,11 @@ function Shell() {
         });
         const session: Session = { id: uid('s'), at: Date.now(), name, entries: built, planId: plan?.id, planDay: plan?.day };
         const active: Active = { session, ex: 0, set: 0, phase: 'ready', endsAt: null, pausedLeft: null, startedAt: Date.now() };
-        await db.setActive(active);
+        /* The screen follows the write, never the intent. A start the device refused
+           leaves nothing to show: navigating would open a session that a reopen does
+           not have, and the person would log sets into a session that is not on disk.
+           They stay where they are, with the notice saying the start did not save. */
+        if (!(await db.setActive(active))) return;
         go('session');
     };
 
@@ -205,11 +209,24 @@ function Shell() {
 
     const props: ShellProps = { t, lang, go, startSession, reviewWorkout: (entries, name, plan) => { setReview({ entries, name, plan }); go('overview'); }, previewNext: nextPreview ? () => setShowNext(true) : undefined };
 
+    /* The focus screen owns the whole phone while it is open: the shell's header
+       would put a second title and a second way back over a screen that already
+       has both, and a thumb on the way out of a set does not need a tab bar. It is
+       read from the session itself, so a reload lands on the same screen with the
+       same shell around it. */
+    const focusScreen = tab === 'session' && !!(db.active && db.active.focusAt);
+
     return <div className="ld-app" dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang}>
-        <header className="ld-mast">
+        {focusScreen ? null : <header className="ld-mast">
             <div className="ld-mast-id">
                 <Logo />
-                <span className="ld-mark">{t('appName')}</span>
+                {/* The name, and under it the one line that says what the app is
+                    for. It lives here and nowhere else: a tagline on every screen is
+                    noise, and the masthead is the one place every screen shares. */}
+                <span className="ld-mast-txt">
+                    <span className="ld-mark">{t('appName')}</span>
+                    <span className="ld-brand-sub">{t('tagline')}</span>
+                </span>
             </div>
             {/* A session replaces the way in with the way back. Where the device
                 stores its data is a setting, and it lives in Settings with the
@@ -221,7 +238,7 @@ function Shell() {
             <button type="button" className="ld-mast-settings" aria-label={t('tabSettings')} title={t('tabSettings')} onClick={() => go('settings')}>
                 <TabIcon name="settings" />
             </button>
-        </header>
+        </header>}
         {/* A session is a place, not a destination: the bar would let a thumb
             wander out of a workout in progress, so it steps aside until the
             session is closed and the header carries the way back. */}
@@ -253,7 +270,8 @@ function Shell() {
         {db.writeError && (db.writeError !== 'close' || db.active) ? <div className="ld-banner" role="alert">
             <div>{db.writeError === 'set'
                 ? (db.active ? t('saveFailed') : t('setLost'))
-                : db.writeError === 'close' ? t('closeFailed') : t('writeFailed')}</div>
+                : db.writeError === 'close' ? t('closeFailed')
+                : db.writeError === 'start' ? t('startFailed') : t('writeFailed')}</div>
             {/* A refused set is recorded with Log set, not retried from here. */}
             {db.writeError === 'save' ? <Btn size="sm" onClick={db.retryWrite}>{t('retry')}</Btn> : null}
             {/* The sign-out was refused because something is not saved yet. Retry

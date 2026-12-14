@@ -28,6 +28,10 @@ await build({
     format: 'esm',
     target: ['node22'],
     outExtension: { '.js': '.mjs' },
+    /* The exercise library imports its two-frame drawings as modules. A unit test
+       that touches the library needs them resolved; the bytes are never read, so
+       they are stubbed instead of inlined. */
+    loader: { '.webp': 'empty', '.ttf': 'empty', '.png': 'empty', '.svg': 'empty' },
     logLevel: 'warning',
 });
 

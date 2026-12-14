@@ -114,13 +114,23 @@ export async function signInHere(page: Page, who: AccountName): Promise<string> 
        hand, so this waits on the session rather than on a timer. */
     await expect(card.getByText('Signed in as')).toBeVisible({ timeout: 45_000 });
 
-    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('load.sync.session') || '{}'));
+    const stored = await storedSession(page);
     expect(stored.userId).toBe(userId);
     /* Back to the screen the person lands on: signing in is a detour through
        Settings, not a new home. */
     await page.locator('.ld-tab').first().click();
     await expect(page.getByRole('button', { name: 'Quick start' })).toBeVisible({ timeout: 20_000 });
     return userId;
+}
+
+/** The session the app stored on this device, read by prefix: the key carries the
+ *  build's storage suffix (`load.sync.session-preview` on the preview flavour), and a
+ *  spec that hard-coded the production key read nothing at all on a preview run. */
+async function storedSession(page: Page): Promise<{ userId?: string; accessToken?: string }> {
+    return page.evaluate(() => {
+        const key = Object.keys(localStorage).find((k) => k.startsWith('load.sync.session'));
+        return JSON.parse((key && localStorage.getItem(key)) || '{}');
+    });
 }
 
 export type Device = { context: BrowserContext; page: Page; userId: string; close: () => Promise<void> };
@@ -214,7 +224,7 @@ export async function serverMeals(): Promise<{ id: string; day: string; deleted_
 
 /** The access token the app itself stored for the account signed in on this page. */
 export async function sessionToken(page: Page): Promise<string> {
-    const token = await page.evaluate(() => JSON.parse(localStorage.getItem('load.sync.session') || '{}').accessToken);
+    const token = (await storedSession(page)).accessToken;
     if (!token) throw new Error('this page has no session: sign in first');
     return token;
 }

@@ -64,8 +64,13 @@ export function streakLabel(lang: Lang, n: number): string {
 }
 
 
+/* The product's name, in the one place a screen can read it before the settings
+   are loaded. `appName` below is this value in both languages, so a boot screen
+   that cannot know the language yet still shows the name the app is called. */
+export const APP_NAME = 'ONE MORE';
+
 export const T: Dict = {
-    appName: ['ONE MORE', 'ONE MORE'],
+    appName: [APP_NAME, APP_NAME],
     tagline: ['ONE REP CLOSER', 'ONE REP CLOSER'],
     tabToday: ['Today', 'اليوم'],
     tabLibrary: ['Library', 'المكتبة'],

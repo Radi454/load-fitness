@@ -100,7 +100,10 @@ async function themes(): Promise<{ light: Tokens; dark: Tokens }> {
 /* The roles that carry text. A surface the app does not paint is not listed:
    a pair nobody renders cannot fail. */
 const TEXT_ROLES = ['--ld-ink', '--ld-ink-2', '--ld-ink-3', '--ld-accent-ink', '--ld-good', '--ld-warn', '--ld-danger'];
-const SURFACE_ROLES = ['--ld-bg', '--ld-surface', '--ld-surface-2', '--ld-surface-3', '--ld-calm-2', '--ld-accent-soft'];
+const SURFACE_ROLES = [
+    '--ld-bg', '--ld-surface', '--ld-surface-2', '--ld-surface-3', '--ld-calm-2',
+    '--ld-accent-soft', '--ld-good-soft', '--ld-warn-soft', '--ld-danger-soft',
+];
 
 for (const theme of ['light', 'dark'] as const) {
     test(`every text role in the ${theme} theme is 4.5:1 or better on every surface`, async (t) => {

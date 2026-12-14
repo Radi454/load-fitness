@@ -12,7 +12,7 @@
  * request for the manifest, the favicon and the launcher icons answered 404. The
  * verify step is what makes that a failed publish instead of a broken preview.
  */
-import { cp, mkdir, readFile, rm } from 'node:fs/promises';
+import { cp, mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -76,7 +76,19 @@ async function hosted(base) {
 }
 
 const scratch = path.join(sourceDir, '.tmp', 'preview-site');
-const referenced = out ? await stageInto(out) : await stageInto(scratch);
+
+/* A publish target is written into, never cleared. `--out` used to remove its
+   directory recursively first, which turns one mistyped path into deleted work;
+   a path that already holds anything is refused, and the staging happens in the
+   scratch directory either way. */
+if (out && existsSync(out)) {
+    const present = await readdir(out);
+    if (present.length) {
+        throw new Error(`--out ${out} already holds ${present.length} entr${present.length === 1 ? 'y' : 'ies'}; publish to a new directory, or remove that one yourself`);
+    }
+}
+
+const referenced = await stageInto(scratch);
 
 if (check) {
     console.log(`check:preview: the staged site answers all ${referenced.length} files the page references`);
@@ -84,8 +96,11 @@ if (check) {
 }
 
 if (out) {
-    const count = referenced.length;
-    console.log(`publish:preview: ${out} carries ${count} referenced file(s) and every one of them is there`);
+    await mkdir(out, { recursive: true });
+    for (const entry of SITE_ENTRIES) {
+        await cp(path.join(scratch, entry), path.join(out, entry), { recursive: true });
+    }
+    console.log(`publish:preview: ${out} carries ${referenced.length} referenced file(s) and every one of them is there`);
 }
 
 if (url) {

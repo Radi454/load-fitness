@@ -3,8 +3,8 @@ import { Bars, Btn, Card, Line, Num, PageTitle, Seg } from '../ui';
 import { useDB } from '../lib/store';
 import { EX_BY_ID, exerciseName } from '../data/exercises';
 import {
-    DAY, checkinTrend, exerciseHistory, fmtDate, personalRecords, r1, sessionSets, sessionStats, sessionVolume,
-    setsByGroup, streakDays, weekStart, weeklySessions, weeklySets, weeklyVolume,
+    DAY, checkinTrend, exerciseHistory, fmtClock, fmtDate, personalRecords, r1, sessionRounds, sessionSets, sessionStats,
+    sessionVolume, sessionWorkMs, setsByGroup, streakDays, weekStart, weeklySessions, weeklySets, weeklyVolume,
 } from '../lib/logic';
 import { compareExercise, comparableExercises, fmtLoad } from '../lib/plan';
 import type { Checkin, Lang, Session, Unit } from '../lib/types';
@@ -373,8 +373,13 @@ export function Progress({ t, lang, go }: ShellProps) {
             </div>
             <div className="ld-list">{sessions.slice(0, 12).map((s: Session) => (
                 <div key={s.id} className="ld-listrow">
-                    <div className="ld-listrow-main"><b>{s.name}</b><span>{fmtDate(s.at, lang)} · {countPhrase(lang, sessionSets(s), 'set')} · {countPhrase(lang, sessionStats(s).exercisesDone, 'exercise')}</span></div>
-                    <div className="ld-listrow-v" dir="ltr">{sessionVolume(s)} kg</div>
+                    {/* An interval session's history is its rounds: a set count of 0 and a
+                        volume of 0 kg would be true and useless. The work is the rounds'
+                        own stamps, so a round that was cut short counts only what it ran. */}
+                    <div className="ld-listrow-main"><b>{s.name}</b><span>{s.mode === 'interval'
+                        ? `${fmtDate(s.at, lang)} · ${countPhrase(lang, sessionRounds(s), 'round')} · ${t('pgWork')} ${fmtClock(Math.round(sessionWorkMs(s) / 1000))}`
+                        : `${fmtDate(s.at, lang)} · ${countPhrase(lang, sessionSets(s), 'set')} · ${countPhrase(lang, sessionStats(s).exercisesDone, 'exercise')}`}</span></div>
+                    {s.mode === 'interval' ? null : <div className="ld-listrow-v" dir="ltr">{sessionVolume(s)} kg</div>}
                 </div>
             ))}</div>
         </Card>

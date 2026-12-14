@@ -27,6 +27,7 @@
     "test:stack": "node scripts/auth-stack-test.mjs",
     "test:hosted": "node scripts/hosted-stack-test.mjs",
     "test:e2e:sync:hosted": "node scripts/e2e-sync-hosted.mjs",
+        "test:e2e:sync:interval": "LOAD_SYNC_INTERVAL=1 node scripts/e2e-sync.mjs",
     "test:e2e:google": "node scripts/e2e-oauth.mjs",
     "check:focus": "node scripts/check-focus-gate.mjs",
     "check:preview": "node scripts/publish-preview.mjs --check",

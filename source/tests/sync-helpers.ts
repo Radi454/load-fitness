@@ -232,6 +232,62 @@ export async function apiRows(page: Page, path: string): Promise<{ status: numbe
     }, { url: STACK_URL as string, key: STACK_ANON_KEY, token, path });
 }
 
+/** The interval plan a session row carries, as the server holds it. */
+export async function serverSessionPlan(sessionId: string): Promise<{
+    mode: string; work_sec: number | null; rest_sec: number | null;
+    rounds_planned: number | null; round_template: string | null;
+}> {
+    if (API_ONLY) {
+        const token = await accountToken('a');
+        const res = await fetch(
+            `${STACK_URL}/rest/v1/workout_sessions?select=mode,work_sec,rest_sec,rounds_planned,round_template&id=eq.${sessionId}`,
+            { headers: { apikey: STACK_ANON_KEY as string, authorization: `Bearer ${token}` } },
+        );
+        if (res.status !== 200) throw new Error(`workout_sessions answered ${res.status}`);
+        const [row] = (await res.json()) as { mode: string; work_sec: number | null; rest_sec: number | null; rounds_planned: number | null; round_template: string | null }[];
+        if (!row) throw new Error(`no session row ${sessionId}`);
+        return row;
+    }
+    return withDb(async (client) => {
+        const rows = await client.query(
+            'select mode, work_sec, rest_sec, rounds_planned, round_template from public.workout_sessions where id = $1::uuid',
+            [sessionId],
+        );
+        const row = rows.rows[0];
+        if (!row) throw new Error(`no session row ${sessionId}`);
+        return row as { mode: string; work_sec: number | null; rest_sec: number | null; rounds_planned: number | null; round_template: string | null };
+    });
+}
+
+/** The rounds the server holds for one session, in round order. An interval session's
+ *  history is these rows: the session row alone says nothing about the workout. */
+export async function serverRounds(sessionId: string): Promise<{
+    n: number; started_at: number; finished_at: number; rest_ms: number | null; skipped: boolean;
+}[]> {
+    if (API_ONLY) {
+        const token = await accountToken('a');
+        const res = await fetch(
+            `${STACK_URL}/rest/v1/workout_rounds?select=n,started_at,finished_at,rest_ms,skipped&session_id=eq.${sessionId}&order=n`,
+            { headers: { apikey: STACK_ANON_KEY as string, authorization: `Bearer ${token}` } },
+        );
+        if (res.status !== 200) throw new Error(`workout_rounds answered ${res.status}`);
+        return (await res.json()) as { n: number; started_at: number; finished_at: number; rest_ms: number | null; skipped: boolean }[];
+    }
+    return withDb(async (client) => {
+        const rows = await client.query(
+            'select n, started_at, finished_at, rest_ms, skipped from public.workout_rounds where session_id = $1::uuid order by n',
+            [sessionId],
+        );
+        return rows.rows.map((r) => ({
+            n: Number(r.n),
+            started_at: Number(r.started_at),
+            finished_at: Number(r.finished_at),
+            rest_ms: r.rest_ms === null ? null : Number(r.rest_ms),
+            skipped: r.skipped === true,
+        }));
+    });
+}
+
 /** The rows are read as the database owner, so this is what the server holds, not what one device can see. */
 export async function serverSessions(): Promise<{ id: string; name: string; sets: number }[]> {
     if (API_ONLY) {
@@ -321,7 +377,9 @@ export async function emptyAccount(): Promise<void> {
         }
         return;
     }
-    await withDb((client) => client.query('truncate public.workout_sets, public.workout_entries, public.workout_sessions, public.op_ids'));
+    /* Rounds come first: they reference the session, so a truncate that named the
+       session without them would be refused by the foreign key. */
+    await withDb((client) => client.query('truncate public.workout_rounds, public.workout_sets, public.workout_entries, public.workout_sessions, public.op_ids'));
 }
 
 /** The same for the food tables, which some specs clear on their own. */

@@ -82,6 +82,18 @@ export function sessionSets(s: Session): number {
     return sessionStats(s).workSets;
 }
 
+/** The rounds an interval session actually ran, from its own log. A weights session
+ *  has none: its history row is about sets. */
+export function sessionRounds(s: Session): number {
+    return s.intervalLog?.length ?? 0;
+}
+
+/** The work an interval session actually did, from the rounds' own stamps: a round
+ *  that was cut short counts only the time it ran. */
+export function sessionWorkMs(s: Session): number {
+    return (s.intervalLog ?? []).reduce((sum, r) => sum + Math.max(0, r.finishedAt - r.startedAt), 0);
+}
+
 export function groupOf(exId: string): GroupId | null {
     const ex = EXERCISES.find((e) => e.id === exId);
     return ex ? ex.group : null;

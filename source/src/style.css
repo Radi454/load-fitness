@@ -173,7 +173,7 @@ body { background: var(--ld-bg); }
     transition: color var(--ld-dur) var(--ld-ease), background var(--ld-dur) var(--ld-ease);
 }
 .ld-bottomnav .ld-tab.is-on { background: var(--ld-accent-soft); color: var(--ld-accent-ink); }
-.ld-bottomnav .ld-tab.is-on .ld-tab-l { color: var(--ld-accent); font-weight: 700; }
+.ld-bottomnav .ld-tab.is-on .ld-tab-l { color: var(--ld-accent-ink); font-weight: 700; }
 .ld-bottomnav .ld-tab-l { font-size: 10.5px; }
 
 /* Sheets: a calm, opaque surface. Glass over a scrim washed the body text out
@@ -197,7 +197,7 @@ body { background: var(--ld-bg); }
     font-family: var(--ds-font-display); font-size: 16px; font-weight: 700;
     letter-spacing: -.01em; color: var(--ld-ink);
 }
-.gb-card-m { font-size: 12.5px; font-weight: 600; color: var(--ld-accent); font-variant-numeric: tabular-nums; }
+.gb-card-m { font-size: 12.5px; font-weight: 600; color: var(--ld-accent-ink); font-variant-numeric: tabular-nums; }
 .gb-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
 .gb-week-col { display: flex; flex-direction: column; align-items: center; gap: 7px; min-width: 0; }
 .gb-week-d { font-size: 10.5px; color: var(--ld-ink-3); font-weight: 500; white-space: nowrap; }
@@ -209,7 +209,7 @@ body { background: var(--ld-bg); }
     transition: background var(--ld-dur) var(--ld-ease), color var(--ld-dur) var(--ld-ease);
 }
 .gb-dot.is-done { background: var(--ld-accent); color: #fff; box-shadow: 0 4px 10px rgba(8, 123, 255, .26); }
-.gb-dot.is-today { border-color: var(--ld-accent); color: var(--ld-accent); background: #fff; }
+.gb-dot.is-today { border-color: var(--ld-accent); color: var(--ld-accent-ink); background: #fff; }
 .gb-dot.is-today.is-done { background: var(--ld-accent); color: #fff; border-color: #fff; box-shadow: 0 0 0 2px rgba(8, 123, 255, .28); }
 [data-ld-theme=dark] .gb-dot.is-today { background: var(--ld-surface); }
 

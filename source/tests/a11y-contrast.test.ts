@@ -202,3 +202,78 @@ for (const theme of ['light', 'dark'] as const) {
         );
     });
 }
+
+/* ---- the active tab's own label ------------------------------------------
+ * The matrix failed on `span.ld-tab-l` at 3.48:1 while `.ld-tab.is-on` had
+ * already been changed to the accent ink: a later, more specific rule
+ * (`.ld-bottomnav .ld-tab.is-on .ld-tab-l`) put the fill colour back on the
+ * label. Measuring the parent element was not enough, so these two tests read
+ * the rules themselves: the first checks every rule that colours a tab label,
+ * the second refuses the fill colour as a text colour anywhere at all. */
+
+type Rule = { selector: string; body: string };
+
+function rulesOf(css: string): Rule[] {
+    const out: Rule[] = [];
+    for (const match of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+        out.push({ selector: match[1].trim(), body: match[2] });
+    }
+    return out;
+}
+
+function colourOf(rule: Rule, lookup: (name: string) => string | undefined): Rgba | null {
+    const decl = /(?:^|;)\s*color\s*:\s*([^;]+)/.exec(rule.body);
+    if (!decl) return null;
+    return toRgba(decl[1].trim(), lookup);
+}
+
+async function lightLookup(): Promise<(name: string) => string | undefined> {
+    const css = await readFile(themePath, 'utf8');
+    const raw = new Map<string, string>();
+    for (const [name, value] of blockDeclarations(css, ':root')) raw.set(name, value);
+    return (name: string) => raw.get(name);
+}
+
+test('every rule that colours an active tab label reaches 4.5:1 on the chip', async (t) => {
+    const lookup = await lightLookup();
+    const soft = toRgba('var(--ld-accent-soft)', lookup);
+    assert.ok(soft, 'accent-soft must resolve');
+    const chip = hexOf(soft);
+    const css = [
+        await readFile(path.join(sourceDir, 'src/style.css'), 'utf8'),
+        await readFile(path.join(sourceDir, 'src/features/nutrition/ui/nutrition.css'), 'utf8'),
+    ].join('\n');
+    const measured: string[] = [];
+    const under: string[] = [];
+    for (const rule of rulesOf(css)) {
+        if (!/\.ld-tab-l\b/.test(rule.selector)) continue;
+        if (!/\.is-on\b|\.is-active\b|aria-pressed/.test(rule.selector)) continue;
+        const colour = colourOf(rule, lookup);
+        if (!colour) continue;
+        const measuredRatio = ratio(hexOf(colour), chip);
+        measured.push(`${rule.selector}: ${measuredRatio.toFixed(2)}:1`);
+        if (measuredRatio < 4.5) under.push(`${rule.selector}: ${measuredRatio.toFixed(2)}:1 (${hexOf(colour)} on ${chip})`);
+    }
+    t.diagnostic(measured.join('\n'));
+    assert.deepEqual(under, []);
+});
+
+/* The fill colour is for fills, borders and icons. A rule that paints text with
+ * it is either a mistake or needs the large-text exemption, and both have to be
+ * said here rather than discovered in a review:
+ *   .ld-logo              the brand mark, an SVG icon (currentColor), not text
+ *   .ld-stat-v.is-accent  a 29 px bold number: large text, held to 3:1 */
+const ACCENT_AS_TEXT_ALLOWED = new Set(['.ld-logo', '.ld-stat-v.is-accent']);
+
+test('no rule paints text with the accent fill colour', async () => {
+    const css = [
+        await readFile(path.join(sourceDir, 'src/style.css'), 'utf8'),
+        await readFile(path.join(sourceDir, 'src/features/nutrition/ui/nutrition.css'), 'utf8'),
+    ].join('\n');
+    const found = new Set<string>();
+    for (const rule of rulesOf(css)) {
+        if (!/(?:^|;)\s*color\s*:\s*var\(--ld-accent\)/.test(rule.body)) continue;
+        found.add(rule.selector);
+    }
+    assert.deepEqual([...found].sort(), [...ACCENT_AS_TEXT_ALLOWED].sort());
+});

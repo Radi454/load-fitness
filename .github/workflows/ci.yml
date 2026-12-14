@@ -134,7 +134,7 @@ jobs:
   # every round and its timing on the second device, which is what Ibrahim asked for on
   # 14 December 2026. Same stack as sync-e2e above, same two browser contexts.
   sync-e2e-interval:
-    name: two devices, one database: the interval round log
+    name: "two devices, one database - the interval round log"
     runs-on: ubuntu-latest
     needs: build-and-test
     defaults:

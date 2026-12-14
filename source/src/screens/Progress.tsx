@@ -227,9 +227,14 @@ export function Progress({ t, lang, go }: ShellProps) {
                     </div>
                     <div className="gx-pg-sub">
                         {delta === null
-                            ? <span className="gx-pg-flat">{t('pgPrevRange')}: 0</span>
+                            ? <span className="gx-pg-flat">{t('pgNoPrev')}</span>
                             : <span className={`gb-chip-delta ${deltaTone}`} dir="ltr">{`${delta > 0 ? '+' : ''}${delta}%`}</span>}
                         <span className="gx-pg-range">{rangeLabel}</span>
+                        {/* What the percentage is measured against, said out loud:
+                            «+12%» alone does not say «of the 4 weeks before». */}
+                        {delta !== null
+                            ? <span className="gx-pg-flat">{weeks === 4 ? t('pgVs4') : weeks === 8 ? t('pgVs8') : t('pgVs12')}</span>
+                            : null}
                     </div>
                 </div>
             </div>
@@ -261,8 +266,9 @@ export function Progress({ t, lang, go }: ShellProps) {
         <section className="gb-card">
             <div className="gb-card-h">
                 <div className="gb-card-t">{t('thisWeek')}</div>
-                {weekDelta !== null ? <span className={`gb-chip-delta ${weekDeltaTone}`}>
-                    <span dir="ltr">{`${weekDelta > 0 ? '+' : ''}${weekDelta}%`}</span>
+                {weekDelta !== null ? <span className="gb-week-delta">
+                    <span className={`gb-chip-delta ${weekDeltaTone}`} dir="ltr">{`${weekDelta > 0 ? '+' : ''}${weekDelta}%`}</span>
+                    <span className="gb-chip-note">{t('pgVsLastWeek')}</span>
                 </span> : null}
             </div>
             <div className="gb-lead">

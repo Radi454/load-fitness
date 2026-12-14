@@ -35,8 +35,23 @@ const NAME_AR = 12;
 const ALIAS = 8;
 
 /* A word this short is a whole word or nothing: «مش» (the aged cheese) must not
-   match inside «مشوي» (grilled), and «رز» must not match inside «أرز». */
-const MIN_PARTIAL_WORD = 3;
+   match inside «مشوي» (grilled), «رز» must not match inside «أرز», and «بيض»
+   (eggs) must not reach «بيضة» or «بيضاء» (a white cheese) by its first three
+   letters. Four letters is the shortest word whose inflection is still the same
+   food: «مسلوق» reaches «مسلوقة», «مقلي» reaches «مقليه». */
+const MIN_PARTIAL_WORD = 4;
+
+/* A query word may reach a longer field word only through an inflection, never
+   through a different word that happens to start with the same letters. «مسلوق»
+   reaching «مسلوقة» is the same food; «بيض» (eggs) reaching «بيضاء» (white) or
+   «أبيض» (white) is another food, and that is the wrong-result class the coverage
+   review puts first: «بيض مسلوق» used to return white beans, white rice and white
+   pita after the egg, because «بيضاء» and «أبيض» both carry «بيض» inside them. */
+const INFLECTION_TAILS = new Set(['ة', 'ه', 'ات', 'ين', 'ون', 'ي', 'ها', 'هم', 'هن', 'يه']);
+
+function isInflection(tail: string): boolean {
+    return tail.length > 0 && tail.length <= 2 && INFLECTION_TAILS.has(tail);
+}
 
 function fieldScore(field: string, phrase: string, words: string[]): number {
     if (!field) return 0;
@@ -48,8 +63,7 @@ function fieldScore(field: string, phrase: string, words: string[]): number {
     for (const word of words) {
         const partial = word.length >= MIN_PARTIAL_WORD;
         if (fieldWords.includes(word)) total += 1;
-        else if (partial && fieldWords.some((candidate) => candidate.startsWith(word))) total += 0.7;
-        else if (partial && field.includes(word)) total += 0.35;
+        else if (partial && fieldWords.some((candidate) => candidate.startsWith(word) && isInflection(candidate.slice(word.length)))) total += 0.7;
         else return 0; // one unmatched word disqualifies the field
     }
     return total / words.length;

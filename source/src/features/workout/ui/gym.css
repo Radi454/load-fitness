@@ -206,7 +206,9 @@
     color: var(--ld-ink); border-radius: 12px; font-family: inherit; font-size: 15px; font-weight: 600;
     font-variant-numeric: tabular-nums; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 2px;
 }
-.ld-gm-num.is-on { background: var(--ld-accent); border-color: var(--ld-accent); color: var(--ld-on-accent); }
+/* White on the accent fill is 3.97:1; the fill is the darker accent ink here so
+   the number inside reads 5.88:1. A visible change, made for contrast. */
+.ld-gm-num.is-on { background: var(--ld-accent-ink); border-color: var(--ld-accent-ink); color: var(--ld-on-accent); }
 .ld-gm-num-u { font-size: 10px; font-weight: 500; opacity: .7; margin-inline-start: 3px; }
 .ld-gm-custom { display: flex; flex-direction: column; gap: 6px; }
 .ld-gm-custom-l {

@@ -145,6 +145,13 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
             {`${t('minDuration')} ${countPhrase(lang, draft.minutes, 'minute')} · ${t('minDurationHint')}`}
         </p> : null}
 
+        {/* «خلّي إضافة الأكل ظاهرة من أول شاشة»: the card used to sit below the
+            week strip and the volume chart, so adding food was two scrolls down on
+            the screen the app opens on. It sits under the session card now, above
+            the week, with its «أضف أكل» / «أضف أول أكلة» button in the first
+            viewport. */}
+        {NUTRITION ? <NutritionCard lang={lang} ports={nutritionPorts()} onOpen={() => go('nutrition')} onAdd={() => go('nutrition')} /> : null}
+
         <WeekStrip title={t('thisWeek')} days={weekDays} note={weekNote} />
 
         <section className="gb-card">
@@ -160,8 +167,6 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
                 ? <Trend points={week.points} labels={week.labels} />
                 : <EmptyNote title={t('volumeEmpty')} hint={t('volumeEmptyHint')} />}
         </section>
-
-        {NUTRITION ? <NutritionCard lang={lang} ports={nutritionPorts()} onOpen={() => go('nutrition')} onAdd={() => go('nutrition')} /> : null}
 
         <Group>
             <Row icon="cardio" title={t('cardioLog')} meta={t('cardioWeek')}

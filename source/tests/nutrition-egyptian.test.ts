@@ -433,3 +433,29 @@ test('a search after the first load makes no network call', async () => {
     assert.equal(fetched.length, afterFirst, `searching again fetched ${fetched.slice(afterFirst).join(', ')}`);
     assert.ok(cache.size > 0, 'the release should be cached for the next start');
 });
+
+/* «بيض» is eggs, and only eggs. The word «أبيض»/«بيضاء» (white) carries «بيض»
+   inside it, so the substring tier and the three-letter prefix tier both used to
+   answer the egg query with white rice, white beans and white pita: the person
+   searched for eggs and the list offered bread and rice under the egg. A query
+   word may now reach a longer field word only through an inflection and only
+   from four letters up (see MIN_PARTIAL_WORD in catalog/search.ts). */
+test('بيض returns eggs and nothing white, bread or rice', async () => {
+    const { index, records } = await catalog();
+    const egg = 'usda-173424';
+    assert.equal(await first('بيض مسلوق'), egg, 'بيض مسلوق must lead with the boiled egg');
+    for (const query of ['بيض', 'بيضة']) {
+        const found = hits(index.foods, query, 20);
+        assert.ok(found.includes('usda-171287') || found.includes(egg), `«${query}» should reach an egg record`);
+        for (const id of found) {
+            const record = records.get(id);
+            const words = buildSearchText(record.names).split(' ');
+            assert.ok(
+                words.some((word: string) => word === 'بيض' || word === 'بيضه'),
+                `«${query}» returned ${id} (${record.names.ar}): it carries no egg word`,
+            );
+        }
+    }
+    assert.ok(hits(index.foods, 'رز أبيض', 5).includes('usda-168878'), 'رز أبيض still reaches the white rice');
+    assert.ok(hits(index.foods, 'عيش أبيض', 5).includes('usda-172816'), 'عيش أبيض still reaches the white pita');
+});

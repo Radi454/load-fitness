@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Btn, Card, Figure, Sheet } from '../ui';
 import { useDB } from '../lib/store';
+/* The focus switch is a build-time literal (__FOCUS_MODE__, see env.d.ts and
+   scripts/build.mjs): the preview flavour turns it on, production turns it off and
+   the bundler drops the branch with the whole focus screen in it. */
 import { EX_BY_ID } from '../data/exercises';
 import { beep, buzz, toKg } from '../lib/logic';
 import { lastPerformance, swapOptions } from '../lib/plan';
@@ -10,6 +13,7 @@ import type { ShellProps } from '../App';
 import { ExerciseCard, gLabel, useTick } from './shared';
 import { GymSession, buildView, gt, lastWorkSetInSession } from '../features/workout/ui';
 import type { GymDraftPatch } from '../features/workout/ui';
+import { FocusMode } from './FocusMode';
 
 /* The running session, gym mode. The screen itself lives in
  * features/workout/ui; this file owns what it talks to: the state lane's
@@ -30,6 +34,10 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
     const a = db.active;
     useTick(400);
     const [swapOpen, setSwapOpen] = useState(false);
+    /* Focus mode is a fact in the session, not a screen-local switch: a reload
+       while resting comes back to the same screen, and the shell reads it to step
+       out of the way. */
+    const focusOpen = !!(a && a.focusAt);
     const [summary, setSummary] = useState(false);
     const [saved, setSaved] = useState<{ text: string; undo: string; draft: SetDraft } | null>(null);
     const savedTimer = useRef<number | null>(null);
@@ -168,6 +176,14 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
             <p className="ld-p">{t('emptyWorkout')}</p>
             <Btn variant="primary" size="lg" full onClick={() => go('today')}>{t('back')}</Btn>
         </Card>;
+    }
+
+    /* Focus mode: the same running session, drawn as the four stages. Reachable from
+       this screen only where the build turns it on (the preview flavour); production
+       keeps the screen below exactly as it is. The screen it replaces is not removed:
+       leaving focus mode comes back here. */
+    if (__FOCUS_MODE__ && focusOpen) {
+        return <FocusMode onExit={() => { void db.commitActive((cur) => (cur ? { ...cur, focusAt: null } : cur)); }} />;
     }
 
     const announceSaved = (draft: SetDraft) => {
@@ -336,6 +352,13 @@ export function SessionScreen({ t, lang, go }: ShellProps) {
     const swapList = entry ? swapOptions(entry.exId, db.settings.equipment, db.settings.level) : [];
 
     return <>
+        {__FOCUS_MODE__ ? <div className="ld-focus-entry">
+            <button type="button" className="ld-btn ld-btn-lg ld-btn-full" data-focus-entry="1" onClick={() => {
+                /* Flushed, not debounced: the screen that opens is a fact a reload has
+                   to find on disk, and a reload can come before the next write. */
+                void db.commitActive((cur) => (cur ? { ...cur, focusAt: Date.now() } : cur));
+            }}>{t('focusMode')}</button>
+        </div> : null}
         <GymSession
             view={view}
             summaryOpen={summary}

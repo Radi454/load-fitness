@@ -24,7 +24,8 @@ import { buildSessionState } from '../src/features/workout/state/build';
 import { buildFocusView, shorteningView } from '../src/features/workout/state/focus';
 import type { FocusContext } from '../src/features/workout/state/focus';
 import {
-    INTERVAL_PRESETS, finishInterval, intervalLogOf, newIntervalSession, roundsRun, skipInterval, startInterval,
+    INTERVAL_PRESETS, finishInterval, intervalLogOf, newIntervalSession, roundsRun, settleInterval,
+    skipInterval, startInterval,
 } from '../src/features/workout/state/interval';
 import { applyShorten, proposeShorten, shortenRevision } from '../src/features/workout/state/plan-ops';
 
@@ -137,25 +138,36 @@ test('UI-2: closing the partial summary puts the person back on the same set, cl
     assert.equal(written.set.reps, 8);
 });
 
-test('UI-3a: «تخطّي» at the end of the counter keeps the round that ran, and skips the rest instead', () => {
-    /* The 20-second round ends exactly as the finger lands on «تخطّي». */
-    const a = skipInterval(startInterval(tabata(), T0), T0 + 20_000);
-    const log = intervalLogOf(a);
+test('UI-3a: a «تخطّي» drawn before the counter ran out is refused, and the rest keeps its seconds', () => {
+    /* The screen drew the work round: round 1, ending at T0 + 20 s. The finger lands
+       as that counter runs out, before the tick has redrawn. The rule of the batch of
+       14 December: a press drawn against a phase that has ended is refused, not
+       applied to the phase that followed it. */
+    const running = startInterval(tabata(), T0);
+    const drawn = { phase: 'work' as const, round: 1, endsAt: T0 + 20_000 };
+    const after = skipInterval(running, T0 + 20_000, drawn);
+    const log = intervalLogOf(after);
     assert.equal(log.length, 1);
-    assert.equal(log[0].skipped, undefined, 'a round that ran its 20 seconds is a round that was done');
+    assert.equal(log[0].skipped, undefined, 'the round that ran its 20 seconds is a round that was done');
     assert.equal(log[0].finishedAt - log[0].startedAt, 20_000, 'and it keeps exactly its 20 seconds');
-    assert.equal(a.phase, 'work', 'the tap lands on the rest that followed, and ends it');
-    assert.equal(a.round, 2, 'so the second round is the one in play');
-    assert.equal(a.endsAt, T0 + 40_000, 'and it began when the tap landed');
-    assert.equal(log[0].restMs, 0, 'the rest it ended had not started');
+    assert.equal(after.phase, 'rest', 'the press changed nothing: the rest is still the phase in front');
+    assert.equal(after.round, 1, 'and the second round has not begun');
+    assert.equal(after.endsAt, T0 + 30_000, 'the rest keeps the thirty-second mark it was always going to');
+    assert.equal(log[0].restMs, undefined, 'it was not cut to a millisecond');
 
-    /* Five seconds late is the same rule: the round is done, the rest took five. */
-    const late = skipInterval(startInterval(tabata(), T0), T0 + 25_000);
-    const lateLog = intervalLogOf(late);
-    assert.equal(lateLog[0].skipped, undefined);
-    assert.equal(lateLog[0].finishedAt - lateLog[0].startedAt, 20_000, 'the five extra seconds are not the round');
-    assert.equal(lateLog[0].restMs, 5_000);
-    assert.equal(late.round, 2);
+    /* Five seconds late is the same rule. */
+    const late = skipInterval(running, T0 + 25_000, drawn);
+    assert.equal(late.phase, 'rest');
+    assert.equal(late.round, 1);
+    assert.equal(intervalLogOf(late)[0].restMs, undefined, 'the rest still has its whole thirty seconds to run');
+
+    /* A press drawn from the rest itself is the press the person meant, and it ends it. */
+    const resting = settleInterval(running, T0 + 20_000);
+    const fromRest = skipInterval(resting, T0 + 24_000, { phase: 'rest', round: 1, endsAt: T0 + 30_000 });
+    assert.equal(fromRest.phase, 'work');
+    assert.equal(fromRest.round, 2, 'the next round starts');
+    assert.equal(fromRest.endsAt, T0 + 44_000);
+    assert.equal(intervalLogOf(fromRest)[0].restMs, 4_000, 'with the four seconds of rest it took');
 });
 
 test('UI-3b: leaving at the end of the counter keeps the round that finished', () => {

@@ -128,7 +128,7 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
         {!active && draft.entries.length ? <SessionCard
             kicker={draft.plan ? t('todayWorkout') : t('freeSession')}
             title={draftName}
-            meta={<span data-draft-minutes={draft.minutes} data-draft-fits={draft.fits ? '1' : '0'} data-draft-exercises={draft.entries.length}>
+            meta={<span data-draft-minutes={draft.minutes} data-draft-fits={draft.fits ? '1' : '0'} data-draft-exercises={draft.entries.length} data-draft-ex={draft.entries.map((e) => e.exId).join(',')}>
                 {`${countPhrase(lang, draft.entries.length, 'exercise')} · ${t('aboutMin')} ${countPhrase(lang, draft.minutes, 'minute')}`}
             </span>}
             action={<>

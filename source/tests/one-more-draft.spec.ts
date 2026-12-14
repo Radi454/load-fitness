@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { appReady, emptySnapshot, readSnapshot, seed, settle, writeSnapshot } from './load-helpers';
+import { appReady, emptySnapshot, readSnapshot, seed } from './load-helpers';
 import type { Snapshot } from './load-helpers';
 
 /* Ibrahim's item 3, on the build he will open: Home and Gym at 20, 30, 45 and 60
@@ -11,16 +11,17 @@ import type { Snapshot } from './load-helpers';
  *    والإحماء. اختبر Home/Gym × 20/30/45/60.»
  *
  * What each case proves, in his words:
- *   - the same number on اليوم and خططي and in the edit card, which is «وحّد المسودة»;
- *   - the same session from two different doors, compared by the exercises and sets
- *     that were actually written to the device, not by the label;
- *   - the same number again after a reload, without the app having to write anything;
- *   - the time met, or «أقل مدة ممكنة» on screen before the start, with the same
+ *   - the same draft on اليوم and in both خططي cards: same minutes, same exercises,
+ *     which is «وحّد المسودة»;
+ *   - the session «بداية سريعة» writes is that draft, exercise for exercise, and so
+ *     is the one «ابدأ التمرين» writes on اليوم;
+ *   - the same draft again on a fresh load, with nothing written to make it so;
+ *   - the time met, or «أقل مدة ممكنة» on screen before the start, carrying the same
  *     number the card shows.
  *
  * The numbers are read through the [data-draft-*] contract the screens carry, so a
- * redesign can move every pixel without silently deleting a test, and the language
- * the profile is in does not change what a test reads.
+ * redesign can move every pixel without silently deleting a test, and the profile's
+ * language does not change what a test reads.
  */
 
 const GYM = ['barbell', 'dumbbell', 'bench', 'machine', 'cable', 'pullup-bar', 'kettlebell', 'band', 'bodyweight'];
@@ -55,136 +56,134 @@ function profile(c: Case): Snapshot {
     });
 }
 
-/** The draft's number as اليوم draws it. */
-const todayDraft = (page: Page) => page.locator('.gb-session-m [data-draft-minutes]').first();
-/** The same number on the next-session card in خططي. */
+type Shown = { minutes: number; fits: boolean; exercises: number; ex: string[] };
+
+/** The draft as a screen draws it. */
+async function shown(locator: ReturnType<Page['locator']>): Promise<Shown> {
+    const minutes = await locator.getAttribute('data-draft-minutes');
+    expect(minutes, 'the draft contract is on the element').not.toBeNull();
+    return {
+        minutes: Number(minutes),
+        fits: (await locator.getAttribute('data-draft-fits')) === '1',
+        exercises: Number(await locator.getAttribute('data-draft-exercises')),
+        ex: (await locator.getAttribute('data-draft-ex') || '').split(',').filter(Boolean),
+    };
+}
+
+/** اليوم's card. */
+const todayCard = (page: Page) => page.locator('.gb-session-m [data-draft-minutes]').first();
+/** خططي's next-session card. */
 const plansCard = (page: Page) => page.locator('.gb-session-m [data-draft-minutes]').first();
-/** The same number in خططي's edit card. */
+/** خططي's edit card. */
 const plansNote = (page: Page) => page.locator('.ld-note-fine[data-draft-minutes]').first();
 
-async function readNumber(locator: ReturnType<Page['locator']>): Promise<number> {
-    const raw = await locator.getAttribute('data-draft-minutes');
-    expect(raw, 'the draft contract is on the element').not.toBeNull();
-    return Number(raw);
-}
-
-async function openToday(page: Page): Promise<void> {
+async function openToday(page: Page): Promise<Shown> {
     await page.goto('./#today');
     await appReady(page);
-    await expect(todayDraft(page)).toBeVisible();
+    await expect(todayCard(page)).toBeVisible();
+    return shown(todayCard(page));
 }
 
-async function openPlans(page: Page): Promise<void> {
+async function openPlans(page: Page): Promise<{ card: Shown; note: Shown }> {
     await page.getByRole('button', { name: 'خططي' }).click();
     await expect(plansNote(page)).toBeVisible();
+    return { card: await shown(plansCard(page)), note: await shown(plansNote(page)) };
 }
 
-/** What the device actually wrote when a session started: the exercises and the
- *  sets each one carries. Two doors agree when these are equal. */
-function writtenSession(snap: Snapshot | null) {
-    const active = snap?.active;
-    expect(active, 'a session was started and written').toBeTruthy();
-    return active!.session.entries.map((e) => ({ exId: e.exId, sets: e.sets.length, rest: e.rest, target: e.target }));
-}
-
-/** Closes the open session the way a reload would find it, then opens اليوم again. */
-async function clearSession(page: Page): Promise<void> {
-    const snap = await readSnapshot(page);
-    expect(snap).not.toBeNull();
-    await writeSnapshot(page, { ...snap!, active: null, updatedAt: Date.now() });
-    await openToday(page);
+/** What the device wrote when a session started: which exercises, how many sets
+ *  each, its rest and its rep target. Two doors agree when these are equal. */
+async function writtenSession(page: Page) {
+    await page.waitForURL(/#session/);
+    await expect.poll(async () => (await readSnapshot(page))?.active ?? null).toBeTruthy();
+    const active = (await readSnapshot(page))!.active!;
+    return {
+        entries: active.session.entries.map((e) => ({ exId: e.exId, sets: e.sets.length, rest: e.rest, target: e.target })),
+        planId: active.session.planId ?? null,
+        planDay: active.session.planDay ?? null,
+    };
 }
 
 for (const c of CASES) {
-    test(`${c.label}: one draft on Today and Plans, the same session from either door, and the same after a reload`, async ({ page }) => {
+    test(`${c.label}: one draft on Today and Plans, and the same session from either door`, async ({ page }) => {
         await seed(page, profile(c));
 
         /* اليوم */
-        const today = await readNumber(todayDraft(page));
-        const fits = await page.locator('.gb-session-m [data-draft-fits]').first().getAttribute('data-draft-fits');
-        const exercises = Number(await page.locator('.gb-session-m [data-draft-exercises]').first().getAttribute('data-draft-exercises'));
-        expect(exercises).toBeGreaterThanOrEqual(2);
+        const today = await openToday(page);
+        expect(today.exercises, 'a session has something to do').toBeGreaterThanOrEqual(2);
+        expect(today.ex.length, 'the contract lists the exercises the card counts').toBe(today.exercises);
 
         /* «احترم الوقت أو وضّح أقل مدة ممكنة قبل البدء» */
-        if (fits === '1') {
-            expect(today, 'a session that says it fits does fit the time picked').toBeLessThanOrEqual(c.minutes);
+        if (today.fits) {
+            expect(today.minutes, 'a session that says it fits does fit the time picked').toBeLessThanOrEqual(c.minutes);
             await expect(page.locator('[data-draft-short="1"]'), 'no minimum note is needed').toHaveCount(0);
         } else {
-            expect(today, 'a session that does not fit is over the time picked').toBeGreaterThan(c.minutes);
+            expect(today.minutes, 'a session that does not fit is over the time picked').toBeGreaterThan(c.minutes);
             const note = page.locator('[data-draft-short="1"]').first();
             await expect(note, 'the shortest possible time is on screen before the start').toBeVisible();
-            await expect(note, 'and it is the number the card shows').toContainText(String(today));
+            await expect(note, 'and it is the number the card shows').toContainText(String(today.minutes));
         }
 
-        /* خططي: the same draft, twice (the next-session card and the edit card) */
-        await openPlans(page);
-        expect(await readNumber(plansCard(page)), 'the next-session card shows the same draft').toBe(today);
-        expect(await readNumber(plansNote(page)), 'the edit card shows the same draft').toBe(today);
+        /* خططي: the same draft, on the next-session card and in the edit card */
+        const plans = await openPlans(page);
+        expect(plans.card, 'the next-session card shows the same draft').toEqual(today);
+        expect(plans.note, 'the edit card shows the same draft').toEqual(today);
 
         /* Door one: «بداية سريعة» in خططي. */
         await page.getByRole('button', { name: 'بداية سريعة' }).first().click();
-        await page.waitForURL(/#session/);
-        await expect.poll(async () => (await readSnapshot(page))?.active ?? null).toBeTruthy();
-        await settle(page);
-        const fromPlans = writtenSession(await readSnapshot(page));
-        expect(fromPlans.length, 'the session is the draft the card counted').toBe(exercises);
+        const fromPlans = await writtenSession(page);
+        expect(fromPlans.entries.map((e) => e.exId), 'the session is the draft the card drew').toEqual(today.ex);
+        expect(fromPlans.planId, 'a composed session is not a plan day').toBeNull();
 
-        /* The same draft after a reload, and nothing written to make it so. */
-        await clearSession(page);
-        expect(await readNumber(todayDraft(page)), 'the same number after a reload').toBe(today);
+        /* A fresh load: the same draft, and nothing written to make it so. */
+        await seed(page, profile(c));
+        const reloaded = await openToday(page);
+        expect(reloaded, 'the same draft after a reload').toEqual(today);
         expect((await readSnapshot(page))?.planDraft ?? null, 'a draft nobody changed is not written to the device').toBeNull();
 
         /* Door two: «ابدأ التمرين» on اليوم. */
         await page.getByRole('button', { name: 'ابدأ التمرين' }).first().click();
-        await page.waitForURL(/#session/);
-        await expect.poll(async () => (await readSnapshot(page))?.active ?? null).toBeTruthy();
-        await settle(page);
-        const fromToday = writtenSession(await readSnapshot(page));
-
-        expect(fromToday, 'both doors start the same session, exercise for exercise').toEqual(fromPlans);
+        const fromToday = await writtenSession(page);
+        expect(fromToday.entries, 'both doors start the same session, exercise for exercise').toEqual(fromPlans.entries);
     });
 }
 
 test('Home · 20 minutes with a plan: the plan day is the draft, and it says 22 is the shortest', async ({ page }) => {
     await seed(page, profile({ ...CASES[0], planId: 'full-body-3' }));
 
-    const today = await readNumber(todayDraft(page));
-    expect(today, 'the plan day fitted to 20 minutes').toBe(22);
-    await expect(page.locator('.gb-session-m [data-draft-fits]').first()).toHaveAttribute('data-draft-fits', '0');
+    const today = await openToday(page);
+    expect(today.minutes, 'the plan day fitted to 20 minutes').toBe(22);
+    expect(today.fits).toBe(false);
     await expect(page.locator('[data-draft-short="1"]').first()).toContainText('22');
 
-    await openPlans(page);
-    expect(await readNumber(plansCard(page)), 'خططي shows the plan day, not a second session').toBe(22);
-    expect(await readNumber(plansNote(page))).toBe(22);
+    const plans = await openPlans(page);
+    expect(plans.card, 'خططي shows the plan day, not a second session').toEqual(today);
+    expect(plans.note).toEqual(today);
 
-    /* The plan day is what starts, and finishing it is what moves the plan on. */
+    /* The plan day is what starts, and it carries the plan, so finishing it moves
+       the plan on. */
     await page.getByRole('button', { name: 'ابدأ الحصة التالية' }).first().click();
-    await page.waitForURL(/#session/);
-    await expect.poll(async () => (await readSnapshot(page))?.active ?? null).toBeTruthy();
-    await settle(page);
-    const active = (await readSnapshot(page))!.active!;
-    expect(active.session.planId).toBe('full-body-3');
-    expect(active.session.planDay).toBe(0);
-    expect(active.session.entries.map((e) => e.exId)).toEqual(['goblet-squat', 'incline-dumbbell-press']);
+    const started = await writtenSession(page);
+    expect(started.planId).toBe('full-body-3');
+    expect(started.planDay).toBe(0);
+    expect(started.entries.map((e) => e.exId)).toEqual(['goblet-squat', 'incline-dumbbell-press']);
 });
 
 test('a draft composed in خططي is the draft on اليوم and after a reload', async ({ page }) => {
     await seed(page, profile(CASES[2]));
-    const before = await readNumber(todayDraft(page));
+    const before = await openToday(page);
 
     await openPlans(page);
     /* «الصدر» is on by default; pressing it composes the draft from the back only. */
     await page.getByRole('button', { name: 'الصدر' }).first().click();
     await expect.poll(async () => (await readSnapshot(page))?.planDraft?.focus ?? null).toEqual(['back']);
-    await settle(page);
-    const composed = await readNumber(plansNote(page));
+    const composed = await shown(plansNote(page));
+    expect(composed.ex, 'a different set of muscles is a different session').not.toEqual(before.ex);
 
-    await openToday(page);
-    expect(await readNumber(todayDraft(page)), 'اليوم shows the session خططي composed').toBe(composed);
-    expect(composed, 'a different set of muscles is a different session').not.toBe(before);
+    const onToday = await openToday(page);
+    expect(onToday, 'اليوم shows the session خططي composed').toEqual(composed);
 
     await page.reload();
     await appReady(page);
-    expect(await readNumber(todayDraft(page)), 'and it is still that draft after a reload').toBe(composed);
+    expect(await shown(todayCard(page)), 'and it is still that draft after a reload').toEqual(composed);
     expect((await readSnapshot(page))?.planDraft?.focus, 'the composed draft is what the device kept').toEqual(['back']);
 });

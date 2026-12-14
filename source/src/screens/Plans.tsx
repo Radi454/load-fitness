@@ -80,7 +80,7 @@ export function Plans({ t, lang, go, startSession, previewNext }: ShellProps) {
         {draft.entries.length ? <SessionCard
             kicker={draft.plan ? t('planNext') : t('freeSession')}
             title={nextTitle}
-            meta={<span data-draft-minutes={draft.minutes} data-draft-fits={draft.fits ? '1' : '0'} data-draft-exercises={draft.entries.length}>
+            meta={<span data-draft-minutes={draft.minutes} data-draft-fits={draft.fits ? '1' : '0'} data-draft-exercises={draft.entries.length} data-draft-ex={draft.entries.map((e) => e.exId).join(',')}>
                 {nextMeta}
             </span>}
             action={<>
@@ -105,7 +105,7 @@ export function Plans({ t, lang, go, startSession, previewNext }: ShellProps) {
                     <Chip key={g} active={draft.focus.includes(g)} onClick={() => db.composeDraft(draft.focus.includes(g) ? draft.focus.filter((x) => x !== g) : [...draft.focus, g])}>{gLabel(g, lang)}</Chip>
                 ))}
             </div>
-            <p className="ld-note-fine" data-draft-minutes={draft.minutes} data-draft-fits={draft.fits ? '1' : '0'} data-draft-exercises={draft.entries.length}>
+            <p className="ld-note-fine" data-draft-minutes={draft.minutes} data-draft-fits={draft.fits ? '1' : '0'} data-draft-exercises={draft.entries.length} data-draft-ex={draft.entries.map((e) => e.exId).join(',')}>
                 {sessionName(customEntries, lang)} · {countPhrase(lang, customEntries.length, 'exercise')} · {t('aboutMin')} {countPhrase(lang, customMinutes, 'minute')}
             </p>
             {draft.shortfall ? <p className="ld-note-fine">{t('couldNotFill')} {countPhrase(lang, draft.shortfall.available, 'exercise')}. {t('relaxHint')}</p> : null}

@@ -6,7 +6,14 @@
  * /auth/v1 and /rest/v1 on one origin, so a token the Auth server issues is the
  * token PostgREST verifies and the policies read. No Docker, no Supabase CLI.
  *
- *   npm run test:e2e:sync
+ *   npm run test:e2e:sync              the production build, the shared sync suite
+ *   npm run test:e2e:sync:interval     the preview build, plus the interval suite
+ *
+ * The interval (Tabata) screen ships in the preview flavour only, so its two-device
+ * spec cannot run against a production build: LOAD_SYNC_INTERVAL=1 builds the preview
+ * flavour and adds that one spec to the list. Everything else about the run is the
+ * same, because the thing being proved is the same: two browser contexts that share
+ * nothing but the server.
  *
  * The specs sign in through the app, with the accounts this run creates, so no
  * session is seeded into the app's storage and there is one reader of the session:
@@ -39,9 +46,18 @@ const playwright = path.join(sourceDir, 'node_modules', '.bin', 'playwright');
 /* The suite this job runs, from the one place it is written down:
    scripts/sync-specs.mjs. The collection step in CI reads the same list, so what
    is counted and what is run cannot drift apart. */
-const specs = SYNC_SPECS;
+/* The interval suite needs the preview flavour, which is the only build that carries
+ * the interval screen (`npm run check:focus` keeps it out of production). */
+const intervalRun = process.env.LOAD_SYNC_INTERVAL === '1';
+const intervalSpec = 'tests/sync-two-device-interval.spec.ts';
 
-const build = spawnSync(process.execPath, ['scripts/build.mjs'], { cwd: sourceDir, stdio: 'inherit' });
+/* One list or the other, never both: two of the shared specs are known to fail on a
+ * preview build (the flavour carries the focus and interval screens), and a run that
+ * packed them together reported those failures as if this suite had caused them. The
+ * shared suite keeps running on the production build; this run is the interval spec. */
+const specs = intervalRun ? [intervalSpec] : SYNC_SPECS;
+
+const build = spawnSync(process.execPath, ['scripts/build.mjs', ...(intervalRun ? ['--preview'] : [])], { cwd: sourceDir, stdio: 'inherit' });
 if (build.status !== 0) process.exit(build.status ?? 1);
 
 /* The stack runs in its own process group so the whole group can be stopped at the
@@ -91,6 +107,9 @@ const syncEnv = (extra = {}) => ({
        this script starts), so the script that does start them has to say so.
        Without this, `npm run test:e2e:sync` on its own reports "No tests found". */
     LOAD_SYNC_SPECS: '1',
+    /* The interval spec refuses to run unless the build it is pointed at carries the
+       interval screen, so the run that builds the preview flavour says so here. */
+    ...(intervalRun ? { LOAD_SYNC_INTERVAL: '1' } : {}),
     ...extra,
 });
 

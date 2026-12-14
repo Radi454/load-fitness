@@ -114,13 +114,23 @@ export async function signInHere(page: Page, who: AccountName): Promise<string> 
        hand, so this waits on the session rather than on a timer. */
     await expect(card.getByText('Signed in as')).toBeVisible({ timeout: 45_000 });
 
-    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('load.sync.session') || '{}'));
+    const stored = await storedSession(page);
     expect(stored.userId).toBe(userId);
     /* Back to the screen the person lands on: signing in is a detour through
        Settings, not a new home. */
     await page.locator('.ld-tab').first().click();
     await expect(page.getByRole('button', { name: 'Quick start' })).toBeVisible({ timeout: 20_000 });
     return userId;
+}
+
+/** The session the app stored on this device, read by prefix: the key carries the
+ *  build's storage suffix (`load.sync.session-preview` on the preview flavour), and a
+ *  spec that hard-coded the production key read nothing at all on a preview run. */
+export async function storedSession(page: Page): Promise<{ userId?: string; accessToken?: string }> {
+    return page.evaluate(() => {
+        const key = Object.keys(localStorage).find((k) => k.startsWith('load.sync.session'));
+        return JSON.parse((key && localStorage.getItem(key)) || '{}');
+    });
 }
 
 export type Device = { context: BrowserContext; page: Page; userId: string; close: () => Promise<void> };
@@ -214,7 +224,7 @@ export async function serverMeals(): Promise<{ id: string; day: string; deleted_
 
 /** The access token the app itself stored for the account signed in on this page. */
 export async function sessionToken(page: Page): Promise<string> {
-    const token = await page.evaluate(() => JSON.parse(localStorage.getItem('load.sync.session') || '{}').accessToken);
+    const token = (await storedSession(page)).accessToken;
     if (!token) throw new Error('this page has no session: sign in first');
     return token;
 }
@@ -230,6 +240,62 @@ export async function apiRows(page: Page, path: string): Promise<{ status: numbe
         const body = await res.json();
         return { status: res.status, rows: Array.isArray(body) ? body.length : -1 };
     }, { url: STACK_URL as string, key: STACK_ANON_KEY, token, path });
+}
+
+/** The interval plan a session row carries, as the server holds it. */
+export async function serverSessionPlan(sessionId: string): Promise<{
+    mode: string; work_sec: number | null; rest_sec: number | null;
+    rounds_planned: number | null; round_template: string | null;
+}> {
+    if (API_ONLY) {
+        const token = await accountToken('a');
+        const res = await fetch(
+            `${STACK_URL}/rest/v1/workout_sessions?select=mode,work_sec,rest_sec,rounds_planned,round_template&id=eq.${sessionId}`,
+            { headers: { apikey: STACK_ANON_KEY as string, authorization: `Bearer ${token}` } },
+        );
+        if (res.status !== 200) throw new Error(`workout_sessions answered ${res.status}`);
+        const [row] = (await res.json()) as { mode: string; work_sec: number | null; rest_sec: number | null; rounds_planned: number | null; round_template: string | null }[];
+        if (!row) throw new Error(`no session row ${sessionId}`);
+        return row;
+    }
+    return withDb(async (client) => {
+        const rows = await client.query(
+            'select mode, work_sec, rest_sec, rounds_planned, round_template from public.workout_sessions where id = $1::uuid',
+            [sessionId],
+        );
+        const row = rows.rows[0];
+        if (!row) throw new Error(`no session row ${sessionId}`);
+        return row as { mode: string; work_sec: number | null; rest_sec: number | null; rounds_planned: number | null; round_template: string | null };
+    });
+}
+
+/** The rounds the server holds for one session, in round order. An interval session's
+ *  history is these rows: the session row alone says nothing about the workout. */
+export async function serverRounds(sessionId: string): Promise<{
+    n: number; started_at: number; finished_at: number; rest_ms: number | null; skipped: boolean;
+}[]> {
+    if (API_ONLY) {
+        const token = await accountToken('a');
+        const res = await fetch(
+            `${STACK_URL}/rest/v1/workout_rounds?select=n,started_at,finished_at,rest_ms,skipped&session_id=eq.${sessionId}&order=n`,
+            { headers: { apikey: STACK_ANON_KEY as string, authorization: `Bearer ${token}` } },
+        );
+        if (res.status !== 200) throw new Error(`workout_rounds answered ${res.status}`);
+        return (await res.json()) as { n: number; started_at: number; finished_at: number; rest_ms: number | null; skipped: boolean }[];
+    }
+    return withDb(async (client) => {
+        const rows = await client.query(
+            'select n, started_at, finished_at, rest_ms, skipped from public.workout_rounds where session_id = $1::uuid order by n',
+            [sessionId],
+        );
+        return rows.rows.map((r) => ({
+            n: Number(r.n),
+            started_at: Number(r.started_at),
+            finished_at: Number(r.finished_at),
+            rest_ms: r.rest_ms === null ? null : Number(r.rest_ms),
+            skipped: r.skipped === true,
+        }));
+    });
 }
 
 /** The rows are read as the database owner, so this is what the server holds, not what one device can see. */
@@ -321,7 +387,9 @@ export async function emptyAccount(): Promise<void> {
         }
         return;
     }
-    await withDb((client) => client.query('truncate public.workout_sets, public.workout_entries, public.workout_sessions, public.op_ids'));
+    /* Rounds come first: they reference the session, so a truncate that named the
+       session without them would be refused by the foreign key. */
+    await withDb((client) => client.query('truncate public.workout_rounds, public.workout_sets, public.workout_entries, public.workout_sessions, public.op_ids'));
 }
 
 /** The same for the food tables, which some specs clear on their own. */
@@ -414,7 +482,10 @@ export async function serverFoodRows(): Promise<{
 export async function outboxName(page: Page, userId: string): Promise<string> {
     const name = await page.evaluate(async (id) => {
         const all = await indexedDB.databases();
-        const candidates = all.map((d) => d.name || '').filter((n) => n.startsWith('load-') && n.endsWith(`-${id}`));
+        /* The account id is in the middle of the name, not at its end: the build's
+           storage suffix follows it (`load-local-<id>-preview` on the preview flavour),
+           and a name that must end with the id found nothing at all on a preview run. */
+        const candidates = all.map((d) => d.name || '').filter((n) => n.startsWith('load-') && n.includes(`-${id}`));
         for (const candidate of candidates) {
             const db: IDBDatabase = await new Promise((resolve, reject) => {
                 const req = indexedDB.open(candidate);

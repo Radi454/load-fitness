@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { DB_NAME, emptySnapshot, seed } from './load-helpers';
+import { emptySnapshot, resolveDbName, seed } from './load-helpers';
 import { action, enterSession, tap } from './gym-helpers';
 import {
     BASE_URL,
@@ -35,7 +35,9 @@ async function startWorkoutAndLogSet(page: Page): Promise<void> {
     await expect(page.locator('[data-gym="set"]'), 'the session screen is open').toBeVisible();
     await tap(page, 'en', 'logSet');
     await expect.poll(async () => {
-        const snap = await snapshotIn(page, DB_NAME);
+        /* The database this build writes to, by name: the preview flavour's name carries
+           a suffix, and the constant is the production one. */
+        const snap = await snapshotIn(page, await resolveDbName(page));
         if (!snap?.active) return 0;
         return snap.active.session.entries.flatMap((e) => e.sets).filter((s) => s.done).length;
     }, { timeout: 15_000 }).toBe(1);
@@ -52,7 +54,7 @@ test('an open workout belongs to the screen it was started on', async ({ browser
         /* The device's own database by name, not "whichever name sorts longest": the
            account's database is the same length, and the switch creates it before it
            flips, so the longest-name rule cannot say which screen it read. */
-        const own = DB_NAME;
+        const own = await resolveDbName(page);
 
         /* An unfinished workout on the device's own screen. */
         await startWorkoutAndLogSet(page);

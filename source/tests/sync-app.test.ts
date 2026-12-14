@@ -396,7 +396,7 @@ test('a pull that still carries a session the person erased does not put it back
 
 /* ---------------- what gym mode adds to a session, and what it does not ---------------- */
 
-test('the timing a set carries never reaches the wire, and a pulled session reads as not measured', () => {
+test('the work and rest a set was measured with reach the wire, and a set that was not measured stays that way', () => {
     const measured = finished();
     measured.entries[0].sets = measured.entries[0].sets.map((s, i) => ({
         ...s,
@@ -405,19 +405,173 @@ test('the timing a set carries never reaches the wire, and a pulled session read
         restMs: 120_000,
     }));
 
-    const plain = sessionUnit(finished());
-    const timed = sessionUnit(measured);
-    assert.ok(plain && timed);
-    assert.deepEqual(timed.op.payload, plain.op.payload, 'the payload is identical: the wire format did not change');
-    assert.deepEqual(timed.rows, plain.rows, 'and so are the rows this device keeps');
+    type Wire = { entries: { sets: { startedAt: number | null; finishedAt: number | null; restMs: number | null }[] }[] };
+    const plain = sessionUnit(finished()) as { op: { payload: Wire } };
+    const timed = sessionUnit(measured) as { op: { payload: Wire } };
+    assert.equal(plain.op.payload.entries[0].sets[0].startedAt, null, 'the fast path says nothing about a duration');
+    assert.equal(timed.op.payload.entries[0].sets[0].startedAt, 1_765_400_050_000);
+    assert.equal(timed.op.payload.entries[0].sets[0].finishedAt, 1_765_400_090_000);
+    assert.equal(timed.op.payload.entries[0].sets[0].restMs, 120_000);
 
-    /* A session that arrives from another device carries no timing at all, so its
-       sets read as «غير مقاس» rather than as measured in zero seconds. */
-    const { next } = mergePulled(snapshotOf([]), rowsFor(finished()));
-    const pulled = next.sessions[0];
+    /* The other device gets the same timing back, so a measured set reads as measured
+       there too: this is the weights lane's work and rest surviving the round trip. */
+    const rows = rowsFor(measured).map((row) => (row.table === 'workout_sets'
+        ? { ...row, data: { ...row.data, started_at: 1_765_400_050_000, finished_at: 1_765_400_090_000, rest_ms: 120_000 } }
+        : row));
+    const pulled = mergePulled(snapshotOf([]), rows).next.sessions[0];
+    assert.equal(pulled.entries[0].sets[0].startedAt, 1_765_400_050_000);
+    assert.equal(pulled.entries[0].sets[0].finishedAt, 1_765_400_090_000);
+    assert.equal(pulled.entries[0].sets[0].restMs, 120_000);
     const summary = summaryOf(pulled, pulled.end ?? 0);
-    assert.equal(summary.measuredSets, 0);
-    assert.equal(summary.unmeasuredSets, pulled.entries[0].sets.length, 'every set it brought reads as not measured');
-    assert.ok(summary.unmeasuredSets > 0);
-    assert.equal(summary.measuredSetMs, 0);
+    assert.equal(summary.measuredSets, 1, 'the set that travelled measured reads as measured');
+    assert.equal(summary.restMs, 120_000);
+
+    /* A set that was never measured is not given a duration by the pull: a null on the
+       server is the fast path saying so, not a zero. */
+    const unmeasured = mergePulled(snapshotOf([]), rowsFor(finished())).next.sessions[0];
+    const unmeasuredSummary = summaryOf(unmeasured, unmeasured.end ?? 0);
+    assert.equal(unmeasuredSummary.measuredSets, 0);
+    assert.equal(unmeasuredSummary.unmeasuredSets, unmeasured.entries[0].sets.length, 'every set it brought reads as not measured');
+    assert.equal(unmeasuredSummary.measuredSetMs, 0);
+});
+
+/* ---------------- an interval session: the rounds are the history ---------------- */
+
+/** A Tabata session as the interval lane leaves it: one entry, no logged set, and
+ *  eight rounds in `intervalLog`. Before the rounds travelled, this uploaded nothing
+ *  at all (no set meant "not history") and the second device had no workout. */
+const tabata = (over: Partial<Session> = {}): Session => ({
+    id: 'bbbbbbbb-0000-4000-8000-000000000001',
+    at: 1_765_400_000_000,
+    end: 1_765_400_240_000,
+    name: 'Tabata',
+    entries: [{ exId: 'jump-rope', target: [0, 0], rest: 10, active: 20, sets: [] }],
+    mode: 'interval',
+    rounds: { workSec: 20, restSec: 10, rounds: 8, template: 'tabata' },
+    intervalLog: Array.from({ length: 8 }, (_, i) => ({
+        n: i + 1,
+        startedAt: 1_765_400_000_000 + i * 30_000,
+        finishedAt: 1_765_400_020_000 + i * 30_000,
+        ...(i === 7 ? {} : { restMs: 10_000 }),
+    })),
+    ...over,
+});
+
+test('a Tabata session with rounds and no logged set is history, and it uploads', () => {
+    const unit = sessionUnit(tabata());
+    assert.ok(unit, 'a session with eight rounds run is not an empty workout');
+    const payload = unit.op.payload as {
+        mode: string; workSec: number; restSec: number; roundsPlanned: number;
+        roundTemplate: string; rounds: { n: number; startedAt: number; restMs: number | null }[];
+    };
+    assert.equal(payload.mode, 'interval');
+    assert.deepEqual([payload.workSec, payload.restSec, payload.roundsPlanned, payload.roundTemplate], [20, 10, 8, 'tabata']);
+    assert.equal(payload.rounds.length, 8, 'every round travels');
+    assert.equal(payload.rounds[0].n, 1);
+    assert.equal(payload.rounds[0].startedAt, 1_765_400_000_000);
+    assert.equal(payload.rounds[7].restMs, null, 'the last round has no rest after it');
+    assert.equal(unit.rows.filter((r) => r.table === 'workout_rounds').length, 8, 'one local row per round');
+    assert.equal(unit.rows.filter((r) => r.table === 'workout_sets').length, 0, 'a round is not a set');
+});
+
+test('a session with neither a logged set nor a round is still not history', () => {
+    const empty = tabata({
+        intervalLog: [],
+        entries: [{ exId: 'jump-rope', target: [0, 0], rest: 10, active: 20, sets: [] }],
+    });
+    assert.equal(sessionUnit(empty), null);
+});
+
+test('the second device gets every round, its timing, and the plan it was run against', () => {
+    const id = 'bbbbbbbb-0000-4000-8000-000000000001';
+    const rows = [
+        {
+            table: 'workout_sessions',
+            id,
+            data: {
+                id, name: 'Tabata', started_at: tabata().at, ended_at: tabata().end,
+                plan_id: null, plan_day: null, mode: 'interval', work_sec: 20, rest_sec: 10,
+                rounds_planned: 8, round_template: 'tabata', deleted_at: null,
+            },
+        },
+        ...(tabata().intervalLog ?? []).map((r, i) => ({
+            table: 'workout_rounds',
+            id: `r${i + 1}`,
+            data: {
+                id: `r${i + 1}`, session_id: id, n: r.n, started_at: r.startedAt,
+                finished_at: r.finishedAt, rest_ms: r.restMs ?? null, skipped: false, deleted_at: null,
+            },
+        })),
+    ];
+
+    const { next, added } = mergePulled(snapshotOf([]), rows);
+    assert.equal(added, 1, 'an interval session is added, not skipped as empty');
+    const session = next.sessions[0];
+    assert.equal(session.mode, 'interval');
+    assert.deepEqual(session.rounds, { workSec: 20, restSec: 10, rounds: 8, template: 'tabata' });
+    assert.equal(session.intervalLog?.length, 8, 'every round arrived');
+    assert.deepEqual(session.intervalLog?.map((r) => r.n), [1, 2, 3, 4, 5, 6, 7, 8]);
+    assert.equal(session.intervalLog?.[0].startedAt, 1_765_400_000_000);
+    assert.equal(session.intervalLog?.[0].finishedAt, 1_765_400_020_000);
+    assert.equal(session.intervalLog?.[0].restMs, 10_000);
+    assert.equal(session.intervalLog?.[7].restMs, undefined, 'the last round has no rest after it');
+    assert.deepEqual(session.entries, [], 'an interval round never becomes an entry with sets');
+});
+
+test('a round that was cut short arrives marked, so the other device can say so', () => {
+    const id = 'bbbbbbbb-0000-4000-8000-000000000002';
+    const rows = [
+        {
+            table: 'workout_sessions',
+            id,
+            data: {
+                id, name: 'Tabata', started_at: tabata().at, ended_at: tabata().end,
+                plan_id: null, plan_day: null, mode: 'interval', work_sec: 20, rest_sec: 10,
+                rounds_planned: 8, round_template: 'tabata', deleted_at: null,
+            },
+        },
+        {
+            table: 'workout_rounds',
+            id: 'r1',
+            data: {
+                id: 'r1', session_id: id, n: 1, started_at: 1_765_400_000_000,
+                finished_at: 1_765_400_006_000, rest_ms: 2_000, skipped: true, deleted_at: null,
+            },
+        },
+    ];
+    const session = mergePulled(snapshotOf([]), rows).next.sessions[0];
+    assert.equal(session.intervalLog?.[0].skipped, true);
+    assert.equal(session.intervalLog?.[0].finishedAt, 1_765_400_006_000, 'the round ended where it ended');
+    assert.equal(session.intervalLog?.[0].restMs, 2_000);
+});
+
+test('a sync pass hands the merge the rounds it pulled, not only the sets', async () => {
+    /* The rounds are written to the device by the pull and read back for the merge, and
+       the two lists are written in two places. They were out of step for one commit: the
+       rows were on the device and the merge never saw them, so an interval session
+       arrived as a session with nothing in it. This is that check. */
+    const factory = new IDBFactory();
+    const id = 'eeeeeeee-0000-4000-8000-000000000001';
+    const pulled = [
+        {
+            table: 'workout_sessions',
+            id,
+            data: {
+                id, name: 'Tabata', started_at: 1000, ended_at: 62000, plan_id: null, plan_day: null,
+                mode: 'interval', work_sec: 20, rest_sec: 10, rounds_planned: 2, round_template: 'tabata',
+                deleted_at: null,
+            },
+        },
+        { table: 'workout_rounds', id: 'r1', data: { id: 'r1', session_id: id, n: 1, started_at: 1000, finished_at: 21000, rest_ms: 10000, skipped: false, deleted_at: null } },
+        { table: 'workout_rounds', id: 'r2', data: { id: 'r2', session_id: id, n: 2, started_at: 31000, finished_at: 51000, rest_ms: null, skipped: true, deleted_at: null } },
+    ];
+    const { fetchImpl } = fakeServer([pulled, pulled, pulled, pulled]);
+    const client = new SyncClient(config, factory, fetchImpl);
+
+    const out = await client.syncNow();
+    const { next, added } = mergePulled(snapshotOf([]), out.rows);
+    assert.equal(added, 1, 'the interval session came back whole');
+    assert.equal(next.sessions[0].intervalLog?.length, 2, 'both rounds reached the merge');
+    assert.equal(next.sessions[0].intervalLog?.[0].restMs, 10_000);
+    assert.equal(next.sessions[0].intervalLog?.[1].skipped, true);
 });

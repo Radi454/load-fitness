@@ -4,7 +4,7 @@ type Dict = Record<string, [string, string]>;
 
 /* Arabic counted nouns: singular, dual, plural (3-10), zero. 11 and above take the
    singular again, which is why the "many" case reuses the singular form. */
-export type CountKind = 'exercise' | 'session' | 'set' | 'rep' | 'day' | 'week' | 'minute';
+export type CountKind = 'exercise' | 'session' | 'set' | 'rep' | 'day' | 'week' | 'minute' | 'round';
 
 const AR_COUNT: Record<CountKind, { s: string; d: string; p: string; z: string }> = {
     exercise: { s: 'تمرين', d: 'تمرينان', p: 'تمارين', z: 'لا تمارين' },
@@ -14,6 +14,7 @@ const AR_COUNT: Record<CountKind, { s: string; d: string; p: string; z: string }
     day: { s: 'يوم', d: 'يومان', p: 'أيام', z: 'لا أيام' },
     week: { s: 'أسبوع', d: 'أسبوعان', p: 'أسابيع', z: 'لا أسابيع' },
     minute: { s: 'دقيقة', d: 'دقيقتان', p: 'دقائق', z: 'لا دقائق' },
+    round: { s: 'جولة', d: 'جولتان', p: 'جولات', z: 'لا جولات' },
 };
 
 const EN_COUNT: Record<CountKind, [string, string]> = {
@@ -24,6 +25,7 @@ const EN_COUNT: Record<CountKind, [string, string]> = {
     day: ['day', 'days'],
     week: ['week', 'weeks'],
     minute: ['minute', 'minutes'],
+    round: ['round', 'rounds'],
 };
 
 /** The noun form that stands next to a number that is shown separately. */
@@ -42,7 +44,7 @@ export function countPhrase(lang: Lang, n: number, kind: CountKind): string {
     if (lang === 'en') return `${n} ${n === 1 ? EN_COUNT[kind][0] : EN_COUNT[kind][1]}`;
     const f = AR_COUNT[kind];
     if (n === 0) return f.z;
-    if (n === 1) return f.s === 'عدّة' ? 'عدّة واحدة' : f.s === 'مجموعة' ? 'مجموعة واحدة' : f.s === 'حصة' ? 'حصة واحدة' : f.s === 'دقيقة' ? 'دقيقة واحدة' : `${f.s} واحد`;
+    if (n === 1) return f.s === 'عدّة' ? 'عدّة واحدة' : f.s === 'مجموعة' ? 'مجموعة واحدة' : f.s === 'حصة' ? 'حصة واحدة' : f.s === 'دقيقة' ? 'دقيقة واحدة' : f.s === 'جولة' ? 'جولة واحدة' : `${f.s} واحد`;
     if (n === 2) return f.d;
     if (n <= 10) return `${n} ${f.p}`;
     return `${n} ${f.s}`;
@@ -70,6 +72,7 @@ export const T: Dict = {
     plansTitle: ['Programs', 'البرامج'],
     numbersTitle: ['The numbers', 'الأرقام'],
     pgSessions: ['Sessions', 'الحصص'],
+    pgWork: ['Work', 'عمل'],
     pgVolume: ['Volume', 'الحجم'],
     pgExerciseMode: ['One exercise', 'تمرين واحد'],
     pgRange: ['Range', 'المدة'],

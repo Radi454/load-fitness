@@ -77,7 +77,13 @@ test('B1b: a short plan runs to the summary with the rounds that were run', asyn
 });
 
 test('B2: a phone that slept through four rounds comes back on the fifth', async ({ page }) => {
+    /* The clock is the fixture's, not the machine's. Four rounds are missed
+       because the deadline is in the past, and how long the app takes to boot is
+       not part of what is being judged: frozen, "now" is the same number in the
+       seed and in the screen. Timers still run, so the settle write is a real
+       write and not a frozen one. */
     const now = Date.now();
+    await page.clock.setFixedTime(new Date(now));
     const snap = base();
     const session = {
         id: 'interval-slept', at: now - 300_000, name: 'Tabata', mode: 'interval',
@@ -86,11 +92,24 @@ test('B2: a phone that slept through four rounds comes back on the fifth', async
     };
     await seed(page, {
         ...snap,
-        active: { session, ex: 0, set: 0, phase: 'work', round: 1, endsAt: now - 65_000, pausedLeft: null, startedAt: now - 300_000, summaryAt: null },
+        /* 75 seconds of the walk is behind the phone: three work rounds and their
+           rests, and round four is fifteen seconds in. On the boundary instead
+           (65 s) the answer depends on how long the app takes to boot, which is
+           the timing the frozen clock exists to take out. */
+        active: { session, ex: 0, set: 0, phase: 'work', round: 1, endsAt: now - 75_000, pausedLeft: null, startedAt: now - 300_000, summaryAt: null },
     } as never);
     await appReady(page);
     await page.goto(page.url().split('#')[0] + '#session');
     await expect(page.locator(SCREEN)).toHaveAttribute('data-phase', 'work');
+    /* The settle is a write, and the device write is debounced: read the log only
+       once it holds what the walk says it holds. The assertions below are the same
+       ones, they just no longer race the write on a slower machine. */
+    await expect
+        .poll(async () => ((await active(page))?.session.intervalLog ?? []).length, {
+            message: 'three rounds finished while the phone slept',
+            timeout: 20_000,
+        })
+        .toBe(3);
     const a = await active(page);
     const log = a?.session.intervalLog ?? [];
     /* 65 seconds in the past at 20/10 is three finished rounds and the fourth

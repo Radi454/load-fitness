@@ -3,15 +3,19 @@ import type { Browser, Page } from '@playwright/test';
 import { appReady, readSnapshot } from './load-helpers';
 import { openGym, tap, tapSheet } from './gym-helpers';
 import { summaryOf } from '../src/lib/session-state';
+import type { Device } from './sync-helpers';
 import {
     BASE_URL,
     SKIP,
     account,
+    apiRows,
+    outboxName,
     device as deviceWithAccount,
     emptyAccount,
     outbox as outboxFor,
     serverRounds,
     serverSessionPlan,
+    serverSessionRow,
     serverSessions,
     withDb,
 } from './sync-helpers';
@@ -298,5 +302,130 @@ test('a measured weights workout keeps its work and rest on the other device', a
     } finally {
         await phone.close();
         await laptop.close();
+    }
+});
+
+/** The delete the app queues for a session it has: the operation, put in this device's
+ *  own outbox, so the app's own sync loop is what sends it. Same shape as the weights
+ *  spec's helper: the app has no delete button on the history row, and the operation is
+ *  what the screen would queue. */
+async function queueDelete(device: Device, rowId: string): Promise<void> {
+    const name = await outboxName(device.page, device.userId);
+    await device.page.evaluate(
+        async ({ name, id }) => {
+            const db: IDBDatabase = await new Promise((resolve, reject) => {
+                const req = indexedDB.open(name);
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+            const op = {
+                op_id: crypto.randomUUID(),
+                kind: 'delete',
+                table: 'workout_sessions',
+                row_id: id,
+                payload: { id },
+                base_rev: null,
+                created_at: Date.now(),
+                attempts: 0,
+                state: 'pending',
+                last_error: null,
+            };
+            await new Promise<void>((resolve, reject) => {
+                const tx = db.transaction('outbox', 'readwrite');
+                tx.objectStore('outbox').put(op);
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+            db.close();
+        },
+        { name, id: rowId },
+    );
+}
+
+/** Every round row the server holds for a session, tombstones included, so a delete can
+ *  be told apart from a row that was never written. */
+async function serverRoundRows(sessionId: string): Promise<{ n: number; deleted_at: string | null; rev: number }[]> {
+    return withDb(async (client) => {
+        const rows = await client.query(
+            'select n, deleted_at, rev from public.workout_rounds where session_id = $1::uuid order by n',
+            [sessionId],
+        );
+        return rows.rows.map((r) => ({ n: Number(r.n), deleted_at: r.deleted_at === null ? null : String(r.deleted_at), rev: Number(r.rev) }));
+    });
+}
+
+test('a Tabata session deleted on one device is tombstoned with its rounds and leaves the other', async ({ browser }) => {
+    await emptyAccount();
+    const phone = await device(browser, 'phone');
+    const laptop = await device(browser, 'laptop');
+    try {
+        await logTabata(phone.page);
+        await expect.poll(async () => (await serverSessions()).length, { timeout: 30_000 }).toBe(1);
+        const [uploaded] = await serverSessions();
+        expect(await serverRounds(uploaded.id), 'the rounds are on the server').toHaveLength(8);
+
+        /* Both devices have it before the delete, so the pull has something to remove. */
+        await laptop.page.reload();
+        await appReady(laptop.page);
+        await expect.poll(async () => (await readSnapshot(laptop.page))?.sessions.length ?? 0, { timeout: 30_000 }).toBe(1);
+
+        /* The delete the app queues for this session, sent by the phone's own sync loop. */
+        await queueDelete(phone, uploaded.id);
+        await expect.poll(async () => (await serverSessionRow(uploaded.id))?.deleted_at ?? null, { timeout: 30_000 }).not.toBeNull();
+
+        /* The session is a tombstone and its rounds went the same way: kept, stamped,
+           one revision each. Nothing was destroyed on the server. */
+        const rows = await serverRoundRows(uploaded.id);
+        expect(rows, 'the round rows are kept').toHaveLength(8);
+        expect(rows.every((r) => r.deleted_at !== null), 'every round carries a tombstone').toBe(true);
+        expect(rows.every((r) => r.rev === 2), 'a tombstone is one revision').toBe(true);
+
+        /* The device that deleted it drops its own copy, and the other device pulls the
+           tombstone instead of keeping the workout. */
+        await expect.poll(async () => (await readSnapshot(phone.page))?.sessions.length ?? 0, { timeout: 30_000 }).toBe(0);
+        await laptop.page.reload();
+        await appReady(laptop.page);
+        await expect.poll(async () => (await readSnapshot(laptop.page))?.sessions.length ?? 0, { timeout: 30_000 }).toBe(0);
+        /* And no round of it comes back as a workout of its own: the rounds have no
+           session to hang off, so nothing appears in the history. */
+        const history = laptop.page.locator('.ld-listrow');
+        await expect(history).toHaveCount(0);
+    } finally {
+        await phone.close();
+        await laptop.close();
+    }
+});
+
+test('another account cannot see the Tabata session or read a single round of it', async ({ browser }) => {
+    await emptyAccount();
+    const phone = await device(browser, 'phone');
+    const other = await deviceWithAccount(browser, 'other', 'b');
+    try {
+        await logTabata(phone.page);
+        await expect.poll(async () => (await serverSessions()).length, { timeout: 30_000 }).toBe(1);
+        const [uploaded] = await serverSessions();
+        expect(await serverRounds(uploaded.id)).toHaveLength(8);
+
+        /* The other account's device pulls and shows nothing. */
+        await other.page.reload();
+        await appReady(other.page);
+        await other.page.waitForTimeout(2000);
+        expect((await readSnapshot(other.page))?.sessions ?? []).toHaveLength(0);
+
+        /* And the API refuses it too, with the token that account's own session carries:
+           a 200 with zero rows is row level security, an error is reported as -1 and
+           fails this check rather than passing as "nothing". */
+        const rounds = await apiRows(other.page, '/rest/v1/workout_rounds?select=n');
+        expect(rounds.status).toBe(200);
+        expect(rounds.rows, "the other account reads the rounds").toBe(0);
+        const sessions = await apiRows(other.page, '/rest/v1/workout_sessions?select=id');
+        expect([sessions.status, sessions.rows], "the other account reads the session").toEqual([200, 0]);
+
+        /* The account that owns them still reads all eight. */
+        const mine = await apiRows(phone.page, '/rest/v1/workout_rounds?select=n');
+        expect([mine.status, mine.rows]).toEqual([200, 8]);
+    } finally {
+        await phone.close();
+        await other.close();
     }
 });

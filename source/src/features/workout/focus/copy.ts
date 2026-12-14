@@ -88,6 +88,9 @@ export function progressLabel(lang: Lang, done: number, total: number): string {
 export function clockText(seconds: number): string {
     const s = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
     const pair = (n: number) => String(n).padStart(2, '0');
-    const tail = `${Math.floor(s / 60) % 60}:${pair(s % 60)}`;
-    return s < 3600 ? tail : `${Math.floor(s / 3600)}:${pair(Math.floor(s / 60) % 60)}:${pair(s % 60)}`;
+    /* One clock, one shape, on both session screens and in every total: m:ss with
+       both fields two digits wide (0:15 and 00:15 were two spellings of the same
+       fifteen seconds, and the acceptance run read the wrong one). */
+    const tail = `${pair(Math.floor(s / 60) % 60)}:${pair(s % 60)}`;
+    return s < 3600 ? tail : `${Math.floor(s / 3600)}:${tail}`;
 }

@@ -226,6 +226,13 @@ export function resumeInterval(a: Active, now: number): Active {
  *  next round starts now. */
 export function skipInterval(a: Active, now: number): Active {
     if (!isInterval(a) || a.summaryAt) return a;
+    /* The counter in front of the person is read before the tap is applied. A round
+       whose deadline has already passed has been run, and the tap lands on the phase
+       that followed it: «تخطّي» at the end of the counter ends the rest, instead of
+       logging a round that finished as one that was skipped and giving it the extra
+       seconds the phone sat there. */
+    a = settleInterval(a, now);
+    if (a.summaryAt) return a;
     if (a.phase === 'work') {
         const startedAt = roundStart(a, now);
         const logged = logRound({ ...a, pausedLeft: null }, { n: roundOf(a), startedAt, finishedAt: now, skipped: true });
@@ -243,10 +250,21 @@ export function skipInterval(a: Active, now: number): Active {
     return a;
 }
 
+/** How many rounds the session has run by `now`, once the deadlines that passed are
+ *  walked. What a screen reads before it decides whether a session is worth keeping. */
+export function roundsRun(a: Active, now: number): number {
+    return intervalLogOf(settleInterval(a, now)).length;
+}
+
 /** «إنهاء»: the session ends here. A round that was running keeps the time it ran
  *  and is marked skipped, so the log never claims a round that was not finished. */
 export function finishInterval(a: Active, now: number): Active {
     if (!isInterval(a) || a.summaryAt) return a;
+    /* Same rule as «تخطّي»: a round whose deadline passed is a round that was run.
+       Ending the session at the end of the counter closes a session that finished,
+       and never cuts the last round short into a skipped one. */
+    a = settleInterval(a, now);
+    if (a.summaryAt) return a;
     if (a.phase === 'work') {
         const startedAt = roundStart(a, now);
         return toSummary(logRound({ ...a, pausedLeft: null }, { n: roundOf(a), startedAt, finishedAt: now, skipped: true }), now);

@@ -15,7 +15,7 @@ import { DEFAULT_SETTINGS } from '../src/lib/types';
 import type { Active, Session, SessionEntry, SetLog, Snapshot } from '../src/lib/types';
 import { EX_BY_ID } from '../src/data/exercises';
 import { emptySnapshot, normalizeSnapshot } from '../src/lib/storage';
-import { applyShorten, moveUp, proposeShorten, skip, swap } from '../src/features/workout/state/plan-ops';
+import { applyShorten, moveUp, proposeShorten, shortenRevision, skip, swap } from '../src/features/workout/state/plan-ops';
 import { clockOf, fieldsOf, primaryOf, setModeOf } from '../src/features/workout/state/stage';
 import { buildSessionState } from '../src/features/workout/state/build';
 import { buildFocusView } from '../src/features/workout/state/focus';
@@ -176,6 +176,8 @@ test('taking an exercise out of the plan remaps the pointer and the rest with it
     const applied = applyShorten(resting, {
         budgetMs: 60_000, beforeMs: 0, afterMs: 0,
         drop: [], dropEntries: [1], sets: 0, entries: 1,
+        /* A proposal is bound to the session it was drawn from, hand-built or not. */
+        revision: shortenRevision(resting),
     });
 
     assert.equal(applied.session.entries.length, 2, 'the exercise is out of the session, not left as an empty entry');
@@ -193,6 +195,8 @@ test('a rest that belonged to an exercise taken out of the plan ends with it', (
     const applied = applyShorten(resting, {
         budgetMs: 60_000, beforeMs: 0, afterMs: 0,
         drop: [], dropEntries: [1], sets: 0, entries: 1,
+        /* A proposal is bound to the session it was drawn from, hand-built or not. */
+        revision: shortenRevision(resting),
     });
 
     assert.equal(applied.session.entries.length, 1);

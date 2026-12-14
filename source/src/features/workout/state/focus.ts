@@ -294,7 +294,7 @@ export function swapChoices(exId: string, settings: Settings, lang: Lang): { id:
 /** A proposal as the screen shows it: what it costs now, and what each exercise
  *  loses. */
 export function shorteningView(
-    proposal: { beforeMs: number; afterMs: number; drop: { entry: number; sets: number }[]; dropEntries: number[]; sets: number; entries: number },
+    proposal: { beforeMs: number; afterMs: number; drop: { entry: number; sets: number }[]; dropEntries: number[]; sets: number; entries: number; revision: string },
     session: Session,
     lang: Lang,
 ): FocusShortening {
@@ -316,7 +316,10 @@ export function shorteningView(
         });
     });
     return {
-        id: `${proposal.sets}:${proposal.entries}:${Math.round(proposal.afterMs)}`,
+        /* The id is the proposal the screen drew, down to the session it was drawn
+           from: a press on «طبّق» names that proposal, and a proposal from an older
+           session is not it. */
+        id: `${proposal.revision}|${proposal.sets}:${proposal.entries}:${Math.round(proposal.afterMs)}`,
         estimatedMinutes: minutes(proposal.afterMs),
         changes,
     };

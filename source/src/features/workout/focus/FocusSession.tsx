@@ -159,7 +159,10 @@ export function FocusSession({ view, send, onExit }: { view: FocusView; send: Se
     const [minutes, setMinutes] = useState(15);
     const [requestedPreview, setRequestedPreview] = useState(false);
     const set = phase === 'ready' || phase === 'work' ? view.set : phase === 'rest' ? view.next : undefined;
-    const title = phase === 'summary' ? t.complete : phase === 'rest' ? t.rest : view.set.name;
+    /* «الحصة خلصت» is a claim, and a summary opened in the middle of a session cannot
+       make it: with sets still to do the summary is what it is, a look at the session. */
+    const allLogged = progress.total > 0 && progress.completed >= progress.total;
+    const title = phase === 'summary' ? (allLogged ? t.complete : t.summaryNow) : phase === 'rest' ? t.rest : view.set.name;
     const edit = (target: FocusTarget) => { if (set) send({ type: 'editTarget', setId: set.id, target }); };
     const openPlan = () => { setRowId(null); setPanel('plan'); };
     const close = () => {
@@ -233,7 +236,7 @@ export function FocusSession({ view, send, onExit }: { view: FocusView; send: Se
         </div>
         <footer className="lf-footer">
             {view.error && <p className="lf-error" role="alert">{view.error}</p>}
-            <div className="lf-footer-row"><button type="button" className="lf-primary" disabled={busy} onClick={() => {
+            <div className="lf-footer-row">{phase === 'summary' && <button type="button" className="lf-secondary" onClick={() => send({ type: 'closeSummary' })}>{t.backToSet}</button>}<button type="button" className="lf-primary" disabled={busy} onClick={() => {
                 if (isLog) { setEditWork(false); send({ type: 'log' }); }
                 else if (phase === 'ready') send({ type: 'start' });
                 else if (phase === 'rest') { setEditNext(false); send({ type: 'skipRest' }); }
@@ -260,6 +263,9 @@ export function FocusSession({ view, send, onExit }: { view: FocusView; send: Se
                     </div>}
                 </li>)}</ul>
                 <button type="button" className="lf-secondary" disabled={busy} onClick={openShortening}>{t.shorten}</button>
+                {/* The summary over a session that is still running: a look at where
+                    the person is, closed by «رجوع للمجموعة» onto the same set. */}
+                <button type="button" className="lf-secondary" disabled={busy} onClick={() => { setPanel(null); send({ type: 'openSummary' }); }}>{t.summaryNow}</button>
             </>}
             {panel === 'swaps' && activeRow && <>
                 <p className="lf-note">{activeRow.name}</p>

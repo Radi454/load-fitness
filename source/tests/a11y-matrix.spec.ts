@@ -29,7 +29,7 @@ const THEMES = ['light', 'dark'] as const;
 const WIDTHS = [320, 390] as const;
 const ROUTES = ['today', 'nutrition', 'progress', 'settings'] as const;
 
-type Flat = { ratio: number; threshold: number; text: string; color: string; bg: string; size: number };
+type Flat = { ratio: number; threshold: number; text: string; color: string; bg: string; size: number; where: string };
 
 /** Every visible piece of text drawn on a flat opaque background, with its ratio. */
 async function flatTextContrast(page: Page): Promise<Flat[]> {
@@ -69,6 +69,10 @@ async function flatTextContrast(page: Page): Promise<Flat[]> {
         const out: Flat[] = [];
         for (const el of Array.from(document.querySelectorAll('body *'))) {
             if (el.closest('[aria-hidden="true"]')) continue;
+            /* WCAG 1.4.3 exempts inactive components: a disabled button's label is
+               not held to 4.5:1, and two disabled pairs in this app are under it by
+               design. Measuring them would report a defect that is not one. */
+            if (el.closest('button[disabled], [aria-disabled="true"], fieldset[disabled]')) continue;
             const own = Array.from(el.childNodes)
                 .filter((n) => n.nodeType === Node.TEXT_NODE)
                 .map((n) => (n.textContent || '').trim())
@@ -90,6 +94,7 @@ async function flatTextContrast(page: Page): Promise<Flat[]> {
                 ratio: ratio(fg, bg),
                 threshold: large ? 3 : 4.5,
                 text: own.slice(0, 60),
+                where: `${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? `.${el.className.trim().split(/\s+/).join('.')}` : ''}`,
                 color: style.color,
                 bg: `rgb(${bg.r}, ${bg.g}, ${bg.b})`,
                 size,
@@ -113,6 +118,10 @@ for (const lang of LANGS) {
 
                 for (const route of ROUTES) {
                     await page.goto(`#${route}`, { waitUntil: 'load' });
+                    /* The webfont changes the width of every label, and scrollWidth
+                       is measured: settle the fonts before reading the layout, or a
+                       run on a cold cache measures the fallback face. */
+                    await page.evaluate(() => document.fonts.ready.then(() => undefined));
                     await settle(page);
                     await shot(page, `matrix-${lang}-${theme}-${width}-${route}`);
 
@@ -125,7 +134,7 @@ for (const lang of LANGS) {
                     const measured = await flatTextContrast(page);
                     const under = measured
                         .filter((item) => item.ratio + 0.005 < item.threshold)
-                        .map((item) => `${item.ratio.toFixed(2)}:1 (needs ${item.threshold}) ${item.size}px ${item.color} on ${item.bg} — «${item.text}»`);
+                        .map((item) => `${item.ratio.toFixed(2)}:1 (needs ${item.threshold}) ${item.where} ${item.size}px ${item.color} on ${item.bg} — «${item.text}»`);
                     expect(under.slice(0, 10), `text under its contrast floor on ${route}`).toEqual([]);
                 }
 

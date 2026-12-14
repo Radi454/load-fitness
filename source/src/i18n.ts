@@ -479,6 +479,7 @@ export const T: Dict = {
     syncAnonKey: ['Publishable key', 'المفتاح العام'],
     syncServerNote: ['Neither one is a secret: the publishable key is public, and your password is never stored.', 'لا شيء منهما سرّي: المفتاح العام منشور، وكلمة المرور لا تُحفظ أبدًا.'],
     syncSaveServer: ['Use this server', 'استخدم هذا الخادم'],
+    syncChangeServerSignOut: ['Sign out to change the sync server.', 'سجّل الخروج عشان تغيّر خادم المزامنة.'],
     syncChangeServer: ['Change server', 'غيّر الخادم'],
     fullScheduleHint: ['Every day of the plan', 'كل يوم في الخطة'],
     syncAdvanced: ['Advanced sync settings', 'إعدادات المزامنة المتقدمة'],

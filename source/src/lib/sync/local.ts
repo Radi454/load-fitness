@@ -12,6 +12,8 @@
  * first delivery, are decided elsewhere.
  */
 
+import { DB_SUFFIX } from '../features';
+
 export const SCHEMA_VERSION = 1;
 
 export const STORES = { records: 'records', outbox: 'outbox', meta: 'meta' } as const;
@@ -45,7 +47,7 @@ export type Unit = { rows?: Row[]; ops?: OutboxOp[]; drop?: { table: string; id:
 
 /** `load-<env>-<accountId>`, as §5 names it. */
 export function localDbName(env: string, accountId: string): string {
-    return `load-${env}-${accountId}`;
+    return `load-${env}-${accountId}${DB_SUFFIX}`;
 }
 
 export function openLocalDb(factory: IDBFactory, env: string, accountId: string): Promise<IDBDatabase> {

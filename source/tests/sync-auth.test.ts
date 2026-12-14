@@ -101,6 +101,23 @@ test('a grant without expires_at falls back to expires_in, and an answer with no
 
 /* ---------------- the session on the device ---------------- */
 
+test('a session belongs to the server that issued it', async () => {
+    const storage = memoryStorage();
+    const session = sessionFromTokenResponse(grant()) as SyncSession;
+    writeEndpoint(storage, endpoint);
+    writeSession(storage, session, endpoint.url);
+    assert.deepEqual(readSession(storage), session);
+
+    const nextEndpoint = { ...endpoint, url: 'http://127.0.0.1:54322' };
+    writeEndpoint(storage, nextEndpoint);
+    assert.equal(readSession(storage), null);
+    const { impl, calls } = fakeFetch([]);
+    const tokens = createTokenSource({ endpoint: nextEndpoint, storage, userId: USER, fetchImpl: impl });
+    await assert.rejects(tokens.refresh(), SessionExpiredError);
+    assert.deepEqual(calls, []);
+    assert.deepEqual(readSession(storage, endpoint.url), session);
+});
+
 test('a session written at sign-in is read back on the next load, with the same account', () => {
     const storage = memoryStorage();
     const session = sessionFromTokenResponse(grant()) as SyncSession;
@@ -236,7 +253,8 @@ test('a token with time left is used as it is: no network, no renewal', async ()
 
 test('a token inside the last minute is renewed before it is used, and the renewal is stored', async () => {
     const storage = memoryStorage();
-    writeSession(storage, { ...(sessionFromTokenResponse(grant()) as SyncSession), expiresAt: 1_000_030 });
+    writeEndpoint(storage, endpoint);
+    writeSession(storage, { ...(sessionFromTokenResponse(grant()) as SyncSession), expiresAt: 1_000_030 }, endpoint.url);
     const { impl, calls } = fakeFetch([json(grant({ access_token: 'access-2', refresh_token: 'refresh-2', expires_at: 1_800_003_600 }))]);
     const tokens = createTokenSource({ endpoint, storage, userId: USER, fetchImpl: impl, now: () => 1_000_000 });
 

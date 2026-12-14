@@ -205,7 +205,7 @@ export type DB = {
     session: SyncSession | null;
     signInState: SignInState;
     /** Sets the project this device syncs with. Not a secret: url and publishable key. */
-    configureSync: (endpoint: { url: string; anonKey: string; env?: string; provider?: string }) => void;
+    configureSync: (endpoint: { url: string; anonKey: string; env?: string; provider?: string }) => boolean;
     signIn: (email: string, password: string) => Promise<boolean>;
     /** Leaves this page for Google. The way back is handled at boot, by the same
      *  adoption path a password sign-in uses. */
@@ -416,9 +416,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                     setSnap(queue.replace(fromIdb));
                     return;
                 }
-                /* The legacy keys are production's, on the same origin: a
-                   preview build must not read them into its own database. */
-                const legacy = DB_SUFFIX ? null : migrateLegacy();
+                /* The legacy keys belong to the original production guest profile. */
+                const legacy = DB_SUFFIX || scopeAccount ? null : migrateLegacy();
                 if (legacy && (legacy.sessions.length || legacy.settings.onboarded)) {
                     setBackend('device');
                     backendRef.current = 'device';
@@ -636,16 +635,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
        same way a reload does: one code path, so a sign-in and a reload cannot
        disagree about what a signed-in device is. */
     const configureSync = useCallback((next: { url: string; anonKey: string; env?: string; provider?: string }) => {
+        if (session || signInState.busy || signingOut || lockedRef.current || readSession(window.localStorage)) return false;
         const clean: AuthEndpoint = {
             url: next.url.trim().replace(/\/+$/, ''),
             anonKey: next.anonKey.trim(),
             env: next.env && next.env.trim() ? next.env.trim() : 'local',
             ...(next.provider && next.provider.trim() ? { provider: next.provider.trim() } : {}),
         };
-        if (!clean.url) return;
+        if (!clean.url) return false;
         writeEndpoint(window.localStorage, clean);
         setEndpoint(clean);
-    }, []);
+        return true;
+    }, [session, signInState.busy, signingOut]);
 
     /* Switching account switches which device database the screens read.
      *
@@ -679,10 +680,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
      *  Google: the account's own store first, then the session, then the render that
      *  starts the client. A password sign-in and a Google sign-in therefore cannot
      *  disagree about what a signed-in device is, and neither can a reload. */
-    const adoptSession = useCallback(async (next: SyncSession): Promise<boolean> => {
+    const adoptSession = useCallback(async (next: SyncSession, serverUrl: string): Promise<boolean> => {
         if (accountLock) return false;
+        const storage = window.localStorage;
+        const serverChanged = () => readEndpoint(storage)?.url !== serverUrl;
+        if (serverChanged()) throw new Error('The sync server changed. Sign in again.');
         await reloadFor(next.userId);
-        writeSession(window.localStorage, next);
+        if (serverChanged()) {
+            await reloadFor(readSession(storage)?.userId ?? null);
+            throw new Error('The sync server changed. Sign in again.');
+        }
+        writeSession(storage, next, serverUrl);
         setSession(next);
         setSignInState({ busy: false, error: null });
         setSync((cur) => ({ ...cur, auth: 'ok', email: next.email }));
@@ -700,7 +708,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setSignInState({ busy: true, error: null });
         try {
             const next = await authSignIn(endpoint, { email, password });
-            return await adoptSession(next);
+            return await adoptSession(next, endpoint.url);
         } catch (err) {
             const message = err instanceof AuthError
                 ? (err.offline ? 'the server could not be reached' : err.message)
@@ -769,7 +777,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                     return;
                 }
                 if (result.kind === 'session') {
-                    await adoptSession(result.session);
+                    await adoptSession(result.session, endpoint.url);
                     return;
                 }
                 if (result.kind === 'cancelled') {

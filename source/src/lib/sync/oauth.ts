@@ -20,11 +20,12 @@
  * No secret of any kind is in this file. The client id and secret live in the
  * project's provider configuration, which the person who owns the project sets.
  */
+import { DB_SUFFIX } from '../features';
 import { AuthError, sessionFromTokenResponse } from './auth';
 import type { AuthEndpoint, SyncSession } from './auth';
 
 /** Where the verifier and the URL it was made for wait between the two legs. */
-export const PENDING_KEY = 'load.sync.oauth.pending';
+export const PENDING_KEY = 'load.sync.oauth.pending' + DB_SUFFIX;
 
 /** A callback older than this is not this sign-in: the Auth server's own flow state
  *  expires long before, and a tab restored from a week-old session is not a sign-in

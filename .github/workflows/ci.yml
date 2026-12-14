@@ -58,6 +58,16 @@ jobs:
           cache: npm
           cache-dependency-path: source/package-lock.json
       - run: npm ci
+      - name: account and legacy storage boundaries on the production build
+        run: |
+          npm run build
+          PORT=8081 node scripts/serve-preview.mjs &
+          trap 'kill "$!" 2>/dev/null || true' EXIT
+          for i in $(seq 1 40); do
+            curl -sf http://127.0.0.1:8081/load-fitness-preview/ > /dev/null && break
+            sleep 0.5
+          done
+          LOAD_BASE_URL=http://127.0.0.1:8081/load-fitness-preview/ npx playwright test account-release-boundaries.spec.ts
       - name: build the preview flavour (storage suffixed; nutrition comes from the source flag)
         run: npm run build:preview
       - name: serve the built site at the preview path

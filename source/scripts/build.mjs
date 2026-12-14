@@ -35,8 +35,8 @@ const assetsDir = path.join(repoDir, 'assets');
 const src = path.join(sourceDir, 'src');
 
 /* Two flavours, two steps. `npm run build` is production and is the source as it
-   is committed; `npm run build:preview` adds the storage suffix, so a preview on
-   the same origin cannot read or write the live app's data.
+   is committed; `npm run build:preview` scopes app databases and auth keys
+   separately. Use a separate origin for authenticated staging.
 
    The suffix is written into lib/features.ts as esbuild reads the module, never
    into the file on disk. That is the fix for the defect this replaced: the

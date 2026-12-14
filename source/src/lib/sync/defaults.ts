@@ -19,9 +19,10 @@
  *   and nothing is uploaded.
  */
 import type { AuthEndpoint } from './auth';
+import { DB_SUFFIX } from '../features';
 
 /** The LOAD project. Public URL, publishable key. No other key belongs in a client. */
-export const DEFAULT_ENDPOINT: AuthEndpoint = {
+export const DEFAULT_ENDPOINT: AuthEndpoint | null = DB_SUFFIX ? null : {
     url: 'https://eisvsqrlouuejznakckk.supabase.co',
     anonKey: 'sb_publishable_9GiHUCah8As2W-PBKzbDiw_NSytENzl',
     env: 'prod',

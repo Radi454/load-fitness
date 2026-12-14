@@ -30,6 +30,7 @@
  * key, which is public by design, and the signed-in user's own token; row level
  * security is the boundary between accounts (supabase/migrations).
  */
+import { DB_SUFFIX } from '../features';
 import { DEFAULT_ENDPOINT } from './defaults';
 
 /** Where the project is. Written once per device; not a secret. */
@@ -59,8 +60,8 @@ export type SyncSession = {
     email: string | null;
 };
 
-export const ENDPOINT_KEY = 'load.sync.endpoint';
-export const SESSION_KEY = 'load.sync.session';
+export const ENDPOINT_KEY = 'load.sync.endpoint' + DB_SUFFIX;
+export const SESSION_KEY = 'load.sync.session' + DB_SUFFIX;
 
 /** How long before the deadline a token is renewed. */
 export const REFRESH_SKEW_MS = 60_000;
@@ -143,10 +144,13 @@ export function writeEndpoint(storage: Storage, endpoint: AuthEndpoint): void {
     storage.setItem(ENDPOINT_KEY, JSON.stringify(record));
 }
 
-export function readSession(storage: Storage | null | undefined): SyncSession | null {
+export function readSession(storage: Storage | null | undefined, endpointUrl = readEndpoint(storage)?.url): SyncSession | null {
     if (!storage) return null;
     const parsed = parse(storage.getItem(SESSION_KEY));
     if (!parsed) return null;
+    /* Existing sessions had no endpoint field. New sign-ins and refreshes bind
+       their credentials to the server that issued them. */
+    if (parsed.endpointUrl !== undefined && parsed.endpointUrl !== endpointUrl) return null;
     const { accessToken, refreshToken, expiresAt, userId, email } = parsed;
     if (typeof accessToken !== 'string' || !accessToken) return null;
     if (typeof refreshToken !== 'string' || !refreshToken) return null;
@@ -155,8 +159,8 @@ export function readSession(storage: Storage | null | undefined): SyncSession | 
     return { accessToken, refreshToken, expiresAt, userId, email: typeof email === 'string' ? email : null };
 }
 
-export function writeSession(storage: Storage, session: SyncSession): void {
-    storage.setItem(SESSION_KEY, JSON.stringify(session));
+export function writeSession(storage: Storage, session: SyncSession, endpointUrl?: string): void {
+    storage.setItem(SESSION_KEY, JSON.stringify({ ...session, endpointUrl }));
 }
 
 export function clearSession(storage: Storage): void {
@@ -361,7 +365,7 @@ export function createTokenSource(options: {
 
     /** The session for this client's account, or a refusal. Never writes, never clears. */
     const mine = (): SyncSession => {
-        const live = readSession(options.storage);
+        const live = readSession(options.storage, options.endpoint.url);
         if (!live) throw new SessionExpiredError('signed-out');
         if (live.userId !== options.userId) throw new SessionSwitchedError(options.userId, live.userId);
         return live;
@@ -377,7 +381,7 @@ export function createTokenSource(options: {
                    only if the session this refresh started from is still the one in
                    storage: otherwise the write would put this account's renewed token
                    over the other account's session. */
-                const after = readSession(options.storage);
+                const after = readSession(options.storage, options.endpoint.url);
                 /* Signed out while the refresh was in the air is a sign-out, not a
                    switch: the person is signed out, and the store says so only for an
                    expired session, so this must not read as another account signing in. */
@@ -390,7 +394,7 @@ export function createTokenSource(options: {
                        written over it. */
                     return after;
                 }
-                writeSession(options.storage, next);
+                writeSession(options.storage, next, options.endpoint.url);
                 return next;
             } catch (err) {
                 /* A switched session is not this client's to end: the session in
@@ -408,11 +412,12 @@ export function createTokenSource(options: {
                        account stops this client, and a newer session for the same
                        account is kept too, because the tokens the server refused are
                        not the tokens it now holds. */
-                    const live = readSession(options.storage);
-                    if (live && live.userId !== session.userId) {
+                    const live = readSession(options.storage, options.endpoint.url);
+                    if (!live) throw new SessionExpiredError('signed-out');
+                    if (live.userId !== session.userId) {
                         throw new SessionSwitchedError(session.userId, live.userId);
                     }
-                    if (live && live.refreshToken !== session.refreshToken) {
+                    if (live.refreshToken !== session.refreshToken) {
                         /* The same account, with tokens another tab obtained while this
                            answer was in the air. Those are not the tokens the server
                            refused, so nothing is cleared and the live session is used. */
@@ -436,7 +441,7 @@ export function createTokenSource(options: {
         /* Peek is the one read that does not throw: it answers "the session this
            client works for, if it is still here", and null for another account. */
         peek: () => {
-            const live = readSession(options.storage);
+            const live = readSession(options.storage, options.endpoint.url);
             return live && live.userId === options.userId ? live : null;
         },
         async accessToken() {

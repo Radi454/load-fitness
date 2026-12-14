@@ -174,6 +174,7 @@ export function AdvancedSyncCard({ t }: { t: (key: string) => string }) {
     const [url, setUrl] = useState(db.syncEndpoint?.url ?? '');
     const [key, setKey] = useState(db.syncEndpoint?.anonKey ?? '');
     const host = db.syncEndpoint ? db.syncEndpoint.url.replace(/^https?:\/\//, '') : '';
+    const canEdit = !db.session && !db.signInState.busy && !db.signingOut;
     const openSheet = () => {
         setUrl(db.syncEndpoint?.url ?? '');
         setKey(db.syncEndpoint?.anonKey ?? '');
@@ -184,16 +185,17 @@ export function AdvancedSyncCard({ t }: { t: (key: string) => string }) {
             <Row icon="settings" title={t('syncAdvanced')} meta={host} onClick={openSheet} />
         </Group>
         <Sheet open={open} onClose={() => setOpen(false)} title={t('syncAdvanced')} subtitle={t('syncAdvancedHint')}>
+            {db.session ? <p className="ld-note-fine">{t('syncChangeServerSignOut')}</p> : null}
             <label className="ld-inline">
                 <span className="ld-inline-l">{t('syncServerUrl')}</span>
-                <input className="ld-input" dir="ltr" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://project.supabase.co" />
+                <input className="ld-input" dir="ltr" disabled={!canEdit} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://project.supabase.co" />
             </label>
             <label className="ld-inline">
                 <span className="ld-inline-l">{t('syncAnonKey')}</span>
-                <input className="ld-input" dir="ltr" value={key} onChange={(e) => setKey(e.target.value)} placeholder="eyJhbGciOi..." />
+                <input className="ld-input" dir="ltr" disabled={!canEdit} value={key} onChange={(e) => setKey(e.target.value)} placeholder="eyJhbGciOi..." />
             </label>
             <p className="ld-note-fine">{t('syncServerNote')}</p>
-            <Btn variant="primary" full disabled={!url.trim()} onClick={() => { db.configureSync({ url, anonKey: key }); setOpen(false); }}>{t('syncSaveServer')}</Btn>
+            <Btn variant="primary" full disabled={!canEdit || !url.trim()} onClick={() => { if (db.configureSync({ url, anonKey: key })) setOpen(false); }}>{t('syncSaveServer')}</Btn>
         </Sheet>
     </>;
 }

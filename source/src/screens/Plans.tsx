@@ -3,9 +3,9 @@ import { Btn, Card, Chip, Cta, Group, Icon, PageTitle, Row, SessionCard, Sheet }
 import { useDB } from '../lib/store';
 import { EX_BY_ID } from '../data/exercises';
 import { PROGRAMS, PROGRAM_BY_ID } from '../data/programs';
-import { buildSession, estimateMinutes, prepareDay, trimToMinutes } from '../lib/plan';
+import { estimateMinutes, prepareDay } from '../lib/plan';
 import { fmtDate } from '../lib/logic';
-import type { Lang, TemplateEntry } from '../lib/types';
+import type { Lang } from '../lib/types';
 import { GROUPS } from '../lib/types';
 import type { ShellProps } from '../App';
 import { EditSession } from './EditSession';
@@ -33,44 +33,35 @@ export function weekSchedule(planId: string): { at: number; dayIndex: number | n
 /* خططي: the next session is the screen. The full schedule, the library and the
  * builder are one press away instead of stacked under it, and the next-session
  * preview the plan keeps is still here. Every number comes from prepareDay, the
- * same call اليوم reads, so the two destinations cannot disagree about what the
+ * same draft اليوم reads, so the two destinations cannot disagree about what the
  * next session is or how long it takes. */
 export function Plans({ t, lang, go, startSession, previewNext }: ShellProps) {
     const db = useDB();
     const [previewId, setPreviewId] = useState<string | null>(null);
     const [scheduleOpen, setScheduleOpen] = useState(false);
-    /* The session editor lives here now: composing a session is خططي's job, and
-       اليوم is the day's card and the week. */
-    const [focus, setFocus] = useState<string[]>(['chest', 'back']);
-    const [entries, setEntries] = useState<TemplateEntry[] | null>(null);
     const [editOpen, setEditOpen] = useState(false);
+    /* The one session, from the store: اليوم, this screen and «بداية سريعة» all read
+       it, so the muscle picker here changes what اليوم offers, and a reload comes
+       back to the same list. */
+    const draft = db.planDraft;
     const plan = db.settings.planId ? PROGRAM_BY_ID[db.settings.planId] : null;
     const dayIndex = plan ? db.settings.planDay % plan.days.length : 0;
+    const customEntries = draft.entries;
+    const customMinutes = draft.minutes;
 
-    /* The day as this device would actually run it: equipment swapped, and
-       shortened to the session length the person set. */
-    const prepared = useMemo(() => (plan ? prepareDay({
-        programId: plan.id, dayIndex, owned: db.settings.equipment, level: db.settings.level, minutes: db.settings.timeMin,
-    }) : null), [plan, dayIndex, db.settings.equipment, db.settings.level, db.settings.timeMin]);
+    /* What the plan day resolves to on this equipment, for the notes under the
+       schedule: which movements were swapped and which were dropped. The list
+       itself is the draft's, so there is one answer to «what am I doing». */
+    const prepared = useMemo(() => (draft.plan ? prepareDay({
+        programId: draft.plan.id, dayIndex: draft.plan.day, owned: db.settings.equipment, level: db.settings.level,
+    }) : null), [draft.plan, db.settings.equipment, db.settings.level]);
 
-    const suggestion = useMemo(() => buildSession({
-        owned: db.settings.equipment,
-        minutes: db.settings.timeMin,
-        level: db.settings.level,
-        focus: focus as never,
-        activeSet: db.settings.activeSet,
-    }), [db.settings.equipment, db.settings.timeMin, db.settings.level, db.settings.activeSet, focus]);
-    const customEntries = entries || suggestion.entries;
-    const customMinutes = estimateMinutes(customEntries);
-
-    const nextTitle = prepared && prepared.entries.length ? sessionName(prepared.entries, lang) : (plan ? plan.days[dayIndex].name[lang] : '');
-    const nextMeta = prepared && prepared.entries.length
-        ? `${countPhrase(lang, prepared.minutes, 'minute')} · ${countPhrase(lang, prepared.entries.length, 'exercise')}`
-        : '';
+    const nextTitle = sessionName(draft.entries, lang);
+    const nextMeta = `${countPhrase(lang, draft.minutes, 'minute')} · ${countPhrase(lang, draft.entries.length, 'exercise')}`;
 
     const startNext = () => {
-        if (!plan || !prepared || !prepared.entries.length) return;
-        startSession(prepared.entries, nextTitle, { id: plan.id, day: dayIndex });
+        if (!draft.entries.length) return;
+        startSession(draft.entries, nextTitle, draft.plan);
     };
 
     return <>
@@ -86,10 +77,12 @@ export function Plans({ t, lang, go, startSession, previewNext }: ShellProps) {
             </>}
         /> : null}
 
-        {plan && prepared && prepared.entries.length ? <SessionCard
-            kicker={t('planNext')}
+        {draft.entries.length ? <SessionCard
+            kicker={draft.plan ? t('planNext') : t('freeSession')}
             title={nextTitle}
-            meta={nextMeta}
+            meta={<span data-draft-minutes={draft.minutes} data-draft-fits={draft.fits ? '1' : '0'} data-draft-exercises={draft.entries.length}>
+                {nextMeta}
+            </span>}
             action={<>
                 <Cta onClick={startNext} ariaLabel={t('startNext')}>{t('startNext')}<Icon name="chevron" size={16} /></Cta>
                 {previewNext ? <Cta quiet onClick={previewNext}>{t('nextPreview')}</Cta> : null}
@@ -109,17 +102,23 @@ export function Plans({ t, lang, go, startSession, previewNext }: ShellProps) {
             </div>
             <div className="ld-chips ld-chips-scroll">
                 {GROUPS.filter((g) => g !== 'cardio').map((g) => (
-                    <Chip key={g} active={focus.includes(g)} onClick={() => setFocus(focus.includes(g) ? focus.filter((x) => x !== g) : [...focus, g])}>{gLabel(g, lang)}</Chip>
+                    <Chip key={g} active={draft.focus.includes(g)} onClick={() => db.composeDraft(draft.focus.includes(g) ? draft.focus.filter((x) => x !== g) : [...draft.focus, g])}>{gLabel(g, lang)}</Chip>
                 ))}
             </div>
-            <p className="ld-note-fine">
+            <p className="ld-note-fine" data-draft-minutes={draft.minutes} data-draft-fits={draft.fits ? '1' : '0'} data-draft-exercises={draft.entries.length}>
                 {sessionName(customEntries, lang)} · {countPhrase(lang, customEntries.length, 'exercise')} · {t('aboutMin')} {countPhrase(lang, customMinutes, 'minute')}
             </p>
-            {suggestion.shortfall ? <p className="ld-note-fine">{t('couldNotFill')} {countPhrase(lang, suggestion.shortfall.available, 'exercise')}. {t('relaxHint')}</p> : null}
-            {customMinutes > db.settings.timeMin ? <div className="ld-fitbox">
+            {draft.shortfall ? <p className="ld-note-fine">{t('couldNotFill')} {countPhrase(lang, draft.shortfall.available, 'exercise')}. {t('relaxHint')}</p> : null}
+            {/* The time asked for cannot be met at the floor of the rule: say what the
+                session really takes before the start, and do not offer a shorten that
+                cannot get there. */}
+            {!draft.fits ? <div className="ld-fitbox" data-draft-short="1">
+                <div className="ld-warn-h">{t('minDuration')} {countPhrase(lang, draft.minutes, 'minute')}</div>
+                <p className="ld-note-fine">{t('minDurationHint')}</p>
+            </div> : customMinutes > draft.budget ? <div className="ld-fitbox">
                 <div className="ld-warn-h">{t('overBudget')}</div>
                 <p className="ld-note-fine">{t('overBudgetHint')}</p>
-                <Btn size="sm" variant="primary" onClick={() => setEntries(trimToMinutes(customEntries, db.settings.timeMin))}>{t('shortenTo')} {countPhrase(lang, db.settings.timeMin, 'minute')}</Btn>
+                <Btn size="sm" variant="primary" onClick={() => db.fitDraft()}>{t('shortenTo')} {countPhrase(lang, draft.budget, 'minute')}</Btn>
             </div> : null}
             <div className="ld-row2">
                 <Btn variant="primary" size="lg" full disabled={!customEntries.length} onClick={() => startSession(customEntries, sessionName(customEntries, lang))}>{t('quickStart')}</Btn>
@@ -179,18 +178,18 @@ export function Plans({ t, lang, go, startSession, previewNext }: ShellProps) {
                         </div>;
                     })}
                 </div>
-                {prepared ? <div className="ld-hero-list">
-                    {prepared.entries.map((e) => <span key={e.exId} className="ld-hero-pill">{EX_BY_ID[e.exId]?.name[lang] || e.exId}</span>)}
+                {draft.entries.length ? <div className="ld-hero-list">
+                    {draft.entries.map((e) => <span key={e.exId} className="ld-hero-pill">{EX_BY_ID[e.exId]?.name[lang] || e.exId}</span>)}
                 </div> : null}
                 {prepared && prepared.replaced.length ? <p className="ld-note-fine">{t('swappedForEquipment')} {prepared.replaced.map((r) => `${EX_BY_ID[r.from]?.name[lang] || r.from} ← ${EX_BY_ID[r.to]?.name[lang] || r.to}`).join(' · ')}</p> : null}
                 {prepared && prepared.dropped.length ? <p className="ld-note-fine">{t('droppedForEquipment')} {prepared.dropped.map((d) => EX_BY_ID[d]?.name[lang] || d).join(' · ')}</p> : null}
-                {prepared && prepared.trimmed ? <p className="ld-note-fine">{t('shortenedToFit')}</p> : null}
+                {draft.trimmed || draft.setsReduced ? <p className="ld-note-fine">{t('shortenedToFit')}</p> : null}
                 <Btn variant="primary" size="lg" full onClick={() => { setScheduleOpen(false); startNext(); }}>{t('startNext')}</Btn>
             </> : null}
         </Sheet>
 
         <EditSession open={editOpen} onClose={() => setEditOpen(false)} entries={customEntries}
-            onApply={(next) => { setEntries(next); setEditOpen(false); }}
+            onApply={(next) => { db.editDraft(next); setEditOpen(false); }}
             onStart={(next) => { setEditOpen(false); startSession(next, sessionName(next, lang)); }} t={t} lang={lang} />
 
         <Sheet open={!!previewId} onClose={() => setPreviewId(null)} title={t('planWeek')}>

@@ -153,6 +153,44 @@ export type Session = {
 export type TemplateEntry = { exId: string; sets: number; warmup: number; reps: [number, number]; weight: number; rest: number; active: number; alt?: string };
 export type Template = { id: string; name: string; at: number; entries: TemplateEntry[] };
 
+/** The one session this device is about to run.
+ *
+ *  اليوم, خططي and «بداية سريعة» used to build their own session from the same
+ *  settings: one screen said 27 minutes, the next offered a 41-minute session for
+ *  a 20-minute budget, and the shorten button stopped at the two-exercise floor.
+ *  There is one draft now, built by one function (lib/plan.ts `nextDraft`), read
+ *  and started by every door. The inputs it was built from are its signature: when
+ *  the equipment, the level, the time, the set clock or the plan day change, the
+ *  draft is rebuilt from the new inputs, and a draft a person changed by hand is
+ *  kept until then. */
+export type PlanDraft = {
+    entries: TemplateEntry[];
+    /** The muscle groups it was built from (the picker in خططي). */
+    focus: GroupId[];
+    /** What seeded the entries: the plan day, or the muscle picker. */
+    seed: 'plan' | 'focus';
+    /** The plan day it came from, so finishing it moves the plan on. */
+    plan?: { id: string; day: number };
+    /** The settings it was built from. A draft with another signature is stale. */
+    signature: string;
+    /** What the person asked for, in minutes. */
+    budget: number;
+    /** What it takes, from `estimateMinutes`: never a second formula. */
+    minutes: number;
+    /** False when the budget cannot be met without dropping a rest or a warm-up
+     *  set. The screens then say the shortest possible time before the start. */
+    fits: boolean;
+    /** An exercise was taken out to fit the budget. */
+    trimmed: boolean;
+    /** A working set was taken out to fit the budget. */
+    setsReduced: boolean;
+    /** The equipment and the time could not fill the count the time asks for. */
+    shortfall?: { requested: number; available: number };
+    /** A person changed the list (the edit sheet, or «قصّرها»). */
+    edited?: boolean;
+    at: number;
+};
+
 export type BodyEntry = { d: string; w?: number; bf?: number };
 export type Checkin = { d: string; sleep?: number; fatigue?: number; soreness?: number };
 export type CardioEntry = { id: string; at: number; kind: string; min: number; km?: number; speed?: number; incline?: number; hr?: number; rpe?: number };
@@ -243,6 +281,10 @@ export type Snapshot = {
     checkins: Checkin[];
     cardio: CardioEntry[];
     active: Active | null;
+    /** The session this device is about to run. Part of the snapshot, so a draft a
+     *  person changed by hand is the same draft after a reload. Local to the
+     *  device: it is not in a backup and it is not synced, like the open session. */
+    planDraft?: PlanDraft | null;
     updatedAt: number;
 };
 

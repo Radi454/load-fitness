@@ -332,6 +332,8 @@ export const T: Dict = {
     overBudget: ['Longer than the time you picked', 'أطول من الوقت اللي اخترته'],
     overBudgetHint: ['The estimate counts warm-up sets and rest. Shorten it to fit, or start it as it is.', 'الحساب بيشمل مجموعات الإحماء والراحة. قصّرها عشان تظبط، أو ابدأها زي ما هي.'],
     shortenTo: ['Shorten to', 'قصّرها لـ'],
+    minDuration: ['Shortest possible', 'أقصر مدة ممكنة'],
+    minDurationHint: ['The time you picked cannot be met without dropping a rest or a warm-up set, and neither is dropped. This is the shortest session the equipment and the level give you.', 'الوقت اللي اخترته مش ممكن من غير ما نشيل الراحة أو مجموعات الإحماء، ومانشيلهمش. دي أقصر حصة ممكنة بالمعدات والمستوى اللي عندك.'],
     activeExists: ['A session is running', 'فيه حصة جارية'],
     activeExistsHint: ['Finish the session you started, or start a new one and drop the open draft.', 'كمّل الحصة اللي بدأتها، أو ابدأ حصة جديدة وتلغي المسودة المفتوحة.'],
     startFresh: ['Start a new session instead', 'ابدأ حصة جديدة بدالها'],

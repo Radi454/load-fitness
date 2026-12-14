@@ -482,7 +482,10 @@ export async function serverFoodRows(): Promise<{
 export async function outboxName(page: Page, userId: string): Promise<string> {
     const name = await page.evaluate(async (id) => {
         const all = await indexedDB.databases();
-        const candidates = all.map((d) => d.name || '').filter((n) => n.startsWith('load-') && n.endsWith(`-${id}`));
+        /* The account id is in the middle of the name, not at its end: the build's
+           storage suffix follows it (`load-local-<id>-preview` on the preview flavour),
+           and a name that must end with the id found nothing at all on a preview run. */
+        const candidates = all.map((d) => d.name || '').filter((n) => n.startsWith('load-') && n.includes(`-${id}`));
         for (const candidate of candidates) {
             const db: IDBDatabase = await new Promise((resolve, reject) => {
                 const req = indexedDB.open(candidate);

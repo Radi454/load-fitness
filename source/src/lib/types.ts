@@ -56,14 +56,99 @@ export type Settings = {
     timeMin: number;
     level: Level;
     onboarded: boolean;
+    /** Where a set's numbers start when neither the draft nor a logged set has
+     *  any: the gym's own default weight in kg and rep count. */
+    defaultWeight: number;
+    defaultReps: number;
+    /** Optional: the set timer is off by default and the fast path is the norm. */
+    measureSetTime: boolean;
+    /** Optional: keep the screen awake for the whole session, on a device that
+     *  supports the Wake Lock API. Absent means off. */
+    keepAwake?: boolean;
+    /** Optional: an alert when a rest finishes, on a device that supports
+     *  notifications. Absent means off. */
+    restAlert?: boolean;
     planId: string | null;
     planDay: number;
     planCycle: number;
 };
 
-export type SetLog = { reps: number; weight: number; rir: number; at: number; done: boolean; kind: 'warmup' | 'work' };
-export type SessionEntry = { exId: string; sets: SetLog[]; target: [number, number]; rest: number; active: number };
-export type Session = { id: string; at: number; end?: number; name: string; entries: SessionEntry[]; planId?: string; planDay?: number };
+/** One set in the log. The three timing fields are written by the measured path
+ *  and left out by the fast path, so a set that was never measured says so
+ *  instead of claiming a duration: `startedAt` and `finishedAt` are wall-clock
+ *  stamps, and `restMs` is the rest actually taken after it, up to the deadline
+ *  or the skip. */
+export type SetLog = {
+    reps: number;
+    weight: number;
+    rir: number;
+    at: number;
+    done: boolean;
+    kind: 'warmup' | 'work';
+    startedAt?: number;
+    finishedAt?: number;
+    restMs?: number;
+};
+export type SessionEntry = {
+    exId: string;
+    sets: SetLog[];
+    target: [number, number];
+    rest: number;
+    active: number;
+    /* Set when the person moved past this exercise without finishing it. The
+       sets that were done before the skip stay on the entry, so the summary can
+       tell a skipped exercise from one that was partly trained. */
+    skippedAt?: number;
+    /* The exercise this entry replaced, when it was swapped. Kept so the
+       summary and the history can say what was planned and what was done. */
+    swappedFrom?: string;
+};
+
+/* The interval session's counters (phase B). They live on the Session, not on a
+   SetLog: an interval round writes no weight and no reps, and a SetLog is the one
+   shape that does. */
+export type IntervalRounds = {
+    workSec: number;
+    restSec: number;
+    rounds: number;
+    /** A named preset, when the rounds came from one. */
+    template?: 'tabata';
+};
+
+/** One work round of an interval session, as it was actually run.
+ *
+ *  It lives on the Session and never becomes a `SetLog`: a round has no weight, no
+ *  reps and no RIR, and `SetLog` is the one shape that carries them. `restMs` is
+ *  the rest actually taken after this round, up to its deadline or the skip. */
+export type IntervalRound = {
+    n: number;
+    startedAt: number;
+    finishedAt: number;
+    restMs?: number;
+    /** The round ended before its own deadline: «تخطّي» or «إنهاء». */
+    skipped?: boolean;
+};
+
+export type Session = {
+    id: string;
+    at: number;
+    end?: number;
+    name: string;
+    entries: SessionEntry[];
+    planId?: string;
+    planDay?: number;
+    /* 'weights' is the default and the only mode an older snapshot can be in.
+       An interval session keeps one entry with no sets, so the snapshot rule that
+       drops an open session with no entries never sees an empty session. */
+    mode?: 'weights' | 'interval';
+    rounds?: IntervalRounds;
+    /* The rounds of an interval session, as they were run. The weights lane reads
+       `entries[].sets` and this lane reads this: one session is one or the other,
+       never both. */
+    intervalLog?: IntervalRound[];
+    /* What «اختصر الحصة» took out of the plan that had not started yet. */
+    shortened?: { sets: number; entries: number };
+};
 
 export type TemplateEntry = { exId: string; sets: number; warmup: number; reps: [number, number]; weight: number; rest: number; active: number; alt?: string };
 export type Template = { id: string; name: string; at: number; entries: TemplateEntry[] };
@@ -72,15 +157,71 @@ export type BodyEntry = { d: string; w?: number; bf?: number };
 export type Checkin = { d: string; sleep?: number; fatigue?: number; soreness?: number };
 export type CardioEntry = { id: string; at: number; kind: string; min: number; km?: number; speed?: number; incline?: number; hr?: number; rpe?: number };
 
-export type Phase = 'work' | 'rest' | 'ready';
+/* `confirm` is the step between finishing a set and recording it: the set's
+   duration is fixed, the rest is already running, and the person can still
+   change the weight, the reps or the rest before it is written. */
+export type Phase = 'work' | 'rest' | 'ready' | 'confirm';
+
+/** What the person has chosen for the set they are on but have not saved yet.
+ *  `source` says where the numbers came from, so the screen can show «آخر مرة»
+ *  or «الإعدادات» next to them and stop guessing. */
+export type SetDraft = {
+    weight: number;
+    reps: number;
+    rir: number;
+    bodyweight: boolean;
+    source: 'draft' | 'lastSet' | 'lastSession' | 'settings';
+};
+
 export type Active = {
     session: Session;
     ex: number;
     set: number;
     phase: Phase;
+    /* The rest deadline, in wall-clock milliseconds. Null outside a rest. */
     endsAt: number | null;
     pausedLeft: number | null;
     startedAt: number;
+    /* The measured set: when it started and when «خلصت المجموعة» was pressed.
+       Null in the fast path, which is what makes a set «غير مقاس». */
+    setStartedAt?: number | null;
+    setFinishedAt?: number | null;
+    /* When the set's clock was paused, if it is paused now. Stored, not kept in the
+       component: a paused clock that keeps counting after a reopen is a lie about
+       the set's duration. */
+    setPausedAt?: number | null;
+    /* When the rest that is running now began, and which set it belongs to. The
+       exercise index is part of it: the rest after the last set of an exercise
+       belongs to that exercise's set, not to the first set of the next one. */
+    restStartedAt?: number | null;
+    restingEx?: number | null;
+    restingSet?: number | null;
+    /* The current set's unsaved choice. Survives a lock, a reload and a move
+       between screens, because it is part of the snapshot. */
+    draft?: SetDraft | null;
+    /* The deadline of a timed set (a hold, a carry, a time-based movement), in
+       wall-clock milliseconds. Null on a rep set, which counts up from
+       `setStartedAt` and has no end. */
+    setEndsAt?: number | null;
+    /* How long the rest that is running was prescribed for, in milliseconds. The
+       deadline is what the countdown reads; this is what the ring is drawn
+       against, and it follows «+30» and an edited rest. */
+    restTotalMs?: number | null;
+    /* Set when the person opened the summary and has not closed it or finished
+       the session. The fourth stage of the session, and a fact in the state: a
+       reload lands back on the summary, not on a set nobody is doing. */
+    summaryAt?: number | null;
+    /* The interval session's round, 1-based: the one in front of the person, or the
+       one that is running. `endsAt` carries the running phase's deadline, so a
+       round is never counted by a timer in a component. */
+    round?: number;
+    /* Set while the focus screen is open. A fact in the state, so a reload comes
+       back to the screen the person was on rather than to the session screen, and
+       the shell can step out of the way of a screen that owns the whole phone. */
+    focusAt?: number | null;
+    /* What «اختصر الحصة» removed from the sets that had not started. Carried into
+       the closed Session so the history can say the plan was shortened. */
+    shortened?: { sets: number; entries: number } | null;
 };
 
 export type ProgramDay = { id: string; name: { en: string; ar: string }; entries: TemplateEntry[] };
@@ -132,10 +273,16 @@ export const MUSCLE_LABEL: Record<string, { en: string; ar: string }> = {
     conditioning: { en: 'Conditioning', ar: 'اللياقة' },
 };
 
+/* Nutrition settings the shell owns: the optional calorie goal and whether the
+   card shows on Today. Shape is the shared contract in
+   features/nutrition/contracts/backup.ts, so a restore carries them. */
+export type { NutritionSettings } from '../features/nutrition/contracts/backup';
 export const DEFAULT_SETTINGS: Settings = {
     lang: 'en', theme: 'system', unit: 'kg', defaultRest: 120, activeSet: 40,
     sound: true, vibrate: true, barStep: 2.5,
     equipment: ['barbell', 'dumbbell', 'bench', 'machine', 'cable', 'pullup-bar', 'kettlebell', 'band', 'bodyweight'],
     place: 'gym', timeMin: 45, level: 'beginner', onboarded: false,
+    defaultWeight: 20, defaultReps: 10, measureSetTime: false,
+    keepAwake: false, restAlert: false,
     planId: null, planDay: 0, planCycle: 1,
 };

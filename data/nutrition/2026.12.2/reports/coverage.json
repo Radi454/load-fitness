@@ -1,0 +1,35 @@
+{
+  "releaseId": "2026.12.2",
+  "sampleSize": 100,
+  "top5Hits": 95,
+  "top5HitRate": 0.95,
+  "anyHits": 95,
+  "anyHitRate": 0.95,
+  "missing": [
+    {
+      "query": "جبنة رومي",
+      "expected": [],
+      "got": []
+    },
+    {
+      "query": "لبن رايب",
+      "expected": [],
+      "got": []
+    },
+    {
+      "query": "سحلب",
+      "expected": [],
+      "got": []
+    },
+    {
+      "query": "فسيخ",
+      "expected": [],
+      "got": []
+    },
+    {
+      "query": "كنافة",
+      "expected": [],
+      "got": []
+    }
+  ]
+}

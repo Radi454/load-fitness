@@ -1,0 +1,3 @@
+/* The interval screen is the focus screen with a countdown, so it borrows every
+   `.lf-*` rule and adds only what the countdown alone needs. */
+.lf-screen[data-mode=interval] .lf-main { justify-content: safe center; }

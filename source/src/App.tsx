@@ -2,14 +2,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { makeT } from './i18n';
 import { StoreProvider, useDB } from './lib/store';
 import { Btn, Sheet } from './ui';
-import { EXERCISES, EX_BY_ID } from './data/exercises';
-import { metaOf, needsMet } from './data/extra';
-import { estimateMinutes, prepareDay, trimToMinutes } from './lib/plan';
+import { EX_BY_ID } from './data/exercises';
+import { prepareDay } from './lib/plan';
 import { PROGRAM_BY_ID } from './data/programs';
 import { uid } from './lib/logic';
-import { sampleData } from './lib/sample';
 import { applyDevParams, devSkipsOnboarding, installDevHooks } from './lib/devtools';
-import type { Active, Lang, Session, SessionEntry, SetLog, Settings, TemplateEntry, ThemeMode } from './lib/types';
+import { applyOfflineUpdate, retryStaleShell, useOfflineUpdate } from './lib/sw/client';
+import type { Active, Lang, Session, SessionEntry, SetLog, TemplateEntry } from './lib/types';
 import { Today } from './screens/Today';
 import { Plans } from './screens/Plans';
 import { Library } from './screens/Library';
@@ -19,17 +18,24 @@ import { SettingsScreen } from './screens/Settings';
 import { FirstRun } from './screens/FirstRun';
 import { Build } from './screens/Build';
 import { Cardio } from './screens/Cardio';
+import { NutritionScreen } from './screens/Nutrition';
+import { Overview, type ReviewWorkout } from './screens/Overview';
+import { NUTRITION } from './lib/features';
+import mark from './assets/brand/mark.png';
 
 export type T = (key: string) => string;
 export type Go = (tab: string) => void;
 
+/* Four destinations, in the order the reference sets them: اليوم، خططي،
+   التغذية، التقدّم. The exercise library is a place you go from خططي, not a
+   fifth destination competing for the same thumb; its route still answers. */
 const TABS = [
     { id: 'today', key: 'tabToday', icon: 'today' },
     { id: 'plans', key: 'tabPlans', icon: 'plans' },
-    { id: 'library', key: 'tabLibrary', icon: 'library' },
+    ...(NUTRITION ? [{ id: 'nutrition', key: 'tabNutrition', icon: 'nutrition' }] : []),
     { id: 'progress', key: 'tabProgress', icon: 'progress' },
 ];
-const VALID = ['today', 'plans', 'library', 'build', 'cardio', 'progress', 'settings', 'session'];
+const VALID = ['today', 'plans', 'library', 'build', 'cardio', 'progress', 'settings', 'session', ...(NUTRITION ? ['nutrition'] : [])];
 
 function initialTab(): string {
     try {
@@ -41,12 +47,13 @@ function initialTab(): string {
     return 'today';
 }
 
-export type ShellProps = { t: T; lang: Lang; go: Go; startSession: (entries: TemplateEntry[], name: string, plan?: { id: string; day: number }) => void; previewNext?: () => void };
+export type ShellProps = { t: T; lang: Lang; go: Go; startSession: (entries: TemplateEntry[], name: string, plan?: { id: string; day: number }) => void; previewNext?: () => void; reviewWorkout?: (entries: TemplateEntry[], name: string, plan?: { id: string; day: number }) => void };
 
 const ST = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
 
 function TabIcon({ name }: { name: string }) {
     const paths: Record<string, React.ReactNode> = {
+        back: <><path d="M14.5 5.5L8 12l6.5 6.5" {...ST} /></>,
         today: <><circle cx="12" cy="12" r="3.6" {...ST} /><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.9 1.9M16.8 16.8l1.9 1.9M18.7 5.3l-1.9 1.9M7.2 16.8l-1.9 1.9" {...ST} /></>,
         plans: <><path d="M6 4.5h7.5L18 9v10.5H6z" {...ST} /><path d="M9 12.5h6M9 16h4" {...ST} /></>,
         library: <><path d="M4 6.5h16M4 12h16M4 17.5h9" {...ST} /></>,
@@ -54,19 +61,19 @@ function TabIcon({ name }: { name: string }) {
         cardio: <><path d="M2.8 12h3.6l2.1-4.4 3.1 8.8 2.1-4.4h6" {...ST} /></>,
         progress: <><path d="M5.5 19.5v-7M12 19.5v-13M18.5 19.5v-9" {...ST} /></>,
         settings: <><path d="M4 8.5h9M17 8.5h3M4 15.5h3M11 15.5h9" {...ST} /><circle cx="15" cy="8.5" r="2" {...ST} /><circle cx="9" cy="15.5" r="2" {...ST} /></>,
+        nutrition: <><path d="M7 3.5v7a2 2 0 004 0v-7M9 10.5v10" {...ST} /><path d="M16.5 3.5c-1.6 2.2-2.2 3.9-2.2 5.6 0 1.6.9 2.6 2.2 2.6V20.5" {...ST} /></>,
     };
     return <span className="ld-tab-i"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">{paths[name]}</svg></span>;
 }
 
+/* The one place the app's mark is drawn, and the only place it is placed. The approved
+   file is cropped to the face and its frame with the wordmark left out: the name is text
+   in the header right here, so a wordmark inside the image would print it twice. The
+   favicons and site.webmanifest's icons are the same crop at launcher sizes, made by
+   scripts/brand-icons.py. Nothing else in the app draws a mark. */
 function Logo() {
     return <span className="ld-logo" aria-hidden="true">
-        <svg viewBox="0 0 32 32" width="30" height="30" fill="currentColor">
-            <rect x="2.4" y="11.6" width="3.6" height="8.8" rx="1.5" />
-            <rect x="7.8" y="7.4" width="4.6" height="17.2" rx="1.9" />
-            <rect x="19.6" y="7.4" width="4.6" height="17.2" rx="1.9" />
-            <rect x="26" y="11.6" width="3.6" height="8.8" rx="1.5" />
-            <rect x="14.2" y="14.7" width="3.6" height="2.6" rx="1" />
-        </svg>
+        <img src={mark} alt="" width={34} height={34} decoding="async" />
     </span>;
 }
 
@@ -77,6 +84,8 @@ function Shell() {
     const [tab, setTab] = useState(initialTab);
     const [sessionFrom, setSessionFrom] = useState('today');
     const [askSetup, setAskSetup] = useState(false);
+    /* 'ready' once a new build has installed and is waiting for a tap. */
+    const offlineUpdate = useOfflineUpdate();
 
     const go: Go = (next) => {
         if (next === 'session') setSessionFrom(tab === 'session' ? 'today' : tab);
@@ -129,6 +138,9 @@ function Shell() {
     // a deliberate fresh start goes through this sheet first.
     const [pendingStart, setPendingStart] = useState<null | { entries: TemplateEntry[]; name: string; plan?: { id: string; day: number } }>(null);
     const [showNext, setShowNext] = useState(false);
+    /* The workout being reviewed before it starts. It is not a session yet: the
+       overview reads it, and its Start button is what calls startSession. */
+    const [review, setReview] = useState<ReviewWorkout | null>(null);
     const startSession = (entries: TemplateEntry[], name: string, plan?: { id: string; day: number }) => {
         if (db.active) {
             setPendingStart({ entries, name, plan });
@@ -138,7 +150,9 @@ function Shell() {
         beginSession(entries, name, plan);
     };
 
-    const beginSession = (entries: TemplateEntry[], name: string, plan?: { id: string; day: number }) => {
+    /* Writes the session to the device before the screen that shows it, so a
+       session started and closed again within the debounce window is not lost. */
+    const beginSession = async (entries: TemplateEntry[], name: string, plan?: { id: string; day: number }) => {
         const built: SessionEntry[] = entries.map((e) => {
             const ex = EX_BY_ID[e.exId];
             const sets: SetLog[] = [];
@@ -158,7 +172,11 @@ function Shell() {
         });
         const session: Session = { id: uid('s'), at: Date.now(), name, entries: built, planId: plan?.id, planDay: plan?.day };
         const active: Active = { session, ex: 0, set: 0, phase: 'ready', endsAt: null, pausedLeft: null, startedAt: Date.now() };
-        db.setActive(active);
+        /* The screen follows the write, never the intent. A start the device refused
+           leaves nothing to show: navigating would open a session that a reopen does
+           not have, and the person would log sets into a session that is not on disk.
+           They stay where they are, with the notice saying the start did not save. */
+        if (!(await db.setActive(active))) return;
         go('session');
     };
 
@@ -189,28 +207,43 @@ function Shell() {
         return { title: plan.days[dayIndex].name[lang], sub, prep };
     }, [db.settings.planId, db.settings.planDay, db.settings.equipment, db.settings.level, db.settings.timeMin, db.active, lang, t]);
 
-    const props: ShellProps = { t, lang, go, startSession, previewNext: nextPreview ? () => setShowNext(true) : undefined };
-    const storageLabel = db.backend === 'device' ? t('storageDevice') : db.backend === 'preview' ? t('storagePreview') : t('storageChecking');
-    const storeOk = db.backend === 'device';
+    const props: ShellProps = { t, lang, go, startSession, reviewWorkout: (entries, name, plan) => { setReview({ entries, name, plan }); go('overview'); }, previewNext: nextPreview ? () => setShowNext(true) : undefined };
+
+    /* The focus screen owns the whole phone while it is open: the shell's header
+       would put a second title and a second way back over a screen that already
+       has both, and a thumb on the way out of a set does not need a tab bar. It is
+       read from the session itself, so a reload lands on the same screen with the
+       same shell around it. */
+    const focusScreen = tab === 'session' && !!(db.active && db.active.focusAt);
 
     return <div className="ld-app" dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang}>
-        <header className="ld-mast">
+        {focusScreen ? null : <header className="ld-mast">
             <div className="ld-mast-id">
                 <Logo />
+                {/* The name, and under it the one line that says what the app is
+                    for. It lives here and nowhere else: a tagline on every screen is
+                    noise, and the masthead is the one place every screen shares. */}
                 <span className="ld-mast-txt">
                     <span className="ld-mark">{t('appName')}</span>
                     <span className="ld-brand-sub">{t('tagline')}</span>
                 </span>
             </div>
-            <span className={`ld-store${storeOk ? ' is-ok' : ' is-off'}`} title={storageLabel}>
-                <span className="ld-store-dot" aria-hidden="true" />
-                <span className="ld-store-t">{storeOk ? t('storage') : storageLabel}</span>
-            </span>
+            {/* A session replaces the way in with the way back. Where the device
+                stores its data is a setting, and it lives in Settings with the
+                other per-device facts instead of over every screen. */}
+            {tab === 'session' ? <button type="button" className="ld-mast-back" onClick={() => go(sessionFrom)}>
+                <TabIcon name="back" />
+                <span className="ld-mast-back-l">{t('back')}</span>
+            </button> : null}
             <button type="button" className="ld-mast-settings" aria-label={t('tabSettings')} title={t('tabSettings')} onClick={() => go('settings')}>
                 <TabIcon name="settings" />
             </button>
-        </header>
-        <nav className="ld-tabs ld-bottomnav" aria-label="sections">
+        </header>}
+        {/* A session is a place, not a destination: the bar would let a thumb
+            wander out of a workout in progress, so it steps aside until the
+            session is closed and the header carries the way back. */}
+        {tab === 'session' ? null : <nav className="ld-tabs ld-bottomnav" aria-label="sections"
+            style={{ gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))` }}>
             {TABS.map((x) => {
                 const current = tab === x.id || (tab === 'session' && sessionFrom === x.id);
                 return <button key={x.id} type="button" onClick={() => go(x.id)} aria-current={current ? 'true' : 'false'}
@@ -219,7 +252,32 @@ function Shell() {
                     <span className="ld-tab-l">{t(x.key)}</span>
                 </button>;
             })}
-        </nav>
+        </nav>}
+        {/* The network was slow or the host was not answering, so this page came
+            out of the cache. Say it, and keep asking for the real one. */}
+        {offlineUpdate === 'stale' ? <div className="ld-banner ld-update" role="status">
+            <div>{t('shellSaved')}</div>
+            <Btn size="sm" onClick={retryStaleShell}>{t('shellCheckNow')}</Btn>
+        </div> : null}
+        {/* A new build is installed and waiting: the running one keeps working
+            until the user taps, so a session in progress is never interrupted. */}
+        {offlineUpdate === 'ready' ? <div className="ld-banner ld-update" role="status">
+            <div>{t('updateReady')}</div>
+            <Btn size="sm" variant="primary" onClick={applyOfflineUpdate}>{t('updateNow')}</Btn>
+        </div> : null}
+        {/* One notice, on every screen: a refused set is reported where the user
+            is, not only on the screen that happened to start the write. */}
+        {db.writeError && (db.writeError !== 'close' || db.active) ? <div className="ld-banner" role="alert">
+            <div>{db.writeError === 'set'
+                ? (db.active ? t('saveFailed') : t('setLost'))
+                : db.writeError === 'close' ? t('closeFailed')
+                : db.writeError === 'start' ? t('startFailed') : t('writeFailed')}</div>
+            {/* A refused set is recorded with Log set, not retried from here. */}
+            {db.writeError === 'save' ? <Btn size="sm" onClick={db.retryWrite}>{t('retry')}</Btn> : null}
+            {/* The sign-out was refused because something is not saved yet. Retry
+                saves it; this loses it on purpose, after being told. */}
+            {db.signOutBlocked ? <Btn size="sm" onClick={() => { void db.signOutAnyway(); }}>{t('syncSignOutAnyway')}</Btn> : null}
+        </div> : null}
         <main className="ld-main">
             {tab === 'today' && askSetup ? <FirstRun open onClose={() => setAskSetup(false)} t={t} lang={lang} /> : null}
             {tab === 'today' ? <Today {...props} /> : null}
@@ -230,8 +288,15 @@ function Shell() {
             {tab === 'progress' ? <Progress {...props} /> : null}
             {tab === 'settings' ? <SettingsScreen {...props} onBack={() => go('today')} /> : null}
             {tab === 'session' ? <SessionScreen {...props} /> : null}
+            {/* A reviewed workout is not a session: the overview reads it, and a
+                reload with #overview falls back to Today rather than an empty screen. */}
+            {tab === 'overview' ? (review
+                ? <Overview t={t} lang={lang} workout={review} onBack={() => go('build')}
+                    onStart={() => { const r = review; setReview(null); startSession(r.entries, r.name, r.plan); }} />
+                : <Today {...props} />) : null}
+            {NUTRITION && tab === 'nutrition' ? <NutritionScreen lang={lang} go={go} /> : null}
         </main>
-        <div className="ld-navspace" aria-hidden="true" />
+        {tab === 'session' ? null : <div className="ld-navspace" aria-hidden="true" />}
         <Sheet open={showNext} onClose={() => setShowNext(false)} title={nextPreview ? nextPreview.title : t('nextPreview')} subtitle={nextPreview ? nextPreview.sub : undefined}>
             {nextPreview ? <>
                 <div className="ld-sheet-body">

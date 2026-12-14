@@ -1,0 +1,18 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const p = await b.newPage({ viewport: { width: 390, height: 844 } });
+await p.goto('http://127.0.0.1:8090/?dev=1&seed=1&onboarded=1&lang=en&tab=build#build', { waitUntil: 'networkidle' });
+await p.waitForTimeout(400);
+await p.getByRole('button', { name: /Auto-pick/ }).first().click();
+await p.waitForTimeout(200);
+const buildLine = await p.locator('.ld-card-h').first().innerText();
+await p.getByRole('button', { name: /Review workout/ }).first().click();
+await p.waitForTimeout(400);
+const timeChip = await p.locator('.gx-time').innerText();
+const meta = await p.locator('.gx-meta').innerText();
+console.log('BUILD CARD:', buildLine);
+console.log('OVERVIEW TIME:', timeChip);
+console.log('OVERVIEW META:', meta);
+const nav = await p.locator('.ld-bottomnav').evaluate((el) => el.outerHTML.replace(/></g, '>\n<'));
+console.log('NAV HTML:\n' + nav.slice(0, 1600));
+await b.close();

@@ -1,0 +1,24 @@
+{
+  "releaseId": "test.1",
+  "foods": {
+    "eg-bamia": {
+      "foodId": "eg-bamia",
+      "revision": 1,
+      "name": {
+        "en": "Okra stew with beef",
+        "ar": "بامية باللحمة"
+      },
+      "basis": "per_100_g",
+      "nutrients": {
+        "energy_kcal": 150,
+        "protein_g": 7,
+        "carb_g": 18,
+        "fat_g": 6
+      },
+      "source": {
+        "provider": "fixture",
+        "license": "CC0-1.0"
+      }
+    }
+  }
+}

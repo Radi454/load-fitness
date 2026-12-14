@@ -1,0 +1,256 @@
+/* Gym mode: the in-progress workout screen, Glacier Blue.
+ *
+ * One @import in style.css brings it in (see README.md). Everything is prefixed
+ * gb-gym- / gb- so it cannot collide with the rest of the app, and every colour
+ * comes from the token layer: Ice, Glacier, Sky, Electric, Aqua, Navy. */
+
+/* ---- the card and its head ---- */
+.gb-gym { gap: 14px; padding: 14px 14px 18px; flex: 1 1 auto; min-height: calc(100vh - 252px); min-height: calc(100dvh - 252px); }
+/* A session is the one screen whose card owns the viewport: the primary press
+   sits at the bottom of the thumb, so the card has to reach it instead of
+   stopping short and leaving a hole. */
+.ld-main:has(.gb-gym) { flex: 1 1 auto; }
+/* A rest is short and centred: the ring, the next set and the two presses sit
+   together instead of being pushed apart by a card that fills the screen. */
+/* A rest keeps the card the height of the screen and centres its content, so the
+   ring, the next set and the presses sit together with no dead band under them. */
+.gb-gym.is-rest { flex: 1 1 auto; min-height: calc(100vh - 252px); min-height: calc(100dvh - 252px); justify-content: center; }
+.gb-gym.is-rest { gap: 10px; }
+.gb-gym.is-rest .gb-ring { width: 186px; height: 186px; margin-bottom: 0; }
+.gb-gym.is-rest .gb-ring-v { font-size: 40px; }
+/* The confirmation takes height out of the screen, so a rest card gives it back
+   rather than pushing its own numbers under the fixed bar. */
+
+.gb-gym-head { display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; align-items: center; gap: 8px; }
+.gb-gym-icon {
+    width: 40px; height: 40px; border-radius: 13px; border: 1px solid var(--ld-line);
+    background: var(--ld-surface); color: var(--ld-ink-2); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: inherit; font-size: 17px; line-height: 1; padding: 0;
+}
+.gb-gym-icon:active { transform: scale(.97); }
+.gb-gym-titles { text-align: center; min-width: 0; }
+.gb-gym-name {
+    margin: 0; font-family: var(--ds-font-display); font-size: 25px; font-weight: 700;
+    letter-spacing: -.02em; line-height: 1.15; color: var(--ld-ink);
+    overflow-wrap: anywhere;
+}
+.gb-gym-set { margin-top: 3px; font-size: 13.5px; color: var(--ld-ink-3); font-variant-numeric: tabular-nums; }
+
+/* ---- the one image ---- */
+.gb-gym-art {
+    border-radius: 18px; overflow: hidden; padding: 8px; flex: 1 1 auto; min-height: 176px;
+    background: linear-gradient(180deg, #EDF5FF 0%, var(--gb-glacier) 100%);
+    display: flex; align-items: center; justify-content: center;
+}
+.gb-gym-art > * { width: 100%; }
+
+/* ---- the set's own clock ---- */
+.gb-gym-clock { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.gb-gym-time {
+    font-family: var(--ds-font-display); font-size: 66px; font-weight: 700; line-height: 1;
+    letter-spacing: -.045em; font-variant-numeric: tabular-nums; color: var(--ld-ink);
+}
+.gb-gym-caption { font-size: 12.5px; color: var(--ld-ink-3); }
+.gb-gym-pause {
+    margin-top: 4px; border: 1px solid var(--ld-line); background: var(--ld-surface-2);
+    color: var(--ld-ink-2); font-family: inherit; font-size: 12px; font-weight: 600;
+    cursor: pointer; min-height: 30px; padding: 4px 12px; border-radius: 999px;
+}
+.gb-gym-note { margin: 0; font-size: 12px; color: var(--ld-ink-3); text-align: center; }
+
+/* ---- the two numbers, as dropdowns ---- */
+.gb-gym-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gb-gym-dd {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    min-height: 58px; padding: 0 14px; cursor: pointer; font-family: inherit;
+    background: var(--ld-surface); border: 1px solid var(--ld-line-2); border-radius: 14px;
+    color: var(--ld-ink); font-size: 17px; font-weight: 600;
+}
+.gb-gym-dd:active { transform: scale(.99); }
+.gb-gym-dd:disabled { opacity: .6; cursor: default; }
+.gb-gym-dd-v { display: inline-flex; align-items: baseline; gap: 4px; font-variant-numeric: tabular-nums; }
+.gb-gym-dd-u { font-size: 12px; font-weight: 600; color: var(--ld-ink-3); }
+.gb-chev { color: var(--ld-ink-3); font-size: 14px; line-height: 1; }
+
+/* ---- last time, one line, one tap ---- */
+.gb-gym-last {
+    width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px;
+    border: 0; border-radius: 12px; padding: 10px 12px; min-height: 42px; cursor: pointer;
+    background: var(--ld-accent-soft); color: var(--ld-accent-ink);
+    font-family: inherit; font-size: 13px; font-weight: 600; text-align: center;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.gb-gym-last b { font-variant-numeric: tabular-nums; }
+.gb-gym-last.is-empty { background: var(--ld-surface-2); color: var(--ld-ink-3); font-weight: 500; cursor: default; }
+
+/* ---- the rest: a ring, the next set, and two presses ---- */
+.gb-ring { position: relative; width: 240px; height: 240px; margin: 2px auto 0; }
+.gb-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); display: block; }
+.gb-ring-track { fill: none; stroke: var(--gb-glacier); stroke-width: 15; }
+.gb-ring-fill {
+    fill: none; stroke: var(--gb-electric); stroke-width: 15; stroke-linecap: round;
+    transition: stroke-dashoffset .4s linear;
+}
+.gb-ring-v {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-family: var(--ds-font-display); font-size: 52px; font-weight: 700; letter-spacing: -.035em;
+    font-variant-numeric: tabular-nums; color: var(--ld-ink);
+}
+.gb-next {
+    width: 100%; background: var(--ld-surface-3); border-radius: 16px; padding: 13px 14px;
+    display: flex; flex-direction: column; gap: 4px; text-align: center;
+}
+.gb-next-k { font-size: 13.5px; font-weight: 700; color: var(--ld-ink); }
+.gb-next-v { font-size: 13px; color: var(--ld-ink-2); font-variant-numeric: tabular-nums; }
+.gb-rest-more {
+    border: 0; background: none; color: var(--ld-ink-3); font-family: inherit;
+    font-size: 12.5px; text-decoration: underline; cursor: pointer; min-height: 32px; padding: 2px 8px;
+}
+
+/* ---- the one action, fixed in thumb reach ---- */
+.gb-gym-space { height: 88px; flex: 0 0 auto; }
+.gb-gym-bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 31;
+    max-width: 620px; margin: 0 auto;
+    display: flex; gap: 10px; align-items: stretch;
+    padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(to top, var(--ld-bg) 66%, rgba(244, 248, 252, 0));
+}
+[data-ld-theme=dark] .gb-gym-bar { background: linear-gradient(to top, var(--ld-bg) 66%, rgba(10, 17, 32, 0)); }
+/* A shell that still draws the four destinations during a session puts them over
+   the bottom edge, so the bar sits on top of them instead of under them. A shell
+   that hides the navigation for a session (the UI lane's) has no such element and
+   the bar returns to the edge on its own. */
+.ld-app:has(.ld-bottomnav) .gb-gym-bar { bottom: calc(62px + env(safe-area-inset-bottom, 0px)); }
+.gb-gym-primary {
+    flex: 1 1 auto; min-height: 58px; border: 0; border-radius: 17px; cursor: pointer;
+    color: var(--ld-on-accent); background: var(--ld-grad-primary);
+    font-family: inherit; font-size: 17.5px; font-weight: 700; letter-spacing: -.01em;
+    box-shadow: 0 10px 26px rgba(8, 123, 255, .3), inset 0 1px 0 rgba(255, 255, 255, .28);
+}
+.gb-gym-primary:active { transform: scale(.99); }
+.gb-gym-primary:disabled { opacity: .55; cursor: default; box-shadow: none; }
+.gb-gym-ghost {
+    flex: 0 0 auto; min-width: 92px; min-height: 58px; cursor: pointer; font-family: inherit;
+    border: 1px solid var(--ld-line-2); background: var(--ld-surface); color: var(--ld-accent-ink);
+    border-radius: 17px; font-size: 15px; font-weight: 700;
+}
+.gb-gym-ghost:active { transform: scale(.99); }
+
+/* ---- the confirmation, with its own undo ---- */
+.gb-gym-toast {
+    /* In the flow, above the card: a confirmation must not cover the pickers. */
+    position: static; width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 10px 14px; border-radius: 14px; background: var(--ld-good-soft); color: #0B7A54;
+    font-size: 13px; font-weight: 600; box-shadow: 0 8px 22px rgba(14, 159, 110, .18);
+}
+.gb-gym-toast p { margin: 0; }
+.gb-gym-sep { color: var(--ld-ink-3); }
+.gb-gym-undo {
+    border: 0; background: none; color: var(--ld-accent-ink); font-family: inherit;
+    font-size: 13px; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 4px; min-height: 28px;
+}
+
+/* ---- the ⋯ menu ---- */
+.gb-menu-row {
+    width: 100%; text-align: start; border: 1px solid var(--ld-line); background: var(--ld-surface);
+    color: var(--ld-ink); border-radius: 14px; padding: 14px; min-height: 54px; cursor: pointer;
+    font-family: inherit; font-size: 15px; font-weight: 600;
+}
+.gb-menu-row.is-strong { border-color: var(--ld-line-2); color: var(--ld-accent-ink); background: var(--ld-accent-soft); }
+
+/* ---- ⓘ: how to do it ---- */
+.gb-info-art {
+    border-radius: 16px; padding: 10px; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(180deg, #EDF5FF 0%, var(--gb-glacier) 100%);
+}
+.gb-info-credit { margin: 0; font-size: 11px; color: var(--ld-ink-3); text-align: center; }
+.gb-info-kv {
+    display: flex; flex-direction: column; gap: 3px; background: var(--ld-surface-2);
+    border-radius: 13px; padding: 11px 13px;
+}
+.gb-info-kv span { font-size: 11px; letter-spacing: .04em; color: var(--ld-ink-3); }
+.gb-info-kv b { font-size: 13.5px; font-weight: 600; }
+.gb-info-h { margin: 2px 0 0; font-family: var(--ds-font-display); font-size: 15px; font-weight: 700; }
+.gb-info-list { margin: 0; padding-inline-start: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; color: var(--ld-ink-2); }
+.gb-info-list.is-warn { color: var(--ld-ink-2); }
+
+/* ---- the summary ---- */
+.gb-sum { display: flex; flex-direction: column; gap: 12px; }
+.gb-sum-main { background: var(--ld-accent-soft); border-radius: 16px; padding: 14px; text-align: center; }
+.gb-sum-k { font-size: 11.5px; color: var(--ld-ink-3); }
+.gb-sum-v { font-family: var(--ds-font-display); font-size: 34px; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.gb-sum-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.gb-sum-actions { display: flex; gap: 8px; }
+.gb-sum-actions > * { flex: 1; }
+.gb-sum-discard {
+    align-self: center; border: 0; background: none; color: var(--ld-danger);
+    font-family: inherit; font-size: 13px; font-weight: 600; text-decoration: underline;
+    cursor: pointer; min-height: 34px; padding: 4px 10px;
+}
+.gb-sum-row > div { background: var(--ld-surface-2); border-radius: 13px; padding: 10px 8px; text-align: center; }
+.gb-sum-n { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.gb-sum-record { border: 1px solid var(--ld-line); border-radius: 14px; padding: 11px 13px; display: flex; flex-direction: column; gap: 4px; }
+.gb-sum-record.is-on { border-color: var(--ld-line-2); background: var(--ld-accent-soft); }
+.gb-sum-record-l { font-size: 13px; color: var(--ld-ink-2); }
+.gb-sum-record.is-on .gb-sum-record-l b { color: var(--ld-ink); }
+
+/* ---- the pickers (unchanged shapes, Glacier colours come from the tokens) ---- */
+.ld-gm-gridlabel { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--ld-ink-3); }
+[dir=rtl] .ld-gm-gridlabel { letter-spacing: 0; font-size: 11px; text-transform: none; }
+.ld-gm-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.ld-gm-num {
+    min-height: 48px; border: 1px solid var(--ld-line); background: var(--ld-surface-2);
+    color: var(--ld-ink); border-radius: 12px; font-family: inherit; font-size: 15px; font-weight: 600;
+    font-variant-numeric: tabular-nums; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+}
+.ld-gm-num.is-on { background: var(--ld-accent); border-color: var(--ld-accent); color: var(--ld-on-accent); }
+.ld-gm-num-u { font-size: 10px; font-weight: 500; opacity: .7; margin-inline-start: 3px; }
+.ld-gm-custom { display: flex; flex-direction: column; gap: 6px; }
+.ld-gm-custom-l {
+    font-size: 11.5px; color: var(--ld-ink-2); background: none; border: 0; padding: 0;
+    font-family: inherit; text-align: start; cursor: pointer; min-height: 24px;
+}
+.ld-gm-custom-row { display: flex; flex-direction: row; gap: 8px; align-items: center; }
+.ld-gm-custom-in { flex: 1; min-width: 0; text-align: center; font-variant-numeric: tabular-nums; }
+.ld-gm-bad { margin: 0; font-size: 12px; color: var(--ld-danger); }
+.ld-gm-bw {
+    display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: start;
+    border: 1px solid var(--ld-line); background: var(--ld-surface-2); color: var(--ld-ink);
+    border-radius: 13px; padding: 11px 13px; min-height: 52px; cursor: pointer; font-family: inherit;
+}
+.ld-gm-bw.is-on { border-color: var(--ld-accent); background: var(--ld-accent-soft); }
+.ld-gm-bw-t { font-size: 14px; font-weight: 600; }
+.ld-gm-bw-s { font-size: 11.5px; color: var(--ld-ink-3); }
+
+/* ---- settings: the numbers a set starts from ---- */
+.ld-gm-defaults { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ld-gm-pick {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    min-height: 78px; padding: 10px 8px; cursor: pointer; font-family: inherit; color: var(--ld-ink);
+    background: var(--ld-surface-2); border: 1px solid var(--ld-line); border-radius: 16px;
+}
+.ld-gm-pick:active { transform: scale(.99); }
+.ld-gm-pick-k { font-size: 11px; color: var(--ld-ink-3); letter-spacing: .04em; }
+[dir=rtl] .ld-gm-pick-k { letter-spacing: 0; font-size: 11.5px; }
+.ld-gm-pick-v {
+    font-family: var(--ds-font-display); font-size: 27px; font-weight: 700; line-height: 1.05;
+    letter-spacing: -.02em; font-variant-numeric: tabular-nums; display: inline-flex; align-items: baseline; gap: 3px;
+}
+.ld-gm-pick-u { font-size: 12px; font-weight: 600; color: var(--ld-ink-3); margin-inline-start: 3px; }
+
+/* ---- errors ---- */
+.ld-gm-error {
+    margin: 0; padding: 10px 12px; border-radius: 11px; font-size: 12.5px; line-height: 1.35;
+    background: var(--ld-danger-soft); color: var(--ld-danger); border: 1px solid var(--ld-danger);
+}
+
+/* ---- narrow phones: the ring and the clock keep their size, the gaps give ---- */
+@media (max-width: 370px) {
+    .gb-gym-time { font-size: 58px; }
+    .gb-ring { width: 212px; height: 212px; }
+    .gb-ring-v { font-size: 46px; }
+    .gb-gym-name { font-size: 22px; }
+}

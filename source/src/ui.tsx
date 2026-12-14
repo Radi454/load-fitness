@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { Exercise } from './lib/types';
 import { EX_IMG } from './data/media';
+import { PLATE_SIZES } from './data/plate-sizes';
 
 export function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
     return <div className={`ld-card ${className}`}>{children}</div>;
@@ -126,11 +127,22 @@ export function Line({ points, height = 64, accent }: { points: number[]; height
 }
 
 export function Figure({ ex, height = 168, playing = true }: { ex: Exercise; height?: number; playing?: boolean }) {
-    const imgs = ex.ek ? EX_IMG[ex.ek] : undefined;
-    if (!imgs) return <div className="ld-fig-icon" style={{ height }}><Icon name={ex.icon || 'other'} size={Math.round(height * 0.55)} /></div>;
+    /* A frame is drawn only when it is a whole figure: 0130 is a torso with no
+       head and no legs, and 0080-b is a region drawing beside a good 0080-a.
+       The rule is the file's own size (scripts/plate-audit.mjs), never the
+       exercise it is meant to be, because the mapping is what was wrong. One
+       good frame is still a correct drawing, so the decision is per frame. */
+    const frames = ex.ek ? EX_IMG[ex.ek] : undefined;
+    const whole = (i: number) => {
+        const size = ex.ek ? PLATE_SIZES[`${ex.ek}-${i === 0 ? 'a' : 'b'}`] : undefined;
+        return !!size && size[0] >= 400;
+    };
+    const a = frames && whole(0) ? frames[0] : undefined;
+    const b = frames && whole(1) ? frames[1] : undefined;
+    if (!a && !b) return <div className="ld-fig-icon" style={{ height }}><Icon name={ex.icon || 'other'} size={Math.round(height * 0.55)} /></div>;
     return <div className="ld-fig" style={{ height }} aria-hidden="true">
-        <div className={`ld-fig-a${playing ? ' is-anim' : ''}`} style={{ WebkitMaskImage: `url(${imgs[0]})`, maskImage: `url(${imgs[0]})` }} />
-        <div className={`ld-fig-b${playing ? ' is-anim' : ''}`} style={{ WebkitMaskImage: `url(${imgs[1]})`, maskImage: `url(${imgs[1]})` }} />
+        {a ? <div className={`ld-fig-a${playing && b ? ' is-anim' : ''}`} style={{ WebkitMaskImage: `url(${a})`, maskImage: `url(${a})` }} /> : null}
+        {b ? <div className={`ld-fig-b${playing ? ' is-anim' : ''}`} style={{ WebkitMaskImage: `url(${b})`, maskImage: `url(${b})` }} /> : null}
     </div>;
 }
 
@@ -159,6 +171,13 @@ export function Icon({ name, size = 28 }: { name: string; size?: number }) {
         rope: <><path d="M5 6c3 8 11 8 14 0M5 6v3M19 6v3" {...S} /><circle cx="12" cy="17" r="2" {...S} /></>,
         outdoor: <><path d="M4 19l5-9 3 5 3-7 5 11z" {...S} /></>,
         other: <><circle cx="12" cy="12" r="7" {...S} /></>,
+        bell: <><path d="M6.5 10a5.5 5.5 0 0111 0c0 4 1.5 5.5 1.5 5.5H5S6.5 14 6.5 10z" {...S} /><path d="M10 19a2.2 2.2 0 004 0" {...S} /></>,
+        bolt: <><path d="M13.5 3L6 13.2h4.6L9.8 21l7.6-10.3h-4.6z" {...S} /></>,
+        dumbbell: <><path d="M4 9.5v5M7 7.5v9M17 7.5v9M20 9.5v5M7 12h10" {...S} /></>,
+        chevron: <><path d="M9.5 5.5L16 12l-6.5 6.5" {...S} /></>,
+        chevronDown: <><path d="M5.5 9.5L12 16l6.5-6.5" {...S} /></>,
+        arrowUp: <><path d="M12 19V5M6.5 10.5L12 5l5.5 5.5" {...S} /></>,
+        spark: <><path d="M12 4l1.8 5.2L19 11l-5.2 1.8L12 18l-1.8-5.2L5 11l5.2-1.8z" {...S} /></>,
     };
     return <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">{paths[name] || paths.other}</svg>;
 }
@@ -192,4 +211,216 @@ export function NavBar({ items, current, onGo, label }: {
             </button>
         ))}
     </nav>;
+}
+
+/* ---------------------------------------------------------------------------
+   Glacier Blue primitives. Same file as the older ones so a screen that still
+   uses Card/Btn inherits the token layer without an import change; the new
+   components are what the restyled screens compose.
+   ------------------------------------------------------------------------- */
+
+export type WeekDay = { key: string; label?: string; done: boolean; today: boolean };
+
+/** Seven day circles: filled when something was logged, ringed for today. The
+ *  reference draws the circles on their own and the count underneath, so the
+ *  label is optional and the note carries the number. */
+export function WeekStrip({ title, meta, days, note }: { title: string; meta?: React.ReactNode; days: WeekDay[]; note?: string }) {
+    return <section className="gb-card gb-weekcard">
+        <div className="gb-card-h">
+            <div className="gb-card-t">{title}</div>
+            {meta ? <div className="gb-card-m">{meta}</div> : null}
+        </div>
+        <div className="gb-week">
+            {days.map((d) => <div key={d.key} className="gb-week-col">
+                {d.label ? <div className="gb-week-d">{d.label}</div> : null}
+                <span className={`gb-dot${d.done ? ' is-done' : ''}${d.today ? ' is-today' : ''}`}>
+                    {d.done ? <Icon name="check" size={15} /> : null}
+                </span>
+            </div>)}
+        </div>
+        {note ? <div className="gb-week-note">{note}</div> : null}
+    </section>;
+}
+
+/** One number, its unit, and what it counts. */
+export function MetricCard({ icon, value, unit, label }: { icon: string; value: React.ReactNode; unit?: string; label: string }) {
+    return <div className="gb-metric">
+        <span className="gb-metric-i"><Icon name={icon} size={18} /></span>
+        <div className="gb-metric-v"><span>{value}</span>{unit ? <span className="gb-metric-u">{unit}</span> : null}</div>
+        <div className="gb-metric-l">{label}</div>
+    </div>;
+}
+
+/** The line the volume chart draws, with its own area fill. Values are the
+ *  caller's; this component only shapes them. */
+export function Trend({ points, labels }: { points: number[]; labels: string[] }) {
+    const gid = React.useId().replace(/:/g, '');
+    const w = 320;
+    const h = 116;
+    const top = 8;
+    const bottom = 8;
+    const max = Math.max(1, ...points);
+    const span = max;
+    const x = (i: number) => (points.length <= 1 ? 0 : (i / (points.length - 1)) * w);
+    const y = (v: number) => h - bottom - (v / span) * (h - top - bottom);
+    const line = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p).toFixed(1)}`).join(' ');
+    const fmt = (v: number) => (v >= 10000 ? `${Math.round(v / 1000)}k` : v >= 1000 ? `${(v / 1000).toFixed(1)}k` : `${Math.round(v)}`);
+    return <div className="gb-chart">
+        <div className="gb-chart-row">
+            <div className="gb-chart-y" aria-hidden="true">
+                <span>{fmt(max)}</span><span>{fmt(max / 2)}</span><span>0</span>
+            </div>
+            <svg className="gb-chart-svg" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={labels.join(', ')}>
+                <defs>
+                    <linearGradient id={`gbarea${gid}`} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="var(--ld-accent)" stopOpacity="0.26" />
+                        <stop offset="100%" stopColor="var(--ld-accent)" stopOpacity="0" />
+                    </linearGradient>
+                </defs>
+                <path d={`${line} L${w},${h} L0,${h} Z`} fill={`url(#gbarea${gid})`} />
+                <path d={line} fill="none" stroke="var(--ld-accent)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                {points.map((p, i) => <circle key={i} cx={x(i)} cy={y(p)} r="3.4" fill="#fff" stroke="var(--ld-accent)" strokeWidth="2" />)}
+            </svg>
+        </div>
+        <div className="gb-chart-x">{labels.map((l, i) => <span key={i}>{l}</span>)}</div>
+    </div>;
+}
+
+/** Empty state for a chart or a list: says what is missing, in one line. */
+export function EmptyNote({ title, hint }: { title: string; hint?: string }) {
+    return <div className="gb-empty">
+        <div className="gb-empty-h">{title}</div>
+        {hint ? <div>{hint}</div> : null}
+    </div>;
+}
+
+/** A header action with an optional unread dot. */
+export function IconBtn({ icon, label, onClick, dot }: { icon: string; label: string; onClick?: () => void; dot?: boolean }) {
+    return <button type="button" aria-label={label} title={label} onClick={onClick}
+        className={`ld-mast-settings${dot ? ' gb-bell' : ''}`}>
+        <Icon name={icon} size={20} />
+        {dot ? <span className="gb-bell-dot" aria-hidden="true" /> : null}
+    </button>;
+}
+
+/* ---------------------------------------------------------------------------
+   Glacier Blue, second pass. Tonight's reference fixes the shapes: a light
+   card for the session with the photo on a calm panel, one pill for a value
+   under the thumb, and a ring for a countdown. Everything here reads a token
+   from theme.css; none of it invents a colour or a radius.
+   ------------------------------------------------------------------------- */
+
+/** The page title. One strong line, and one quiet line under it when the screen
+ *  has something true to say there. A back control is the shell's, not a tab's. */
+export function PageTitle({ title, sub, backLabel, onBack }: { title: string; sub?: string; backLabel?: string; onBack?: () => void }) {
+    return <header className="gb-page">
+        {onBack ? <button type="button" className="gb-back" onClick={onBack} aria-label={backLabel || title}>
+            <Icon name="chevron" size={18} />
+        </button> : null}
+        <div className="gb-page-txt">
+            <h1 className="gb-page-t">{title}</h1>
+            {sub ? <div className="gb-page-s">{sub}</div> : null}
+        </div>
+    </header>;
+}
+
+/** The one card a destination leads with: what the session is, how long it
+ *  takes, and the single press that starts or continues it. The photo sits on a
+ *  calm panel so the card stays light and the words keep their contrast. */
+export function SessionCard({ kicker, title, meta, action, live }: {
+    kicker?: string; title: string; meta?: React.ReactNode;
+    /* No picture on this card. The exercise plates the app carries are cropped
+       at the source (0130, the goblet squat, is a torso with no head or legs),
+       and a drawing that is not the movement reads as carelessness; the name
+       and the numbers are the honest content until there is art worth showing. */
+    action?: React.ReactNode; live?: boolean;
+}) {
+    return <section className={`gb-session no-art${live ? ' is-live' : ''}`}>
+        <div className="gb-session-txt">
+            {kicker ? <div className="gb-session-k">
+                {live ? <span className="gb-live" aria-hidden="true" /> : null}
+                <span>{kicker}</span>
+            </div> : null}
+            <h2 className="gb-session-t">{title}</h2>
+            {meta ? <div className="gb-session-m">{meta}</div> : null}
+            {action ? <div className="gb-session-a">{action}</div> : null}
+        </div>
+
+    </section>;
+}
+
+/** The one primary press of a state: a pill on the accent gradient. Its quiet
+ *  sibling carries the second action on the same card without competing. */
+export function Cta({ children, onClick, quiet, disabled, ariaLabel }: {
+    children: React.ReactNode; onClick?: () => void; quiet?: boolean; disabled?: boolean; ariaLabel?: string;
+}) {
+    return <button type="button" aria-label={ariaLabel} disabled={disabled} onClick={onClick}
+        className={quiet ? 'gb-cta-quiet' : 'gb-cta'}>{children}</button>;
+}
+
+/** A countdown, or the number a set is about. Latin digits, isolated so a
+ *  right-to-left line cannot reorder them. */
+export function Clock({ value, label, size = 'lg' }: { value: string; label?: string; size?: 'lg' | 'md' }) {
+    return <div className={`gb-clock is-${size}`}>
+        <div className="gb-clock-v" dir="ltr">{value}</div>
+        {label ? <div className="gb-clock-l">{label}</div> : null}
+    </div>;
+}
+
+/** The ring a countdown sits in. `progress` runs 0 to 1, clockwise from the top. */
+export function Ring({ progress, children, size = 236, stroke = 14 }: {
+    progress: number; children?: React.ReactNode; size?: number; stroke?: number;
+}) {
+    const r = (size - stroke) / 2;
+    const c = 2 * Math.PI * r;
+    const share = Math.max(0, Math.min(1, progress));
+    return <div className="gb-ring" style={{ width: size, height: size }}>
+        <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden="true">
+            <circle className="gb-ring-track" cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} />
+            <circle className="gb-ring-value" cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke}
+                strokeLinecap="round" strokeDasharray={`${(c * share).toFixed(2)} ${c.toFixed(2)}`}
+                transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+        </svg>
+        {children ? <div className="gb-ring-in">{children}</div> : null}
+    </div>;
+}
+
+/** A value that opens a picker: weight, reps, a duration. The whole pill is the
+ *  target, and the chevron says it opens something. */
+export function ValuePill({ value, unit, onClick, ariaLabel, disabled }: {
+    value: React.ReactNode; unit?: string; onClick?: () => void; ariaLabel: string; disabled?: boolean;
+}) {
+    return <button type="button" className="gb-value" onClick={onClick} disabled={disabled} aria-label={ariaLabel}>
+        <span className="gb-value-v" dir="ltr">{value}</span>
+        {unit ? <span className="gb-value-u">{unit}</span> : null}
+        <Icon name="chevronDown" size={16} />
+    </button>;
+}
+
+/** A row inside a group: an icon, what it is, and where it goes. */
+export function Row({ icon, title, meta, value, onClick, staticRow }: {
+    icon?: string; title: string; meta?: string; value?: React.ReactNode; onClick?: () => void; staticRow?: boolean;
+}) {
+    const inner = <>
+        {icon ? <span className="gb-row-i"><Icon name={icon} size={19} /></span> : null}
+        <span className="gb-row-txt">
+            <span className="gb-row-t">{title}</span>
+            {meta ? <span className="gb-row-m">{meta}</span> : null}
+        </span>
+        {value ? <span className="gb-row-v">{value}</span> : null}
+        {onClick ? <span className="gb-chev"><Icon name="chevron" size={16} /></span> : null}
+    </>;
+    if (staticRow || !onClick) return <div className="gb-row is-static">{inner}</div>;
+    return <button type="button" className="gb-row" onClick={onClick}>{inner}</button>;
+}
+
+/** Rows on one surface: a hairline between them, nothing else. */
+export function Group({ title, children, action }: { title?: string; children: React.ReactNode; action?: React.ReactNode }) {
+    return <section className="gb-group">
+        {title || action ? <div className="gb-group-h">
+            {title ? <span className="gb-group-t">{title}</span> : null}
+            {action}
+        </div> : null}
+        {children}
+    </section>;
 }

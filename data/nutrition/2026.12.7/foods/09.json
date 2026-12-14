@@ -1,0 +1,637 @@
+{
+  "releaseId": "2026.12.7",
+  "foods": {
+    "usda-167996": {
+      "foodId": "usda-167996",
+      "revision": 1,
+      "names": {
+        "en": "Candies, halavah, plain",
+        "ar": "حلاوة طحينية سادة",
+        "aliases": [
+          "حلاوة طحينية",
+          "حلاوه طحينيه",
+          "حلاوة طحينية سادة",
+          "حلاوة",
+          "حلاوه",
+          "halawa",
+          "halva",
+          "halvah",
+          "halawah",
+          "tahini halva"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "167996",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 469,
+        "protein_g": 12.49,
+        "carb_g": 60.49,
+        "fat_g": 21.52,
+        "fiber_g": 4.5,
+        "sugar_g": null,
+        "satfat_g": 4.127,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 0.1,
+        "vitamin_d": null,
+        "vitamin_e": null,
+        "vitamin_k": null,
+        "thiamin_b1": 0.424,
+        "riboflavin_b2": 0.088,
+        "niacin_b3": 2.856,
+        "vitamin_b6": 0.348,
+        "folate_dfe": 65,
+        "vitamin_b12": 0.04,
+        "calcium": 33,
+        "iron": 4.53,
+        "magnesium": 218,
+        "potassium": 187,
+        "sodium": 195,
+        "zinc": 4.32,
+        "phosphorus": 607,
+        "selenium": 11.5
+      },
+      "portions": [
+        {
+          "id": "usda-167996-p1",
+          "label": {
+            "en": "1 oz",
+            "ar": "1 أونصة"
+          },
+          "amount": 28.35,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-11"
+    },
+    "usda-170000": {
+      "foodId": "usda-170000",
+      "revision": 1,
+      "names": {
+        "en": "Onions, raw",
+        "ar": "بصل",
+        "aliases": [
+          "بصل",
+          "onion"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "170000",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 40,
+        "protein_g": 1.1,
+        "carb_g": 9.34,
+        "fat_g": 0.1,
+        "fiber_g": 1.7,
+        "sugar_g": 4.24,
+        "satfat_g": 0.042,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 7.4,
+        "vitamin_d": 0,
+        "vitamin_e": 0.02,
+        "vitamin_k": 0.4,
+        "thiamin_b1": 0.046,
+        "riboflavin_b2": 0.027,
+        "niacin_b3": 0.116,
+        "vitamin_b6": 0.12,
+        "folate_dfe": 19,
+        "vitamin_b12": 0,
+        "calcium": 23,
+        "iron": 0.21,
+        "magnesium": 10,
+        "potassium": 146,
+        "sodium": 4,
+        "zinc": 0.17,
+        "phosphorus": 29,
+        "selenium": 0.5
+      },
+      "portions": [
+        {
+          "id": "usda-170000-p1",
+          "label": {
+            "en": "1 cup, chopped",
+            "ar": null
+          },
+          "amount": 160,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170000-p2",
+          "label": {
+            "en": "1 cup, sliced",
+            "ar": null
+          },
+          "amount": 115,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170000-p3",
+          "label": {
+            "en": "1 tbsp chopped",
+            "ar": null
+          },
+          "amount": 10,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170000-p4",
+          "label": {
+            "en": "1 large",
+            "ar": "1 كبيرة"
+          },
+          "amount": 150,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170000-p5",
+          "label": {
+            "en": "1 slice, large (1/4\" thick)",
+            "ar": null
+          },
+          "amount": 38,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170000-p6",
+          "label": {
+            "en": "1 medium (2-1/2\" dia)",
+            "ar": null
+          },
+          "amount": 110,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-171704": {
+      "foodId": "usda-171704",
+      "revision": 1,
+      "names": {
+        "en": "Apricot nectar, canned, with added ascorbic acid",
+        "ar": "عصير مشمش (نكتار)",
+        "aliases": [
+          "عصير مشمش",
+          "apricot nectar"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "171704",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_ml"
+      },
+      "nutrients": {
+        "energy_kcal": 57.564976,
+        "protein_g": 0.17475082000000003,
+        "carb_g": 14.010903980000002,
+        "fat_g": 0.46257570000000003,
+        "fiber_g": 0.10279460000000001,
+        "sugar_g": 13.147429339999999,
+        "satfat_g": 0.033922218000000004,
+        "vitamin_a_rae": 16.447136,
+        "vitamin_c": 30.5299962,
+        "vitamin_d": 0,
+        "vitamin_e": 0.42145785999999996,
+        "vitamin_k": 1.2335352,
+        "thiamin_b1": 0.06167676,
+        "riboflavin_b2": 0.01541919,
+        "niacin_b3": 0.1541919,
+        "vitamin_b6": 0.038034002,
+        "folate_dfe": 1.027946,
+        "vitamin_b12": 0,
+        "calcium": 11.307406,
+        "iron": 0.10279460000000001,
+        "magnesium": 5.13973,
+        "potassium": 68.872382,
+        "sodium": 8.223568,
+        "zinc": 0.03083838,
+        "phosphorus": 5.13973,
+        "selenium": 0
+      },
+      "density": {
+        "gramsPerMl": 1.027946,
+        "source": "USDA FoodData Central - SR Legacy 2018-04, FDC 171704 (Apricot nectar, canned, with added ascorbic acid): 1 fl oz = 30.4 g"
+      },
+      "portions": [
+        {
+          "id": "usda-171704-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "كوب"
+          },
+          "amount": 236.6,
+          "unit": "ml",
+          "source": "usda"
+        },
+        {
+          "id": "usda-171704-p2",
+          "label": {
+            "en": "1 fl oz",
+            "ar": "أونصة سائلة"
+          },
+          "amount": 29.6,
+          "unit": "ml",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-172424": {
+      "foodId": "usda-172424",
+      "revision": 1,
+      "names": {
+        "en": "Lupins, mature seeds, cooked, boiled, without salt",
+        "ar": "ترمس مسلوق",
+        "aliases": [
+          "ترمس",
+          "lupini beans",
+          "lupins",
+          "Lupins, cooked"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "172424",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 119,
+        "protein_g": 15.57,
+        "carb_g": 9.88,
+        "fat_g": 2.92,
+        "fiber_g": 2.8,
+        "sugar_g": null,
+        "satfat_g": 0.346,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 1.1,
+        "vitamin_d": 0,
+        "vitamin_e": null,
+        "vitamin_k": null,
+        "thiamin_b1": 0.134,
+        "riboflavin_b2": 0.053,
+        "niacin_b3": 0.495,
+        "vitamin_b6": 0.009,
+        "folate_dfe": 59,
+        "vitamin_b12": 0,
+        "calcium": 51,
+        "iron": 1.2,
+        "magnesium": 54,
+        "potassium": 245,
+        "sodium": 4,
+        "zinc": 1.38,
+        "phosphorus": 128,
+        "selenium": 2.6
+      },
+      "portions": [
+        {
+          "id": "usda-172424-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "1 كوب"
+          },
+          "amount": 166,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-173647": {
+      "foodId": "usda-173647",
+      "revision": 1,
+      "names": {
+        "en": "Beverages, water, tap, drinking",
+        "ar": "ماء",
+        "aliases": [
+          "ماء",
+          "مياه",
+          "ميه",
+          "water"
+        ]
+      },
+      "preparation": "unspecified",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "173647",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 0,
+        "protein_g": 0,
+        "carb_g": 0,
+        "fat_g": 0,
+        "fiber_g": 0,
+        "sugar_g": 0,
+        "satfat_g": 0,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 0,
+        "vitamin_d": 0,
+        "vitamin_e": 0,
+        "vitamin_k": 0,
+        "thiamin_b1": 0,
+        "riboflavin_b2": 0,
+        "niacin_b3": 0,
+        "vitamin_b6": 0,
+        "folate_dfe": 0,
+        "vitamin_b12": 0,
+        "calcium": 3,
+        "iron": 0,
+        "magnesium": 1,
+        "potassium": 0,
+        "sodium": 4,
+        "zinc": 0.01,
+        "phosphorus": 0,
+        "selenium": 0
+      },
+      "portions": [
+        {
+          "id": "usda-173647-p1",
+          "label": {
+            "en": "1 fl oz",
+            "ar": null
+          },
+          "amount": 29.6,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-173647-p2",
+          "label": {
+            "en": "1 serving 8 fl oz",
+            "ar": null
+          },
+          "amount": 237,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-173647-p3",
+          "label": {
+            "en": "1 liter",
+            "ar": null
+          },
+          "amount": 1000,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-173759": {
+      "foodId": "usda-173759",
+      "revision": 1,
+      "names": {
+        "en": "Cowpeas, common (blackeyes, crowder, southern), mature seeds, cooked, boiled, without salt",
+        "ar": "لوبيا مسلوقة",
+        "aliases": [
+          "لوبيا",
+          "black eyed peas",
+          "cowpeas",
+          "Cowpeas (blackeyes), cooked"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "173759",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 116,
+        "protein_g": 7.73,
+        "carb_g": 20.76,
+        "fat_g": 0.53,
+        "fiber_g": 6.5,
+        "sugar_g": 3.3,
+        "satfat_g": 0.138,
+        "vitamin_a_rae": 1,
+        "vitamin_c": 0.4,
+        "vitamin_d": 0,
+        "vitamin_e": 0.28,
+        "vitamin_k": 1.7,
+        "thiamin_b1": 0.202,
+        "riboflavin_b2": 0.055,
+        "niacin_b3": 0.495,
+        "vitamin_b6": 0.1,
+        "folate_dfe": 208,
+        "vitamin_b12": 0,
+        "calcium": 24,
+        "iron": 2.51,
+        "magnesium": 53,
+        "potassium": 278,
+        "sodium": 4,
+        "zinc": 1.29,
+        "phosphorus": 156,
+        "selenium": 2.5
+      },
+      "portions": [
+        {
+          "id": "usda-173759-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "1 كوب"
+          },
+          "amount": 171,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-175119": {
+      "foodId": "usda-175119",
+      "revision": 1,
+      "names": {
+        "en": "Fish, mackerel, Atlantic, raw",
+        "ar": "ماكريل",
+        "aliases": [
+          "ماكريل",
+          "mackerel"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "175119",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 205,
+        "protein_g": 18.6,
+        "carb_g": 0,
+        "fat_g": 13.89,
+        "fiber_g": 0,
+        "sugar_g": 0,
+        "satfat_g": 3.257,
+        "vitamin_a_rae": 50,
+        "vitamin_c": 0.4,
+        "vitamin_d": 16.1,
+        "vitamin_e": 1.52,
+        "vitamin_k": 5,
+        "thiamin_b1": 0.176,
+        "riboflavin_b2": 0.312,
+        "niacin_b3": 9.08,
+        "vitamin_b6": 0.399,
+        "folate_dfe": 1,
+        "vitamin_b12": 8.71,
+        "calcium": 12,
+        "iron": 1.63,
+        "magnesium": 76,
+        "potassium": 314,
+        "sodium": 90,
+        "zinc": 0.63,
+        "phosphorus": 217,
+        "selenium": 44.1
+      },
+      "portions": [
+        {
+          "id": "usda-175119-p1",
+          "label": {
+            "en": "1 fillet",
+            "ar": "1 فيليه"
+          },
+          "amount": 112,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-175119-p2",
+          "label": {
+            "en": "3 oz",
+            "ar": "3 أونصة"
+          },
+          "amount": 85,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    },
+    "usda-175205": {
+      "foodId": "usda-175205",
+      "revision": 1,
+      "names": {
+        "en": "Broadbeans (fava beans), mature seeds, raw",
+        "ar": "فول جاف (حبوب نيئة)",
+        "aliases": [
+          "فول نيء",
+          "فول جاف",
+          "fava beans dry",
+          "فول ناشف"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "175205",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 341,
+        "protein_g": 26.12,
+        "carb_g": 58.29,
+        "fat_g": 1.53,
+        "fiber_g": 25,
+        "sugar_g": 5.7,
+        "satfat_g": 0.254,
+        "vitamin_a_rae": 3,
+        "vitamin_c": 1.4,
+        "vitamin_d": 0,
+        "vitamin_e": 0.05,
+        "vitamin_k": 9,
+        "thiamin_b1": 0.555,
+        "riboflavin_b2": 0.333,
+        "niacin_b3": 2.832,
+        "vitamin_b6": 0.366,
+        "folate_dfe": 423,
+        "vitamin_b12": 0,
+        "calcium": 103,
+        "iron": 6.7,
+        "magnesium": 192,
+        "potassium": 1062,
+        "sodium": 13,
+        "zinc": 3.14,
+        "phosphorus": 421,
+        "selenium": 8.2
+      },
+      "portions": [
+        {
+          "id": "usda-175205-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "1 كوب"
+          },
+          "amount": 150,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-175205-p2",
+          "label": {
+            "en": "1 tbsp",
+            "ar": "1 ملعقة كبيرة"
+          },
+          "amount": 9.4,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-10"
+    }
+  }
+}

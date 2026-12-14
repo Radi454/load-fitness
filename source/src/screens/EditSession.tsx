@@ -32,7 +32,7 @@ export function EditSession({ open, onClose, entries, onApply, onStart, t, lang 
 
     const persistDefaults = () => {
         if (!makeDefault) return;
-        db.setSettings({ ...db.settings, equipment, timeMin: minutes });
+        db.patchSettings({ equipment, timeMin: minutes });
     };
 
     const swapList = useMemo(() => (swapAt === null ? [] : swapOptions(draft[swapAt]?.exId || '', equipment, db.settings.level)), [swapAt, draft, equipment, db.settings.level]);

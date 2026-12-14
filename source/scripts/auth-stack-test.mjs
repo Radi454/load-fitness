@@ -170,14 +170,36 @@ async function downloadStack() {
 
 const servers = [];
 
-function freePort() {
-    return new Promise((resolvePort, reject) => {
-        const srv = createServer();
-        srv.on('error', reject);
-        srv.listen(0, '127.0.0.1', () => {
-            const { port } = srv.address();
-            srv.close(() => resolvePort(port));
-        });
+/* Ports for every server this run starts, asked for together.
+ *
+ * Asking one at a time hands out the same number twice: the kernel reuses the
+ * ephemeral port the previous socket has just released. On a CI runner that put
+ * the Auth server and PostgREST on one port, PostgREST exited because it could
+ * not bind, and the gateway answered every /rest/v1 call with the Auth server's
+ * own 404 - which read as a broken RPC rather than two servers fighting over a
+ * number. The sockets stay open until all of the ports are known, so no number
+ * can be handed out twice.
+ */
+function freePorts(count) {
+    return new Promise((resolvePorts, reject) => {
+        const open = [];
+        const ports = [];
+        const fail = (err) => {
+            for (const srv of open) srv.close();
+            reject(err);
+        };
+        const next = () => {
+            const srv = createServer();
+            open.push(srv);
+            srv.on('error', fail);
+            srv.listen(0, '127.0.0.1', () => {
+                ports.push(srv.address().port);
+                if (ports.length < count) return next();
+                let closing = open.length;
+                for (const held of open) held.close(() => { closing -= 1; if (closing === 0) resolvePorts(ports); });
+            });
+        };
+        next();
     });
 }
 
@@ -230,10 +252,25 @@ async function start(name, command, args, env, port, logName) {
     const out = await import('node:fs').then((fs) => fs.openSync(logPath, 'w'));
     const child = spawn(command, args, { env: { ...process.env, ...env }, stdio: ['ignore', out, out] });
     servers.push({ name, child, logPath });
-    child.on('exit', (code) => {
-        if (code !== 0 && code !== null) console.log(`# ${name} exited with ${code}; see ${logPath}`);
+    /* A server that dies before it answers is a failed run, named as such. Waiting
+       only for the port cannot tell the two apart when something else already
+       listens there, and the run then fails much later with a 404 that says
+       nothing about the process that never started. */
+    const listening = waitForPort(port).then(() => 'up');
+    listening.catch(() => undefined);
+    const died = new Promise((resolveDied) => {
+        child.on('exit', (code) => {
+            if (code !== 0 && code !== null) console.log(`# ${name} exited with ${code}; see ${logPath}`);
+            resolveDied('dead');
+        });
     });
-    await waitForPort(port);
+    if (await Promise.race([listening, died]) === 'dead') {
+        let tail = '';
+        try {
+            tail = (await readFile(logPath, 'utf8')).trim().split('\n').slice(-6).join('\n');
+        } catch { /* the log is best effort: the exit is the failure */ }
+        throw new Error(`${name} exited before it answered on 127.0.0.1:${port}${tail ? `\n${tail}` : ''}`);
+    }
     return child;
 }
 
@@ -308,10 +345,8 @@ async function main() {
     const dataDir = join(stackDir, 'data');
     await rm(dataDir, { recursive: true, force: true });
 
-    const pgPort = await freePort();
-    const authPort = await freePort();
-    const restPort = await freePort();
-    gatewayPort = await freePort();
+    const [pgPort, authPort, restPort, gatewayFree] = await freePorts(4);
+    gatewayPort = gatewayFree;
     url = `http://127.0.0.1:${gatewayPort}`;
     console.log(`# Postgres ${pgPort}, Auth ${authPort}, PostgREST ${restPort}, gateway ${url}`);
 

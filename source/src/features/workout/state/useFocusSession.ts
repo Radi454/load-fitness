@@ -9,7 +9,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useDB } from '../../../lib/store';
 import { useSession } from './useSession';
 import { buildFocusView, draftOf, rowIndex, rowIdOf, shorteningView, swapChoices } from './focus';
-import { proposeShorten } from './plan-ops';
+import { proposeShorten, shortenRevision } from './plan-ops';
 import type { ShortenProposal } from './plan-ops';
 import type { FocusCommand, FocusShortening, FocusView } from './focus-contract';
 
@@ -22,7 +22,7 @@ function notSaved(lang: 'ar' | 'en'): string {
 export function useFocusSession(): FocusSession {
     const db = useDB();
     const { state, actions } = useSession();
-    const [shortening, setShortening] = useState<{ proposal: ShortenProposal; view: FocusShortening } | null>(null);
+    const [shortening, setShortening] = useState<{ proposal: ShortenProposal; view: FocusShortening; minutes: number } | null>(null);
     const [swapRow, setSwapRow] = useState<number | null>(null);
 
     const lang = db.settings.lang;
@@ -82,6 +82,15 @@ export function useFocusSession(): FocusSession {
             case 'finish':
                 void actions.finishSession();
                 return;
+            /* The summary is a look at where the session is, not the end of it:
+               «ملخص الحصة» opens it over the running session and «رجوع للمجموعة»
+               closes it back onto the same set. */
+            case 'openSummary':
+                actions.openSummary();
+                return;
+            case 'closeSummary':
+                actions.closeSummary();
+                return;
             case 'closeSwaps':
                 setSwapRow(null);
                 return;
@@ -117,11 +126,26 @@ export function useFocusSession(): FocusSession {
                 const current = db.active;
                 if (!current) return;
                 const proposal = proposeShorten(current, Date.now(), command.minutes * 60_000);
-                setShortening({ proposal, view: shorteningView(proposal, current.session, lang) });
+                setShortening({ proposal, view: shorteningView(proposal, current.session, lang), minutes: command.minutes });
                 return;
             }
             case 'applyShortening': {
                 if (!shortening) return;
+                const current = db.active;
+                /* The press names the proposal on screen. Anything else - a proposal
+                   this screen no longer holds, or one drawn from a session that has
+                   moved since (a set logged from another tab, an undo, a swap) - is
+                   not applied: the screen asks again with the session as it is now,
+                   so the person always agrees to numbers that are still true. */
+                const stale = !current
+                    || command.id !== shortening.view.id
+                    || shortening.proposal.revision !== shortenRevision(current);
+                if (stale) {
+                    if (!current) { setShortening(null); return; }
+                    const proposal = proposeShorten(current, Date.now(), shortening.minutes * 60_000);
+                    setShortening({ proposal, view: shorteningView(proposal, current.session, lang), minutes: shortening.minutes });
+                    return;
+                }
                 db.applyShortening(shortening.proposal);
                 setShortening(null);
                 return;

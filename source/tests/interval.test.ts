@@ -10,7 +10,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     INTERVAL_PRESETS, editIntervalPlan, finishInterval, intervalLogOf, intervalView, newIntervalSession,
-    intervalTitleName, pauseInterval, planOf, resumeInterval, roundOf, settleInterval, skipInterval, startInterval,
+    intervalTitleName, pauseInterval, planOf, resumeInterval, roundOf, roundsRun, settleInterval, skipInterval,
+    stampOf, startInterval,
 } from '../src/features/workout/state/interval';
 import { emptySnapshot, normalizeSnapshot } from '../src/lib/storage';
 import type { Active } from '../src/lib/types';
@@ -256,4 +257,55 @@ test('the preset name goes with the preset numbers', () => {
     assert.equal(planOf(changed)?.template, undefined, 'a 10/0 x 2 plan is not Tabata');
     const back = editIntervalPlan(changed, { workSec: 20, restSec: 10, rounds: 8 });
     assert.equal(planOf(back)?.template, 'tabata', 'and it is Tabata again when the numbers are');
+});
+
+/* ---- the two presses at the end of a counter (the review batch of 14 Dec) ----
+ *
+ * The tick repaints every half second. A counter that runs out inside that window
+ * has already moved the session on, while the button in front of the person still
+ * belongs to the phase before it. Both presses are read against the state at the
+ * press, and a press drawn against a phase that has ended changes nothing.
+ */
+
+test('a «تخطّي» drawn before the counter ran out is refused, and the rest keeps its seconds', () => {
+    const running = startInterval(tabata(), T0);
+    /* The screen drew this phase: work, round 1, ending at T0 + 20 s. */
+    const drawn = stampOf(running);
+    assert.deepEqual(drawn, { phase: 'work', round: 1, endsAt: T0 + 20_000 });
+
+    /* The finger lands 1 ms after that deadline, before the tick has redrawn. */
+    const after = skipInterval(running, T0 + 20_001, drawn);
+    assert.equal(after.phase, 'rest', 'the round that ran its twenty seconds is followed by its rest');
+    assert.equal(roundOf(after), 1, 'and the round in play is the one that just finished');
+    assert.equal(after.endsAt, T0 + 30_000, 'the rest keeps the thirty-second mark it was always going to');
+    const log = intervalLogOf(after);
+    assert.equal(log.length, 1);
+    assert.equal(log[0].skipped, undefined, 'the round that ran is not a skipped round');
+    assert.equal(log[0].finishedAt - log[0].startedAt, 20_000);
+    assert.equal(log[0].restMs, undefined, 'and the rest it began has not been cut to a millisecond');
+    assert.equal(intervalView(after, { now: T0 + 20_001 })?.remainingSeconds, 10, 'ten seconds of rest are left');
+});
+
+test('a «تخطّي» drawn against the phase in front of the person still ends it', () => {
+    /* The same command, drawn from the rest it is actually about. */
+    const resting = settleInterval(startInterval(tabata(), T0), T0 + 20_000);
+    const drawn = stampOf(resting);
+    assert.deepEqual(drawn, { phase: 'rest', round: 1, endsAt: T0 + 30_000 });
+    const after = skipInterval(resting, T0 + 24_000, drawn);
+    assert.equal(after.phase, 'work');
+    assert.equal(roundOf(after), 2, 'the next round starts');
+    assert.equal(after.endsAt, T0 + 44_000);
+    assert.equal(intervalLogOf(after)[0].restMs, 4_000, 'with the four seconds of rest it took');
+});
+
+test('a «إنهاء» drawn before the counter ran out leaves the session to its own end', () => {
+    const running = startInterval(tabata(), T0);
+    const drawn = stampOf(running);
+    const after = finishInterval(running, T0 + 20_001, drawn);
+    assert.equal(after.summaryAt, null, 'the session is not ended by a press meant for a phase that ended');
+    assert.equal(after.phase, 'rest');
+    assert.equal(intervalLogOf(after).length, 1);
+    assert.equal(intervalLogOf(after)[0].skipped, undefined, 'and the round that finished is not marked skipped');
+    assert.equal(roundsRun(running, T0 + 20_001), 1, 'the rounds a screen counts at that moment include it');
+    assert.equal(roundsRun(running, T0 + 19_999), 0, 'and none before its deadline');
 });

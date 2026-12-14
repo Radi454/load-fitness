@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { makeT } from './i18n';
+import { APP_NAME, makeT } from './i18n';
 import { StoreProvider, useDB } from './lib/store';
 import { Btn, Sheet } from './ui';
 import { EX_BY_ID } from './data/exercises';
@@ -115,6 +115,15 @@ function Shell() {
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
+
+    /* The page's own language and direction, not only the app div's: index.html
+       ships lang="ar" dir="rtl" for the first paint, and a screen reader keys off
+       the document element, so switching to English has to move it there too. */
+    useEffect(() => {
+        const root = document.documentElement;
+        root.setAttribute('lang', db.settings.lang);
+        root.setAttribute('dir', db.settings.lang === 'ar' ? 'rtl' : 'ltr');
+    }, [db.settings.lang]);
 
     useEffect(() => {
         const root = document.documentElement;
@@ -348,7 +357,10 @@ class Boundary extends React.Component<{ children: React.ReactNode }, { err: str
 function Gate() {
     const db = useDB();
     if (!db.ready) {
-        return <div className="ld-app ld-boot" dir="rtl"><div className="ld-boot-mark">LOAD</div></div>;
+        /* The name comes from the i18n table, not from a literal: the boot screen
+           is drawn before the settings are read, so it cannot know the language
+           yet, and APP_NAME is the value `appName` carries in every language. */
+        return <div className="ld-app ld-boot" dir="rtl"><div className="ld-boot-mark">{APP_NAME}</div></div>;
     }
     return <Shell />;
 }

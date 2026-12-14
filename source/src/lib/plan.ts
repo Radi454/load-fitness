@@ -1,7 +1,7 @@
 import { EXERCISES, EX_BY_ID } from '../data/exercises';
 import { metaOf, missingNeeds, needsMet } from '../data/extra';
 import { programDays } from '../data/programs';
-import type { EquipId, Exercise, GroupId, Lang, Level, Pattern, Session, SessionEntry, TemplateEntry, Unit } from './types';
+import type { EquipId, Exercise, GroupId, Lang, Level, Pattern, PlanDraft, Session, SessionEntry, TemplateEntry, Unit } from './types';
 import { toDisplay } from './logic';
 
 const LEVEL_RANK: Record<Level, number> = { beginner: 0, intermediate: 1, advanced: 2 };
@@ -199,7 +199,14 @@ export type PreparedDay = {
     /** Exercises removed because nothing in the library fits the equipment. */
     dropped: string[];
     minutes: number;
+    /** An exercise was taken out to fit the time. */
     trimmed: boolean;
+    /** A working set was taken out to fit the time. */
+    setsReduced: boolean;
+    /** False when the time asked for cannot be met: `minutes` is the shortest. */
+    fits: boolean;
+    /** What was asked for, when a time was given. */
+    budget: number | null;
 };
 
 /**
@@ -211,7 +218,7 @@ export function prepareDay(opts: { programId: string; dayIndex: number; owned: E
     const { programId, dayIndex, owned, level, minutes } = opts;
     const days = programDays(programId);
     const day = days[dayIndex % Math.max(1, days.length)];
-    if (!day) return { entries: [], replaced: [], dropped: [], minutes: 0, trimmed: false };
+    if (!day) return { entries: [], replaced: [], dropped: [], minutes: 0, trimmed: false, setsReduced: false, fits: true, budget: minutes ?? null };
     const replaced: { from: string; to: string }[] = [];
     const dropped: string[] = [];
     let entries: TemplateEntry[] = [];
@@ -230,21 +237,128 @@ export function prepareDay(opts: { programId: string; dayIndex: number; owned: E
         }
         dropped.push(entry.exId);
     });
-    let trimmed = false;
     if (minutes && minutes > 0) {
-        while (entries.length > 2 && estimateMinutes(entries) > minutes) {
-            entries = entries.slice(0, -1);
-            trimmed = true;
-        }
+        const fit = fitToMinutes(entries, minutes);
+        return { entries: fit.entries, replaced, dropped, minutes: fit.minutes, trimmed: fit.trimmed, setsReduced: fit.setsReduced, fits: fit.fits, budget: fit.budget };
     }
-    return { entries, replaced, dropped, minutes: estimateMinutes(entries), trimmed };
+    return { entries, replaced, dropped, minutes: estimateMinutes(entries), trimmed: false, setsReduced: false, fits: true, budget: null };
 }
 
-/** Drop the last exercises until the session fits the time the user picked. */
-export function trimToMinutes(entries: TemplateEntry[], minutes: number): TemplateEntry[] {
-    let list = entries.slice();
-    while (list.length > 2 && estimateMinutes(list) > minutes) list = list.slice(0, -1);
-    return list;
+/** The floor of a session the fitter may leave behind: two exercises, two working
+ *  sets each. A rest and a warm-up set are part of the session, so the fitter takes
+ *  working sets and whole exercises and never a rest and never a warm-up. */
+export const FIT_MIN_EXERCISES = 2;
+export const FIT_MIN_SETS = 2;
+
+export type FitResult = {
+    entries: TemplateEntry[];
+    minutes: number;
+    /** What the person asked for. */
+    budget: number;
+    /** False when the budget cannot be met at the floor: `minutes` is then the
+     *  shortest session the rule builds, and the screens say so before a start. */
+    fits: boolean;
+    /** An exercise was taken out. */
+    trimmed: boolean;
+    /** A working set was taken out. */
+    setsReduced: boolean;
+};
+
+/**
+ * Fits a session to the time the person asked for.
+ *
+ * The old rule dropped exercises until two were left and stopped there, so a
+ * 20-minute budget on a Home profile came back as a 28-minute session with no word
+ * about it. Two things are true instead: a whole exercise goes first, from the end
+ * of the list (which is the order the session runs in, so what goes is what was
+ * added last); and at the floor of two exercises a working set goes, down to two
+ * sets. Rest and warm-up sets are never removed, so when even the floor runs over
+ * the budget the answer is not a shorter lie: `fits` is false, `minutes` is the
+ * shortest session the rule builds, and the screens say that before the start.
+ */
+export function fitToMinutes(entries: TemplateEntry[], budget: number): FitResult {
+    let list = entries.map((e) => ({ ...e }));
+    const start = list.length;
+    while (list.length > FIT_MIN_EXERCISES && estimateMinutes(list) > budget) list = list.slice(0, -1);
+    let setsReduced = false;
+    for (let i = list.length - 1; i >= 0 && estimateMinutes(list) > budget; i -= 1) {
+        while (list[i].sets > FIT_MIN_SETS && estimateMinutes(list) > budget) {
+            list[i] = { ...list[i], sets: list[i].sets - 1 };
+            setsReduced = true;
+        }
+    }
+    const minutes = estimateMinutes(list);
+    return { entries: list, minutes, budget, fits: minutes <= budget, trimmed: list.length < start, setsReduced };
+}
+
+/** Everything the draft is built from, and nothing else: the equipment, the level,
+ *  the time, the set clock and the plan day. Two devices with the same settings get
+ *  the same draft, which is what makes every door agree. */
+export type DraftInputs = {
+    owned: EquipId[];
+    level: Level;
+    minutes: number;
+    activeSet: number;
+    planId: string | null;
+    planDay: number;
+};
+
+export type DraftSeed = { seed: 'plan' | 'focus'; focus: GroupId[] };
+
+/** What a draft starts from when nobody has picked a muscle group: the two
+ *  «بداية سريعة» has always offered. */
+export const DRAFT_FOCUS: GroupId[] = ['chest', 'back'];
+
+/** The inputs, in one string. A draft whose signature is not the current one was
+ *  built for another equipment, level, time or plan day and is rebuilt. */
+export function draftSignature(i: DraftInputs): string {
+    return JSON.stringify([[...i.owned].sort(), i.level, i.minutes, i.activeSet, i.planId, i.planDay]);
+}
+
+/**
+ * The one session this device is about to run, fitted to the time it has.
+ *
+ * Seeded from the plan day when there is one, so اليوم and خططي show the session
+ * the plan says is next; seeded from the muscle picker when there is no plan or the
+ * plan day has nothing the equipment can do. Either way the entries are fitted by
+ * `fitToMinutes`, so the number on the card is the time the session takes.
+ */
+export function buildDraft(inputs: DraftInputs, seed: DraftSeed, now = Date.now()): PlanDraft {
+    const signature = draftSignature(inputs);
+    const budget = inputs.minutes;
+    if (seed.seed === 'plan' && inputs.planId) {
+        const days = programDays(inputs.planId);
+        if (days.length) {
+            const day = inputs.planDay % days.length;
+            const prepared = prepareDay({ programId: inputs.planId, dayIndex: day, owned: inputs.owned, level: inputs.level });
+            if (prepared.entries.length) {
+                const fit = fitToMinutes(prepared.entries, budget);
+                return {
+                    entries: fit.entries, focus: seed.focus, seed: 'plan', plan: { id: inputs.planId, day },
+                    signature, budget, minutes: fit.minutes, fits: fit.fits,
+                    trimmed: fit.trimmed, setsReduced: fit.setsReduced, at: now,
+                };
+            }
+        }
+    }
+    const suggestion = buildSession({ owned: inputs.owned, minutes: budget, level: inputs.level, focus: seed.focus, activeSet: inputs.activeSet });
+    const fit = fitToMinutes(suggestion.entries, budget);
+    return {
+        entries: fit.entries, focus: seed.focus, seed: 'focus', signature, budget,
+        minutes: fit.minutes, fits: fit.fits, trimmed: fit.trimmed, setsReduced: fit.setsReduced,
+        ...(suggestion.shortfall ? { shortfall: suggestion.shortfall } : {}),
+        at: now,
+    };
+}
+
+/** The draft to show now: the one already held when it was built for these inputs,
+ *  otherwise a new one, built the same way (same seed, same muscle groups). This is
+ *  the whole of «the draft is the same everywhere and after a reload»: there is one
+ *  function and the screens read its answer instead of building their own. */
+export function nextDraft(inputs: DraftInputs, current: PlanDraft | null | undefined, now = Date.now()): PlanDraft {
+    if (current && current.signature === draftSignature(inputs)) return current;
+    const seed: DraftSeed = current ? { seed: current.seed, focus: current.focus } : { seed: 'plan', focus: DRAFT_FOCUS };
+    return buildDraft(inputs, seed, now);
 }
 
 export type LastPerf = { weight: number; reps: number; at: number; fromTarget: boolean };

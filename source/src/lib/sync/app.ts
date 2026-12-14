@@ -24,7 +24,7 @@
  */
 
 import { emptySnapshot } from '../storage';
-import type { Session, Snapshot } from '../types';
+import type { IntervalRound, SetLog, Session, Snapshot } from '../types';
 import { SessionExpiredError } from './auth';
 import type { AuthEndpoint, SyncSession, TokenSource } from './auth';
 import { drainOutbox, pullOnce, requeueFailed } from './engine';
@@ -35,7 +35,7 @@ import { migrateSnapshot, sessionRowId } from './migrate';
 import { HttpError, postgrestTransport } from './postgrest';
 
 /** The tables the app pulls. The order does not matter; the id of each row does. */
-export const PULL_TABLES = ['workout_sessions', 'workout_entries', 'workout_sets'];
+export const PULL_TABLES = ['workout_sessions', 'workout_entries', 'workout_sets', 'workout_rounds'];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -92,14 +92,21 @@ export type SessionUnit = { op: OutboxOp; rows: Row[] };
 
 /**
  * A finished session as one operation. Null when there is nothing to send: a
- * session still open, or one with no set actually logged, is not history.
+ * session still open, or one that recorded neither a logged set nor an interval
+ * round, is not history.
+ *
+ * An interval session has no logged set by design: a round carries no weight and no
+ * reps, so its rounds are what it uploads. Before they travelled, a Tabata session
+ * reached the account as a session with nothing in it, and the second device could
+ * not show a single round.
  */
 export function sessionUnit(session: Session, now = Date.now()): SessionUnit | null {
     const migration = migrateSnapshot({ ...emptySnapshot(), sessions: [session] });
     const row = migration.sessions[0];
     if (!row) return null;
     const entries = migration.entries.filter((e) => e.session_id === row.id);
-    if (!entries.length) return null;
+    const rounds = migration.rounds.filter((r) => r.session_id === row.id);
+    if (!entries.length && !rounds.length) return null;
 
     const payload = {
         id: row.id,
@@ -108,6 +115,11 @@ export function sessionUnit(session: Session, now = Date.now()): SessionUnit | n
         endedAt: row.ended_at,
         planId: row.plan_id,
         planDay: row.plan_day,
+        mode: row.mode,
+        workSec: row.work_sec,
+        restSec: row.rest_sec,
+        roundsPlanned: row.rounds_planned,
+        roundTemplate: row.round_template,
         entries: entries.map((e) => ({
             id: e.id,
             exerciseId: e.exercise_id,
@@ -127,7 +139,18 @@ export function sessionUnit(session: Session, now = Date.now()): SessionUnit | n
                     kind: s.kind,
                     done: true,
                     loggedAt: s.logged_at,
+                    startedAt: s.started_at,
+                    finishedAt: s.finished_at,
+                    restMs: s.rest_ms,
                 })),
+        })),
+        rounds: rounds.map((r) => ({
+            id: r.id,
+            n: r.n,
+            startedAt: r.started_at,
+            finishedAt: r.finished_at,
+            restMs: r.rest_ms,
+            skipped: r.skipped,
         })),
     };
 
@@ -135,6 +158,7 @@ export function sessionUnit(session: Session, now = Date.now()): SessionUnit | n
         { table: 'workout_sessions', id: row.id, data: { ...row } },
         ...entries.map((e): Row => ({ table: 'workout_entries', id: e.id, data: { ...e } })),
         ...migration.sets.map((s): Row => ({ table: 'workout_sets', id: s.id, data: { ...s } })),
+        ...rounds.map((r): Row => ({ table: 'workout_rounds', id: r.id, data: { ...r } })),
     ];
 
     return {
@@ -213,6 +237,9 @@ export function mergePulled(
     const sessions = new Map<string, Record<string, unknown>>();
     const entries = new Map<string, Record<string, unknown>>();
     const sets = new Map<string, Record<string, unknown>>();
+    const rounds = new Map<string, Record<string, unknown>>();
+    /* `gone` is the rows this device already asked the server to delete: the erase
+       stands, and a live row pulled before it drained does not put the session back. */
     const deleted = new Set<string>(gone);
     for (const row of rows) {
         if (row.data.deleted_at) {
@@ -222,6 +249,7 @@ export function mergePulled(
         if (row.table === 'workout_sessions') sessions.set(row.id, row.data);
         else if (row.table === 'workout_entries') entries.set(row.id, row.data);
         else if (row.table === 'workout_sets') sets.set(row.id, row.data);
+        else if (row.table === 'workout_rounds') rounds.set(row.id, row.data);
     }
 
     /* A session this device uploaded is stored under the app's own id, so a
@@ -252,22 +280,55 @@ export function mergePulled(
                 sets: [...sets.values()]
                     .filter((s) => String(s.entry_id) === String(e.id))
                     .sort((a, b) => num(a.position) - num(b.position))
-                    .map((s) => ({
-                        reps: num(s.reps),
-                        weight: num(s.weight),
-                        rir: num(s.rir),
-                        at: num(s.logged_at),
-                        done: true,
-                        kind: s.kind === 'warmup' ? ('warmup' as const) : ('work' as const),
-                    })),
+                    .map((s) => {
+                        const set: SetLog = {
+                            reps: num(s.reps),
+                            weight: num(s.weight),
+                            rir: num(s.rir),
+                            at: num(s.logged_at),
+                            done: true,
+                            kind: s.kind === 'warmup' ? ('warmup' as const) : ('work' as const),
+                        };
+                        /* Only a set that was measured carries a duration: a null on the
+                           server is the fast path saying so, not a zero. */
+                        if (typeof s.started_at === 'number') set.startedAt = s.started_at;
+                        if (typeof s.finished_at === 'number') set.finishedAt = s.finished_at;
+                        if (typeof s.rest_ms === 'number') set.restMs = s.rest_ms;
+                        return set;
+                    }),
             })),
         };
+        /* An interval session comes back with the rounds it ran and the plan it ran
+           them against, and without them the second device had a workout with
+           nothing in it. */
+        const own_rounds = [...rounds.values()]
+            .filter((r) => String(r.session_id) === id)
+            .sort((a, b) => num(a.n) - num(b.n));
+        if (data.mode === 'interval') {
+            session.mode = 'interval';
+            session.rounds = {
+                workSec: num(data.work_sec),
+                restSec: num(data.rest_sec),
+                rounds: num(data.rounds_planned, own_rounds.length),
+                ...(typeof data.round_template === 'string' ? { template: data.round_template as 'tabata' } : {}),
+            };
+            session.intervalLog = own_rounds.map((r) => {
+                const round: IntervalRound = {
+                    n: num(r.n),
+                    startedAt: num(r.started_at),
+                    finishedAt: num(r.finished_at),
+                };
+                if (typeof r.rest_ms === 'number') round.restMs = r.rest_ms;
+                if (r.skipped === true) round.skipped = true;
+                return round;
+            });
+        }
         if (typeof data.ended_at === 'number') session.end = data.ended_at;
         if (typeof data.plan_id === 'string') session.planId = data.plan_id;
         if (typeof data.plan_day === 'number') session.planDay = data.plan_day;
-        /* A session row with no entry carrying a logged set is not history: skip it
+        /* A session row with neither a logged set nor a round is not history: skip it
            rather than showing an empty workout. */
-        if (!session.entries.some((e) => e.sets.length)) continue;
+        if (!session.entries.some((e) => e.sets.length) && !session.intervalLog?.length) continue;
         added.push(session);
     }
 
@@ -534,10 +595,14 @@ export class SyncClient {
             }
             throw err;
         }
+        /* Every table a pull writes, or a row can be on the device and invisible to the
+           merge: the rounds were stored and left out of this list, so an interval
+           session arrived as a session with nothing in it. */
         const rows = [
             ...(await readRows(db, 'workout_sessions')),
             ...(await readRows(db, 'workout_entries')),
             ...(await readRows(db, 'workout_sets')),
+            ...(await readRows(db, 'workout_rounds')),
         ];
         return { pushed: drained.sent, pending, failed: await failedNow(), rows, deleting: await this.deletingRows(), error, auth: 'ok' };
     }

@@ -1,6 +1,6 @@
 import { DEFAULT_SETTINGS } from './types';
 import { DB_SUFFIX } from './features';
-import type { Active, BodyEntry, CardioEntry, Checkin, Session, Settings, Snapshot, Template } from './types';
+import type { Active, BodyEntry, CardioEntry, Checkin, GroupId, PlanDraft, Session, Settings, Snapshot, Template, TemplateEntry } from './types';
 
 export const BACKUP_APP = 'load';
 export const BACKUP_VERSION = 2;
@@ -32,8 +32,48 @@ const DB_JOURNAL = 'restore-journal';
 export function emptySnapshot(): Snapshot {
     return {
         settings: { ...DEFAULT_SETTINGS },
-        sessions: [], templates: [], body: [], checkins: [], cardio: [], active: null,
+        sessions: [], templates: [], body: [], checkins: [], cardio: [], active: null, planDraft: null,
         updatedAt: 0,
+    };
+}
+
+/** The draft a snapshot carries, read field by field. A record this build cannot
+ *  read is no draft at all: the screens then build a fresh one from the settings,
+ *  which is what a device that never had one does. */
+function normalizeDraft(raw: unknown): PlanDraft | null {
+    if (!raw || typeof raw !== 'object') return null;
+    const d = raw as Partial<PlanDraft>;
+    if (!Array.isArray(d.entries) || typeof d.signature !== 'string') return null;
+    if (typeof d.budget !== 'number' || typeof d.minutes !== 'number') return null;
+    if (d.seed !== 'plan' && d.seed !== 'focus') return null;
+    const entries = d.entries.filter((e): e is TemplateEntry => !!e && typeof e.exId === 'string' && typeof e.sets === 'number');
+    if (!entries.length) return null;
+    const plan = d.plan && typeof d.plan === 'object' && typeof d.plan.id === 'string' && typeof d.plan.day === 'number'
+        ? { id: d.plan.id, day: d.plan.day } : undefined;
+    return {
+        entries: entries.map((e) => ({
+            exId: e.exId,
+            sets: Math.max(1, Math.round(e.sets)),
+            warmup: Math.max(0, Math.round(typeof e.warmup === 'number' ? e.warmup : 0)),
+            reps: Array.isArray(e.reps) && e.reps.length === 2 ? [e.reps[0], e.reps[1]] as [number, number] : [8, 12],
+            weight: typeof e.weight === 'number' ? e.weight : 0,
+            rest: Math.max(0, Math.round(typeof e.rest === 'number' ? e.rest : 0)),
+            active: typeof e.active === 'number' ? e.active : 40,
+            ...(typeof e.alt === 'string' ? { alt: e.alt } : {}),
+        })),
+        focus: Array.isArray(d.focus) ? d.focus.filter((g): g is GroupId => typeof g === 'string') : [],
+        seed: d.seed,
+        ...(plan ? { plan } : {}),
+        signature: d.signature,
+        budget: d.budget,
+        minutes: d.minutes,
+        fits: d.fits === true,
+        trimmed: d.trimmed === true,
+        setsReduced: d.setsReduced === true,
+        ...(d.shortfall && typeof d.shortfall.requested === 'number' && typeof d.shortfall.available === 'number'
+            ? { shortfall: { requested: d.shortfall.requested, available: d.shortfall.available } } : {}),
+        ...(d.edited === true ? { edited: true } : {}),
+        at: typeof d.at === 'number' ? d.at : 0,
     };
 }
 
@@ -70,6 +110,7 @@ export function normalizeSnapshot(raw: unknown): Snapshot {
         checkins: Array.isArray(s.checkins) ? s.checkins.filter((c): c is Checkin => !!c && typeof c.d === 'string') : [],
         cardio: Array.isArray(s.cardio) ? s.cardio.filter((c): c is CardioEntry => !!c && typeof c.id === 'string') : [],
         active,
+        planDraft: normalizeDraft(s.planDraft),
         updatedAt: typeof s.updatedAt === 'number' ? s.updatedAt : 0,
     };
 }

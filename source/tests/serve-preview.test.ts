@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, writeFile, readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { stageSite } from '../scripts/serve-preview.mjs';
+import { stageSite, verifySite } from '../scripts/serve-preview.mjs';
 
 /* The local preview is the published site, staged. The app reads the nutrition
  * catalog from `data/nutrition/` next to the page it loaded, and the stage used to
@@ -58,4 +58,26 @@ test('both preview URLs resolve the install manifest, icon, worker, and bundle',
         assert.ok(existsSync(path.join(served, 'sw.js')));
         assert.ok(existsSync(path.join(served, 'assets', 'app.abc123def456.js')));
     }
+});
+
+/* The publish step is where a preview went out incomplete once: the page, the
+ * worker, the assets and the catalog were copied by hand and `icons/` and
+ * `site.webmanifest` were not, so the hosted page answered 404 for its own
+ * manifest, favicon and launcher icons. verifySite is the publish gate. */
+test('a staged site that cannot answer its own page is refused, with the files named', async () => {
+    const { root, site } = await fixture();
+    await writeFile(path.join(root, 'index.html'), '<html><link rel="manifest" href="./site.webmanifest"><link rel="icon" href="./icons/icon-32.png"><script src="assets/app.abc123def456.js"></script></html>');
+    await stageSite(site, { from: root });
+
+    const published = path.join(site, 'load-fitness-preview');
+    await assert.rejects(() => verifySite(published), /cannot answer 1 file\(s\) it references: icons\/icon-32\.png/);
+});
+
+test('a complete staged site passes the gate, and the page and manifest files are what it read', async () => {
+    const { root, site } = await fixture();
+    await writeFile(path.join(root, 'index.html'), '<html><link rel="manifest" href="./site.webmanifest"><link rel="icon" href="./icons/icon-192.png"><script src="assets/app.abc123def456.js"></script></html>');
+    await stageSite(site, { from: root });
+
+    const referenced = await verifySite(path.join(site, 'load-fitness-preview'));
+    assert.deepEqual(referenced, ['assets/app.abc123def456.js', 'icons/icon-192.png', 'site.webmanifest']);
 });

@@ -70,6 +70,8 @@ jobs:
           LOAD_BASE_URL=http://127.0.0.1:8081/load-fitness-preview/ npx playwright test account-release-boundaries.spec.ts
       - name: build the preview flavour (storage suffixed; nutrition comes from the source flag)
         run: npm run build:preview
+      - name: the preview carries every file its own page references
+        run: npm run check:preview
       - name: serve the built site at the preview path
         run: |
           node scripts/serve-preview.mjs &

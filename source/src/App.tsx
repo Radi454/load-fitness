@@ -116,6 +116,15 @@ function Shell() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    /* The page's own language and direction, not only the app div's: index.html
+       ships lang="ar" dir="rtl" for the first paint, and a screen reader keys off
+       the document element, so switching to English has to move it there too. */
+    useEffect(() => {
+        const root = document.documentElement;
+        root.setAttribute('lang', db.settings.lang);
+        root.setAttribute('dir', db.settings.lang === 'ar' ? 'rtl' : 'ltr');
+    }, [db.settings.lang]);
+
     useEffect(() => {
         const root = document.documentElement;
         const mq = window.matchMedia('(prefers-color-scheme: dark)');

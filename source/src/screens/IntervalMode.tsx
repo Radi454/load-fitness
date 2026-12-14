@@ -17,13 +17,16 @@ import { useDB } from '../lib/store';
 import { tr } from '../i18n';
 import { IntervalSession } from '../features/workout/interval';
 import { useIntervalSession } from '../features/workout/state/useIntervalSession';
-import { roundsRun } from '../features/workout/state/interval';
+import { intervalView, roundsRun, settleInterval } from '../features/workout/state/interval';
 
 export function IntervalMode({ onExit }: { onExit: () => void }) {
     const { view, send } = useIntervalSession();
     const db = useDB();
     const [, tick] = useState(0);
     const [askExit, setAskExit] = useState(false);
+    /* One close at a time: a second press while the first is being written must not
+       close a session that is already closing. */
+    const leaving = useRef(false);
     const settle = useRef(db.settleIntervalNow);
     settle.current = db.settleIntervalNow;
     const lang = db.settings.lang;
@@ -55,38 +58,47 @@ export function IntervalMode({ onExit }: { onExit: () => void }) {
         };
     }, [running]);
 
-    /* Rounds behind the person, read the way the screen reads them: in a rest the
-       round in play is the one that just finished, and in work the one before it. */
-    const done = !view ? 0 : view.phase === 'work' ? Math.max(0, view.round - 1) : view.phase === 'rest' ? view.round : view.phase === 'summary' ? view.summary.rounds : 0;
-
-    const leave = useCallback(() => {
-        /* Rounds behind the person, read from the deadlines and not from the last
-           painted frame: a round whose counter has just reached zero is a round that
-           was run, even while the screen still draws it as the one in play. Leaving
-           at the end of the counter therefore keeps it, and leaving inside the first
-           round - with nothing run - still throws that session away. */
-        const current = db.active;
-        const run = current ? roundsRun(current, Date.now()) : done;
-        if (run > 0) db.intervalFinish();
-        void db.endActive(Date.now());
-        onExit();
-    }, [db, done, onExit]);
+    const leave = useCallback(async () => {
+        if (leaving.current) return;
+        leaving.current = true;
+        try {
+            const now = Date.now();
+            const current = db.active;
+            /* The rounds the deadlines say were run, not the ones the last frame drew:
+               a counter that ran out a moment ago is a round that finished, and it is
+               saved with the session instead of being thrown away with it. */
+            if (current && roundsRun(current, now) > 0) db.intervalFinish();
+            /* One write, and the screen only goes once it is on disk. A refused close
+               leaves the session open and the summary on screen with its notice; the
+               same press is the retry, so a person who taps again writes once more and
+               is never sent to a Today card for a session that was not closed. */
+            const closed = await db.endActive(Date.now());
+            if (closed) onExit();
+        } finally {
+            leaving.current = false;
+        }
+    }, [db, onExit]);
     const exit = useCallback(() => {
-        /* Leaving asks when it would cut a session that has already run something: a
-           round behind the person and another one in play. A round that has not
-           finished yet is not a session to protect, a counter that has already run
-           out is a round that finished rather than one being cut, and a summary is
-           already the end of a session, so all of those leave straight away. */
-        const cutting = !!view && done > 0 && (view.phase === 'work' || view.phase === 'rest') && view.remainingSeconds > 0;
+        /* The press is read against the state at the press, not against the last
+           frame: the tick repaints every half second, and a counter that ran out in
+           between has already moved the session on. A round that finished there is a
+           round to protect, so leaving asks; before any round there is nothing to
+           protect, and a session that has already ended is not cut by leaving. */
+        const now = Date.now();
+        const current = db.active;
+        const settled = current ? intervalView(settleInterval(current, now), { now }) : null;
+        const run = current ? roundsRun(current, now) : 0;
+        const live = settled?.phase === 'work' || settled?.phase === 'rest';
+        const cutting = run > 0 && live && (settled?.remainingSeconds ?? 0) > 0;
         if (cutting) setAskExit(true);
-        else leave();
-    }, [done, leave, view]);
+        else void leave();
+    }, [db, leave]);
 
     if (!view) return null;
     /* «تم» on the summary ends the session: the round log is already on disk, so the
        only thing left is to close it and leave. Every other command is the screen's. */
     const command = (c: Parameters<typeof send>[0]) => {
-        if (c.type === 'finish' && view.phase === 'summary') leave();
+        if (c.type === 'finish' && view.phase === 'summary') void leave();
         else send(c);
     };
     return <>
@@ -98,7 +110,7 @@ export function IntervalMode({ onExit }: { onExit: () => void }) {
                 <p>{tr(lang, 'intervalExitBody')}</p>
                 <div className="lf-actions">
                     <button type="button" onClick={() => setAskExit(false)}>{tr(lang, 'intervalExitStay')}</button>
-                    <button type="button" onClick={() => { setAskExit(false); leave(); }}>{tr(lang, 'intervalExitLeave')}</button>
+                    <button type="button" onClick={() => { setAskExit(false); void leave(); }}>{tr(lang, 'intervalExitLeave')}</button>
                 </div>
             </div>
         </div> : null}

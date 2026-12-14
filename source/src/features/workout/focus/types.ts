@@ -94,7 +94,7 @@ export type FocusView = Shared & (
 
 /** Commands go to the session owner. None save, schedule or decide transitions here. */
 export type FocusCommand =
-    | { type: 'exit' | 'start' | 'pause' | 'resume' | 'log' | 'extendRest' | 'skipRest' | 'undo' | 'finish' | 'closeSwaps' | 'clearShortening' }
+    | { type: 'exit' | 'start' | 'pause' | 'resume' | 'log' | 'extendRest' | 'skipRest' | 'undo' | 'finish' | 'closeSwaps' | 'clearShortening' | 'openSummary' | 'closeSummary' }
     | { type: 'editTarget'; setId: string; target: FocusTarget }
     | { type: 'rir'; value: number | null }
     | { type: 'editRest'; seconds: number; makeDefault: boolean }

@@ -218,7 +218,26 @@ export type ShortenProposal = {
     dropEntries: number[];
     sets: number;
     entries: number;
+    /** The session this proposal was computed from (see `shortenRevision`). */
+    revision: string;
 };
+
+/** What a proposal is bound to: the session it was drawn from, the sets that are in
+ *  it, how many of them are recorded, and where the person is.
+ *
+ *  A proposal counts sets from the end of an entry, so the counts it carries are only
+ *  true of the session it was computed on. A set logged, undone, skipped or swapped
+ *  in between changes this string, and the proposal is then a description of a
+ *  session that no longer exists. */
+export function shortenRevision(a: Active): string {
+    let sets = 0;
+    let recorded = 0;
+    a.session.entries.forEach((e) => {
+        sets += e.sets.length;
+        recorded += e.sets.filter((s) => s.done).length;
+    });
+    return `${a.session.id}:${a.session.entries.length}:${sets}:${recorded}:${a.ex}:${a.set}`;
+}
 
 /** «اختصر الحصة»: fit what has not started into the time that is left.
  *
@@ -279,6 +298,7 @@ export function proposeShorten(a: Active, now: number, budgetMs: number): Shorte
         dropEntries,
         sets,
         entries: dropEntries.length,
+        revision: shortenRevision(a),
     };
 }
 
@@ -293,6 +313,12 @@ export function proposeShorten(a: Active, now: number, budgetMs: number): Shorte
  *  session holds, the same as a move or a swap. */
 export function applyShorten(a: Active, proposal: ShortenProposal): Active {
     if (!proposal.sets && !proposal.entries) return a;
+    /* A proposal is bound to the session it was computed from. A set recorded since
+       the screen drew it makes the counts it carries a description of a session that
+       is not this one, and the sets it drops are counted from the end of an entry:
+       applied anyway, it would take a set the person just logged off the plan and out
+       of the session. It is refused, and the screen asks again with the new numbers. */
+    if (proposal.revision !== shortenRevision(a)) return a;
     const dropped = new Map(proposal.drop.map((d) => [d.entry, d.sets]));
     const whole = new Set(proposal.dropEntries);
     const entries: SessionEntry[] = [];

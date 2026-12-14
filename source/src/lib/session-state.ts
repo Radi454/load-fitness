@@ -516,13 +516,18 @@ export function pauseSetClock(a: Active, now: number): Active {
 }
 
 /** «كمّل المؤقت»: the paused time is taken out of the set's own duration, so the
- *  log keeps the work and never the pause. */
+ *  log keeps the work and never the pause.
+ *
+ *  A timed set (a hold, a carry) also has a deadline, and the pause has to come out
+ *  of that too: a hold paused with eight seconds left comes back with eight seconds
+ *  left, not with a deadline that went by while nobody was holding. */
 export function resumeSetClock(a: Active, now: number): Active {
     const pausedAt = a.setPausedAt;
     if (pausedAt === null || pausedAt === undefined) return a;
     const shift = Math.max(0, now - pausedAt);
     const startedAt = a.setStartedAt === null || a.setStartedAt === undefined ? a.setStartedAt : a.setStartedAt + shift;
-    return { ...a, setStartedAt: startedAt, setPausedAt: null };
+    const endsAt = a.setEndsAt === null || a.setEndsAt === undefined ? a.setEndsAt : a.setEndsAt + shift;
+    return { ...a, setStartedAt: startedAt, setEndsAt: endsAt, setPausedAt: null };
 }
 
 /** A pause on a measured set: its start moves forward by the time that passed, so
@@ -590,8 +595,11 @@ export function viewOf(a: Active, now: number): SessionView {
         lastSet: positionAfter(a).finished,
         elapsedSetMs,
         paused,
-        setRemainingMs: setDeadline !== null ? Math.max(0, setDeadline - now) : 0,
-        setExpired: setDeadline !== null && now >= setDeadline,
+        /* The countdown of a timed set is read at the moment the clock stopped while
+           it is paused: a hold that is paused keeps the seconds it had left, exactly
+           like the elapsed time it shows. */
+        setRemainingMs: setDeadline !== null ? Math.max(0, setDeadline - clockNow) : 0,
+        setExpired: setDeadline !== null && clockNow >= setDeadline,
         restRemainingMs: hasDeadline ? Math.max(0, (a.endsAt as number) - now) : 0,
         restExpired: hasDeadline && now >= (a.endsAt as number),
         restTakenMs: restTakenMs(a.restStartedAt, a.endsAt, now),
@@ -687,19 +695,29 @@ export function settleRestAt(a: Active, now: number): Active {
  *  written onto its set, and a running set's clock is stopped rather than left
  *  to grow while nobody is training. A set that is still being confirmed is not
  *  abandoned by a summary: the call changes nothing, and the screen keeps asking
- *  for the numbers. */
+ *  for the numbers.
+ *
+ *  A summary opened in the middle of a session is a look at where the session is,
+ *  not the end of it: the set in front of the person stays the set in front of the
+ *  person, and closing the summary puts them back on it. That is why the stage the
+ *  summary interrupted is kept instead of being flattened to `ready`: a summary over
+ *  a running set comes back to that set with its clock stopped, and «كمّل» carries
+ *  on from the second it stopped at. */
 export function openSummary(a: Active, now: number): Active {
     if (!a.session.entries.length) return a;
     if (a.phase === 'confirm') return a;
     if (a.summaryAt !== null && a.summaryAt !== undefined) return a;
     const settled = settleRest(a, now);
+    /* A rest that the summary settled has ended, so the person comes back to a set
+       that is ready. A running set keeps its own stage with the clock stopped. */
+    const phase = settled.phase === 'work' ? 'work' as const : 'ready' as const;
     return {
         ...settled,
-        phase: 'ready',
+        phase,
         summaryAt: now,
         endsAt: null,
         pausedLeft: null,
-        setPausedAt: settled.phase === 'work' ? now : settled.setPausedAt ?? null,
+        setPausedAt: phase === 'work' ? now : settled.setPausedAt ?? null,
     };
 }
 

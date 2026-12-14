@@ -46,12 +46,12 @@ const playwright = path.join(sourceDir, 'node_modules', '.bin', 'playwright');
 /* The suite this job runs, from the one place it is written down:
    scripts/sync-specs.mjs. The collection step in CI reads the same list, so what
    is counted and what is run cannot drift apart. */
-const specs = intervalRun ? [...SYNC_SPECS, intervalSpec] : SYNC_SPECS;
-
 /* The interval suite needs the preview flavour, which is the only build that carries
  * the interval screen (`npm run check:focus` keeps it out of production). */
 const intervalRun = process.env.LOAD_SYNC_INTERVAL === '1';
 const intervalSpec = 'tests/sync-two-device-interval.spec.ts';
+
+const specs = intervalRun ? [...SYNC_SPECS, intervalSpec] : SYNC_SPECS;
 
 const build = spawnSync(process.execPath, ['scripts/build.mjs', ...(intervalRun ? ['--preview'] : [])], { cwd: sourceDir, stdio: 'inherit' });
 if (build.status !== 0) process.exit(build.status ?? 1);

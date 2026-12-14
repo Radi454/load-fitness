@@ -23,9 +23,42 @@
  * and gives the person the only useful action: fix the setting, then ask again.
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Btn, Card, Group, Row, Sheet } from '../ui';
 import { useDB } from '../lib/store';
+import { FOOD_SYNC_EVENT, lastFoodSync, retryFoodSync } from '../lib/food-sync';
+import type { FoodOutcome } from '../lib/sync/food';
+
+/* The food log's own pass, for the card that signs the device in.
+ *
+ * The workout queue has its line and its retry here already; the food queue had
+ * neither, so a refused meal was invisible. It reads the same two functions the
+ * food loop publishes - lastFoodSync() for what the last pass did, retryFoodSync()
+ * for the one action a refusal leaves - and re-reads on the loop's own event, so
+ * the line follows the queue instead of a poll. */
+function useFoodSync(): FoodOutcome | null {
+    const [state, setState] = useState<FoodOutcome | null>(() => lastFoodSync());
+    useEffect(() => {
+        const read = () => setState(lastFoodSync());
+        read();
+        window.addEventListener(FOOD_SYNC_EVENT, read);
+        return () => window.removeEventListener(FOOD_SYNC_EVENT, read);
+    }, []);
+    return state;
+}
+
+/** What the food log's last pass means, in one sentence. The order matters: a
+ *  refusal is the only state with an action, so it is asked first. */
+function foodLine(outcome: FoodOutcome | null, t: (key: string) => string): string {
+    if (!outcome) return t('foodSyncNever');
+    if (outcome.failed) return `${t('foodSyncFailed')} ${outcome.failed}`;
+    if (outcome.auth !== 'ok') return t(outcome.auth === 'expired' ? 'foodSyncExpired' : 'foodSyncSignedOut');
+    if (outcome.skipped === 'offline') return t('foodSyncOffline');
+    if (outcome.transient || outcome.unreachable) return t('foodSyncWaiting');
+    if (outcome.error) return t('foodSyncStopped');
+    if (outcome.pending) return `${t('foodSyncPending')} ${outcome.pending}`;
+    return t('foodSyncUpToDate');
+}
 
 const STATE_WORD: Record<string, [string, string]> = {
     idle: ['up to date', 'محدَّث'],
@@ -37,6 +70,7 @@ const STATE_WORD: Record<string, [string, string]> = {
 
 export function SyncAccountCard({ t, lang }: { t: (key: string) => string; lang: string }) {
     const db = useDB();
+    const food = useFoodSync();
     const ar = lang === 'ar';
     const [url, setUrl] = useState(db.syncEndpoint?.url ?? '');
     const [key, setKey] = useState(db.syncEndpoint?.anonKey ?? '');
@@ -82,7 +116,11 @@ export function SyncAccountCard({ t, lang }: { t: (key: string) => string; lang:
                     <div className="ld-kv">
                         <div><span>{t('syncSignedInAs')}</span><b dir="ltr">{db.session.email ?? db.session.userId}</b></div>
                         <div><span>{t('syncTitle')}</span><b>{line}</b></div>
+                        <div><span>{t('foodSyncTitle')}</span><b>{foodLine(food, t)}</b></div>
                     </div>
+                    {food && food.failed ? (
+                        <Btn full onClick={retryFoodSync}>{t('foodSyncRetry')}</Btn>
+                    ) : null}
                     {db.sync.failed ? (
                         <p className="ld-msg" role="status">{t(`syncWhy_${db.sync.errorKind ?? 'other'}`)}</p>
                     ) : db.sync.error ? (

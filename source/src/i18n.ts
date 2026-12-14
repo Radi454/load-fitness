@@ -536,6 +536,18 @@ export const T: Dict = {
         'رفض الخادم هذا التغيير. التفاصيل في طرفية المتصفح.',
     ],
     syncRetry: ['Send the refused changes again', 'أعد إرسال التغييرات المرفوضة'],
+    /* The food log's own pass, on the card that signs the device in. */
+    foodSyncTitle: ['Food log', 'سجل الأكل'],
+    foodSyncNever: ['has not run yet', 'لسه مااشتغلتش'],
+    foodSyncUpToDate: ['up to date', 'محدَّث'],
+    foodSyncPending: ['waiting to be sent:', 'مستني تتبعت:'],
+    foodSyncFailed: ['refused by the server, waiting for a retry:', 'رفضها الخادم ومستنية إعادة محاولة:'],
+    foodSyncStopped: ['stopped on an answer it will try again', 'وقفت على رد وهتحاول تاني'],
+    foodSyncWaiting: ['cannot reach the server, it will try again', 'مش قادرة توصل للخادم، وهتحاول تاني'],
+    foodSyncOffline: ['offline', 'دون اتصال'],
+    foodSyncSignedOut: ['sign in to send it', 'سجّل الدخول عشان تتبعت'],
+    foodSyncExpired: ['the session ended, sign in again', 'الجلسة انتهت، سجّل الدخول تاني'],
+    foodSyncRetry: ['Send the refused food changes again', 'أعد إرسال تغييرات الأكل المرفوضة'],
 
     /* Glacier Blue — Today, first pass. */
     greetMorning: ['Good morning', 'صباح الخير'],

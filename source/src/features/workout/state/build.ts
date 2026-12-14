@@ -19,7 +19,7 @@ export type BuildInput = {
     sessions: Session[];
     now: number;
     saving?: boolean;
-    error?: 'set' | 'save' | 'close' | null;
+    error?: 'set' | 'save' | 'close' | 'start' | null;
 };
 
 /** The last work set logged for this exercise earlier in this session. */

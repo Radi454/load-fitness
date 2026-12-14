@@ -143,7 +143,7 @@ export type SessionState = {
     allDone: boolean;
     canUndo: boolean;
     saving: boolean;
-    error: 'set' | 'save' | 'close' | null;
+    error: 'set' | 'save' | 'close' | 'start' | null;
     sessionMs: number;
     now: number;
 };

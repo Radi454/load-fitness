@@ -13,6 +13,10 @@ declare const __FOCUS_MODE__: boolean;
 /* The hero photo's hashed URL, injected by scripts/build.mjs. It is a file the
    page fetches, not an import, so nothing inlines it into the bundle. */
 
+declare module '*.png' {
+    const src: string;
+    export default src;
+}
 declare module '*.webp' {
     const src: string;
     export default src;

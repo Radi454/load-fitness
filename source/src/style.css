@@ -149,6 +149,9 @@ body { background: var(--ld-bg); }
 .ld-mast-settings:active { transform: scale(.96); }
 .ld-mark { color: var(--ld-ink); font-size: 24px; letter-spacing: -.03em; }
 .ld-logo { color: var(--ld-accent); }
+/* The mark is the approved file, drawn at the size the old svg had. It is square and
+   its frame is round, so it needs no radius of its own. */
+.ld-logo img { display: block; width: 34px; height: 34px; }
 .ld-brand-sub { color: var(--ld-ink-3); font-size: 10.5px; }
 .ld-store { color: var(--ld-ink-3); }
 .ld-store.is-off .ld-store-dot { background: var(--ld-warn); }
@@ -267,7 +270,10 @@ body { background: var(--ld-bg); }
 /* 360: the hero text column keeps room for two lines of title, so the art
    narrows instead of the text wrapping under it. */
 @media (max-width: 379px) {
-    .ld-brand-sub { display: none; }
+    /* 320 still carries both lines: the mark gives up four pixels and the name two,
+       which is what the line under it needs to stay whole. */
+    .ld-logo img { width: 30px; height: 30px; }
+    .ld-mark { font-size: 22px; }
     .ld-store { font-size: 9px; max-width: 40%; }
     .gb-metric { padding: 12px; }
     .gb-metric-v { font-size: 20px; }

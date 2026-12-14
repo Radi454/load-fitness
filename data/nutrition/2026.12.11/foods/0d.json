@@ -1,5 +1,5 @@
 {
-  "releaseId": "2026.12.10",
+  "releaseId": "2026.12.11",
   "foods": {
     "eg-baladi": {
       "foodId": "eg-baladi",
@@ -251,6 +251,91 @@
         }
       ],
       "reviewedAt": "2026-12-10"
+    },
+    "usda-168153": {
+      "foodId": "usda-168153",
+      "revision": 1,
+      "names": {
+        "en": "Kiwifruit, green, raw",
+        "ar": "كيوي",
+        "aliases": [
+          "كيوي",
+          "kiwi",
+          "kiwifruit"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "168153",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 61,
+        "protein_g": 1.14,
+        "carb_g": 14.66,
+        "fat_g": 0.52,
+        "fiber_g": 3,
+        "sugar_g": 8.99,
+        "satfat_g": 0.029,
+        "vitamin_a_rae": 4,
+        "vitamin_c": 92.7,
+        "vitamin_d": 0,
+        "vitamin_e": 1.46,
+        "vitamin_k": 40.3,
+        "thiamin_b1": 0.027,
+        "riboflavin_b2": 0.025,
+        "niacin_b3": 0.341,
+        "vitamin_b6": 0.063,
+        "folate_dfe": 25,
+        "vitamin_b12": 0,
+        "calcium": 34,
+        "iron": 0.31,
+        "magnesium": 17,
+        "potassium": 312,
+        "sodium": 3,
+        "zinc": 0.14,
+        "phosphorus": 34,
+        "selenium": 0.2
+      },
+      "portions": [
+        {
+          "id": "usda-168153-p1",
+          "label": {
+            "en": "1 cup, sliced",
+            "ar": null
+          },
+          "amount": 180,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-168153-p2",
+          "label": {
+            "en": "1 fruit (2\" dia)",
+            "ar": null
+          },
+          "amount": 69,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-168153-p3",
+          "label": {
+            "en": "1 NLEA serving",
+            "ar": null
+          },
+          "amount": 148,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-14"
     },
     "usda-169640": {
       "foodId": "usda-169640",

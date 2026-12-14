@@ -1,5 +1,5 @@
 {
-  "releaseId": "2026.12.10",
+  "releaseId": "2026.12.11",
   "foods": {
     "eg-sayadiya": {
       "foodId": "eg-sayadiya",
@@ -55,6 +55,101 @@
       },
       "portions": [],
       "reviewedAt": "2026-12-11"
+    },
+    "usda-168483": {
+      "foodId": "usda-168483",
+      "revision": 1,
+      "names": {
+        "en": "Sweet potato, cooked, baked in skin, flesh, without salt",
+        "ar": "بطاطا مشوية",
+        "aliases": [
+          "بطاطا",
+          "بطاطا حلوة",
+          "sweet potato"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "168483",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 90,
+        "protein_g": 2.01,
+        "carb_g": 20.71,
+        "fat_g": 0.15,
+        "fiber_g": 3.3,
+        "sugar_g": 6.48,
+        "satfat_g": 0.052,
+        "vitamin_a_rae": 961,
+        "vitamin_c": 19.6,
+        "vitamin_d": 0,
+        "vitamin_e": 0.71,
+        "vitamin_k": 2.3,
+        "thiamin_b1": 0.107,
+        "riboflavin_b2": 0.106,
+        "niacin_b3": 1.487,
+        "vitamin_b6": 0.286,
+        "folate_dfe": 6,
+        "vitamin_b12": 0,
+        "calcium": 38,
+        "iron": 0.69,
+        "magnesium": 27,
+        "potassium": 475,
+        "sodium": 36,
+        "zinc": 0.32,
+        "phosphorus": 54,
+        "selenium": 0.2
+      },
+      "portions": [
+        {
+          "id": "usda-168483-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "1 كوب"
+          },
+          "amount": 200,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-168483-p2",
+          "label": {
+            "en": "1 large",
+            "ar": "1 كبيرة"
+          },
+          "amount": 180,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-168483-p3",
+          "label": {
+            "en": "1 medium (2\" dia, 5\" long, raw)",
+            "ar": null
+          },
+          "amount": 114,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-168483-p4",
+          "label": {
+            "en": "1 small",
+            "ar": "1 صغيرة"
+          },
+          "amount": 60,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-14"
     },
     "usda-169228": {
       "foodId": "usda-169228",
@@ -803,6 +898,83 @@
         }
       ],
       "reviewedAt": "2026-12-10"
+    },
+    "usda-174312": {
+      "foodId": "usda-174312",
+      "revision": 1,
+      "names": {
+        "en": "Lamb, leg, whole (shank and sirloin), separable lean and fat, trimmed to 1/4\" fat, choice, cooked, roasted",
+        "ar": "لحم ضاني مشوي",
+        "aliases": [
+          "ضاني",
+          "لحم ضاني",
+          "لحمة ضاني",
+          "lamb",
+          "Lamb, leg, whole, separable lean and fat, choice, cooked, roasted"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "174312",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 258,
+        "protein_g": 25.55,
+        "carb_g": 0,
+        "fat_g": 16.48,
+        "fiber_g": 0,
+        "sugar_g": 0,
+        "satfat_g": 6.89,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 0,
+        "vitamin_d": 0.1,
+        "vitamin_e": 0.15,
+        "vitamin_k": 4.2,
+        "thiamin_b1": 0.1,
+        "riboflavin_b2": 0.27,
+        "niacin_b3": 6.59,
+        "vitamin_b6": 0.15,
+        "folate_dfe": 20,
+        "vitamin_b12": 2.59,
+        "calcium": 11,
+        "iron": 1.98,
+        "magnesium": 24,
+        "potassium": 313,
+        "sodium": 66,
+        "zinc": 4.4,
+        "phosphorus": 191,
+        "selenium": 27.2
+      },
+      "portions": [
+        {
+          "id": "usda-174312-p1",
+          "label": {
+            "en": "3 oz",
+            "ar": "3 أونصة"
+          },
+          "amount": 85,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-174312-p2",
+          "label": {
+            "en": "1 piece, cooked, excluding refuse (yield from 1 lb raw meat with refuse)",
+            "ar": null
+          },
+          "amount": 265,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-14"
     },
     "usda-175203": {
       "foodId": "usda-175203",

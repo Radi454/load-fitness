@@ -1,5 +1,5 @@
 {
-  "releaseId": "2026.12.10",
+  "releaseId": "2026.12.11",
   "foods": {
     "eg-basbousa": {
       "foodId": "eg-basbousa",
@@ -442,6 +442,121 @@
         }
       ],
       "reviewedAt": "2026-12-10"
+    },
+    "usda-169276": {
+      "foodId": "usda-169276",
+      "revision": 1,
+      "names": {
+        "en": "Radishes, raw",
+        "ar": "فجل",
+        "aliases": [
+          "فجل",
+          "radish",
+          "radishes"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "169276",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 16,
+        "protein_g": 0.68,
+        "carb_g": 3.4,
+        "fat_g": 0.1,
+        "fiber_g": 1.6,
+        "sugar_g": 1.86,
+        "satfat_g": 0.032,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 14.8,
+        "vitamin_d": 0,
+        "vitamin_e": 0,
+        "vitamin_k": 1.3,
+        "thiamin_b1": 0.012,
+        "riboflavin_b2": 0.039,
+        "niacin_b3": 0.254,
+        "vitamin_b6": 0.071,
+        "folate_dfe": 25,
+        "vitamin_b12": 0,
+        "calcium": 25,
+        "iron": 0.34,
+        "magnesium": 10,
+        "potassium": 233,
+        "sodium": 39,
+        "zinc": 0.28,
+        "phosphorus": 20,
+        "selenium": 0.6
+      },
+      "portions": [
+        {
+          "id": "usda-169276-p1",
+          "label": {
+            "en": "1 cup slices",
+            "ar": null
+          },
+          "amount": 116,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169276-p2",
+          "label": {
+            "en": "1 large (1\" to 1-1/4\" dia)",
+            "ar": null
+          },
+          "amount": 9,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169276-p3",
+          "label": {
+            "en": "1 medium (3/4\" to 1\" dia)",
+            "ar": null
+          },
+          "amount": 4.5,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169276-p4",
+          "label": {
+            "en": "1 slice",
+            "ar": "1 شريحة"
+          },
+          "amount": 1,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169276-p5",
+          "label": {
+            "en": "1 small",
+            "ar": "1 صغيرة"
+          },
+          "amount": 2,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169276-p6",
+          "label": {
+            "en": "0.5 cup slices",
+            "ar": null
+          },
+          "amount": 58,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-14"
     },
     "usda-169997": {
       "foodId": "usda-169997",

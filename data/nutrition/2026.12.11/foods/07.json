@@ -1,5 +1,5 @@
 {
-  "releaseId": "2026.12.10",
+  "releaseId": "2026.12.11",
   "foods": {
     "eg-qatayef": {
       "foodId": "eg-qatayef",
@@ -409,6 +409,72 @@
         }
       ],
       "reviewedAt": "2026-12-10"
+    },
+    "usda-170420": {
+      "foodId": "usda-170420",
+      "revision": 1,
+      "names": {
+        "en": "Peas, green, cooked, boiled, drained, without salt",
+        "ar": "بسلة مسلوقة",
+        "aliases": [
+          "بسلة",
+          "بسلة مسلوقة",
+          "peas",
+          "green peas"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "170420",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 84,
+        "protein_g": 5.36,
+        "carb_g": 15.63,
+        "fat_g": 0.22,
+        "fiber_g": 5.5,
+        "sugar_g": 5.93,
+        "satfat_g": 0.039,
+        "vitamin_a_rae": 40,
+        "vitamin_c": 14.2,
+        "vitamin_d": 0,
+        "vitamin_e": 0.14,
+        "vitamin_k": 25.9,
+        "thiamin_b1": 0.259,
+        "riboflavin_b2": 0.149,
+        "niacin_b3": 2.021,
+        "vitamin_b6": 0.216,
+        "folate_dfe": 63,
+        "vitamin_b12": 0,
+        "calcium": 27,
+        "iron": 1.54,
+        "magnesium": 39,
+        "potassium": 271,
+        "sodium": 3,
+        "zinc": 1.19,
+        "phosphorus": 117,
+        "selenium": 1.9
+      },
+      "portions": [
+        {
+          "id": "usda-170420-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "1 كوب"
+          },
+          "amount": 160,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-14"
     },
     "usda-170859": {
       "foodId": "usda-170859",

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "reviewedAt": "2026-12-11",
-  "note": "The Egyptian coverage sample (plan §1, 11 Dec 2026). 100 queries a person actually types when logging an ordinary day: item names, dialect spellings, home and restaurant dishes, packaged products. `means` is what the person means, in English, so a reviewer can judge the classification without reading the query twice. Reference answers regenerated on release 2026.12.10 (2026-12-14): each query names the record it means, or null where this release carries no such food.",
+  "note": "The Egyptian coverage sample (plan §1, 11 Dec 2026). 100 queries a person actually types when logging an ordinary day: item names, dialect spellings, home and restaurant dishes, packaged products. `means` is what the person means, in English, so a reviewer can judge the classification without reading the query twice. Reference answers regenerated on release 2026.12.11 (2026-12-14): each query names the record it means, or null where this release carries no such food.",
   "groups": [
     {
       "id": "bread",

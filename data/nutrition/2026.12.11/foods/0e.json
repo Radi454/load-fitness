@@ -1,5 +1,5 @@
 {
-  "releaseId": "2026.12.10",
+  "releaseId": "2026.12.11",
   "foods": {
     "eg-bamia": {
       "foodId": "eg-bamia",
@@ -445,6 +445,110 @@
         }
       ],
       "reviewedAt": "2026-12-10"
+    },
+    "usda-169986": {
+      "foodId": "usda-169986",
+      "revision": 1,
+      "names": {
+        "en": "Cauliflower, raw",
+        "ar": "قرنبيط",
+        "aliases": [
+          "قرنبيط",
+          "cauliflower"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "169986",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 25,
+        "protein_g": 1.92,
+        "carb_g": 4.97,
+        "fat_g": 0.28,
+        "fiber_g": 2,
+        "sugar_g": 1.91,
+        "satfat_g": 0.13,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 48.2,
+        "vitamin_d": 0,
+        "vitamin_e": 0.08,
+        "vitamin_k": 15.5,
+        "thiamin_b1": 0.05,
+        "riboflavin_b2": 0.06,
+        "niacin_b3": 0.507,
+        "vitamin_b6": 0.184,
+        "folate_dfe": 57,
+        "vitamin_b12": 0,
+        "calcium": 22,
+        "iron": 0.42,
+        "magnesium": 15,
+        "potassium": 299,
+        "sodium": 30,
+        "zinc": 0.27,
+        "phosphorus": 44,
+        "selenium": 0.6
+      },
+      "portions": [
+        {
+          "id": "usda-169986-p1",
+          "label": {
+            "en": "1 cup chopped (1/2\" pieces)",
+            "ar": null
+          },
+          "amount": 107,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169986-p2",
+          "label": {
+            "en": "1 floweret",
+            "ar": null
+          },
+          "amount": 13,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169986-p3",
+          "label": {
+            "en": "1 head large (6-7\" dia.)",
+            "ar": null
+          },
+          "amount": 840,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169986-p4",
+          "label": {
+            "en": "1 head medium (5-6\" dia.)",
+            "ar": null
+          },
+          "amount": 588,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169986-p5",
+          "label": {
+            "en": "1 head small (4\" dia.)",
+            "ar": null
+          },
+          "amount": 265,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-14"
     },
     "usda-170427": {
       "foodId": "usda-170427",

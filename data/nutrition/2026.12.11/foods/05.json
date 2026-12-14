@@ -1,5 +1,5 @@
 {
-  "releaseId": "2026.12.10",
+  "releaseId": "2026.12.11",
   "foods": {
     "eg-kebda-iskandarani": {
       "foodId": "eg-kebda-iskandarani",
@@ -54,6 +54,102 @@
       },
       "portions": [],
       "reviewedAt": "2026-12-11"
+    },
+    "usda-167776": {
+      "foodId": "usda-167776",
+      "revision": 1,
+      "names": {
+        "en": "Pears, raw, bartlett (Includes foods for USDA's Food Distribution Program)",
+        "ar": "كمثرى",
+        "aliases": [
+          "كمثرى",
+          "pear",
+          "pears",
+          "Pears, raw, bartlett"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "167776",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 63,
+        "protein_g": 0.39,
+        "carb_g": 15.01,
+        "fat_g": 0.16,
+        "fiber_g": 3.1,
+        "sugar_g": 9.69,
+        "satfat_g": null,
+        "vitamin_a_rae": 1,
+        "vitamin_c": 4.4,
+        "vitamin_d": null,
+        "vitamin_e": 0.12,
+        "vitamin_k": 3.8,
+        "thiamin_b1": 0.012,
+        "riboflavin_b2": 0.026,
+        "niacin_b3": 0.164,
+        "vitamin_b6": 0.026,
+        "folate_dfe": null,
+        "vitamin_b12": null,
+        "calcium": 9,
+        "iron": 0.19,
+        "magnesium": 6,
+        "potassium": 101,
+        "sodium": 1,
+        "zinc": 0.08,
+        "phosphorus": 11,
+        "selenium": 0.1
+      },
+      "portions": [
+        {
+          "id": "usda-167776-p1",
+          "label": {
+            "en": "1 cup, sliced",
+            "ar": null
+          },
+          "amount": 140,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-167776-p2",
+          "label": {
+            "en": "1 small",
+            "ar": "1 صغيرة"
+          },
+          "amount": 152,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-167776-p3",
+          "label": {
+            "en": "1 medium",
+            "ar": "1 وسط"
+          },
+          "amount": 177,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-167776-p4",
+          "label": {
+            "en": "1 large",
+            "ar": "1 كبيرة"
+          },
+          "amount": 227,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-14"
     },
     "usda-168409": {
       "foodId": "usda-168409",
@@ -131,6 +227,84 @@
       ],
       "reviewedAt": "2026-12-10"
     },
+    "usda-168632": {
+      "foodId": "usda-168632",
+      "revision": 1,
+      "names": {
+        "en": "Beef, loin, top loin steak, boneless, lip off, separable lean only, trimmed to 0\" fat, all grades, cooked, grilled",
+        "ar": "ستيك لحم بقري",
+        "aliases": [
+          "ستيك",
+          "لحم بقري",
+          "لحمة بقري",
+          "beef steak",
+          "steak",
+          "Beef, loin, top loin steak, lean only, cooked, grilled"
+        ]
+      },
+      "preparation": "cooked",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "168632",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 202,
+        "protein_g": 29.53,
+        "carb_g": 0,
+        "fat_g": 8.41,
+        "fiber_g": 0,
+        "sugar_g": 0,
+        "satfat_g": 3.413,
+        "vitamin_a_rae": 2,
+        "vitamin_c": 0,
+        "vitamin_d": 0.1,
+        "vitamin_e": 0.33,
+        "vitamin_k": 1.6,
+        "thiamin_b1": 0.071,
+        "riboflavin_b2": 0.424,
+        "niacin_b3": 5.996,
+        "vitamin_b6": 0.736,
+        "folate_dfe": 7,
+        "vitamin_b12": 4.39,
+        "calcium": 14,
+        "iron": 3.47,
+        "magnesium": 20,
+        "potassium": 376,
+        "sodium": 61,
+        "zinc": 4.52,
+        "phosphorus": 275,
+        "selenium": 27
+      },
+      "portions": [
+        {
+          "id": "usda-168632-p1",
+          "label": {
+            "en": "3 oz",
+            "ar": "3 أونصة"
+          },
+          "amount": 85,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-168632-p2",
+          "label": {
+            "en": "1 steak, excluding refuse (yield from 1 raw steak, with refuse, weighing 223 g)",
+            "ar": null
+          },
+          "amount": 150,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-14"
+    },
     "usda-169910": {
       "foodId": "usda-169910",
       "revision": 1,
@@ -205,6 +379,111 @@
         }
       ],
       "reviewedAt": "2026-12-10"
+    },
+    "usda-170581": {
+      "foodId": "usda-170581",
+      "revision": 1,
+      "names": {
+        "en": "Nuts, hazelnuts or filberts",
+        "ar": "بندق",
+        "aliases": [
+          "بندق",
+          "hazelnut",
+          "hazelnuts"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "170581",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 628,
+        "protein_g": 14.95,
+        "carb_g": 16.7,
+        "fat_g": 60.75,
+        "fiber_g": 9.7,
+        "sugar_g": 4.34,
+        "satfat_g": 4.464,
+        "vitamin_a_rae": 1,
+        "vitamin_c": 6.3,
+        "vitamin_d": 0,
+        "vitamin_e": 15.03,
+        "vitamin_k": 14.2,
+        "thiamin_b1": 0.643,
+        "riboflavin_b2": 0.113,
+        "niacin_b3": 1.8,
+        "vitamin_b6": 0.563,
+        "folate_dfe": 113,
+        "vitamin_b12": 0,
+        "calcium": 114,
+        "iron": 4.7,
+        "magnesium": 163,
+        "potassium": 680,
+        "sodium": 0,
+        "zinc": 2.45,
+        "phosphorus": 290,
+        "selenium": 2.4
+      },
+      "portions": [
+        {
+          "id": "usda-170581-p1",
+          "label": {
+            "en": "1 cup, chopped",
+            "ar": null
+          },
+          "amount": 115,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170581-p2",
+          "label": {
+            "en": "1 cup, ground",
+            "ar": null
+          },
+          "amount": 75,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170581-p3",
+          "label": {
+            "en": "1 cup, whole",
+            "ar": null
+          },
+          "amount": 135,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170581-p4",
+          "label": {
+            "en": "1 oz (21 whole kernels)",
+            "ar": null
+          },
+          "amount": 28.35,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-170581-p5",
+          "label": {
+            "en": "10 nuts",
+            "ar": null
+          },
+          "amount": 14,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-14"
     },
     "usda-171029": {
       "foodId": "usda-171029",

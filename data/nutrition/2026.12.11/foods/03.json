@@ -1,5 +1,5 @@
 {
-  "releaseId": "2026.12.10",
+  "releaseId": "2026.12.11",
   "foods": {
     "eg-feteer-meat": {
       "foodId": "eg-feteer-meat",
@@ -109,6 +109,80 @@
       },
       "portions": [],
       "reviewedAt": "2026-12-11"
+    },
+    "usda-169134": {
+      "foodId": "usda-169134",
+      "revision": 1,
+      "names": {
+        "en": "Pomegranates, raw",
+        "ar": "رمان",
+        "aliases": [
+          "رمان",
+          "pomegranate"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "169134",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 83,
+        "protein_g": 1.67,
+        "carb_g": 18.7,
+        "fat_g": 1.17,
+        "fiber_g": 4,
+        "sugar_g": 13.67,
+        "satfat_g": 0.12,
+        "vitamin_a_rae": 0,
+        "vitamin_c": 10.2,
+        "vitamin_d": 0,
+        "vitamin_e": 0.6,
+        "vitamin_k": 16.4,
+        "thiamin_b1": 0.067,
+        "riboflavin_b2": 0.053,
+        "niacin_b3": 0.293,
+        "vitamin_b6": 0.075,
+        "folate_dfe": 38,
+        "vitamin_b12": 0,
+        "calcium": 10,
+        "iron": 0.3,
+        "magnesium": 12,
+        "potassium": 236,
+        "sodium": 3,
+        "zinc": 0.35,
+        "phosphorus": 36,
+        "selenium": 0.5
+      },
+      "portions": [
+        {
+          "id": "usda-169134-p1",
+          "label": {
+            "en": "0.5 cup arils (seed/juice sacs)",
+            "ar": null
+          },
+          "amount": 87,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169134-p2",
+          "label": {
+            "en": "1 pomegranate (4\" dia)",
+            "ar": null
+          },
+          "amount": 282,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-14"
     },
     "usda-169141": {
       "foodId": "usda-169141",

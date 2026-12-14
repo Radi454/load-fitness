@@ -1,5 +1,5 @@
 {
-  "releaseId": "2026.12.10",
+  "releaseId": "2026.12.11",
   "foods": {
     "eg-kofta": {
       "foodId": "eg-kofta",
@@ -661,6 +661,90 @@
         }
       ],
       "reviewedAt": "2026-12-10"
+    },
+    "usda-173021": {
+      "foodId": "usda-173021",
+      "revision": 1,
+      "names": {
+        "en": "Figs, raw",
+        "ar": "تين",
+        "aliases": [
+          "تين",
+          "figs"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "173021",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 74,
+        "protein_g": 0.75,
+        "carb_g": 19.18,
+        "fat_g": 0.3,
+        "fiber_g": 2.9,
+        "sugar_g": 16.26,
+        "satfat_g": 0.06,
+        "vitamin_a_rae": 7,
+        "vitamin_c": 2,
+        "vitamin_d": 0,
+        "vitamin_e": 0.11,
+        "vitamin_k": 4.7,
+        "thiamin_b1": 0.06,
+        "riboflavin_b2": 0.05,
+        "niacin_b3": 0.4,
+        "vitamin_b6": 0.113,
+        "folate_dfe": 6,
+        "vitamin_b12": 0,
+        "calcium": 35,
+        "iron": 0.37,
+        "magnesium": 17,
+        "potassium": 232,
+        "sodium": 1,
+        "zinc": 0.15,
+        "phosphorus": 14,
+        "selenium": 0.2
+      },
+      "portions": [
+        {
+          "id": "usda-173021-p1",
+          "label": {
+            "en": "1 large (2-1/2\" dia)",
+            "ar": null
+          },
+          "amount": 64,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-173021-p2",
+          "label": {
+            "en": "1 medium (2-1/4\" dia)",
+            "ar": null
+          },
+          "amount": 50,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-173021-p3",
+          "label": {
+            "en": "1 small (1-1/2\" dia)",
+            "ar": null
+          },
+          "amount": 40,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-14"
     },
     "usda-173753": {
       "foodId": "usda-173753",

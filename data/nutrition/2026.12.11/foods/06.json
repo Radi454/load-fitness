@@ -1,5 +1,5 @@
 {
-  "releaseId": "2026.12.10",
+  "releaseId": "2026.12.11",
   "foods": {
     "eg-ful-medames": {
       "foodId": "eg-ful-medames",
@@ -259,6 +259,121 @@
         }
       ],
       "reviewedAt": "2026-12-10"
+    },
+    "usda-169928": {
+      "foodId": "usda-169928",
+      "revision": 1,
+      "names": {
+        "en": "Peaches, yellow, raw",
+        "ar": "خوخ",
+        "aliases": [
+          "خوخ",
+          "peach",
+          "peaches"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "169928",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 39,
+        "protein_g": 0.91,
+        "carb_g": 9.54,
+        "fat_g": 0.25,
+        "fiber_g": 1.5,
+        "sugar_g": 8.39,
+        "satfat_g": 0.019,
+        "vitamin_a_rae": 16,
+        "vitamin_c": 6.6,
+        "vitamin_d": 0,
+        "vitamin_e": 0.73,
+        "vitamin_k": 2.6,
+        "thiamin_b1": 0.024,
+        "riboflavin_b2": 0.031,
+        "niacin_b3": 0.806,
+        "vitamin_b6": 0.025,
+        "folate_dfe": 4,
+        "vitamin_b12": 0,
+        "calcium": 6,
+        "iron": 0.25,
+        "magnesium": 9,
+        "potassium": 190,
+        "sodium": 0,
+        "zinc": 0.17,
+        "phosphorus": 20,
+        "selenium": 0.1
+      },
+      "portions": [
+        {
+          "id": "usda-169928-p1",
+          "label": {
+            "en": "1 cup slices",
+            "ar": null
+          },
+          "amount": 154,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169928-p2",
+          "label": {
+            "en": "1 small (2-1/2\" dia)",
+            "ar": null
+          },
+          "amount": 130,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169928-p3",
+          "label": {
+            "en": "1 medium (2-2/3\" dia)",
+            "ar": null
+          },
+          "amount": 150,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169928-p4",
+          "label": {
+            "en": "1 large (2-3/4\" dia)",
+            "ar": null
+          },
+          "amount": 175,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169928-p5",
+          "label": {
+            "en": "1 extra large (3\" dia)",
+            "ar": null
+          },
+          "amount": 224,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-169928-p6",
+          "label": {
+            "en": "1 NLEA serving",
+            "ar": null
+          },
+          "amount": 147,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-14"
     },
     "usda-170416": {
       "foodId": "usda-170416",
@@ -591,6 +706,91 @@
         }
       ],
       "reviewedAt": "2026-12-10"
+    },
+    "usda-174683": {
+      "foodId": "usda-174683",
+      "revision": 1,
+      "names": {
+        "en": "Grapes, red or green (European type, such as Thompson seedless), raw",
+        "ar": "عنب",
+        "aliases": [
+          "عنب",
+          "grapes",
+          "Grapes, red or green, raw"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "174683",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 69,
+        "protein_g": 0.72,
+        "carb_g": 18.1,
+        "fat_g": 0.16,
+        "fiber_g": 0.9,
+        "sugar_g": 15.48,
+        "satfat_g": 0.054,
+        "vitamin_a_rae": 3,
+        "vitamin_c": 3.2,
+        "vitamin_d": 0,
+        "vitamin_e": 0.19,
+        "vitamin_k": 14.6,
+        "thiamin_b1": 0.069,
+        "riboflavin_b2": 0.07,
+        "niacin_b3": 0.188,
+        "vitamin_b6": 0.086,
+        "folate_dfe": 2,
+        "vitamin_b12": 0,
+        "calcium": 10,
+        "iron": 0.36,
+        "magnesium": 7,
+        "potassium": 191,
+        "sodium": 2,
+        "zinc": 0.07,
+        "phosphorus": 20,
+        "selenium": 0.1
+      },
+      "portions": [
+        {
+          "id": "usda-174683-p1",
+          "label": {
+            "en": "1 cup",
+            "ar": "1 كوب"
+          },
+          "amount": 151,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-174683-p2",
+          "label": {
+            "en": "10 grapes",
+            "ar": null
+          },
+          "amount": 49,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-174683-p3",
+          "label": {
+            "en": "1 NLEA serving",
+            "ar": null
+          },
+          "amount": 126,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-14"
     }
   }
 }

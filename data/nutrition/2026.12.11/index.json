@@ -1,6 +1,6 @@
 {
-  "releaseId": "2026.12.10",
-  "count": 177,
+  "releaseId": "2026.12.11",
+  "count": 194,
   "foods": [
     {
       "foodId": "eg-baladi",
@@ -657,6 +657,23 @@
       "searchText": "watermelon raw بطيخ بطيخ watermelon"
     },
     {
+      "foodId": "usda-167776",
+      "revision": 1,
+      "name": {
+        "en": "Pears, raw, bartlett (Includes foods for USDA's Food Distribution Program)",
+        "ar": "كمثرى"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "كمثرى",
+        "pear",
+        "pears",
+        "Pears, raw, bartlett"
+      ],
+      "searchText": "pears raw bartlett includes foods for usda s food distribution program كمثري كمثري pear pears pears raw bartlett"
+    },
+    {
       "foodId": "usda-167959",
       "revision": 1,
       "name": {
@@ -694,6 +711,22 @@
         "tahini halva"
       ],
       "searchText": "candies halavah plain حلاوه طحينيه ساده حلاوه طحينيه حلاوه طحينيه حلاوه طحينيه ساده حلاوه حلاوه halawa halva halvah halawah tahini halva"
+    },
+    {
+      "foodId": "usda-168153",
+      "revision": 1,
+      "name": {
+        "en": "Kiwifruit, green, raw",
+        "ar": "كيوي"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "كيوي",
+        "kiwi",
+        "kiwifruit"
+      ],
+      "searchText": "kiwifruit green raw كيوي كيوي kiwi kiwifruit"
     },
     {
       "foodId": "usda-168170",
@@ -807,6 +840,22 @@
       "searchText": "spinach raw سبانخ سبانخ spinach"
     },
     {
+      "foodId": "usda-168483",
+      "revision": 1,
+      "name": {
+        "en": "Sweet potato, cooked, baked in skin, flesh, without salt",
+        "ar": "بطاطا مشوية"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "بطاطا",
+        "بطاطا حلوة",
+        "sweet potato"
+      ],
+      "searchText": "sweet potato cooked baked in skin flesh without salt بطاطا مشويه بطاطا بطاطا حلوه sweet potato"
+    },
+    {
       "foodId": "usda-168575",
       "revision": 1,
       "name": {
@@ -837,6 +886,25 @@
         "Beef, liver, cooked, braised"
       ],
       "searchText": "beef variety meats and by products liver cooked braised كبده بقري مطبوخه كبده liver beef liver cooked braised"
+    },
+    {
+      "foodId": "usda-168632",
+      "revision": 1,
+      "name": {
+        "en": "Beef, loin, top loin steak, boneless, lip off, separable lean only, trimmed to 0\" fat, all grades, cooked, grilled",
+        "ar": "ستيك لحم بقري"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "ستيك",
+        "لحم بقري",
+        "لحمة بقري",
+        "beef steak",
+        "steak",
+        "Beef, loin, top loin steak, lean only, cooked, grilled"
+      ],
+      "searchText": "beef loin top loin steak boneless lip off separable lean only trimmed to 0 fat all grades cooked grilled ستيك لحم بقري ستيك لحم بقري لحمه بقري beef steak steak beef loin top loin steak lean only cooked grilled"
     },
     {
       "foodId": "usda-168820",
@@ -959,6 +1027,21 @@
       "searchText": "orange juice raw includes foods for usda s food distribution program عصير برتقال عصير برتقال orange juice عصير برتقان عصير برتقال طازج orange juice raw"
     },
     {
+      "foodId": "usda-169134",
+      "revision": 1,
+      "name": {
+        "en": "Pomegranates, raw",
+        "ar": "رمان"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "رمان",
+        "pomegranate"
+      ],
+      "searchText": "pomegranates raw رمان رمان pomegranate"
+    },
+    {
       "foodId": "usda-169141",
       "revision": 1,
       "name": {
@@ -1072,6 +1155,22 @@
         "fries"
       ],
       "searchText": "potatoes french fried all types salt added in processing frozen home prepared oven heated بطاطس مقليه بطاطس مقليه بطاطس محمره فرايز french fries fried potatoes fries"
+    },
+    {
+      "foodId": "usda-169276",
+      "revision": 1,
+      "name": {
+        "en": "Radishes, raw",
+        "ar": "فجل"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "فجل",
+        "radish",
+        "radishes"
+      ],
+      "searchText": "radishes raw فجل فجل radish radishes"
     },
     {
       "foodId": "usda-169291",
@@ -1252,6 +1351,22 @@
       "searchText": "mangos raw مانجو مانجو مانجا mango"
     },
     {
+      "foodId": "usda-169928",
+      "revision": 1,
+      "name": {
+        "en": "Peaches, yellow, raw",
+        "ar": "خوخ"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "خوخ",
+        "peach",
+        "peaches"
+      ],
+      "searchText": "peaches yellow raw خوخ خوخ peach peaches"
+    },
+    {
       "foodId": "usda-169975",
       "revision": 1,
       "name": {
@@ -1266,6 +1381,21 @@
         "cabbage"
       ],
       "searchText": "cabbage raw كرنب كرنب ملفوف cabbage"
+    },
+    {
+      "foodId": "usda-169986",
+      "revision": 1,
+      "name": {
+        "en": "Cauliflower, raw",
+        "ar": "قرنبيط"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "قرنبيط",
+        "cauliflower"
+      ],
+      "searchText": "cauliflower raw قرنبيط قرنبيط cauliflower"
     },
     {
       "foodId": "usda-169997",
@@ -1283,6 +1413,23 @@
         "coriander leaves"
       ],
       "searchText": "coriander cilantro leaves raw كزبره خضراء كزبره كزبره خضراء cilantro coriander leaves"
+    },
+    {
+      "foodId": "usda-169999",
+      "revision": 1,
+      "name": {
+        "en": "Corn, sweet, yellow, cooked, boiled, drained, without salt",
+        "ar": "ذرة مسلوقة"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "ذرة",
+        "ذرة مشوية",
+        "corn",
+        "sweet corn"
+      ],
+      "searchText": "corn sweet yellow cooked boiled drained without salt ذره مسلوقه ذره ذره مشويه corn sweet corn"
     },
     {
       "foodId": "usda-170000",
@@ -1346,6 +1493,22 @@
         "sesame"
       ],
       "searchText": "seeds sesame seeds whole dried سمسم سمسم sesame"
+    },
+    {
+      "foodId": "usda-170184",
+      "revision": 1,
+      "name": {
+        "en": "Nuts, pistachio nuts, raw",
+        "ar": "فستق"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "فستق",
+        "pistachio",
+        "pistachios"
+      ],
+      "searchText": "nuts pistachio nuts raw فستق فستق pistachio pistachios"
     },
     {
       "foodId": "usda-170187",
@@ -1429,6 +1592,23 @@
       "searchText": "parsley fresh بقدونس بقدونس parsley"
     },
     {
+      "foodId": "usda-170420",
+      "revision": 1,
+      "name": {
+        "en": "Peas, green, cooked, boiled, drained, without salt",
+        "ar": "بسلة مسلوقة"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "بسلة",
+        "بسلة مسلوقة",
+        "peas",
+        "green peas"
+      ],
+      "searchText": "peas green cooked boiled drained without salt بسله مسلوقه بسله بسله مسلوقه peas green peas"
+    },
+    {
       "foodId": "usda-170427",
       "revision": 1,
       "name": {
@@ -1496,6 +1676,38 @@
         "Tomato products, canned, paste, without salt"
       ],
       "searchText": "tomato products canned paste without salt added includes foods for usda s food distribution program صلصه طماطم مركزه صلصه معجون طماطم tomato paste tomato products canned paste without salt"
+    },
+    {
+      "foodId": "usda-170571",
+      "revision": 1,
+      "name": {
+        "en": "Nuts, cashew nuts, dry roasted, without salt added",
+        "ar": "كاجو"
+      },
+      "preparation": "unspecified",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "كاجو",
+        "cashew",
+        "cashews"
+      ],
+      "searchText": "nuts cashew nuts dry roasted without salt added كاجو كاجو cashew cashews"
+    },
+    {
+      "foodId": "usda-170581",
+      "revision": 1,
+      "name": {
+        "en": "Nuts, hazelnuts or filberts",
+        "ar": "بندق"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "بندق",
+        "hazelnut",
+        "hazelnuts"
+      ],
+      "searchText": "nuts hazelnuts or filberts بندق بندق hazelnut hazelnuts"
     },
     {
       "foodId": "usda-170714",
@@ -1860,6 +2072,22 @@
       "searchText": "apples raw with skin includes foods for usda s food distribution program تفاح تفاح apple تفاحه apples raw with skin"
     },
     {
+      "foodId": "usda-171697",
+      "revision": 1,
+      "name": {
+        "en": "Apricots, raw",
+        "ar": "مشمش"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "مشمش",
+        "apricot",
+        "apricots"
+      ],
+      "searchText": "apricots raw مشمش مشمش apricot apricots"
+    },
+    {
       "foodId": "usda-171704",
       "revision": 1,
       "name": {
@@ -2211,6 +2439,21 @@
         "شوربة فراخ سادة"
       ],
       "searchText": "soup stock chicken home prepared شوربه فراخ شوربه مرقه فراخ chicken stock شوربه دجاج شوربه فراخ ساده"
+    },
+    {
+      "foodId": "usda-173021",
+      "revision": 1,
+      "name": {
+        "en": "Figs, raw",
+        "ar": "تين"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "تين",
+        "figs"
+      ],
+      "searchText": "figs raw تين تين figs"
     },
     {
       "foodId": "usda-173044",
@@ -2576,6 +2819,40 @@
         "red lentils"
       ],
       "searchText": "lentils pink or red raw عدس احمر جاف عدس اصفر عدس احمر red lentils"
+    },
+    {
+      "foodId": "usda-174312",
+      "revision": 1,
+      "name": {
+        "en": "Lamb, leg, whole (shank and sirloin), separable lean and fat, trimmed to 1/4\" fat, choice, cooked, roasted",
+        "ar": "لحم ضاني مشوي"
+      },
+      "preparation": "cooked",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "ضاني",
+        "لحم ضاني",
+        "لحمة ضاني",
+        "lamb",
+        "Lamb, leg, whole, separable lean and fat, choice, cooked, roasted"
+      ],
+      "searchText": "lamb leg whole shank and sirloin separable lean and fat trimmed to 1 4 fat choice cooked roasted لحم ضاني مشوي ضاني لحم ضاني لحمه ضاني lamb lamb leg whole separable lean and fat choice cooked roasted"
+    },
+    {
+      "foodId": "usda-174683",
+      "revision": 1,
+      "name": {
+        "en": "Grapes, red or green (European type, such as Thompson seedless), raw",
+        "ar": "عنب"
+      },
+      "preparation": "raw",
+      "valueStatus": "analyzed",
+      "aliases": [
+        "عنب",
+        "grapes",
+        "Grapes, red or green, raw"
+      ],
+      "searchText": "grapes red or green european type such as thompson seedless raw عنب عنب grapes grapes red or green raw"
     },
     {
       "foodId": "usda-174852",

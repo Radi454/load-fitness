@@ -1,5 +1,5 @@
 {
-  "releaseId": "2026.12.10",
+  "releaseId": "2026.12.11",
   "foods": {
     "eg-mahshi-mixed": {
       "foodId": "eg-mahshi-mixed",
@@ -1138,6 +1138,91 @@
         }
       ],
       "reviewedAt": "2026-12-10"
+    },
+    "usda-171697": {
+      "foodId": "usda-171697",
+      "revision": 1,
+      "names": {
+        "en": "Apricots, raw",
+        "ar": "مشمش",
+        "aliases": [
+          "مشمش",
+          "apricot",
+          "apricots"
+        ]
+      },
+      "preparation": "raw",
+      "source": {
+        "provider": "usda_sr_legacy",
+        "datasetVersion": "2018-04",
+        "recordId": "171697",
+        "license": "CC0-1.0"
+      },
+      "valueStatus": "analyzed",
+      "basis": {
+        "kind": "per_100_g"
+      },
+      "nutrients": {
+        "energy_kcal": 48,
+        "protein_g": 1.4,
+        "carb_g": 11.12,
+        "fat_g": 0.39,
+        "fiber_g": 2,
+        "sugar_g": 9.24,
+        "satfat_g": 0.027,
+        "vitamin_a_rae": 96,
+        "vitamin_c": 10,
+        "vitamin_d": 0,
+        "vitamin_e": 0.89,
+        "vitamin_k": 3.3,
+        "thiamin_b1": 0.03,
+        "riboflavin_b2": 0.04,
+        "niacin_b3": 0.6,
+        "vitamin_b6": 0.054,
+        "folate_dfe": 9,
+        "vitamin_b12": 0,
+        "calcium": 13,
+        "iron": 0.39,
+        "magnesium": 10,
+        "potassium": 259,
+        "sodium": 1,
+        "zinc": 0.2,
+        "phosphorus": 23,
+        "selenium": 0.1
+      },
+      "portions": [
+        {
+          "id": "usda-171697-p1",
+          "label": {
+            "en": "1 cup, halves",
+            "ar": null
+          },
+          "amount": 155,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-171697-p2",
+          "label": {
+            "en": "1 cup, sliced",
+            "ar": null
+          },
+          "amount": 165,
+          "unit": "g",
+          "source": "usda"
+        },
+        {
+          "id": "usda-171697-p3",
+          "label": {
+            "en": "1 apricot",
+            "ar": null
+          },
+          "amount": 35,
+          "unit": "g",
+          "source": "usda"
+        }
+      ],
+      "reviewedAt": "2026-12-14"
     },
     "usda-173044": {
       "foodId": "usda-173044",

@@ -1907,6 +1907,228 @@
         "filo"
       ],
       "preparation": "raw"
+    },
+    {
+      "fdcId": 168483,
+      "dataset": "usda_sr_legacy",
+      "en": "Sweet potato, cooked, baked in skin, flesh, without salt",
+      "ar": "بطاطا مشوية",
+      "aliases": [
+        "بطاطا",
+        "بطاطا حلوة",
+        "sweet potato"
+      ],
+      "preparation": "cooked",
+      "reviewedAt": "2026-12-14"
+    },
+    {
+      "fdcId": 169134,
+      "dataset": "usda_sr_legacy",
+      "en": "Pomegranates, raw",
+      "ar": "رمان",
+      "aliases": [
+        "رمان",
+        "pomegranate"
+      ],
+      "preparation": "raw",
+      "reviewedAt": "2026-12-14"
+    },
+    {
+      "fdcId": 173021,
+      "dataset": "usda_sr_legacy",
+      "en": "Figs, raw",
+      "ar": "تين",
+      "aliases": [
+        "تين",
+        "figs"
+      ],
+      "preparation": "raw",
+      "reviewedAt": "2026-12-14"
+    },
+    {
+      "fdcId": 174683,
+      "dataset": "usda_sr_legacy",
+      "en": "Grapes, red or green, raw",
+      "ar": "عنب",
+      "aliases": [
+        "عنب",
+        "grapes"
+      ],
+      "preparation": "raw",
+      "reviewedAt": "2026-12-14"
+    },
+    {
+      "fdcId": 169928,
+      "dataset": "usda_sr_legacy",
+      "en": "Peaches, yellow, raw",
+      "ar": "خوخ",
+      "aliases": [
+        "خوخ",
+        "peach",
+        "peaches"
+      ],
+      "preparation": "raw",
+      "reviewedAt": "2026-12-14"
+    },
+    {
+      "fdcId": 171697,
+      "dataset": "usda_sr_legacy",
+      "en": "Apricots, raw",
+      "ar": "مشمش",
+      "aliases": [
+        "مشمش",
+        "apricot",
+        "apricots"
+      ],
+      "preparation": "raw",
+      "reviewedAt": "2026-12-14"
+    },
+    {
+      "fdcId": 167776,
+      "dataset": "usda_sr_legacy",
+      "en": "Pears, raw, bartlett",
+      "ar": "كمثرى",
+      "aliases": [
+        "كمثرى",
+        "pear",
+        "pears"
+      ],
+      "preparation": "raw",
+      "reviewedAt": "2026-12-14"
+    },
+    {
+      "fdcId": 168153,
+      "dataset": "usda_sr_legacy",
+      "en": "Kiwifruit, green, raw",
+      "ar": "كيوي",
+      "aliases": [
+        "كيوي",
+        "kiwi",
+        "kiwifruit"
+      ],
+      "preparation": "raw",
+      "reviewedAt": "2026-12-14"
+    },
+    {
+      "fdcId": 170420,
+      "dataset": "usda_sr_legacy",
+      "en": "Peas, green, cooked, boiled, drained, without salt",
+      "ar": "بسلة مسلوقة",
+      "aliases": [
+        "بسلة",
+        "بسلة مسلوقة",
+        "peas",
+        "green peas"
+      ],
+      "preparation": "cooked",
+      "reviewedAt": "2026-12-14"
+    },
+    {
+      "fdcId": 169999,
+      "dataset": "usda_sr_legacy",
+      "en": "Corn, sweet, yellow, cooked, boiled, drained, without salt",
+      "ar": "ذرة مسلوقة",
+      "aliases": [
+        "ذرة",
+        "ذرة مشوية",
+        "corn",
+        "sweet corn"
+      ],
+      "preparation": "cooked",
+      "reviewedAt": "2026-12-14"
+    },
+    {
+      "fdcId": 169986,
+      "dataset": "usda_sr_legacy",
+      "en": "Cauliflower, raw",
+      "ar": "قرنبيط",
+      "aliases": [
+        "قرنبيط",
+        "cauliflower"
+      ],
+      "preparation": "raw",
+      "reviewedAt": "2026-12-14"
+    },
+    {
+      "fdcId": 169276,
+      "dataset": "usda_sr_legacy",
+      "en": "Radishes, raw",
+      "ar": "فجل",
+      "aliases": [
+        "فجل",
+        "radish",
+        "radishes"
+      ],
+      "preparation": "raw",
+      "reviewedAt": "2026-12-14"
+    },
+    {
+      "fdcId": 170184,
+      "dataset": "usda_sr_legacy",
+      "en": "Nuts, pistachio nuts, raw",
+      "ar": "فستق",
+      "aliases": [
+        "فستق",
+        "pistachio",
+        "pistachios"
+      ],
+      "preparation": "raw",
+      "reviewedAt": "2026-12-14"
+    },
+    {
+      "fdcId": 170581,
+      "dataset": "usda_sr_legacy",
+      "en": "Nuts, hazelnuts or filberts",
+      "ar": "بندق",
+      "aliases": [
+        "بندق",
+        "hazelnut",
+        "hazelnuts"
+      ],
+      "preparation": "raw",
+      "reviewedAt": "2026-12-14"
+    },
+    {
+      "fdcId": 170571,
+      "dataset": "usda_sr_legacy",
+      "en": "Nuts, cashew nuts, dry roasted, without salt added",
+      "ar": "كاجو",
+      "aliases": [
+        "كاجو",
+        "cashew",
+        "cashews"
+      ],
+      "preparation": "unspecified",
+      "reviewedAt": "2026-12-14"
+    },
+    {
+      "fdcId": 168632,
+      "dataset": "usda_sr_legacy",
+      "en": "Beef, loin, top loin steak, lean only, cooked, grilled",
+      "ar": "ستيك لحم بقري",
+      "aliases": [
+        "ستيك",
+        "لحم بقري",
+        "لحمة بقري",
+        "beef steak",
+        "steak"
+      ],
+      "preparation": "cooked",
+      "reviewedAt": "2026-12-14"
+    },
+    {
+      "fdcId": 174312,
+      "dataset": "usda_sr_legacy",
+      "en": "Lamb, leg, whole, separable lean and fat, choice, cooked, roasted",
+      "ar": "لحم ضاني مشوي",
+      "aliases": [
+        "ضاني",
+        "لحم ضاني",
+        "لحمة ضاني",
+        "lamb"
+      ],
+      "preparation": "cooked",
+      "reviewedAt": "2026-12-14"
     }
   ]
 }

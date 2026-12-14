@@ -254,25 +254,33 @@ test.describe('restore under interruption', () => {
 });
 
 test.describe('storage isolation', () => {
+    /* The two builds share one origin, so the database each half is judged by has
+       to be named, not discovered: the preview writes `load-db-preview` and the
+       live site writes `load-db`, and a reader that picks by name length reads the
+       preview's data while it is judging the live page. Both halves run in a
+       profile of their own, so nothing this test writes can reach another test. */
+    const PREVIEW_DB = 'load-db-preview';
+    const LIVE_DB = 'load-db';
+
     test('the preview and the live site do not share storage', async ({ browser }) => {
         const ctx = await browser.newContext();
         const page = await ctx.newPage();
 
         await page.goto(PREVIEW);
         await appReady(page);
-        await seed(page, emptySnapshot({ settings: { ...emptySnapshot().settings, onboarded: true }, sessions: [finishedSession('preview-only')] }));
+        await seed(page, emptySnapshot({ settings: { ...emptySnapshot().settings, onboarded: true }, sessions: [finishedSession('preview-only')] }), PREVIEW_DB);
         await page.goto(LIVE);
         await appReady(page);
-        const liveAfterPreview = await readSnapshot(page);
+        const liveAfterPreview = await readSnapshot(page, LIVE_DB);
 
-        await writeSnapshot(page, emptySnapshot({ settings: { ...emptySnapshot().settings, onboarded: true }, sessions: [finishedSession('live-only')] }));
+        await writeSnapshot(page, emptySnapshot({ settings: { ...emptySnapshot().settings, onboarded: true }, sessions: [finishedSession('live-only')] }), LIVE_DB);
         await page.goto(LIVE);
         await appReady(page);
-        const liveOwn = await readSnapshot(page);
+        const liveOwn = await readSnapshot(page, LIVE_DB);
 
         await page.goto(PREVIEW);
         await appReady(page);
-        const previewOwn = await readSnapshot(page);
+        const previewOwn = await readSnapshot(page, PREVIEW_DB);
         await ctx.close();
 
         expect(!!liveAfterPreview?.sessions?.some((s: any) => s.id === 'preview-only'), 'live site reads preview data').toBe(false);

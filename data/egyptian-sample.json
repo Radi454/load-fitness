@@ -1,0 +1,531 @@
+{
+  "version": 1,
+  "reviewedAt": "2026-12-11",
+  "note": "The Egyptian coverage sample (plan §1, 11 Dec 2026). 100 queries a person actually types when logging an ordinary day: item names, dialect spellings, home and restaurant dishes, packaged products. `means` is what the person means, in English, so a reviewer can judge the classification without reading the query twice. Reference answers regenerated on release 2026.12.10 (2026-12-14): each query names the record it means, or null where this release carries no such food.",
+  "groups": [
+    {
+      "id": "bread",
+      "ar": "العيش والمخبوزات",
+      "queries": [
+        {
+          "q": "عيش بلدي",
+          "means": "baladi bread, the everyday whole-wheat flatbread",
+          "expect": "eg-baladi"
+        },
+        {
+          "q": "رغيف بلدي",
+          "means": "one baladi loaf",
+          "expect": "eg-baladi"
+        },
+        {
+          "q": "عيش فينو",
+          "means": "fino bread, the soft white roll",
+          "expect": "eg-fino"
+        },
+        {
+          "q": "فينو",
+          "means": "fino bread",
+          "expect": "eg-fino"
+        },
+        {
+          "q": "خبز فينو",
+          "means": "fino bread",
+          "expect": "eg-fino"
+        },
+        {
+          "q": "عيش شامي",
+          "means": "shami bread, the thin white flatbread",
+          "expect": "eg-shami"
+        },
+        {
+          "q": "عيش أبيض",
+          "means": "white pita",
+          "expect": "usda-172816"
+        },
+        {
+          "q": "عيش بيتا",
+          "means": "pita",
+          "expect": "usda-174916"
+        },
+        {
+          "q": "عيش سن",
+          "means": "sliced pan toast bread, Egyptian name",
+          "expect": "usda-174924"
+        },
+        {
+          "q": "توست أبيض",
+          "means": "white toast bread",
+          "expect": "usda-174924"
+        },
+        {
+          "q": "توست أسمر",
+          "means": "brown toast bread",
+          "expect": "usda-172688"
+        },
+        {
+          "q": "خبز أسمر",
+          "means": "brown bread",
+          "expect": "usda-172688"
+        },
+        {
+          "q": "عيش شمسي",
+          "means": "sun bread, a baladi-style loaf sold in bakeries",
+          "expect": null
+        },
+        {
+          "q": "خبز برجر",
+          "means": "burger bun",
+          "expect": "usda-172796"
+        },
+        {
+          "q": "صمول",
+          "means": "samoon, the small pointed bakery roll",
+          "expect": null
+        },
+        {
+          "q": "باتيه",
+          "means": "bateh, the small puff-pastry bake",
+          "expect": null
+        },
+        {
+          "q": "بقسماط",
+          "means": "rusk / dried breadcrumbs",
+          "expect": "usda-174928"
+        },
+        {
+          "q": "فطير مشلتت",
+          "means": "feteer meshaltet, layered pastry",
+          "expect": "eg-feteer-meshaltet"
+        },
+        {
+          "q": "فطيرة باللحمة",
+          "means": "meat feteer / meat pie",
+          "expect": "eg-feteer-meat"
+        },
+        {
+          "q": "كرواسون",
+          "means": "croissant",
+          "expect": "usda-174987"
+        }
+      ]
+    },
+    {
+      "id": "breakfast",
+      "ar": "الفطار والسندوتشات",
+      "queries": [
+        {
+          "q": "فول مدمس",
+          "means": "ful medames",
+          "expect": "eg-ful-medames"
+        },
+        {
+          "q": "فول بزيت",
+          "means": "ful with oil",
+          "expect": "eg-ful-medames"
+        },
+        {
+          "q": "فول بالزيت الحار",
+          "means": "ful with hot oil",
+          "expect": "eg-ful-medames"
+        },
+        {
+          "q": "طعمية",
+          "means": "taameya",
+          "expect": "eg-taameya"
+        },
+        {
+          "q": "فلافل",
+          "means": "falafel",
+          "expect": "eg-taameya"
+        },
+        {
+          "q": "بيض مسلوق",
+          "means": "boiled egg",
+          "expect": "usda-173424"
+        },
+        {
+          "q": "بيض مقلي",
+          "means": "fried egg",
+          "expect": "usda-173423"
+        },
+        {
+          "q": "أومليت",
+          "means": "omelette",
+          "expect": "usda-172185"
+        },
+        {
+          "q": "جبنة رومي",
+          "means": "romy, the aged Egyptian cheese",
+          "expect": null
+        },
+        {
+          "q": "جبنة قريش",
+          "means": "areesh cheese",
+          "expect": null
+        },
+        {
+          "q": "جبنة بيضا",
+          "means": "white cheese",
+          "expect": "usda-173420"
+        },
+        {
+          "q": "جبنة دمياطي",
+          "means": "damietta white cheese",
+          "expect": null
+        },
+        {
+          "q": "جبنة فيتا",
+          "means": "feta",
+          "expect": "usda-173420"
+        },
+        {
+          "q": "حلاوة طحينية",
+          "means": "halawa tahiniya",
+          "expect": "usda-167996"
+        },
+        {
+          "q": "حلاوه طحينيه",
+          "means": "halawa tahiniya, dialect spelling",
+          "expect": "usda-167996"
+        },
+        {
+          "q": "حلاوة بالمكسرات",
+          "means": "halawa with nuts",
+          "expect": null
+        },
+        {
+          "q": "حلاوة البوادي",
+          "means": "El Bawadi brand halawa",
+          "expect": null
+        },
+        {
+          "q": "طحينة",
+          "means": "tahini paste",
+          "expect": "usda-170189"
+        },
+        {
+          "q": "عسل أسود",
+          "means": "black honey / molasses",
+          "expect": "usda-168820"
+        },
+        {
+          "q": "مربى مشمش",
+          "means": "apricot jam",
+          "expect": "usda-169641"
+        },
+        {
+          "q": "زبادي",
+          "means": "yogurt",
+          "expect": "usda-171284"
+        },
+        {
+          "q": "لبن رايب",
+          "means": "rayeb, fermented milk",
+          "expect": null
+        },
+        {
+          "q": "ساندوتش فول",
+          "means": "a ful sandwich",
+          "expect": null
+        },
+        {
+          "q": "ساندوتش طعمية",
+          "means": "a taameya sandwich",
+          "expect": null
+        },
+        {
+          "q": "ساندوتش جبنة رومي",
+          "means": "a romy cheese sandwich",
+          "expect": null
+        }
+      ]
+    },
+    {
+      "id": "meals",
+      "ar": "أكل البيت والمطاعم",
+      "queries": [
+        {
+          "q": "كشري",
+          "means": "koshari",
+          "expect": "eg-koshari"
+        },
+        {
+          "q": "كشرى",
+          "means": "koshari, dialect spelling",
+          "expect": "eg-koshari"
+        },
+        {
+          "q": "محشي",
+          "means": "stuffed vegetables",
+          "expect": "eg-mahshi-mixed"
+        },
+        {
+          "q": "محشي كوسة",
+          "means": "stuffed zucchini",
+          "expect": "eg-mahshi-kousa"
+        },
+        {
+          "q": "ورق عنب",
+          "means": "stuffed vine leaves",
+          "expect": "eg-mahshi-waraq-enab"
+        },
+        {
+          "q": "ملوخية",
+          "means": "molokhia",
+          "expect": "eg-molokhia"
+        },
+        {
+          "q": "ملوخية بالفراخ",
+          "means": "molokhia with chicken",
+          "expect": "eg-molokhia"
+        },
+        {
+          "q": "فتة",
+          "means": "fatta",
+          "expect": "eg-fatta"
+        },
+        {
+          "q": "حواوشي",
+          "means": "hawawshi",
+          "expect": "eg-hawawshi"
+        },
+        {
+          "q": "مكرونة بالبشاميل",
+          "means": "macaroni bechamel",
+          "expect": "eg-macarona-bechamel"
+        },
+        {
+          "q": "مكرونه بالبشاميل",
+          "means": "macaroni bechamel, dialect spelling",
+          "expect": "eg-macarona-bechamel"
+        },
+        {
+          "q": "رز أبيض",
+          "means": "plain white rice",
+          "expect": "usda-168878"
+        },
+        {
+          "q": "رز بالشعرية",
+          "means": "rice with vermicelli",
+          "expect": "eg-rice-vermicelli"
+        },
+        {
+          "q": "مكرونة مسلوقة",
+          "means": "boiled pasta",
+          "expect": "usda-169737"
+        },
+        {
+          "q": "بامية",
+          "means": "okra stew",
+          "expect": "eg-bamia"
+        },
+        {
+          "q": "مسقعة",
+          "means": "moussaka",
+          "expect": "eg-mesaqaa"
+        },
+        {
+          "q": "كفتة",
+          "means": "kofta",
+          "expect": "eg-kofta"
+        },
+        {
+          "q": "كبدة اسكندراني",
+          "means": "Iskandarani liver",
+          "expect": "eg-kebda-iskandarani"
+        },
+        {
+          "q": "شوربة عدس",
+          "means": "lentil soup",
+          "expect": "eg-shorbet-ads"
+        },
+        {
+          "q": "فاصوليا بيضاء",
+          "means": "white bean stew",
+          "expect": "eg-fasolia-beda"
+        },
+        {
+          "q": "بطاطس مقلية",
+          "means": "fried potatoes",
+          "expect": "usda-169264"
+        },
+        {
+          "q": "سمك بلطي",
+          "means": "tilapia",
+          "expect": "usda-175177"
+        },
+        {
+          "q": "رقاق باللحمة",
+          "means": "reqaq with meat",
+          "expect": null
+        },
+        {
+          "q": "صيادية",
+          "means": "sayadiya rice with fish",
+          "expect": "eg-sayadiya"
+        },
+        {
+          "q": "حمام محشي",
+          "means": "stuffed pigeon",
+          "expect": "eg-hamam-mahshi"
+        }
+      ]
+    },
+    {
+      "id": "dairy-drinks-sweets",
+      "ar": "الألبان والمشروبات والحلويات والسناكس",
+      "queries": [
+        {
+          "q": "لبن",
+          "means": "milk",
+          "expect": "usda-746782"
+        },
+        {
+          "q": "لبن كامل الدسم",
+          "means": "whole milk",
+          "expect": "usda-746782"
+        },
+        {
+          "q": "زبادي بلدي",
+          "means": "baladi yogurt",
+          "expect": "usda-171284"
+        },
+        {
+          "q": "شاي",
+          "means": "tea",
+          "expect": "usda-173227"
+        },
+        {
+          "q": "شاي بلبن",
+          "means": "tea with milk",
+          "expect": null
+        },
+        {
+          "q": "شاى بلبن",
+          "means": "tea with milk, alef maqsura spelling",
+          "expect": null
+        },
+        {
+          "q": "قهوة",
+          "means": "coffee",
+          "expect": "usda-171890"
+        },
+        {
+          "q": "قهوة تركي",
+          "means": "Turkish coffee",
+          "expect": null
+        },
+        {
+          "q": "نسكافيه",
+          "means": "Nescafe",
+          "expect": "usda-171893"
+        },
+        {
+          "q": "كركديه",
+          "means": "hibiscus",
+          "expect": "usda-168170"
+        },
+        {
+          "q": "تمر هندي",
+          "means": "tamarind drink",
+          "expect": "usda-167763"
+        },
+        {
+          "q": "عرقسوس",
+          "means": "liquorice drink",
+          "expect": null
+        },
+        {
+          "q": "سوبيا",
+          "means": "sobia, the Ramadan drink",
+          "expect": null
+        },
+        {
+          "q": "عصير قصب",
+          "means": "sugarcane juice",
+          "expect": "usda-2710606"
+        },
+        {
+          "q": "عصير مانجو",
+          "means": "mango juice",
+          "expect": "usda-2709345"
+        },
+        {
+          "q": "عصير برتقال",
+          "means": "orange juice",
+          "expect": "usda-169098"
+        },
+        {
+          "q": "كولا",
+          "means": "cola",
+          "expect": "usda-174852"
+        },
+        {
+          "q": "سحلب",
+          "means": "sahlab",
+          "expect": null
+        },
+        {
+          "q": "كنافة",
+          "means": "kunafa",
+          "expect": null
+        },
+        {
+          "q": "بسبوسة",
+          "means": "basbousa",
+          "expect": "eg-basbousa"
+        },
+        {
+          "q": "رز بلبن",
+          "means": "rice pudding",
+          "expect": "eg-roz-bel-laban"
+        },
+        {
+          "q": "أم علي",
+          "means": "om ali",
+          "expect": "eg-om-ali"
+        },
+        {
+          "q": "قطايف",
+          "means": "qatayef",
+          "expect": "eg-qatayef"
+        },
+        {
+          "q": "لقمة القاضي",
+          "means": "luqmet el qadi",
+          "expect": "eg-luqmet-el-qadi"
+        },
+        {
+          "q": "شوكولاتة",
+          "means": "chocolate",
+          "expect": "usda-167587"
+        },
+        {
+          "q": "بسكويت",
+          "means": "biscuits",
+          "expect": "usda-171867"
+        },
+        {
+          "q": "شيبسي",
+          "means": "chips, the Egyptian crisps",
+          "expect": "usda-169677"
+        },
+        {
+          "q": "فشار",
+          "means": "popcorn",
+          "expect": "usda-167959"
+        },
+        {
+          "q": "آيس كريم",
+          "means": "ice cream",
+          "expect": "usda-167575"
+        },
+        {
+          "q": "مش",
+          "means": "mesh, the aged cheese",
+          "expect": null
+        }
+      ]
+    }
+  ]
+}

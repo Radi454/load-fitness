@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "releaseId": "2026.12.9",
+  "releaseId": "2026.12.10",
   "catalogVersion": 1,
   "builtAt": "2026-12-13T00:00:00.000Z",
   "builder": {
@@ -905,103 +905,103 @@
   "files": [
     {
       "path": "foods/00.json",
-      "sha256": "ad565e3747d18aa20472d5636e5f3b025290c7ff399b2d1050854b0b56c96143",
-      "bytes": 27528
+      "sha256": "7e20c8391a4429489add6639bdd7529737d91af3b698ed5135f6afc7ee6dd3d6",
+      "bytes": 27529
     },
     {
       "path": "foods/01.json",
-      "sha256": "b4edc9d49b5a9a365ded452ff5dcf4a158cbb5d0f110b30edf97231197de6c39",
-      "bytes": 24152
+      "sha256": "6354593edbbffa5656f741daa92d3c7c0d3c6881fdc97f1d8b23f01d3378a282",
+      "bytes": 24153
     },
     {
       "path": "foods/02.json",
-      "sha256": "6947665acf40fe7f75fa5be5c700fdf228f6dd553102cb01a1a956f31f9c92a1",
-      "bytes": 8861
+      "sha256": "c10fd33a77bc42980859e437379893285f1c47ebe6beb3cecd61c85223ca7c4b",
+      "bytes": 8862
     },
     {
       "path": "foods/03.json",
-      "sha256": "7853a785fbd6e4bae8e2ab1a3cac8502d3a3df9e94aa2523378a9b171bf57afa",
-      "bytes": 27471
+      "sha256": "87c847e0556f65c8c5f1c648547bb1c786131523dd712033c15223d4c07d0369",
+      "bytes": 27472
     },
     {
       "path": "foods/04.json",
-      "sha256": "7db44cdc21acca29525451e0ceadf9b632d772623d322142dc23e7b642374a8c",
-      "bytes": 17224
+      "sha256": "58ef848fd00a40c8ac3ff28ebd048477a449aef6357b1508df59ae982589bfed",
+      "bytes": 17225
     },
     {
       "path": "foods/05.json",
-      "sha256": "a7a779315cde6a4635d3bace2d7c865bc02915c5c7aeb64bde8c36a15e62ceed",
-      "bytes": 17077
+      "sha256": "cd8f0bc002aa28054c71d3666d345fa086fd17b6f0422abf6abdad9b9acb752c",
+      "bytes": 17078
     },
     {
       "path": "foods/06.json",
-      "sha256": "4c8cedb470931c41bc19ba718381a5567e234418a58650cb8924042cb7b32e07",
-      "bytes": 15774
+      "sha256": "4aeb4fbe7b23afe6f2570c10a9ba6e4ee6e58eb62909d90ee02d9630c7c72a66",
+      "bytes": 15775
     },
     {
       "path": "foods/07.json",
-      "sha256": "131d8f83ee6c8ee15c20ada2b80e13880b3f8ac2c61fe7c242cd4d147f510c14",
-      "bytes": 30564
+      "sha256": "379231e88e0819f523fb537a1c2b23426c1845d5dad67c4ac4cb89227d8f12d5",
+      "bytes": 30565
     },
     {
       "path": "foods/08.json",
-      "sha256": "5b0262b73c8d5955e603a636972d0434dcf3104c980a7ea94628358feb0e4eaf",
-      "bytes": 20171
+      "sha256": "4d00c0dfcf48f40405300d5fdb216d0f028b1baa4d76354b796ec50669d91ad8",
+      "bytes": 20172
     },
     {
       "path": "foods/09.json",
-      "sha256": "befc155f5f49ce0c7d0242339e6f948684f864b26b06bf3278dc4f72dc2cfe7b",
-      "bytes": 15483
+      "sha256": "e8e60f4cfc5d7e16dc9872eb8bb0236ba41ff8ea77d466c73b9642857487a238",
+      "bytes": 15484
     },
     {
       "path": "foods/0a.json",
-      "sha256": "f87e93a9118fa4677a052615ed8f9f4618c19ef9e500bbf9d3c4085312d6c11c",
-      "bytes": 34594
+      "sha256": "43be121f2c0afe93e26b2c89c6eda26a34e8d1f8332c3f3670083b67d4c45cd1",
+      "bytes": 34595
     },
     {
       "path": "foods/0b.json",
-      "sha256": "f473aad094e4e118aafcb812a007749b442363c9a63a521d5ae2f221cbf4caac",
-      "bytes": 18409
+      "sha256": "91615dbe43d330239ee6063371e024f24107a1281923ad099e03c1cba9ee5d38",
+      "bytes": 18410
     },
     {
       "path": "foods/0c.json",
-      "sha256": "4895dcb2d6a390c1ca27914ac5f6b241fda6c2a8247488ef2aa1055907c70df1",
-      "bytes": 17254
+      "sha256": "3b0124b0f8571fe806f11799dae59a47e63152027ca7fcb71ea8fd32225f2781",
+      "bytes": 17224
     },
     {
       "path": "foods/0d.json",
-      "sha256": "cc0ca5d829f7bf36784648882f6e69ec3a0cafbae7ecebe77ec5d4e8cb44062f",
-      "bytes": 23749
+      "sha256": "496d1031b14773ac0bcbe69c48a12c3e6b4e5d75e342dab5b7e833b0e38a1ad1",
+      "bytes": 23750
     },
     {
       "path": "foods/0e.json",
-      "sha256": "39fcc9ac68b2e9433126110d75607bd7fd69841fab405e7630a17e1b47cefb61",
-      "bytes": 28114
+      "sha256": "79dbde7bd169db8b8dad1ff0d3b63859b3795886afeee7175e8ca5cd31c77a50",
+      "bytes": 28116
     },
     {
       "path": "foods/0f.json",
-      "sha256": "6c612e29a654dece7ac74d1b840137237ed40fb57cc7eaca9fbc37ad753041f2",
-      "bytes": 21755
+      "sha256": "69a575670362052ebb7026a1efd579b55ba33a4c5444a19b9c3748d50fc7c6b5",
+      "bytes": 21756
     },
     {
       "path": "index.json",
-      "sha256": "44f50ce86b0494b6fdc5f3e584240e2a7d7f322df25326d77e17aa7a2e61d383",
-      "bytes": 90817
+      "sha256": "9e6a3979c56e0a8c1cbda4f580902d09a6bcbfe33946c447ea815fe882337e8a",
+      "bytes": 90772
     },
     {
       "path": "reports/coverage.json",
-      "sha256": "3f86e35e33c59ba8a0683e415ebee7d1d2bfa9d73cb5bb3d28d06eb925680d67",
-      "bytes": 875
+      "sha256": "ac6d97cb2c56f57e4e65e590e55c64667f797c28bb8384fefc6c24015b37c3a7",
+      "bytes": 876
     },
     {
       "path": "reports/coverage.md",
-      "sha256": "ce058de7dadad89924ec0bc8a748a8d8ecc0289d1217765e3fbdcb7446e6f0ed",
-      "bytes": 896
+      "sha256": "cc60e3102430bcf392c4df6ccac3379df0c3d8791e1c1ad2fbae6a20529bf2ca",
+      "bytes": 897
     },
     {
       "path": "reports/recipes.json",
-      "sha256": "1c0fb2a8fb0d4b47fa35165b88bcc559a781f1f2832b5f46f8cfaf3d8946fd66",
-      "bytes": 36574
+      "sha256": "fe52812315ce12bf1ce6df5ef5c9cc222687d661ed68bfd6270b62ff306c5283",
+      "bytes": 36575
     }
   ]
 }

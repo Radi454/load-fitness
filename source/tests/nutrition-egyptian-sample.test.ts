@@ -29,9 +29,13 @@ const outRoot = path.join(repoDir, 'data/nutrition');
 type SampleQuery = { q: string; means: string; expect: string | null; class?: string; note?: string };
 type Sample = { version: number; groups: Array<{ id: string; ar: string; queries: SampleQuery[] }> };
 
-const samplePath = process.env.LOAD_EGYPTIAN_SAMPLE ?? path.resolve(repoDir, '..', 'egyptian-sample.json');
+/* The sample is in the tree now (data/egyptian-sample.json): the owner asked for
+   it back on 14 Dec 2026, so these tests run instead of skipping.
+   LOAD_EGYPTIAN_SAMPLE still points at another file, for measuring a different
+   release. */
+const samplePath = process.env.LOAD_EGYPTIAN_SAMPLE ?? path.join(repoDir, 'data/egyptian-sample.json');
 const absent = !existsSync(samplePath)
-    ? `the Egyptian sample is not in the repo yet: put it at ${samplePath} or set LOAD_EGYPTIAN_SAMPLE`
+    ? `the Egyptian sample is missing: put it at ${samplePath} or set LOAD_EGYPTIAN_SAMPLE`
     : false;
 
 async function load(): Promise<{ sample: Sample; index: { foods: FoodSummary[] }; records: Map<string, any> }> {

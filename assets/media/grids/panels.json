@@ -10,6 +10,22 @@
     }
   },
   "sources": {
+    "ab-rollout": {
+      "file": "source-art/grids/ab-rollout-v1.png",
+      "version": 1,
+      "width": 1728,
+      "height": 517,
+      "background": 236,
+      "sha256": "374226c68044a13f06aec95750daf638fc7e924ca0be6fb86953391b3565fcd0"
+    },
+    "air-bike": {
+      "file": "source-art/grids/air-bike-v2.png",
+      "version": 2,
+      "width": 1728,
+      "height": 517,
+      "background": 236,
+      "sha256": "87e3cc1e1dccfc52b6f9169c5465de8b66dc1b30c08cca04dd11bd01d9e8492c"
+    },
     "barbell-lunge": {
       "file": "source-art/grids/barbell-lunge-v1.png",
       "version": 1,
@@ -60,6 +76,22 @@
       "sha256": "51a5ea832fc7d2af9e64ed3c6e405b9cd17b23f1fd1f2b5869840a6bf0dd3bd9",
       "faceSha256": "dd15782c2294f9db7729b24323a17c0397e7fe08e07a29904e0f385a2d885dff"
     },
+    "bulgarian-split-squat": {
+      "file": "source-art/grids/bulgarian-split-squat-v1.png",
+      "version": 1,
+      "width": 1728,
+      "height": 517,
+      "background": 236,
+      "sha256": "1a23500dba663df71293d7cf064932fe38ee31a166a5ff3f5a51de9858b36277"
+    },
+    "cable-crunch": {
+      "file": "source-art/grids/cable-crunch-v1.png",
+      "version": 1,
+      "width": 1728,
+      "height": 517,
+      "background": 236,
+      "sha256": "7d88d0f98bc1fc6fa62b66a2d14e49f553b40c69b22dcf6c4833655645663f60"
+    },
     "cable-kickback": {
       "file": "source-art/grids/cable-kickback-v3.png",
       "version": 3,
@@ -82,6 +114,14 @@
       "status": "approved",
       "specRow": 31
     },
+    "crunch": {
+      "file": "source-art/grids/crunch-v1.png",
+      "version": 1,
+      "width": 1728,
+      "height": 517,
+      "background": 236,
+      "sha256": "67d608056b59dd6e34d6de456f97c155d59bca57a47615f9a3bad561255155b1"
+    },
     "deadlift": {
       "file": "source-art/grids/deadlift-v5.png",
       "version": 5,
@@ -89,6 +129,14 @@
       "height": 517,
       "background": 236,
       "sha256": "cc92f0f6662738c80e774d07efd1835954c451c0e0e99a8bfa72b2d7dec0d27f"
+    },
+    "decline-crunch": {
+      "file": "source-art/grids/decline-crunch-v2.png",
+      "version": 2,
+      "width": 1728,
+      "height": 517,
+      "background": 236,
+      "sha256": "7abe589080899c7633432ea5727c6990f47b1699375c9d8c1a14ea1bf8dd13c6"
     },
     "donkey-calf-raise": {
       "file": "source-art/grids/donkey-calf-raise-v3.png",
@@ -153,6 +201,22 @@
       "status": "approved",
       "specRow": 36
     },
+    "incline-dumbbell-press": {
+      "file": "source-art/grids/incline-dumbbell-press-v1.png",
+      "version": 1,
+      "width": 1728,
+      "height": 517,
+      "background": 236,
+      "sha256": "c722dfac4319093a7d886dc6749eed4f6df9f9055c199eaca9fb38a4fd77b11b"
+    },
+    "incline-push-up": {
+      "file": "source-art/grids/incline-push-up-v1.png",
+      "version": 1,
+      "width": 1728,
+      "height": 517,
+      "background": 236,
+      "sha256": "85c42d75d02b1b8ea8982614c8d49b4ef7a23a382c0ca9d104c1ed584b39f3b2"
+    },
     "leg-extension": {
       "file": "source-art/grids/leg-extension-v1.png",
       "version": 1,
@@ -163,6 +227,14 @@
       "md5": "a3b6ef36a4095343c2aab63e5e53555b",
       "status": "approved",
       "specRow": 39
+    },
+    "leg-raise": {
+      "file": "source-art/grids/leg-raise-v1.png",
+      "version": 1,
+      "width": 1728,
+      "height": 517,
+      "background": 236,
+      "sha256": "e9dc46b6006ffa0371e28058964dad54d363198c2fcd6bcc84ac309f3562fdb5"
     },
     "lying-leg-curl": {
       "file": "source-art/grids/lying-leg-curl-v2.png",
@@ -175,6 +247,14 @@
       "status": "approved",
       "specRow": 43
     },
+    "one-arm-dumbbell-row": {
+      "file": "source-art/grids/one-arm-dumbbell-row-v2.png",
+      "version": 2,
+      "width": 1728,
+      "height": 517,
+      "background": 236,
+      "sha256": "7cdb1fa6a0c13ef8d7a47b745178942340b3daf70f2dc8a656f9c2d5657f5061"
+    },
     "reverse-curl": {
       "file": "source-art/grids/reverse-curl-v3.png",
       "version": 3,
@@ -182,6 +262,14 @@
       "height": 517,
       "background": 236,
       "sha256": "329d686dd571aa8bd5f658a8992b902cbba9d9d9d44522cfe247e7cf026d310e"
+    },
+    "reverse-grip-row": {
+      "file": "source-art/grids/reverse-grip-row-v1.png",
+      "version": 1,
+      "width": 1728,
+      "height": 517,
+      "background": 236,
+      "sha256": "39a2b72c0284fe3a9b1b29f467b1fe9a0fed45fb98d04048ad3ae93572ee23ab"
     },
     "reverse-plate-curl": {
       "file": "source-art/grids/reverse-plate-curl-v2.png",
@@ -303,6 +391,90 @@
     }
   },
   "panels": [
+    {
+      "exercise": "ab-rollout",
+      "stage": "end",
+      "file": "assets/media/grids/panels/ab-rollout-end.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        0,
+        0,
+        576,
+        440
+      ],
+      "sha256": "c07c360b2f6ebd69efe28281d928ff801a49faa861a851540f2cac71fcb62696"
+    },
+    {
+      "exercise": "ab-rollout",
+      "stage": "mid",
+      "file": "assets/media/grids/panels/ab-rollout-mid.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        576,
+        0,
+        1152,
+        440
+      ],
+      "sha256": "166ce3dbb4b5d944cc10c135986e37c94f984524594e2106fc46d16265b6cf77"
+    },
+    {
+      "exercise": "ab-rollout",
+      "stage": "start",
+      "file": "assets/media/grids/panels/ab-rollout-start.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        1152,
+        0,
+        1728,
+        440
+      ],
+      "sha256": "99c39400d56de03772a40625f098c486d4fcfc00686463a32cec48f73eff60b2"
+    },
+    {
+      "exercise": "air-bike",
+      "stage": "end",
+      "file": "assets/media/grids/panels/air-bike-end.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        0,
+        0,
+        576,
+        440
+      ],
+      "sha256": "5e016e50ba2b9ad2f06b027717aac4bfcb8fc1cee4d42f8ce0cdfe3e4509a9d9"
+    },
+    {
+      "exercise": "air-bike",
+      "stage": "mid",
+      "file": "assets/media/grids/panels/air-bike-mid.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        576,
+        0,
+        1152,
+        440
+      ],
+      "sha256": "7483774ba323c9037e4bb3ff496e5622102b879dbba9439f00b9957cbd916d5d"
+    },
+    {
+      "exercise": "air-bike",
+      "stage": "start",
+      "file": "assets/media/grids/panels/air-bike-start.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        1152,
+        0,
+        1728,
+        440
+      ],
+      "sha256": "6682a5ed28eb918cd3d8dcc386a8abcde6ab1a60786af72499de69b5921c123d"
+    },
     {
       "exercise": "barbell-lunge",
       "stage": "end",
@@ -514,6 +686,90 @@
       "sha256": "eb6537d88e057c3c209c27d83c031065c08549ab45b2e2c2a719f3e72b65cf15"
     },
     {
+      "exercise": "bulgarian-split-squat",
+      "stage": "end",
+      "file": "assets/media/grids/panels/bulgarian-split-squat-end.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        0,
+        0,
+        576,
+        440
+      ],
+      "sha256": "62999dad20b1f5180c4991177b7fbf1c143992b1a72e3bb3191d9652843c6448"
+    },
+    {
+      "exercise": "bulgarian-split-squat",
+      "stage": "mid",
+      "file": "assets/media/grids/panels/bulgarian-split-squat-mid.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        576,
+        0,
+        1152,
+        440
+      ],
+      "sha256": "e198f674c02b327ba646af531b140df9d66371c0de0f7f5e5e9cd577d0c7e329"
+    },
+    {
+      "exercise": "bulgarian-split-squat",
+      "stage": "start",
+      "file": "assets/media/grids/panels/bulgarian-split-squat-start.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        1152,
+        0,
+        1728,
+        440
+      ],
+      "sha256": "3121a9afd54e3afbecc3dfd7b11c9fa4e7adf5646b02f74d00260c8fbf4816d4"
+    },
+    {
+      "exercise": "cable-crunch",
+      "stage": "end",
+      "file": "assets/media/grids/panels/cable-crunch-end.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        0,
+        0,
+        576,
+        440
+      ],
+      "sha256": "366d5e301880e6bc8e40c494be27335c708bdfe729ce0fdd8933f9d2daa9d19c"
+    },
+    {
+      "exercise": "cable-crunch",
+      "stage": "mid",
+      "file": "assets/media/grids/panels/cable-crunch-mid.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        576,
+        0,
+        1152,
+        440
+      ],
+      "sha256": "010a91da010883b074b96e3c0955a652dc6514aea4dce178612b21671404c08a"
+    },
+    {
+      "exercise": "cable-crunch",
+      "stage": "start",
+      "file": "assets/media/grids/panels/cable-crunch-start.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        1152,
+        0,
+        1728,
+        440
+      ],
+      "sha256": "51d4d314e7bd41ab957245d8e8461b76ac94ef978c0973aca4089ef9a402dd17"
+    },
+    {
       "exercise": "cable-kickback",
       "stage": "end",
       "file": "assets/media/grids/panels/cable-kickback-end.png",
@@ -598,6 +854,48 @@
       "sha256": "0a35c269af0c190fbe7ae3b0b8910a10b81619fc617a6248c53489043a07c21e"
     },
     {
+      "exercise": "crunch",
+      "stage": "end",
+      "file": "assets/media/grids/panels/crunch-end.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        0,
+        0,
+        576,
+        440
+      ],
+      "sha256": "f459611cd3422a65fccabbe0958dbcc3ea1f96348986fcda871de044f2106925"
+    },
+    {
+      "exercise": "crunch",
+      "stage": "mid",
+      "file": "assets/media/grids/panels/crunch-mid.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        576,
+        0,
+        1152,
+        440
+      ],
+      "sha256": "ff3d6ba63b07d49798a92695c3d75c38fa417fbc0348edbf63e2a5fe7fc5d42a"
+    },
+    {
+      "exercise": "crunch",
+      "stage": "start",
+      "file": "assets/media/grids/panels/crunch-start.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        1152,
+        0,
+        1728,
+        440
+      ],
+      "sha256": "4ace7bd18f676bcc3e6f7cebd7e2b13700b7f91ffadad9337c03bb20a383e232"
+    },
+    {
       "exercise": "deadlift",
       "stage": "end",
       "file": "assets/media/grids/panels/deadlift-end.png",
@@ -638,6 +936,48 @@
         440
       ],
       "sha256": "e388da2343a6f217e631c1173ec799f6786d6a25f0c0992c0c5451ff838e8733"
+    },
+    {
+      "exercise": "decline-crunch",
+      "stage": "end",
+      "file": "assets/media/grids/panels/decline-crunch-end.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        0,
+        0,
+        576,
+        440
+      ],
+      "sha256": "f2cf5ed64f73eaaa305ffda47a4c5675c668b65e8280f78606d489e43ea5518e"
+    },
+    {
+      "exercise": "decline-crunch",
+      "stage": "mid",
+      "file": "assets/media/grids/panels/decline-crunch-mid.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        576,
+        0,
+        1152,
+        440
+      ],
+      "sha256": "a187d2718b5f461420b87eac824446be18011ceffd1b361927c75dfc4be723dd"
+    },
+    {
+      "exercise": "decline-crunch",
+      "stage": "start",
+      "file": "assets/media/grids/panels/decline-crunch-start.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        1152,
+        0,
+        1728,
+        440
+      ],
+      "sha256": "d49fa45207fcb955472e43d25161903ac1cf0fb1fac0d0a6582d4202a36d9607"
     },
     {
       "exercise": "donkey-calf-raise",
@@ -892,6 +1232,90 @@
       "sha256": "e4d2285006e07a0dca6453863cdf5daea9e95dbf970e91e3b2f90d6f7b999af8"
     },
     {
+      "exercise": "incline-dumbbell-press",
+      "stage": "end",
+      "file": "assets/media/grids/panels/incline-dumbbell-press-end.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        0,
+        0,
+        576,
+        440
+      ],
+      "sha256": "66d6d88e3257301e4245f2720cb36eab64187e50c30bd3ba76d398b1cd27a511"
+    },
+    {
+      "exercise": "incline-dumbbell-press",
+      "stage": "mid",
+      "file": "assets/media/grids/panels/incline-dumbbell-press-mid.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        576,
+        0,
+        1152,
+        440
+      ],
+      "sha256": "bf957747aea3e8c946af050a8e423170315b041ba9c6b2416fd59aac3d7f55cb"
+    },
+    {
+      "exercise": "incline-dumbbell-press",
+      "stage": "start",
+      "file": "assets/media/grids/panels/incline-dumbbell-press-start.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        1152,
+        0,
+        1728,
+        440
+      ],
+      "sha256": "dca5c3c884ca30880c256d5700b8455543fd6a5a710d8550b4f5e1db3581d9a3"
+    },
+    {
+      "exercise": "incline-push-up",
+      "stage": "end",
+      "file": "assets/media/grids/panels/incline-push-up-end.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        0,
+        0,
+        576,
+        440
+      ],
+      "sha256": "5f33fd85df51e84c4740e73d7f3218694526a52f49c62ba423293b06ce7abd9a"
+    },
+    {
+      "exercise": "incline-push-up",
+      "stage": "mid",
+      "file": "assets/media/grids/panels/incline-push-up-mid.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        576,
+        0,
+        1152,
+        440
+      ],
+      "sha256": "6aa8aceee7dfd9b86af5569f0816745747254d7c2c84eb63b132084d8cba44c6"
+    },
+    {
+      "exercise": "incline-push-up",
+      "stage": "start",
+      "file": "assets/media/grids/panels/incline-push-up-start.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        1152,
+        0,
+        1728,
+        440
+      ],
+      "sha256": "87d357810dd9247e058e697f568aa12be5c86d3ae7c2c0eeb44b7406beb85f0c"
+    },
+    {
       "exercise": "leg-extension",
       "stage": "end",
       "file": "assets/media/grids/panels/leg-extension-end.png",
@@ -932,6 +1356,48 @@
         440
       ],
       "sha256": "d0e16377c4f8a88f358edb3121def482a225fe96c9006ab48576a0fb1ca76a43"
+    },
+    {
+      "exercise": "leg-raise",
+      "stage": "end",
+      "file": "assets/media/grids/panels/leg-raise-end.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        0,
+        0,
+        576,
+        440
+      ],
+      "sha256": "85037821efd9df6eb23925e8bd939c575afa29f12b53b0c3883d7e2fa99b3e45"
+    },
+    {
+      "exercise": "leg-raise",
+      "stage": "mid",
+      "file": "assets/media/grids/panels/leg-raise-mid.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        576,
+        0,
+        1152,
+        440
+      ],
+      "sha256": "51f62aa0808e54b732c43e0c9873aa34d23eca5186059aadebf44a5366dfc35c"
+    },
+    {
+      "exercise": "leg-raise",
+      "stage": "start",
+      "file": "assets/media/grids/panels/leg-raise-start.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        1152,
+        0,
+        1728,
+        440
+      ],
+      "sha256": "341e04fff2207a52527b95a862ccf977d71972fd98673c161aaf59ee5670f23b"
     },
     {
       "exercise": "lying-leg-curl",
@@ -976,6 +1442,48 @@
       "sha256": "03803801dd6bd56ef5f9e3fea7574558e09688182c4c3fa1a2b2bdf1e906e6ff"
     },
     {
+      "exercise": "one-arm-dumbbell-row",
+      "stage": "end",
+      "file": "assets/media/grids/panels/one-arm-dumbbell-row-end.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        0,
+        0,
+        576,
+        440
+      ],
+      "sha256": "f9fcd595c4d8dad81ab6ced6504aacfded3ed608e804fc2c6b251d38f613c6c2"
+    },
+    {
+      "exercise": "one-arm-dumbbell-row",
+      "stage": "mid",
+      "file": "assets/media/grids/panels/one-arm-dumbbell-row-mid.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        576,
+        0,
+        1152,
+        440
+      ],
+      "sha256": "d18ed2aecdcbd3f7ac7ce5c0d0f188a853c55ab0d04f2f5ce7fc5d51106ded80"
+    },
+    {
+      "exercise": "one-arm-dumbbell-row",
+      "stage": "start",
+      "file": "assets/media/grids/panels/one-arm-dumbbell-row-start.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        1152,
+        0,
+        1728,
+        440
+      ],
+      "sha256": "96828204de65124a85ec52a4268cc0f41583fbadb30ad977a893bcb08fc052da"
+    },
+    {
       "exercise": "reverse-curl",
       "stage": "end",
       "file": "assets/media/grids/panels/reverse-curl-end.png",
@@ -1016,6 +1524,48 @@
         440
       ],
       "sha256": "61d0def60e7c3e22a43d25d6f7ec70a2f5f860963b1cb4149b1042691cb1b281"
+    },
+    {
+      "exercise": "reverse-grip-row",
+      "stage": "end",
+      "file": "assets/media/grids/panels/reverse-grip-row-end.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        0,
+        0,
+        576,
+        440
+      ],
+      "sha256": "9324b9cfcd03c980f155d1b33f031f834f6baf8f0b0155e30836727e44c15f38"
+    },
+    {
+      "exercise": "reverse-grip-row",
+      "stage": "mid",
+      "file": "assets/media/grids/panels/reverse-grip-row-mid.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        576,
+        0,
+        1152,
+        440
+      ],
+      "sha256": "161114f5e472f6bd177822b98190d041f1e2d06a40de6e629cf7b1229a6b4bbb"
+    },
+    {
+      "exercise": "reverse-grip-row",
+      "stage": "start",
+      "file": "assets/media/grids/panels/reverse-grip-row-start.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        1152,
+        0,
+        1728,
+        440
+      ],
+      "sha256": "5c3c03cc69a808c132b2af9fdf6bac769011a44bb5efefa5efd2b42d30e7afa1"
     },
     {
       "exercise": "reverse-plate-curl",

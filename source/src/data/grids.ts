@@ -30,23 +30,34 @@ export const GRID_PANEL = { width: 576, height: 440 };
 
 /** The approved strip each grid was cut from, and the version it was cut at. */
 export const GRID_SOURCE: Record<string, { file: string; version: number }> = {
+    'ab-rollout': { file: 'source-art/grids/ab-rollout-v1.png', version: 1 },
+    'air-bike': { file: 'source-art/grids/air-bike-v2.png', version: 2 },
     'barbell-lunge': { file: 'source-art/grids/barbell-lunge-v1.png', version: 1 },
     'barbell-squat': { file: 'source-art/grids/barbell-squat-v1.png', version: 1 },
     'barbell-step-up': { file: 'source-art/grids/barbell-step-up-v1.png', version: 1 },
     'bench-dip': { file: 'source-art/grids/bench-dip-v1.png', version: 1 },
     'bench-press': { file: 'source-art/grids/bench-press-v15.png', version: 15 },
+    'bulgarian-split-squat': { file: 'source-art/grids/bulgarian-split-squat-v1.png', version: 1 },
+    'cable-crunch': { file: 'source-art/grids/cable-crunch-v1.png', version: 1 },
     'cable-kickback': { file: 'source-art/grids/cable-kickback-v3.png', version: 3 },
     'close-grip-bench': { file: 'source-art/grids/close-grip-bench-v1.png', version: 1 },
+    'crunch': { file: 'source-art/grids/crunch-v1.png', version: 1 },
     'deadlift': { file: 'source-art/grids/deadlift-v5.png', version: 5 },
+    'decline-crunch': { file: 'source-art/grids/decline-crunch-v2.png', version: 2 },
     'donkey-calf-raise': { file: 'source-art/grids/donkey-calf-raise-v3.png', version: 3 },
     'dumbbell-lunge': { file: 'source-art/grids/dumbbell-lunge-v2.png', version: 2 },
     'front-squat': { file: 'source-art/grids/front-squat-v1.png', version: 1 },
     'glute-bridge': { file: 'source-art/grids/glute-bridge-v2.png', version: 2 },
     'good-morning': { file: 'source-art/grids/good-morning-v1.png', version: 1 },
     'hack-squat': { file: 'source-art/grids/hack-squat-v1.png', version: 1 },
+    'incline-dumbbell-press': { file: 'source-art/grids/incline-dumbbell-press-v1.png', version: 1 },
+    'incline-push-up': { file: 'source-art/grids/incline-push-up-v1.png', version: 1 },
     'leg-extension': { file: 'source-art/grids/leg-extension-v1.png', version: 1 },
+    'leg-raise': { file: 'source-art/grids/leg-raise-v1.png', version: 1 },
     'lying-leg-curl': { file: 'source-art/grids/lying-leg-curl-v2.png', version: 2 },
+    'one-arm-dumbbell-row': { file: 'source-art/grids/one-arm-dumbbell-row-v2.png', version: 2 },
     'reverse-curl': { file: 'source-art/grids/reverse-curl-v3.png', version: 3 },
+    'reverse-grip-row': { file: 'source-art/grids/reverse-grip-row-v1.png', version: 1 },
     'reverse-plate-curl': { file: 'source-art/grids/reverse-plate-curl-v2.png', version: 2 },
     'romanian-deadlift': { file: 'source-art/grids/romanian-deadlift-v2.png', version: 2 },
     'rope-pushdown': { file: 'source-art/grids/rope-pushdown-v1.png', version: 1 },
@@ -62,6 +73,20 @@ export const GRID_SOURCE: Record<string, { file: string; version: number }> = {
 };
 
 export const EX_GRID: Record<string, ExerciseGrid> = {
+    'ab-rollout': {
+        panels: [
+            { stage: 'start', src: './assets/media/grids/panels/ab-rollout-start.png' },
+            { stage: 'mid', src: './assets/media/grids/panels/ab-rollout-mid.png' },
+            { stage: 'end', src: './assets/media/grids/panels/ab-rollout-end.png' },
+        ],
+    },
+    'air-bike': {
+        panels: [
+            { stage: 'start', src: './assets/media/grids/panels/air-bike-start.png' },
+            { stage: 'mid', src: './assets/media/grids/panels/air-bike-mid.png' },
+            { stage: 'end', src: './assets/media/grids/panels/air-bike-end.png' },
+        ],
+    },
     'barbell-lunge': {
         panels: [
             { stage: 'start', src: './assets/media/grids/panels/barbell-lunge-start.png' },
@@ -97,6 +122,20 @@ export const EX_GRID: Record<string, ExerciseGrid> = {
             { stage: 'end', src: './assets/media/grids/panels/bench-press-end.png' },
         ],
     },
+    'bulgarian-split-squat': {
+        panels: [
+            { stage: 'start', src: './assets/media/grids/panels/bulgarian-split-squat-start.png' },
+            { stage: 'mid', src: './assets/media/grids/panels/bulgarian-split-squat-mid.png' },
+            { stage: 'end', src: './assets/media/grids/panels/bulgarian-split-squat-end.png' },
+        ],
+    },
+    'cable-crunch': {
+        panels: [
+            { stage: 'start', src: './assets/media/grids/panels/cable-crunch-start.png' },
+            { stage: 'mid', src: './assets/media/grids/panels/cable-crunch-mid.png' },
+            { stage: 'end', src: './assets/media/grids/panels/cable-crunch-end.png' },
+        ],
+    },
     'cable-kickback': {
         panels: [
             { stage: 'start', src: './assets/media/grids/panels/cable-kickback-start.png' },
@@ -111,11 +150,25 @@ export const EX_GRID: Record<string, ExerciseGrid> = {
             { stage: 'end', src: './assets/media/grids/panels/close-grip-bench-end.png' },
         ],
     },
+    'crunch': {
+        panels: [
+            { stage: 'start', src: './assets/media/grids/panels/crunch-start.png' },
+            { stage: 'mid', src: './assets/media/grids/panels/crunch-mid.png' },
+            { stage: 'end', src: './assets/media/grids/panels/crunch-end.png' },
+        ],
+    },
     'deadlift': {
         panels: [
             { stage: 'start', src: './assets/media/grids/panels/deadlift-start.png' },
             { stage: 'mid', src: './assets/media/grids/panels/deadlift-mid.png' },
             { stage: 'end', src: './assets/media/grids/panels/deadlift-end.png' },
+        ],
+    },
+    'decline-crunch': {
+        panels: [
+            { stage: 'start', src: './assets/media/grids/panels/decline-crunch-start.png' },
+            { stage: 'mid', src: './assets/media/grids/panels/decline-crunch-mid.png' },
+            { stage: 'end', src: './assets/media/grids/panels/decline-crunch-end.png' },
         ],
     },
     'donkey-calf-raise': {
@@ -160,11 +213,32 @@ export const EX_GRID: Record<string, ExerciseGrid> = {
             { stage: 'end', src: './assets/media/grids/panels/hack-squat-end.png' },
         ],
     },
+    'incline-dumbbell-press': {
+        panels: [
+            { stage: 'start', src: './assets/media/grids/panels/incline-dumbbell-press-start.png' },
+            { stage: 'mid', src: './assets/media/grids/panels/incline-dumbbell-press-mid.png' },
+            { stage: 'end', src: './assets/media/grids/panels/incline-dumbbell-press-end.png' },
+        ],
+    },
+    'incline-push-up': {
+        panels: [
+            { stage: 'start', src: './assets/media/grids/panels/incline-push-up-start.png' },
+            { stage: 'mid', src: './assets/media/grids/panels/incline-push-up-mid.png' },
+            { stage: 'end', src: './assets/media/grids/panels/incline-push-up-end.png' },
+        ],
+    },
     'leg-extension': {
         panels: [
             { stage: 'start', src: './assets/media/grids/panels/leg-extension-start.png' },
             { stage: 'mid', src: './assets/media/grids/panels/leg-extension-mid.png' },
             { stage: 'end', src: './assets/media/grids/panels/leg-extension-end.png' },
+        ],
+    },
+    'leg-raise': {
+        panels: [
+            { stage: 'start', src: './assets/media/grids/panels/leg-raise-start.png' },
+            { stage: 'mid', src: './assets/media/grids/panels/leg-raise-mid.png' },
+            { stage: 'end', src: './assets/media/grids/panels/leg-raise-end.png' },
         ],
     },
     'lying-leg-curl': {
@@ -174,11 +248,25 @@ export const EX_GRID: Record<string, ExerciseGrid> = {
             { stage: 'end', src: './assets/media/grids/panels/lying-leg-curl-end.png' },
         ],
     },
+    'one-arm-dumbbell-row': {
+        panels: [
+            { stage: 'start', src: './assets/media/grids/panels/one-arm-dumbbell-row-start.png' },
+            { stage: 'mid', src: './assets/media/grids/panels/one-arm-dumbbell-row-mid.png' },
+            { stage: 'end', src: './assets/media/grids/panels/one-arm-dumbbell-row-end.png' },
+        ],
+    },
     'reverse-curl': {
         panels: [
             { stage: 'start', src: './assets/media/grids/panels/reverse-curl-start.png' },
             { stage: 'mid', src: './assets/media/grids/panels/reverse-curl-mid.png' },
             { stage: 'end', src: './assets/media/grids/panels/reverse-curl-end.png' },
+        ],
+    },
+    'reverse-grip-row': {
+        panels: [
+            { stage: 'start', src: './assets/media/grids/panels/reverse-grip-row-start.png' },
+            { stage: 'mid', src: './assets/media/grids/panels/reverse-grip-row-mid.png' },
+            { stage: 'end', src: './assets/media/grids/panels/reverse-grip-row-end.png' },
         ],
     },
     'reverse-plate-curl': {

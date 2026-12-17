@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Cta, EmptyNote, Group, Icon, PageTitle, Row, SessionCard, Trend, WeekStrip } from '../ui';
 import type { WeekDay } from '../ui';
 import { useDB } from '../lib/store';
@@ -13,6 +13,7 @@ import type { ShellProps } from '../App';
 import { sessionName } from './shared';
 import { INTERVAL_PRESETS, intervalTitleName } from '../features/workout/state/interval';
 import { countPhrase } from '../i18n';
+import { prefetchGridPanels } from '../lib/grid-prefetch';
 
 const DAY = 86400000;
 
@@ -40,6 +41,13 @@ export function Today({ t, lang, go, startSession, previewNext }: ShellProps) {
        to the time, and it is the same draft after a reload. */
     const draft = db.planDraft;
     const draftName = sessionName(draft.entries, lang);
+
+    /* The movements this screen is about to show get their Info art warmed while
+       the person is still reading the card, so the sheet opens offline in a gym
+       basement instead of showing empty frames. The plan day is eight to ten
+       movements; the rest of the library stays on demand. See lib/grid-prefetch. */
+    const draftKey = draft.entries.map((e) => e.exId).join(',');
+    useEffect(() => { prefetchGridPanels(draftKey ? draftKey.split(',') : []); }, [draftKey]);
     const plan = draft.plan ? PROGRAM_BY_ID[draft.plan.id] : null;
     const dayIndex = draft.plan && plan ? draft.plan.day % plan.days.length : 0;
     const planDay = plan ? plan.days[dayIndex] : null;

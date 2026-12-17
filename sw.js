@@ -99,7 +99,7 @@
   var CATALOG_CACHE = `load-catalog-${SCOPE_KEY}`;
   var shellCache = null;
   var buildId = null;
-  var BUILD = "67a969610911";
+  var BUILD = "7f24b6181728";
   var BUILD_BAKED = !/^__BUILD/.test(BUILD);
   var MEDIA = define_PRECACHE_ASSETS_default;
   var MEDIA_CONCURRENCY = 6;

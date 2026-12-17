@@ -1,31 +1,39 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
-import { EX_GRID, GRID_PANEL } from '../src/data/grids';
+import { EX_GRID, GRID_PANEL, GRID_SOURCE } from '../src/data/grids';
 import { EX_BY_ID } from '../src/data/exercises';
 import { gt } from '../src/features/workout/ui/i18n';
 
-/* Two exercises show an approved full-colour grid instead of the tinted drawing.
- * The approved files are 1728x517 strips with the stage name baked in; the sheet
- * shows one file per panel with the stage as interface text, so the panels are
- * cut out of those strips by source/scripts/grid-panels.py. The guard here is
- * that the wiring still points at those exact files, that the files are still
- * the ones the script cut (hash and pixel size), and that the approved strips
- * they came from are unchanged. A crop that was quietly resampled, a strip that
- * was re-exported, or a typo in an id would all show the reviewer something he
- * did not approve, and none of them would fail anything else. */
+/* Every exercise with an approved grid shows three panels cut from one approved
+ * strip, with the stage names as interface text (the strip's own captions are
+ * 6 px tall at the size the sheet shows them).
+ *
+ * The strip is the art: it lives in source-art/grids, which is not published and
+ * not precached. The panels are derived and are what the app serves. Both are
+ * held to their hashes here, because the failure this prevents is silent - a
+ * re-exported or re-rendered page, or a panel from a different version of the
+ * strip, would still render and still look plausible.
+ *
+ * sources: source-art/grids/<id>-v<N>.png, 1728x517, the approved strip
+ * panels:  assets/media/grids/panels/<id>-<stage>.png, 576x440
+ * faces:   the head of a strip that is expected to be re-rendered, where one is
+ *          on record; a strip without a baseline is held by its hashes alone.
+ */
 const repoDir = path.resolve(process.cwd(), '..');
+const gridsDir = path.join(repoDir, 'assets/media/grids');
 
 type Panel = { exercise: string; stage: string; file: string; width: number; height: number; sha256: string };
-type Manifest = {
-    crop: { panelWidth: number; height: number };
-    sources: Record<string, { file: string; width: number; height: number; sha256: string; faceSha256: string }>;
-    panels: Panel[];
-};
+type Source = { file: string; version: number; width: number; height: number; background: number; sha256: string; faceSha256?: string };
+type Manifest = { crop: { panelWidth: number; height: number }; sources: Record<string, Source>; panels: Panel[] };
+type Features = { headTop: number; eyeX: number; eyeY: number; headWidth: number; lowerDark: number };
 
-const manifest: Manifest = JSON.parse(readFileSync(path.join(repoDir, 'assets/media/grids/panels.json'), 'utf8'));
+const manifest: Manifest = JSON.parse(readFileSync(path.join(gridsDir, 'panels.json'), 'utf8'));
+const faces: Record<string, { mode: string; boxes: number[][]; sha256: string; features: Features[] }> = JSON.parse(
+    readFileSync(path.join(gridsDir, 'faces.json'), 'utf8'),
+);
 const sha256 = (file: string) => createHash('sha256').update(readFileSync(file)).digest('hex');
 
 function pngSize(file: string) {
@@ -34,17 +42,21 @@ function pngSize(file: string) {
     return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
 }
 
-test('both approved grids are wired to their exercises, in reading order', () => {
-    assert.deepEqual(Object.keys(EX_GRID).sort(), ['bench-press', 't-bar-row']);
-    for (const [id, grid] of Object.entries(EX_GRID)) {
+test('every approved grid is wired to a real exercise, in reading order', () => {
+    const wired = Object.keys(EX_GRID).sort();
+    assert.deepEqual(wired, Object.keys(manifest.sources).sort(), 'the app maps exactly the strips on record');
+    assert.ok(wired.length > 0, 'there is at least one approved grid');
+    for (const id of wired) {
         assert.ok(EX_BY_ID[id], `${id} is an exercise in the library`);
         /* Reading order, not file order: the start comes first and the row is
            laid out by the page's direction. */
-        assert.deepEqual(grid.panels.map((p) => p.stage), ['start', 'mid', 'end'], `${id} reads start, mid-point, end`);
-        for (const panel of grid.panels) {
+        assert.deepEqual(EX_GRID[id].panels.map((p) => p.stage), ['start', 'mid', 'end'], `${id} reads start, mid-point, end`);
+        assert.equal(new Set(EX_GRID[id].panels.map((p) => p.src)).size, 3, `${id} uses three different files`);
+        for (const panel of EX_GRID[id].panels) {
             assert.match(panel.src, /^\.\/assets\/media\/grids\/panels\/[a-z0-9-]+\.png$/, `${id} ${panel.stage} is a static file`);
         }
-        assert.equal(new Set(grid.panels.map((p) => p.src)).size, 3, `${id} uses three different files`);
+        assert.equal(EX_GRID[id].panels[0].src, `./assets/media/grids/panels/${id}-start.png`, `${id} follows the panel naming`);
+        assert.equal(GRID_SOURCE[id].version, manifest.sources[id].version, `${id} reports the strip version it was cut at`);
     }
 });
 
@@ -52,8 +64,9 @@ test('each panel is the approved strip cut to one panel, caption off, nothing re
     assert.equal(manifest.crop.panelWidth, GRID_PANEL.width);
     assert.equal(manifest.crop.height, GRID_PANEL.height);
     assert.equal(GRID_PANEL.width, 1728 / 3, 'three panels of the approved strip');
-    for (const [id, grid] of Object.entries(EX_GRID)) {
-        for (const panel of grid.panels) {
+    assert.equal(manifest.panels.length, Object.keys(EX_GRID).length * 3, 'three panels per grid, no more');
+    for (const id of Object.keys(EX_GRID)) {
+        for (const panel of EX_GRID[id].panels) {
             const entry = manifest.panels.find((p) => p.exercise === id && p.stage === panel.stage);
             assert.ok(entry, `${id} ${panel.stage} has a manifest entry`);
             assert.equal(`./${entry.file}`, panel.src, `${id} ${panel.stage} points at the file the script cut`);
@@ -64,19 +77,24 @@ test('each panel is the approved strip cut to one panel, caption off, nothing re
     }
 });
 
-test('the face is the approved character\'s, and the manifest says so', () => {
-    /* A strip once came back with the grip fixed and a moustache added: a whole
-       re-rendered character, caught by eye and only by eye. The face boxes are
-       measured once on the approved strips; the script refuses a strip whose
-       face pixels moved, and this holds the two records of that hash together so
-       a strip cannot be swapped in without the manifest following it. */
-    type Features = { headTop: number; eyeX: number; eyeY: number; headWidth: number; lowerDark: number };
-    const faces: Record<string, { mode: string; boxes: number[][]; sha256: string; features: Features[] }> = JSON.parse(
-        readFileSync(path.join(repoDir, 'assets/media/grids/faces.json'), 'utf8'),
-    );
-    for (const id of Object.keys(EX_GRID)) {
-        const face = faces[id];
-        assert.ok(face, `${id} has an approved face on record`);
+test('the approved strips are untouched, and they live where the site does not publish', () => {
+    for (const [id, source] of Object.entries(manifest.sources)) {
+        assert.ok(EX_GRID[id], `${id} is wired`);
+        assert.ok(source.file.startsWith('source-art/grids/'), `${id}'s master is outside the published tree`);
+        assert.equal(source.file, `source-art/grids/${id}-v${source.version}.png`, `${id}'s master follows the naming`);
+        const file = path.join(repoDir, source.file);
+        assert.deepEqual(pngSize(file), { width: 1728, height: 517 }, `${id}'s approved strip is 1728x517`);
+        assert.equal(sha256(file), source.sha256, `${id}'s approved strip is the one that was approved`);
+        /* The master must not also sit in the tree Pages serves: that was a real
+           leak - 761 KB of unapproved-to-publish source art in the artifact. */
+        assert.equal(existsSync(path.join(repoDir, 'assets/media/grids', `${id}-v${source.version}.png`)), false,
+            `${id}'s master is not in assets/`);
+    }
+});
+
+test('a face baseline, where one exists, is the face of the strip that was cut', () => {
+    for (const [id, face] of Object.entries(faces)) {
+        assert.ok(EX_GRID[id], `${id} has a grid`);
         assert.ok(face.mode === 'pixels' || face.mode === 'features', `${id} face is held to a known mode`);
         assert.equal(face.boxes.length, 3, `${id} has one face box per panel`);
         for (const box of face.boxes) {
@@ -87,9 +105,8 @@ test('the face is the approved character\'s, and the manifest says so', () => {
         assert.match(face.sha256, /^[0-9a-f]{64}$/, `${id} face hash is a sha256`);
         assert.equal(manifest.sources[id].faceSha256, face.sha256, `${id}: the strip cut and the face on record agree`);
         if (face.mode === 'features') {
-            /* A re-rendered strip cannot be held to the pixel, so it is held to the
-               measurements: every panel has one, and each is a number the script
-               can compare. A missing entry would silently pass the gate. */
+            /* A re-rendered strip cannot be held to the pixel, so it is held to
+               the measurements: a missing entry would silently pass the gate. */
             assert.equal(face.features.length, 3, `${id} records the features of every panel`);
             for (const f of face.features) {
                 for (const key of ['headTop', 'eyeX', 'eyeY', 'headWidth', 'lowerDark'] as const) {
@@ -98,15 +115,6 @@ test('the face is the approved character\'s, and the manifest says so', () => {
                 assert.ok(f.headWidth > 0 && f.lowerDark > 0, `${id} feature measurements are real`);
             }
         }
-    }
-});
-
-test('the approved strips themselves are untouched', () => {
-    for (const [id, source] of Object.entries(manifest.sources)) {
-        assert.ok(EX_GRID[id], `${id} is wired`);
-        const file = path.join(repoDir, source.file);
-        assert.deepEqual(pngSize(file), { width: 1728, height: 517 }, `${id}'s approved strip is 1728x517`);
-        assert.equal(sha256(file), source.sha256, `${id}'s approved strip is the one he accepted`);
     }
 });
 

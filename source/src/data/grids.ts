@@ -66,7 +66,7 @@ export const GRID_SOURCE: Record<string, { file: string; version: number }> = {
     'standing-calf-raise': { file: 'source-art/grids/standing-calf-raise-v3.png', version: 3 },
     'step-up-dumbbell': { file: 'source-art/grids/step-up-dumbbell-v1.png', version: 1 },
     'sumo-squat': { file: 'source-art/grids/sumo-squat-v4.png', version: 4 },
-    't-bar-row': { file: 'source-art/grids/t-bar-row-v14.png', version: 14 },
+    't-bar-row': { file: 'source-art/grids/t-bar-row-v15.png', version: 15 },
     'walking-lunge': { file: 'source-art/grids/walking-lunge-v2.png', version: 2 },
     'wide-squat': { file: 'source-art/grids/wide-squat-v1.png', version: 1 },
     'zottman-curl': { file: 'source-art/grids/zottman-curl-v1.png', version: 1 },

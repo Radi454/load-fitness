@@ -351,13 +351,13 @@
       "specRow": 51
     },
     "t-bar-row": {
-      "file": "source-art/grids/t-bar-row-v14.png",
-      "version": 14,
+      "file": "source-art/grids/t-bar-row-v15.png",
+      "version": 15,
       "width": 1728,
       "height": 517,
       "background": 236,
-      "sha256": "68f64ef1c7a8545a8875ab2c77bb27474b942912c3b43e2021e6074d97843f8b",
-      "faceSha256": "1ca7e77e0d9b907fd0839b642f8d4e6ee42b6ab64807d393f44348400c65cf88"
+      "sha256": "b57d3b666887536d403c5571bb48af2a97a7bec1140ac9fa4aeb98ce09a7d2b8",
+      "faceSha256": "901f25909b07cca79302182580fecbcf0a693b082155402a96efa1bbe3a3e05c"
     },
     "walking-lunge": {
       "file": "source-art/grids/walking-lunge-v2.png",
@@ -1915,7 +1915,7 @@
         576,
         440
       ],
-      "sha256": "a564f044be698c9b82bb68c75cf9eecaef54f7c3eeaad563d3c08b5d3dfceeb4"
+      "sha256": "aebefa0e0b1377bba0c6c386c2a606a0371601e0eee467b1c8f8eff0bdafba28"
     },
     {
       "exercise": "t-bar-row",
@@ -1929,7 +1929,7 @@
         1152,
         440
       ],
-      "sha256": "b06a8aea1b95bf6bf24e6711b821efa75e20667e928e495e41a7c56b66643044"
+      "sha256": "110e40062804b25e71a984179814b33c4caea0fe92f1daa3c9301d94cfc451c6"
     },
     {
       "exercise": "t-bar-row",
@@ -1943,7 +1943,7 @@
         1728,
         440
       ],
-      "sha256": "4637bff117d2dfe20d91ad3ee9a0d0461cf7c26adf27c5da7b59a331e5afde93"
+      "sha256": "5740bb3329516771d1d1db30f7703b476cc80d69050b9e90dc2fe6c1081911e3"
     },
     {
       "exercise": "walking-lunge",

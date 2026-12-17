@@ -68,28 +68,28 @@
         160
       ]
     ],
-    "sha256": "1ca7e77e0d9b907fd0839b642f8d4e6ee42b6ab64807d393f44348400c65cf88",
+    "sha256": "901f25909b07cca79302182580fecbcf0a693b082155402a96efa1bbe3a3e05c",
     "features": [
       {
-        "headTop": 7,
-        "eyeX": 53.3,
-        "eyeY": 27.2,
-        "headWidth": 75,
-        "lowerDark": 1502
+        "headTop": 0,
+        "eyeX": 60.0,
+        "eyeY": 20.1,
+        "headWidth": 80,
+        "lowerDark": 1393
       },
       {
-        "headTop": 5,
-        "eyeX": 57.4,
-        "eyeY": 25.1,
-        "headWidth": 73,
-        "lowerDark": 1576
+        "headTop": 0,
+        "eyeX": 72.2,
+        "eyeY": 18.8,
+        "headWidth": 68,
+        "lowerDark": 1226
       },
       {
-        "headTop": 10,
-        "eyeX": 47.5,
-        "eyeY": 29.2,
-        "headWidth": 70,
-        "lowerDark": 1424
+        "headTop": 0,
+        "eyeX": 62.3,
+        "eyeY": 18.6,
+        "headWidth": 85,
+        "lowerDark": 1157
       }
     ]
   }

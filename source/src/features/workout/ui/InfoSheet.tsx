@@ -20,9 +20,10 @@ export function InfoSheet({ open, ex, lang, onClose }: {
 }) {
     if (!open || !ex) return null;
     const t = (k: string) => gt(lang, k);
-    /* Two exercises have an approved full-colour grid. It replaces the tinted
-       drawing and it carries no Everkinetic credit, because it is not that
-       drawing: the credit line stays with the art it belongs to. */
+    /* The exercises with an approved full-colour grid show it here. It replaces
+       the tinted drawing and it carries no Everkinetic credit, because it is not
+       that drawing: the credit line stays with the art it belongs to. A page held
+       back for a re-render has no entry, so it falls through to the drawing. */
     const grid = EX_GRID[ex.id];
     /* Written out key by key so the translation check sees all three: a key
        built at runtime is a key nobody verifies. */

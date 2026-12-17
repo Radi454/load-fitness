@@ -74,17 +74,6 @@
       "status": "approved",
       "specRow": 31
     },
-    "deadlift": {
-      "file": "source-art/grids/deadlift-v1.png",
-      "version": 1,
-      "width": 1728,
-      "height": 517,
-      "background": 236,
-      "sha256": "df887d1b8215a75f5ce64c4aec2f9d4c70f7dca16925c95235cf435cf61f6113",
-      "md5": "ce18a4c73192b092f0c452e6b56083dc",
-      "status": "approved",
-      "specRow": 46
-    },
     "donkey-calf-raise": {
       "file": "source-art/grids/donkey-calf-raise-v3.png",
       "version": 3,
@@ -95,17 +84,6 @@
       "md5": "f9b593273ed366198b7491a4a0c5d633",
       "status": "approved",
       "specRow": 54
-    },
-    "dumbbell-lunge": {
-      "file": "source-art/grids/dumbbell-lunge-v1.png",
-      "version": 1,
-      "width": 1728,
-      "height": 517,
-      "background": 236,
-      "sha256": "0c80a0187c4596272b02f90af8a25b231619269555e4d8f43d5bf3bcbd9508e0",
-      "md5": "1aab6e073405495dce024eaf9c79f7e9",
-      "status": "approved",
-      "specRow": 38
     },
     "front-squat": {
       "file": "source-art/grids/front-squat-v1.png",
@@ -172,17 +150,6 @@
       "md5": "27e12416a10949c23363afe74b61f85f",
       "status": "approved",
       "specRow": 43
-    },
-    "romanian-deadlift": {
-      "file": "source-art/grids/romanian-deadlift-v1.png",
-      "version": 1,
-      "width": 1728,
-      "height": 517,
-      "background": 236,
-      "sha256": "498bcad447506322336d31c57be1dc3e66a8296824a0b61da85b578a7b42979d",
-      "md5": "dd628fc118c03bf1b639ad07f78443a4",
-      "status": "approved",
-      "specRow": 42
     },
     "seated-calf-raise": {
       "file": "source-art/grids/seated-calf-raise-v2.png",
@@ -525,48 +492,6 @@
       "sha256": "0a35c269af0c190fbe7ae3b0b8910a10b81619fc617a6248c53489043a07c21e"
     },
     {
-      "exercise": "deadlift",
-      "stage": "end",
-      "file": "assets/media/grids/panels/deadlift-end.png",
-      "width": 576,
-      "height": 440,
-      "sourceBox": [
-        0,
-        0,
-        576,
-        440
-      ],
-      "sha256": "41afbda7b93ca1b471f694d61dc057d60583c24de791db39ae7903b7b965339b"
-    },
-    {
-      "exercise": "deadlift",
-      "stage": "mid",
-      "file": "assets/media/grids/panels/deadlift-mid.png",
-      "width": 576,
-      "height": 440,
-      "sourceBox": [
-        576,
-        0,
-        1152,
-        440
-      ],
-      "sha256": "bb56155500523f25060455e09abcd4b42653df6d430aa05f4732e728c84bbe99"
-    },
-    {
-      "exercise": "deadlift",
-      "stage": "start",
-      "file": "assets/media/grids/panels/deadlift-start.png",
-      "width": 576,
-      "height": 440,
-      "sourceBox": [
-        1152,
-        0,
-        1728,
-        440
-      ],
-      "sha256": "9b93280ae3083774108bb0027e4c2e3a853bb0cd5419fe7f3d81bece1e53ba59"
-    },
-    {
       "exercise": "donkey-calf-raise",
       "stage": "end",
       "file": "assets/media/grids/panels/donkey-calf-raise-end.png",
@@ -607,48 +532,6 @@
         440
       ],
       "sha256": "95bfbda96e6f1b71bfe3e5c608a1b5b291fdf3d9360f8b98fd8014afc48f9a4e"
-    },
-    {
-      "exercise": "dumbbell-lunge",
-      "stage": "end",
-      "file": "assets/media/grids/panels/dumbbell-lunge-end.png",
-      "width": 576,
-      "height": 440,
-      "sourceBox": [
-        0,
-        0,
-        576,
-        440
-      ],
-      "sha256": "402886fa4c3fbacf7d6d0d27aee628020a366eb8c1160d965e0704794fb040a6"
-    },
-    {
-      "exercise": "dumbbell-lunge",
-      "stage": "mid",
-      "file": "assets/media/grids/panels/dumbbell-lunge-mid.png",
-      "width": 576,
-      "height": 440,
-      "sourceBox": [
-        576,
-        0,
-        1152,
-        440
-      ],
-      "sha256": "da2d24f1e031aba962863f3302bc2bc6c166d8361cb1541260e4c62202cedb18"
-    },
-    {
-      "exercise": "dumbbell-lunge",
-      "stage": "start",
-      "file": "assets/media/grids/panels/dumbbell-lunge-start.png",
-      "width": 576,
-      "height": 440,
-      "sourceBox": [
-        1152,
-        0,
-        1728,
-        440
-      ],
-      "sha256": "7eecb9c12ea31ab4b56d9195e9debb8c2413c9063df9a878d798aaa0b05ed848"
     },
     {
       "exercise": "front-squat",
@@ -901,48 +784,6 @@
         440
       ],
       "sha256": "03803801dd6bd56ef5f9e3fea7574558e09688182c4c3fa1a2b2bdf1e906e6ff"
-    },
-    {
-      "exercise": "romanian-deadlift",
-      "stage": "end",
-      "file": "assets/media/grids/panels/romanian-deadlift-end.png",
-      "width": 576,
-      "height": 440,
-      "sourceBox": [
-        0,
-        0,
-        576,
-        440
-      ],
-      "sha256": "e9d08249fff0421e8a1da2ef57ce7917d52ea706e41763026b8112c89de8cac5"
-    },
-    {
-      "exercise": "romanian-deadlift",
-      "stage": "mid",
-      "file": "assets/media/grids/panels/romanian-deadlift-mid.png",
-      "width": 576,
-      "height": 440,
-      "sourceBox": [
-        576,
-        0,
-        1152,
-        440
-      ],
-      "sha256": "ad04d6763d9b007fa84bd8dd6cd906f268d76ccff3d833458a1889669d545e08"
-    },
-    {
-      "exercise": "romanian-deadlift",
-      "stage": "start",
-      "file": "assets/media/grids/panels/romanian-deadlift-start.png",
-      "width": 576,
-      "height": 440,
-      "sourceBox": [
-        1152,
-        0,
-        1728,
-        440
-      ],
-      "sha256": "53cfa87e62806661d46c245954585aac2365151727cb126c2b9b5593aa273966"
     },
     {
       "exercise": "seated-calf-raise",
@@ -1280,5 +1121,22 @@
       ],
       "sha256": "6be355540b835d7bb4ad5c283a349b164261ac3b2587bf6643d828cc2bf04d03"
     }
-  ]
+  ],
+  "held": {
+    "deadlift": {
+      "file": "source-art/grids/deadlift-v1.png",
+      "version": 1,
+      "reason": "awaiting v2: the middle panel is a front camera against side \u00be in the other two"
+    },
+    "dumbbell-lunge": {
+      "file": "source-art/grids/dumbbell-lunge-v1.png",
+      "version": 1,
+      "reason": "awaiting a re-render: a moustache on all three panels"
+    },
+    "romanian-deadlift": {
+      "file": "source-art/grids/romanian-deadlift-v1.png",
+      "version": 1,
+      "reason": "awaiting a re-render: a moustache on the middle panel"
+    }
+  }
 }

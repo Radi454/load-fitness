@@ -71,6 +71,16 @@ PANEL_W, CROP_H = 576, 440
 STAGE_COLUMN = {"end": 0, "mid": 1, "start": 2}
 STAGE_ORDER = ("start", "mid", "end")
 BOUNDARY_CLEAR_PX = 8
+
+# Strips on record but held out of the sheet: the art is not ready, so no panel is
+# cut and nothing reaches EX_GRID. The master stays here so the re-render can be
+# checked against the version that was rejected, and the reason travels in the
+# manifest so the hold is on the record, not in someone's head.
+HELD = {
+    "deadlift": "awaiting v2: the middle panel is a front camera against side ¾ in the other two",
+    "dumbbell-lunge": "awaiting a re-render: a moustache on all three panels",
+    "romanian-deadlift": "awaiting a re-render: a moustache on the middle panel",
+}
 NAME = re.compile(r"^(?P<id>[a-z0-9]+(?:-[a-z0-9]+)*)-v(?P<version>\d+)\.png$")
 
 # How far a re-rendered face may move and still be the same character.
@@ -278,6 +288,7 @@ def main() -> None:
         "crop": {"panelWidth": PANEL_W, "height": CROP_H, "stageColumn": STAGE_COLUMN},
         "sources": {},
         "panels": [],
+        "held": {},
     }
     faces: dict = {}
 
@@ -286,6 +297,14 @@ def main() -> None:
         if not match:
             raise SystemExit(f"{source.name}: a master is named <exercise-id>-v<N>.png")
         exercise, version = match.group("id"), int(match.group("version"))
+        if exercise in HELD:
+            manifest["held"][exercise] = {
+                "file": f"source-art/grids/{source.name}",
+                "version": version,
+                "reason": HELD[exercise],
+            }
+            print(f"{source.name:34} held: {HELD[exercise]}")
+            continue
         strip = Image.open(source).convert("RGB")
         background = int(strip.getpixel((2, 2))[0])
         check_strip(source, strip, background)
@@ -373,6 +392,8 @@ def main() -> None:
             stale.unlink()
             print(f"removed stale panel {stale.name}")
 
+    if not manifest["held"]:
+        del manifest["held"]
     FACES.write_text(json.dumps(faces, indent=2) + "\n", encoding="utf-8")
     MANIFEST.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     GRIDS_TS.write_text(ts_source(manifest["sources"], manifest["panels"]), encoding="utf-8")

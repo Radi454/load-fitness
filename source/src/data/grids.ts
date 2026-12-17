@@ -36,16 +36,13 @@ export const GRID_SOURCE: Record<string, { file: string; version: number }> = {
     'bench-press': { file: 'source-art/grids/bench-press-v15.png', version: 15 },
     'cable-kickback': { file: 'source-art/grids/cable-kickback-v3.png', version: 3 },
     'close-grip-bench': { file: 'source-art/grids/close-grip-bench-v1.png', version: 1 },
-    'deadlift': { file: 'source-art/grids/deadlift-v1.png', version: 1 },
     'donkey-calf-raise': { file: 'source-art/grids/donkey-calf-raise-v3.png', version: 3 },
-    'dumbbell-lunge': { file: 'source-art/grids/dumbbell-lunge-v1.png', version: 1 },
     'front-squat': { file: 'source-art/grids/front-squat-v1.png', version: 1 },
     'glute-bridge': { file: 'source-art/grids/glute-bridge-v2.png', version: 2 },
     'good-morning': { file: 'source-art/grids/good-morning-v1.png', version: 1 },
     'hack-squat': { file: 'source-art/grids/hack-squat-v1.png', version: 1 },
     'leg-extension': { file: 'source-art/grids/leg-extension-v1.png', version: 1 },
     'lying-leg-curl': { file: 'source-art/grids/lying-leg-curl-v2.png', version: 2 },
-    'romanian-deadlift': { file: 'source-art/grids/romanian-deadlift-v1.png', version: 1 },
     'seated-calf-raise': { file: 'source-art/grids/seated-calf-raise-v2.png', version: 2 },
     'seated-leg-curl': { file: 'source-art/grids/seated-leg-curl-v1.png', version: 1 },
     'standing-calf-raise': { file: 'source-art/grids/standing-calf-raise-v3.png', version: 3 },
@@ -99,25 +96,11 @@ export const EX_GRID: Record<string, ExerciseGrid> = {
             { stage: 'end', src: './assets/media/grids/panels/close-grip-bench-end.png' },
         ],
     },
-    'deadlift': {
-        panels: [
-            { stage: 'start', src: './assets/media/grids/panels/deadlift-start.png' },
-            { stage: 'mid', src: './assets/media/grids/panels/deadlift-mid.png' },
-            { stage: 'end', src: './assets/media/grids/panels/deadlift-end.png' },
-        ],
-    },
     'donkey-calf-raise': {
         panels: [
             { stage: 'start', src: './assets/media/grids/panels/donkey-calf-raise-start.png' },
             { stage: 'mid', src: './assets/media/grids/panels/donkey-calf-raise-mid.png' },
             { stage: 'end', src: './assets/media/grids/panels/donkey-calf-raise-end.png' },
-        ],
-    },
-    'dumbbell-lunge': {
-        panels: [
-            { stage: 'start', src: './assets/media/grids/panels/dumbbell-lunge-start.png' },
-            { stage: 'mid', src: './assets/media/grids/panels/dumbbell-lunge-mid.png' },
-            { stage: 'end', src: './assets/media/grids/panels/dumbbell-lunge-end.png' },
         ],
     },
     'front-squat': {
@@ -160,13 +143,6 @@ export const EX_GRID: Record<string, ExerciseGrid> = {
             { stage: 'start', src: './assets/media/grids/panels/lying-leg-curl-start.png' },
             { stage: 'mid', src: './assets/media/grids/panels/lying-leg-curl-mid.png' },
             { stage: 'end', src: './assets/media/grids/panels/lying-leg-curl-end.png' },
-        ],
-    },
-    'romanian-deadlift': {
-        panels: [
-            { stage: 'start', src: './assets/media/grids/panels/romanian-deadlift-start.png' },
-            { stage: 'mid', src: './assets/media/grids/panels/romanian-deadlift-mid.png' },
-            { stage: 'end', src: './assets/media/grids/panels/romanian-deadlift-end.png' },
         ],
     },
     'seated-calf-raise': {

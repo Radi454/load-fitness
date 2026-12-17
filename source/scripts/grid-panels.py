@@ -75,12 +75,9 @@ BOUNDARY_CLEAR_PX = 8
 # Strips on record but held out of the sheet: the art is not ready, so no panel is
 # cut and nothing reaches EX_GRID. The master stays here so the re-render can be
 # checked against the version that was rejected, and the reason travels in the
-# manifest so the hold is on the record, not in someone's head.
-HELD = {
-    "deadlift": "awaiting v2: the middle panel is a front camera against side ¾ in the other two",
-    "dumbbell-lunge": "awaiting a re-render: a moustache on all three panels",
-    "romanian-deadlift": "awaiting a re-render: a moustache on the middle panel",
-}
+# manifest so the hold is on the record, not in someone's head. Empty means every
+# master in this directory is in the sheet.
+HELD: dict[str, str] = {}
 NAME = re.compile(r"^(?P<id>[a-z0-9]+(?:-[a-z0-9]+)*)-v(?P<version>\d+)\.png$")
 
 # How far a re-rendered face may move and still be the same character.

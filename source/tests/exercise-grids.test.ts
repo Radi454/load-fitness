@@ -21,7 +21,7 @@ const repoDir = path.resolve(process.cwd(), '..');
 type Panel = { exercise: string; stage: string; file: string; width: number; height: number; sha256: string };
 type Manifest = {
     crop: { panelWidth: number; height: number };
-    sources: Record<string, { file: string; width: number; height: number; sha256: string }>;
+    sources: Record<string, { file: string; width: number; height: number; sha256: string; faceSha256: string }>;
     panels: Panel[];
 };
 
@@ -61,6 +61,29 @@ test('each panel is the approved strip cut to one panel, caption off, nothing re
             assert.deepEqual(pngSize(file), { width: GRID_PANEL.width, height: GRID_PANEL.height }, `${id} ${panel.stage} is one panel`);
             assert.equal(sha256(file), entry.sha256, `${id} ${panel.stage} is the file the script wrote`);
         }
+    }
+});
+
+test('the face is the approved character\'s, and the manifest says so', () => {
+    /* A strip once came back with the grip fixed and a moustache added: a whole
+       re-rendered character, caught by eye and only by eye. The face boxes are
+       measured once on the approved strips; the script refuses a strip whose
+       face pixels moved, and this holds the two records of that hash together so
+       a strip cannot be swapped in without the manifest following it. */
+    const faces: Record<string, { boxes: number[][]; sha256: string }> = JSON.parse(
+        readFileSync(path.join(repoDir, 'assets/media/grids/faces.json'), 'utf8'),
+    );
+    for (const id of Object.keys(EX_GRID)) {
+        const face = faces[id];
+        assert.ok(face, `${id} has an approved face on record`);
+        assert.equal(face.boxes.length, 3, `${id} has one face box per panel`);
+        for (const box of face.boxes) {
+            assert.equal(box.length, 4, `${id} face box is a rectangle`);
+            assert.ok(box[0] >= 0 && box[1] >= 0 && box[2] <= 1728 && box[3] <= 517 && box[0] < box[2] && box[1] < box[3],
+                `${id} face box ${box.join(',')} sits inside the strip`);
+        }
+        assert.match(face.sha256, /^[0-9a-f]{64}$/, `${id} face hash is a sha256`);
+        assert.equal(manifest.sources[id].faceSha256, face.sha256, `${id}: the strip cut and the face on record agree`);
     }
 });
 

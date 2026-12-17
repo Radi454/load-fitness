@@ -14,13 +14,15 @@
       "file": "assets/media/grids/bench-press-v15.png",
       "width": 1728,
       "height": 517,
-      "sha256": "51a5ea832fc7d2af9e64ed3c6e405b9cd17b23f1fd1f2b5869840a6bf0dd3bd9"
+      "sha256": "51a5ea832fc7d2af9e64ed3c6e405b9cd17b23f1fd1f2b5869840a6bf0dd3bd9",
+      "faceSha256": "dd15782c2294f9db7729b24323a17c0397e7fe08e07a29904e0f385a2d885dff"
     },
     "t-bar-row": {
       "file": "assets/media/grids/t-bar-row-v14.png",
       "width": 1728,
       "height": 517,
-      "sha256": "68f64ef1c7a8545a8875ab2c77bb27474b942912c3b43e2021e6074d97843f8b"
+      "sha256": "68f64ef1c7a8545a8875ab2c77bb27474b942912c3b43e2021e6074d97843f8b",
+      "faceSha256": "1ca7e77e0d9b907fd0839b642f8d4e6ee42b6ab64807d393f44348400c65cf88"
     }
   },
   "panels": [

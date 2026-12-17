@@ -334,11 +334,15 @@ async function main() {
        under assets/media is kept too, whether this build emitted it or it is art
        committed in the repository (the anatomy figures, the exercise grids): one
        rule for all of them, so a file the app can ask for is a file offline has. */
+    /* .json is in the list because assets/media carries manifests the app reads
+       (the grid panels' record of where each panel was cut from). It is produced
+       by the build like the images are, so the shell has to hold it: a file this
+       build produced and the shell does not keep is a file offline cannot open. */
     const precacheAssets = [...new Set([
         ...mediaPaths,
         ...fontPaths,
         ...(await walkFiles(path.join(assetsDir, 'media'))),
-    ])].filter((relative) => /\.(webp|png|svg|jpe?g|ttf)$/i.test(relative)).sort();
+    ])].filter((relative) => /\.(webp|png|svg|jpe?g|ttf|json)$/i.test(relative)).sort();
     const swResult = await build({
         bundle: true,
         minify: false,

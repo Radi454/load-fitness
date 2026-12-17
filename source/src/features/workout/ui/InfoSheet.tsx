@@ -6,6 +6,7 @@
  * closing it lands on the same set with the same numbers and a clock that never
  * stopped. */
 import { Figure, Sheet } from '../../../ui';
+import { EX_GRID } from '../../../data/grids';
 import { MUSCLE_LABEL } from '../../../lib/types';
 import type { Exercise, Lang } from '../../../lib/types';
 import { gt } from './i18n';
@@ -18,10 +19,19 @@ export function InfoSheet({ open, ex, lang, onClose }: {
 }) {
     if (!open || !ex) return null;
     const t = (k: string) => gt(lang, k);
+    /* Two exercises have an approved full-colour grid. It replaces the tinted
+       drawing and it carries no Everkinetic credit, because it is not that
+       drawing: the credit line stays with the art it belongs to. */
+    const grid = EX_GRID[ex.id];
     const join = (list: string[]) => list.map((m) => (MUSCLE_LABEL[m] ? MUSCLE_LABEL[m][lang] : m)).join(lang === 'ar' ? '، ' : ', ');
     return <Sheet open={open} onClose={onClose} title={ex.name[lang]} subtitle={t('howTo')}>
-        <div className="gb-info-art"><Figure ex={ex} height={210} /></div>
-        <p className="gb-info-credit">{t('mediaCredit')}</p>
+        {grid
+            ? <img className="gb-info-grid" src={grid} width={1728} height={517}
+                alt={ex.name[lang]} decoding="async" />
+            : <>
+                <div className="gb-info-art"><Figure ex={ex} height={210} /></div>
+                <p className="gb-info-credit">{t('mediaCredit')}</p>
+            </>}
 
         <div className="gb-info-kv">
             <span>{t('muscles')}</span>

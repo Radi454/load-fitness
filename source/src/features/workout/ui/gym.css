@@ -167,6 +167,9 @@
     background: linear-gradient(180deg, #EDF5FF 0%, var(--gb-glacier) 100%);
 }
 .gb-info-credit { margin: 0; font-size: 11px; color: var(--ld-ink-3); text-align: center; }
+/* The approved grid, at its own aspect ratio: the sheet's width decides how big
+   it reads, and the file itself is never resampled on the way in. */
+.gb-info-grid { display: block; width: 100%; height: auto; border-radius: var(--ld-radius-md); }
 .gb-info-kv {
     display: flex; flex-direction: column; gap: 3px; background: var(--ld-surface-2);
     border-radius: 13px; padding: 11px 13px;

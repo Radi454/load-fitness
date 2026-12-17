@@ -90,6 +90,11 @@ const T: Record<string, Row> = {
     muscles: ['Muscles', 'العضلات'],
     steps: ['How to do it', 'خطوات الأداء'],
     mistakes: ['Common mistakes', 'أخطاء شائعة'],
+    /* The three stages of an approved grid, under their own panels. The Arabic
+       is the wording the approved drawings carried, now set as text. */
+    gridStart: ['Start', 'البداية'],
+    gridMid: ['Mid-point', 'نقطة الحركة'],
+    gridEnd: ['End', 'النهاية'],
 
     /* ---- the other controls ---- */
     undoLast: ['Undo last set', 'رجّع آخر مجموعة'],

@@ -21,7 +21,7 @@ const repoDir = path.resolve(process.cwd(), '..');
 type Panel = { exercise: string; stage: string; file: string; width: number; height: number; sha256: string };
 type Manifest = {
     crop: { panelWidth: number; height: number };
-    sources: Record<string, { file: string; width: number; height: number; sha256: string }>;
+    sources: Record<string, { file: string; width: number; height: number; sha256: string; faceSha256: string }>;
     panels: Panel[];
 };
 
@@ -60,6 +60,43 @@ test('each panel is the approved strip cut to one panel, caption off, nothing re
             const file = path.join(repoDir, entry.file);
             assert.deepEqual(pngSize(file), { width: GRID_PANEL.width, height: GRID_PANEL.height }, `${id} ${panel.stage} is one panel`);
             assert.equal(sha256(file), entry.sha256, `${id} ${panel.stage} is the file the script wrote`);
+        }
+    }
+});
+
+test('the face is the approved character\'s, and the manifest says so', () => {
+    /* A strip once came back with the grip fixed and a moustache added: a whole
+       re-rendered character, caught by eye and only by eye. The face boxes are
+       measured once on the approved strips; the script refuses a strip whose
+       face pixels moved, and this holds the two records of that hash together so
+       a strip cannot be swapped in without the manifest following it. */
+    type Features = { headTop: number; eyeX: number; eyeY: number; headWidth: number; lowerDark: number };
+    const faces: Record<string, { mode: string; boxes: number[][]; sha256: string; features: Features[] }> = JSON.parse(
+        readFileSync(path.join(repoDir, 'assets/media/grids/faces.json'), 'utf8'),
+    );
+    for (const id of Object.keys(EX_GRID)) {
+        const face = faces[id];
+        assert.ok(face, `${id} has an approved face on record`);
+        assert.ok(face.mode === 'pixels' || face.mode === 'features', `${id} face is held to a known mode`);
+        assert.equal(face.boxes.length, 3, `${id} has one face box per panel`);
+        for (const box of face.boxes) {
+            assert.equal(box.length, 4, `${id} face box is a rectangle`);
+            assert.ok(box[0] >= 0 && box[1] >= 0 && box[2] <= 1728 && box[3] <= 517 && box[0] < box[2] && box[1] < box[3],
+                `${id} face box ${box.join(',')} sits inside the strip`);
+        }
+        assert.match(face.sha256, /^[0-9a-f]{64}$/, `${id} face hash is a sha256`);
+        assert.equal(manifest.sources[id].faceSha256, face.sha256, `${id}: the strip cut and the face on record agree`);
+        if (face.mode === 'features') {
+            /* A re-rendered strip cannot be held to the pixel, so it is held to the
+               measurements: every panel has one, and each is a number the script
+               can compare. A missing entry would silently pass the gate. */
+            assert.equal(face.features.length, 3, `${id} records the features of every panel`);
+            for (const f of face.features) {
+                for (const key of ['headTop', 'eyeX', 'eyeY', 'headWidth', 'lowerDark'] as const) {
+                    assert.equal(typeof f[key], 'number', `${id} records ${key}`);
+                }
+                assert.ok(f.headWidth > 0 && f.lowerDark > 0, `${id} feature measurements are real`);
+            }
         }
     }
 });

@@ -86,6 +86,14 @@ let buildId: string | null = null;
 const BUILD = '__BUILD_FINGERPRINT__';
 const BUILD_BAKED = !/^__BUILD/.test(BUILD);
 
+/* The files the build emitted beside the bundle: the exercise photos, the brand
+ * mark and the Arabic fonts, each named by its own content hash. They used to be
+ * base64 inside the bundle and the stylesheet, so precaching those two kept them
+ * for offline; now the bundle names them and nothing in the page does, so the
+ * build hands the list over as it writes this file. */
+const MEDIA = __PRECACHE_ASSETS__;
+const MEDIA_CONCURRENCY = 6;
+
 const absolute = (path: string) => new URL(path, SCOPE).href;
 
 /* Two identifiers, two questions, and they are not interchangeable.
@@ -203,6 +211,21 @@ async function precacheShell(deadlineMs = 0): Promise<string> {
         const res = await fetch(new Request(url, { cache: 'reload', credentials: 'same-origin', signal }));
         if (!mayStore(res)) throw new Error(`${path} answered ${res.status}`);
         await cache.put(url, res);
+    }));
+
+    /* Then the files that used to live inside those two. An app that has its
+       bundle offline but not its images draws empty frames, which is the offline
+       case this worker exists to prevent. Six at a time: a first install that
+       opened one connection per image would starve the page it is installing
+       beside. */
+    const queue = [...MEDIA];
+    await Promise.all(Array.from({ length: MEDIA_CONCURRENCY }, async () => {
+        for (let path = queue.shift(); path !== undefined; path = queue.shift()) {
+            const url = absolute(path);
+            const res = await fetch(new Request(url, { cache: 'reload', credentials: 'same-origin', signal }));
+            if (!mayStore(res)) throw new Error(`${path} answered ${res.status}`);
+            await cache.put(url, res);
+        }
     }));
 
     return cacheName;

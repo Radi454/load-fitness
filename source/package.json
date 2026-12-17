@@ -17,6 +17,8 @@
     "test:e2e:nodeps": "node scripts/e2e.mjs",
     "test:e2e:sync": "node scripts/e2e-sync.mjs",
     "test:offline": "node scripts/offline.mjs",
+    "test:offline:media": "node scripts/offline-media.mjs",
+    "perf:first-screen": "node scripts/perf-first-screen.mjs",
     "check:bundle": "node scripts/check-bundle.mjs",
     "check:upgrade": "node scripts/upgrade-storage.mjs --old main --new ..",
     "check:unused": "tsc --noEmit --noUnusedLocals --noUnusedParameters",

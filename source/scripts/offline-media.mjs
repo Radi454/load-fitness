@@ -75,6 +75,61 @@ if (!allMedia.length) {
    assets/media/grids is on demand, fetched when the sheet opens and kept after
    that. This run proves both, and says what the second tier does not cover. */
 const ON_DEMAND = /^assets\/media\/grids\//;
+/* The plan day's art is warmed by the app (src/lib/grid-prefetch.ts) once the
+ * screen that shows the plan is up. To prove that half offline, the run needs a
+ * plan, so it writes the same snapshot the review suite seeds: one record in the
+ * app's own database, store `state`, key `snapshot`. */
+const DEFAULT_SETTINGS = {
+    lang: 'en', theme: 'system', unit: 'kg', defaultRest: 120, activeSet: 40,
+    sound: false, vibrate: false, barStep: 2.5,
+    equipment: ['barbell', 'dumbbell', 'bench', 'machine', 'cable', 'pullup-bar', 'kettlebell', 'band', 'bodyweight'],
+    place: 'gym', timeMin: 45, level: 'beginner', onboarded: true,
+    planId: 'full-body-3', planDay: 0, planCycle: 1,
+};
+
+/** Write a plan into the app's database and reload, so Today shows a plan day. */
+async function seedPlan(page) {
+    await page.evaluate(async (settings) => {
+        const names = (await indexedDB.databases()).map((d) => d.name || '');
+        const name = names.filter((n) => n.startsWith('load-db')).sort((a, b) => b.length - a.length)[0] || 'load-db';
+        const snapshot = {
+            settings, sessions: [], templates: [], body: [], checkins: [], cardio: [],
+            active: null, updatedAt: Date.now(),
+        };
+        await new Promise((done, fail) => {
+            const open = indexedDB.open(name, 1);
+            open.onupgradeneeded = () => {
+                if (!open.result.objectStoreNames.contains('state')) open.result.createObjectStore('state');
+            };
+            open.onerror = () => fail(open.error);
+            open.onsuccess = () => {
+                const db = open.result;
+                const tx = db.transaction('state', 'readwrite');
+                tx.objectStore('state').put(snapshot, 'snapshot');
+                tx.oncomplete = () => { db.close(); done(); };
+                tx.onerror = () => fail(tx.error);
+            };
+        });
+    }, DEFAULT_SETTINGS);
+    await page.reload();
+    await page.waitForSelector('.ld-app:not(.ld-boot)', { timeout: 30000 });
+    await page.waitForSelector('[data-draft-ex]', { timeout: 20000 });
+    return ((await page.getAttribute('[data-draft-ex]', 'data-draft-ex')) || '').split(',').filter(Boolean);
+}
+
+/** How many of one movement's panels any cache holds. */
+const heldPanels = (page, id) => page.evaluate(async ({ dir, id, stages }) => {
+    let found = 0;
+    for (const name of await caches.keys()) {
+        const cache = await caches.open(name);
+        for (const stage of stages) {
+            const hit = await cache.match(new URL(`${dir}/${id}-${stage}.png`, location.href).href);
+            if (hit) found += 1;
+        }
+    }
+    return found;
+}, { dir: 'assets/media/grids/panels', id, stages: ['start', 'mid', 'end'] });
+
 const expectedMedia = allMedia.filter((p) => !ON_DEMAND.test(p));
 const onDemandMedia = allMedia.filter((p) => ON_DEMAND.test(p));
 
@@ -114,6 +169,38 @@ try {
     if (warmedPanel) {
         await page.evaluate((path) => fetch(`./${path}`).then((r) => r.ok), warmedPanel);
         await sleep(400);
+    }
+
+    /* --- 1b. the plan day's art, warmed by the screen, not by the sheet ----- */
+    let planPlanned = [];
+    let planOutside = null;
+    if (onDemandMedia.length) {
+        const draftIds = await seedPlan(page);
+        const art = await page.evaluate(async () => {
+            const res = await fetch('./assets/media/grids/panels.json').catch(() => null);
+            if (!res || !res.ok) return [];
+            const json = await res.json();
+            return Object.keys((json && json.sources) || {});
+        });
+        planPlanned = draftIds.filter((id) => art.includes(id));
+        await check('the plan day\'s panels are warmed while the plan screen is shown', async () => {
+            if (!planPlanned.length) throw new Error('this plan day has no movement with art');
+            const first = planPlanned[0];
+            await poll(async () => (await heldPanels(page, first)) === 3, 60000, `the panels for ${first}`);
+            return `${first}-start/mid/end, without the sheet ever being opened`;
+        });
+        /* Not the movement the on-demand half already fetched on purpose: that
+           one is in the cache by design and would fail this check for the wrong
+           reason. */
+        const warmedId = warmedPanel ? warmedPanel.split('/').pop().replace(/-(start|mid|end)\.png$/, '') : null;
+        planOutside = art.find((id) => !draftIds.includes(id) && id !== warmedId) || null;
+        if (planOutside) {
+            const heldOutside = await heldPanels(page, planOutside);
+            await check('a movement outside the plan is in no cache', async () => {
+                if (heldOutside) throw new Error(`${planOutside} holds ${heldOutside} panels and is not in the plan`);
+                return `${planOutside} stays on demand`;
+            });
+        }
     }
 
     /* --- 2. every tab closed, the server stopped ---------------------------- */
@@ -184,6 +271,25 @@ try {
         if (!size.width) throw new Error(`the mark did not decode: ${JSON.stringify(size)}`);
         return `${size.width}x${size.height} from ${size.src}`;
     });
+
+    if (planPlanned.length) {
+        await check('with the network gone, a plan panel answers and one outside the plan does not', async () => {
+            const plannedSize = await offline.evaluate(async (url) => {
+                const res = await fetch(url).catch(() => null);
+                return res && res.ok ? (await res.blob()).size : 0;
+            }, `assets/media/grids/panels/${planPlanned[0]}-start.png`);
+            if (!plannedSize) throw new Error(`${planPlanned[0]}-start.png did not answer offline`);
+            let outsideAnswered = false;
+            if (planOutside) {
+                outsideAnswered = await offline.evaluate(async (url) => {
+                    const res = await fetch(url).catch(() => null);
+                    return !!(res && res.ok);
+                }, `assets/media/grids/panels/${planOutside}-start.png`);
+                if (outsideAnswered) throw new Error(`${planOutside} answered offline although it was never fetched`);
+            }
+            return `${planPlanned[0]}-start.png ${plannedSize} bytes${planOutside ? `; ${planOutside} refused` : ''}`;
+        });
+    }
 
     /* --- 4. the sheet a user opens on an exercise -------------------------- */
     await offline.evaluate(() => { window.location.hash = '#library'; });

@@ -71,11 +71,26 @@ async function controlled(): Promise<boolean> {
     return Promise.race([ready, timeout]).catch(() => false);
 }
 
+/** Start something after the page has finished loading, and never before: the
+ *  warm-up must not share the first screen's connection. The delay is deliberate
+ *  rather than a microtask, because a megabyte of art started in the same tick as
+ *  the first render shows up in the measurement. */
+function afterLoad(work: () => void): void {
+    const start = () => { setTimeout(work, 800); };
+    if (typeof document === 'undefined') return;
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('load', start, { once: true });
+}
+
 /** Warm the panels for these exercises, if they have art. Safe to call often. */
 export function prefetchGridPanels(exIds: string[]): void {
     if (!exIds.length) return;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-    void (async () => {
+    afterLoad(() => { void warm(exIds); });
+}
+
+async function warm(exIds: string[]): Promise<void> {
+    {
         if (!(await controlled())) return;
         const ids = await exercisesWithArt();
         if (!ids) return;
@@ -91,5 +106,5 @@ export function prefetchGridPanels(exIds: string[]): void {
                     .catch(() => {});
             }
         }
-    })();
+    }
 }

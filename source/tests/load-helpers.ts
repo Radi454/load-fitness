@@ -153,7 +153,11 @@ export async function appReady(page: Page): Promise<void> {
   );
 }
 
-export async function writeSnapshot(page: Page, snap: Snapshot): Promise<void> {
+/* A caller that names a database gets that database. The search below is for the
+   callers that do not name one: it follows the build under test by taking the
+   longest matching name, which is right for a single site and wrong on an origin
+   that hosts both a preview and the live site (the isolation test names both). */
+export async function writeSnapshot(page: Page, snap: Snapshot, dbName?: string): Promise<void> {
   await page.evaluate(
     async ({ dbName, store, key, snapshot }) => {
       const db: IDBDatabase = await new Promise((resolve, reject) => {
@@ -174,11 +178,11 @@ export async function writeSnapshot(page: Page, snap: Snapshot): Promise<void> {
       });
       db.close();
     },
-    { dbName: await resolveDbName(page), store: DB_STORE, key: DB_KEY, snapshot: snap },
+    { dbName: dbName ?? await resolveDbName(page), store: DB_STORE, key: DB_KEY, snapshot: snap },
   );
 }
 
-export async function readSnapshot(page: Page): Promise<Snapshot | null> {
+export async function readSnapshot(page: Page, dbName?: string): Promise<Snapshot | null> {
   return page.evaluate(
     async ({ dbName, store, key }) => {
       const db: IDBDatabase = await new Promise((resolve, reject) => {
@@ -199,18 +203,18 @@ export async function readSnapshot(page: Page): Promise<Snapshot | null> {
       db.close();
       return value as Snapshot | null;
     },
-    { dbName: await resolveDbName(page), store: DB_STORE, key: DB_KEY },
+    { dbName: dbName ?? await resolveDbName(page), store: DB_STORE, key: DB_KEY },
   );
 }
 
 /** Loads the app once, writes the fixture into device storage, then reloads onto it. */
-export async function seed(page: Page, snap: Snapshot): Promise<void> {
+export async function seed(page: Page, snap: Snapshot, dbName?: string): Promise<void> {
   await page.goto('./');
   await appReady(page);
   /* The app debounces its own device writes by 250 ms after boot. Let that
      write land first, or it can land after the fixture and replace it. */
   await page.waitForTimeout(800);
-  await writeSnapshot(page, snap);
+  await writeSnapshot(page, snap, dbName);
   await page.reload();
   await appReady(page);
 }

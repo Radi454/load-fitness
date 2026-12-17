@@ -4,7 +4,7 @@ type Dict = Record<string, [string, string]>;
 
 /* Arabic counted nouns: singular, dual, plural (3-10), zero. 11 and above take the
    singular again, which is why the "many" case reuses the singular form. */
-export type CountKind = 'exercise' | 'session' | 'set' | 'rep' | 'day' | 'week' | 'minute';
+export type CountKind = 'exercise' | 'session' | 'set' | 'rep' | 'day' | 'week' | 'minute' | 'round';
 
 const AR_COUNT: Record<CountKind, { s: string; d: string; p: string; z: string }> = {
     exercise: { s: 'تمرين', d: 'تمرينان', p: 'تمارين', z: 'لا تمارين' },
@@ -14,6 +14,7 @@ const AR_COUNT: Record<CountKind, { s: string; d: string; p: string; z: string }
     day: { s: 'يوم', d: 'يومان', p: 'أيام', z: 'لا أيام' },
     week: { s: 'أسبوع', d: 'أسبوعان', p: 'أسابيع', z: 'لا أسابيع' },
     minute: { s: 'دقيقة', d: 'دقيقتان', p: 'دقائق', z: 'لا دقائق' },
+    round: { s: 'جولة', d: 'جولتان', p: 'جولات', z: 'لا جولات' },
 };
 
 const EN_COUNT: Record<CountKind, [string, string]> = {
@@ -24,6 +25,7 @@ const EN_COUNT: Record<CountKind, [string, string]> = {
     day: ['day', 'days'],
     week: ['week', 'weeks'],
     minute: ['minute', 'minutes'],
+    round: ['round', 'rounds'],
 };
 
 /** The noun form that stands next to a number that is shown separately. */
@@ -42,7 +44,7 @@ export function countPhrase(lang: Lang, n: number, kind: CountKind): string {
     if (lang === 'en') return `${n} ${n === 1 ? EN_COUNT[kind][0] : EN_COUNT[kind][1]}`;
     const f = AR_COUNT[kind];
     if (n === 0) return f.z;
-    if (n === 1) return f.s === 'عدّة' ? 'عدّة واحدة' : f.s === 'مجموعة' ? 'مجموعة واحدة' : f.s === 'حصة' ? 'حصة واحدة' : f.s === 'دقيقة' ? 'دقيقة واحدة' : `${f.s} واحد`;
+    if (n === 1) return f.s === 'عدّة' ? 'عدّة واحدة' : f.s === 'مجموعة' ? 'مجموعة واحدة' : f.s === 'حصة' ? 'حصة واحدة' : f.s === 'دقيقة' ? 'دقيقة واحدة' : f.s === 'جولة' ? 'جولة واحدة' : `${f.s} واحد`;
     if (n === 2) return f.d;
     if (n <= 10) return `${n} ${f.p}`;
     return `${n} ${f.s}`;
@@ -62,14 +64,20 @@ export function streakLabel(lang: Lang, n: number): string {
 }
 
 
+/* The product's name, in the one place a screen can read it before the settings
+   are loaded. `appName` below is this value in both languages, so a boot screen
+   that cannot know the language yet still shows the name the app is called. */
+export const APP_NAME = 'ONE MORE';
+
 export const T: Dict = {
-    appName: ['ONE MORE', 'ONE MORE'],
+    appName: [APP_NAME, APP_NAME],
     tagline: ['ONE REP CLOSER', 'ONE REP CLOSER'],
     tabToday: ['Today', 'اليوم'],
     tabLibrary: ['Library', 'المكتبة'],
     plansTitle: ['Programs', 'البرامج'],
     numbersTitle: ['The numbers', 'الأرقام'],
     pgSessions: ['Sessions', 'الحصص'],
+    pgWork: ['Work', 'عمل'],
     pgVolume: ['Volume', 'الحجم'],
     pgExerciseMode: ['One exercise', 'تمرين واحد'],
     pgRange: ['Range', 'المدة'],
@@ -78,6 +86,15 @@ export const T: Dict = {
     pgW12: ['12 weeks', '12 أسبوع'],
     pgInRange: ['In this range', 'في المدة دي'],
     pgPrevRange: ['The range before', 'المدة اللي قبلها'],
+    /* The chip above the chart is a percentage of something. It used to sit
+       next to the range with nothing saying what it was measured against, and
+       a first window printed «The range before: 0». The line under it now names
+       the comparison, and a window with nothing before it says so. */
+    pgNoPrev: ['No earlier period to compare with yet', 'مفيش فترة سابقة للمقارنة لسه'],
+    pgVs4: ['vs the 4 weeks before', 'مقابل الـ4 أسابيع اللي قبلها'],
+    pgVs8: ['vs the 8 weeks before', 'مقابل الـ8 أسابيع اللي قبلها'],
+    pgVs12: ['vs the 12 weeks before', 'مقابل الـ12 أسبوع اللي قبلها'],
+    pgVsLastWeek: ['vs last week', 'مقابل الأسبوع اللي فات'],
     pgChartHintSessions: ['Sessions finished each week.', 'الحصص اللي خلصتها كل أسبوع.'],
     pgChartHintVolume: ['Reps × weight, added up for each week.', 'عدّات × وزن، مجموع كل أسبوع.'],
     pgChartHintExercise: ['The best set of every session that trained it.', 'أفضل مجموعة في كل حصة اتمرن فيها.'],
@@ -329,6 +346,8 @@ export const T: Dict = {
     overBudget: ['Longer than the time you picked', 'أطول من الوقت اللي اخترته'],
     overBudgetHint: ['The estimate counts warm-up sets and rest. Shorten it to fit, or start it as it is.', 'الحساب بيشمل مجموعات الإحماء والراحة. قصّرها عشان تظبط، أو ابدأها زي ما هي.'],
     shortenTo: ['Shorten to', 'قصّرها لـ'],
+    minDuration: ['Shortest possible', 'أقصر مدة ممكنة'],
+    minDurationHint: ['The time you picked cannot be met without dropping a rest or a warm-up set, and neither is dropped. This is the shortest session the equipment and the level give you.', 'الوقت اللي اخترته مش ممكن من غير ما نشيل الراحة أو مجموعات الإحماء، ومانشيلهمش. دي أقصر حصة ممكنة بالمعدات والمستوى اللي عندك.'],
     activeExists: ['A session is running', 'فيه حصة جارية'],
     activeExistsHint: ['Finish the session you started, or start a new one and drop the open draft.', 'كمّل الحصة اللي بدأتها، أو ابدأ حصة جديدة وتلغي المسودة المفتوحة.'],
     startFresh: ['Start a new session instead', 'ابدأ حصة جديدة بدالها'],

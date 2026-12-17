@@ -8,7 +8,10 @@
  * an array, so adding or removing one set does not renumber the others.
  *
  * What converts in the first delivery: finished sessions, their entries, and the
- * sets that were actually logged. What does not, and why:
+ * sets that were actually logged. An interval session converts as its rounds: it has
+ * no logged set by design (a round carries no weight and no reps), so its history is
+ * `Session.intervalLog`, and dropping it is what used to send an empty workout.
+ * What does not, and why:
  * - the open session and its timers: reported in `skipped.openSession`, because
  *   whether it syncs in the first delivery is still an open question
  * - a set that was planned but never logged: it is not history (§2)
@@ -24,6 +27,13 @@ export type SessionRow = {
     ended_at: number;
     plan_id: string | null;
     plan_day: number | null;
+    /* What the session was run as, and the plan it was run against. A weights
+       session leaves the plan columns null and the mode is 'weights'. */
+    mode: 'weights' | 'interval';
+    work_sec: number | null;
+    rest_sec: number | null;
+    rounds_planned: number | null;
+    round_template: string | null;
 };
 
 export type EntryRow = {
@@ -47,12 +57,30 @@ export type SetRow = {
     kind: 'warmup' | 'work';
     done: true;
     logged_at: number;
+    /* The measured set, when there was one. The fast path writes none of these, so
+       a set that was never measured says so instead of claiming a duration. */
+    started_at: number | null;
+    finished_at: number | null;
+    rest_ms: number | null;
+};
+
+/** One work round of an interval session, as the server keeps it. A round is an
+ *  event like a set: written once, never edited. */
+export type RoundRow = {
+    id: string;
+    session_id: string;
+    n: number;
+    started_at: number;
+    finished_at: number;
+    rest_ms: number | null;
+    skipped: boolean;
 };
 
 export type Migration = {
     sessions: SessionRow[];
     entries: EntryRow[];
     sets: SetRow[];
+    rounds: RoundRow[];
     skipped: { openSession: boolean; unloggedSets: number; emptyEntries: number; unfinishedSessions: number };
 };
 
@@ -101,6 +129,7 @@ export function migrateSnapshot(snapshot: Snapshot): Migration {
     const sessions: SessionRow[] = [];
     const entries: EntryRow[] = [];
     const sets: SetRow[] = [];
+    const rounds: RoundRow[] = [];
     let unloggedSets = 0;
     let emptyEntries = 0;
     let unfinishedSessions = 0;
@@ -111,6 +140,7 @@ export function migrateSnapshot(snapshot: Snapshot): Migration {
             continue;
         }
         const rowId = sessionRowId(session.id);
+        const interval = session.mode === 'interval';
         sessions.push({
             id: rowId,
             name: session.name,
@@ -118,7 +148,30 @@ export function migrateSnapshot(snapshot: Snapshot): Migration {
             ended_at: session.end,
             plan_id: session.planId ?? null,
             plan_day: session.planDay ?? null,
+            mode: interval ? 'interval' : 'weights',
+            work_sec: interval ? session.rounds?.workSec ?? null : null,
+            rest_sec: interval ? session.rounds?.restSec ?? null : null,
+            rounds_planned: interval ? session.rounds?.rounds ?? null : null,
+            round_template: interval ? session.rounds?.template ?? null : null,
         });
+
+        /* An interval session's history is its rounds. The round's id is derived from
+           the session and the round's own start stamp, never from its position, so a
+           re-run derives the same id and a round that was cut short keeps the id of
+           the moment it happened. */
+        if (interval) {
+            for (const round of session.intervalLog ?? []) {
+                rounds.push({
+                    id: derivedId('round', rowId, round.n, round.startedAt),
+                    session_id: rowId,
+                    n: round.n,
+                    started_at: round.startedAt,
+                    finished_at: round.finishedAt,
+                    rest_ms: typeof round.restMs === 'number' ? round.restMs : null,
+                    skipped: round.skipped === true,
+                });
+            }
+        }
 
         const sameExercise = new Map<string, number>();
         session.entries.forEach((entry, entryIndex) => {
@@ -159,6 +212,9 @@ export function migrateSnapshot(snapshot: Snapshot): Migration {
                     kind: set.kind === 'warmup' ? 'warmup' : 'work',
                     done: true,
                     logged_at: set.at,
+                    started_at: typeof set.startedAt === 'number' ? set.startedAt : null,
+                    finished_at: typeof set.finishedAt === 'number' ? set.finishedAt : null,
+                    rest_ms: typeof set.restMs === 'number' ? set.restMs : null,
                 });
             });
         });
@@ -168,6 +224,7 @@ export function migrateSnapshot(snapshot: Snapshot): Migration {
         sessions,
         entries,
         sets,
+        rounds,
         skipped: { openSession: snapshot.active !== null, unloggedSets, emptyEntries, unfinishedSessions },
     };
 }

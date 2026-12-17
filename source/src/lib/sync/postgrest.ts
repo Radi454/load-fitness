@@ -63,6 +63,9 @@ export const TABLES: Record<string, TableSpec> = {
     workout_sessions: { rpc: 'apply_session_op', payloadKey: 'p_session', key: (r) => String(r.id), order: ['id'] },
     workout_entries: { rpc: null, key: (r) => String(r.id), order: ['id'] },
     workout_sets: { rpc: null, key: (r) => String(r.id), order: ['id'] },
+    /* A round is carried inside `p_session` too: an interval session is one
+       operation, the same way a weights session is. */
+    workout_rounds: { rpc: null, key: (r) => String(r.id), order: ['id'] },
     nutrition_entries: { rpc: 'apply_food_op', payloadKey: 'p_entry', key: (r) => String(r.id), order: ['id'] },
     nutrition_targets: {
         rpc: 'apply_target_op',

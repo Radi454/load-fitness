@@ -20,6 +20,7 @@
  * - Importing the same file twice changes nothing the second time: ids already on
  *   the device are skipped. */
 import { DEFAULT_NUTRITION_SETTINGS, assertModeAllowed, isFreshDevice, settingsAfter } from '../contracts/backup';
+import { APP_NAME } from '../../../i18n';
 import type { BackupEnvelope, NutritionSettings, RestoreMode } from '../contracts/backup';
 import { ENTRIES_STORE, FOODS_STORE, MEALS_STORE, META_STORE, requestResult, runTransaction } from './db';
 import { NUTRITION_SETTINGS_KEY } from './settings';
@@ -239,7 +240,7 @@ export function parseNutritionBackup(
     if (!isRecord(raw)) return { ok: false, code: 'shape', detail: 'the file is not a backup object', refusals: [] };
 
     if (raw.app !== undefined && raw.app !== 'load') {
-        return { ok: false, code: 'app', detail: `not a LOAD backup (app: ${String(raw.app)})`, refusals: [] };
+        return { ok: false, code: 'app', detail: `not a ${APP_NAME} backup (app: ${String(raw.app)})`, refusals: [] };
     }
 
     const version = raw.version === undefined ? 1 : raw.version;

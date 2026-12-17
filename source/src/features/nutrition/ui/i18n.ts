@@ -9,6 +9,7 @@
  *   here only carry the units and the words around them.
  * - Arabic is Egyptian, the same register the rest of LOAD uses. */
 import type { Lang } from '../../../lib/types';
+import { T as APP_DICT } from '../../../i18n';
 
 type Row = [string, string];
 
@@ -168,7 +169,7 @@ const T: Record<string, Row> = {
     unitVolume: ['Millilitres', 'مليلتر'],
     unitPortion: ['Portions', 'حصص'],
     portionNoAmount: ['No documented weight for this portion', 'الحصة دي مالهاش وزن موثّق'],
-    portionNoAmountHint: ['Enter grams instead. LOAD never guesses a cup weight.', 'سجّل بالجرامات. LOAD مش بيخمّن وزن الكوب.'],
+    portionNoAmountHint: ['Enter grams instead. {app} never guesses a cup weight.', 'سجّل بالجرامات. {app} مش بيخمّن وزن الكوب.'],
     previewTitle: ['Before you save', 'قبل الحفظ'],
     saveToLog: ['Add to the log', 'أضف للسجل'],
     energyEstimated: ['Calories estimated from the macros (4/4/9)', 'السعرات تقدير من الماكروز (4/4/9)'],
@@ -194,7 +195,7 @@ const T: Record<string, Row> = {
     /* ---- home recipe (§3) ---- */
     saveAsRecipe: ['Save these as a home recipe', 'احفظ دول وصفة بيتية'],
     recipeTitle: ['Home recipe', 'وصفة بيتية'],
-    recipeHint: ['Give the dish a name and check what it weighed. LOAD works out one serving from the ingredients.', 'سمّي الأكلة وراجع وزنها. LOAD بيحسب الحصة من المكونات.'],
+    recipeHint: ['Give the dish a name and check what it weighed. {app} works out one serving from the ingredients.', 'سمّي الأكلة وراجع وزنها. {app} بيحسب الحصة من المكونات.'],
     recipeName: ['Dish name', 'اسم الأكلة'],
     recipeIngredients: ['Ingredients', 'المكونات'],
     cookedWeight: ['What the dish weighed when it was done (g)', 'وزن الناتج المطبوخ (جم)'],
@@ -241,7 +242,7 @@ const T: Record<string, Row> = {
     sodiumMg: ['Sodium (mg)', 'صوديوم (مجم)'],
     optional: ['optional', 'اختياري'],
     energyOnlyTitle: ['Calories only', 'سعرات فقط'],
-    energyOnlyHint: ['Use this when you only know the calories. LOAD records it and says the rest is missing.', 'استخدمها لما تعرف السعرات بس. LOAD بيسجّلها وبيقول إن الباقي ناقص.'],
+    energyOnlyHint: ['Use this when you only know the calories. {app} records it and says the rest is missing.', 'استخدمها لما تعرف السعرات بس. {app} بيسجّلها وبيقول إن الباقي ناقص.'],
     whatIsMissing: ['What will be missing', 'اللي هيكون ناقص'],
     missingMacrosOnly: ['Only calories are recorded: protein, carb and fat are missing.', 'السعرات بس هتتسجل: البروتين والكارب والدهون ناقصة.'],
     missingList: ['Not on the label:', 'مش موجود على الملصق:'],
@@ -282,7 +283,7 @@ const T: Record<string, Row> = {
 
     /* ---- failures ---- */
     storageUnavailable: ['Device storage is not available', 'التخزين على الجهاز مش متاح'],
-    storageUnavailableHint: ['Nothing was saved and nothing was lost. The log needs device storage: check that this browser allows it, or open LOAD outside private mode.', 'مفيش حاجة اتحفظت ومفيش حاجة ضاعت. السجل محتاج تخزين على الجهاز: اتأكد إن المتصفح بيسمح بيه، أو افتح LOAD برة وضع التصفح الخاص.'],
+    storageUnavailableHint: ['Nothing was saved and nothing was lost. The log needs device storage: check that this browser allows it, or open {app} outside private mode.', 'مفيش حاجة اتحفظت ومفيش حاجة ضاعت. السجل محتاج تخزين على الجهاز: اتأكد إن المتصفح بيسمح بيه، أو افتح {app} برة وضع التصفح الخاص.'],
     amountInvalid: ['Type an amount greater than zero.', 'اكتب كمية أكبر من صفر.'],
     loadFailed: ['The log could not be read.', 'مقدرناش نقرا السجل.'],
     loadFailedHint: ['Nothing was changed. Try again.', 'مفيش حاجة اتغيرت. حاول تاني.'],
@@ -292,10 +293,18 @@ const T: Record<string, Row> = {
     targetInvalid: ['Type the target as a number of calories, for example 2000.', 'اكتب الهدف رقم سعرات، مثال 2000.'],
 };
 
+/* Every key in this file, so a test can read every string a nutrition screen
+ * can show instead of the four someone remembered. */
+export const NUTRITION_KEYS = Object.keys(T);
+
+/* `{app}` is the app's own name, read from the app dictionary in the same
+ * language rather than written into the sentence: four nutrition hints spelled
+ * the old name out by hand, so all four drifted from the rest of the app. */
 export function nt(lang: Lang, key: string): string {
     const row = T[key];
     if (!row) return key;
-    return lang === 'ar' ? row[1] : row[0];
+    const appName = APP_DICT.appName[lang === 'ar' ? 1 : 0];
+    return (lang === 'ar' ? row[1] : row[0]).split('{app}').join(appName);
 }
 
 /** Fills {a} and {b} placeholders. */

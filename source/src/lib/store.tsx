@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocalState } from '@instinct/files';
 import { DEFAULT_SETTINGS } from './types';
-import type { Active, BodyEntry, CardioEntry, Checkin, Session, SetDraft, SetLog, Settings, Snapshot, Template } from './types';
+import type { Active, BodyEntry, CardioEntry, Checkin, GroupId, PlanDraft, Session, SetDraft, SetLog, Settings, Snapshot, Template, TemplateEntry } from './types';
 import {
     commitRestore, emptySnapshot, finishRestore, idbJournalClear, idbJournalRead, idbJournalWrite,
     idbLoad, idbLoadFor, idbSave, isNutritionOnlyFile, makeBackup, mergeSnapshot, migrateLegacy, normalizeSnapshot, setDeviceScope,
@@ -24,6 +24,8 @@ import {
 import type { AuthEndpoint, SyncSession, TokenSource } from './sync/auth';
 import { completeSignIn, startSignIn, withoutCallback } from './sync/oauth';
 import { PROGRAM_BY_ID } from '../data/programs';
+import { buildDraft, estimateMinutes, fitToMinutes, nextDraft } from './plan';
+import type { DraftInputs } from './plan';
 import {
     confirmSet as confirmSetState, extendRest as extendRestState, finishSet as finishSetState,
     logSetFast as logSetFastState, pauseSetClock as pauseSetClockState,
@@ -37,6 +39,7 @@ import {
     editIntervalPlan, finishInterval, newIntervalSession, pauseInterval as pauseIntervalState,
     resumeInterval as resumeIntervalState, settleInterval, skipInterval, startInterval as startIntervalState,
 } from '../features/workout/state/interval';
+import type { IntervalStamp } from '../features/workout/state/interval';
 import type { IntervalRounds } from './types';
 import type { ShortenProposal } from '../features/workout/state/plan-ops';
 import type { SetPatch, SetRefusal, SetWrite } from './session-state';
@@ -175,8 +178,9 @@ export type DB = {
     intervalStart: () => void;
     intervalPause: () => void;
     intervalResume: () => void;
-    intervalSkip: () => void;
-    intervalFinish: () => void;
+    /** `drawn` is the phase the press was drawn against (see `IntervalStamp`). */
+    intervalSkip: (drawn?: IntervalStamp) => void;
+    intervalFinish: (drawn?: IntervalStamp) => void;
     /** «تعديل الخطة»: only before the first round. */
     intervalEditPlan: (plan: Partial<IntervalRounds>) => void;
     /** Walks the phases whose deadlines passed while the app was not looking. */
@@ -186,6 +190,18 @@ export type DB = {
      *  so the screen does not announce a write that never happened. */
     undoLastSet: (restore?: SetDraft | null) => Promise<boolean>;
     patchSettings: (p: Partial<Settings>) => void;
+    /** The session this device is about to run: اليوم, خططي and «بداية سريعة» all read
+     *  this one, and every one of them starts these entries. Built from the settings
+     *  and the plan day by lib/plan.ts `nextDraft`, and never by a screen. */
+    planDraft: PlanDraft;
+    /** Composes a draft from the muscle picker: the person chose what to train, so
+     *  the plan day is no longer what this draft is. Persisted in the snapshot. */
+    composeDraft: (focus: GroupId[]) => void;
+    /** The list after the edit sheet. Persisted, so a reload comes back to it. */
+    editDraft: (entries: TemplateEntry[]) => void;
+    /** «قصّرها»: the same fit rule the builder used, applied to a draft a person
+     *  made longer than their time. */
+    fitDraft: () => void;
     deleteSession: (id: string) => void;
     addTemplate: (t: Template) => void;
     deleteTemplate: (id: string) => void;
@@ -932,6 +948,43 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }, [queue, publish]);
 
     const patchSettings = useCallback((p: Partial<Settings>) => update((cur) => ({ ...cur, settings: withDefaults({ ...cur.settings, ...p }) })), [update]);
+
+    /* ---- the draft ---------------------------------------------------------
+       One session, built from the settings and the plan day, read by every screen.
+       It is derived, not written on load: the same inputs build the same draft, so a
+       reload comes back to the same session without a write. What is written is a
+       draft a person changed by hand (the muscle picker, the edit sheet, «قصّرها»),
+       and that record carries the signature of the inputs it was made from, so a
+       later equipment or time change rebuilds it instead of keeping a stale one. */
+    const draftInputs = useMemo<DraftInputs>(() => {
+        const s = snap ? snap.settings : DEFAULT_SETTINGS;
+        return { owned: s.equipment, level: s.level, minutes: s.timeMin, activeSet: s.activeSet, planId: s.planId, planDay: s.planDay };
+    }, [snap?.settings]);
+    const planDraft = useMemo(() => nextDraft(draftInputs, snap?.planDraft ?? null), [draftInputs, snap?.planDraft]);
+
+    const writeDraft = useCallback((next: PlanDraft) => {
+        update((cur) => ({ ...cur, planDraft: next }));
+    }, [update]);
+
+    const composeDraft = useCallback((focus: GroupId[]) => {
+        writeDraft(buildDraft(draftInputs, { seed: 'focus', focus }));
+    }, [draftInputs, writeDraft]);
+
+    const editDraft = useCallback((entries: TemplateEntry[]) => {
+        const minutes = estimateMinutes(entries);
+        writeDraft({
+            ...planDraft, entries, minutes, fits: minutes <= planDraft.budget,
+            trimmed: false, setsReduced: false, edited: true, at: Date.now(),
+        });
+    }, [planDraft, writeDraft]);
+
+    const fitDraft = useCallback(() => {
+        const fit = fitToMinutes(planDraft.entries, planDraft.budget);
+        writeDraft({
+            ...planDraft, entries: fit.entries, minutes: fit.minutes, fits: fit.fits,
+            trimmed: fit.trimmed, setsReduced: fit.setsReduced, edited: true, at: Date.now(),
+        });
+    }, [planDraft, writeDraft]);
     /* Sync delete wiring: the tombstone is queued with the client before the session
        leaves the screen, so the other device learns about it on its next pull. */
     const deleteSession = useCallback((id: string) => {
@@ -1324,15 +1377,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
            the tab is closed must not be the one tap that is lost. */
         void editActiveNow((a) => resumeIntervalState(a, Date.now()));
     }, [editActiveNow]);
-    const intervalSkip = useCallback(() => {
+    const intervalSkip = useCallback((drawn?: IntervalStamp) => {
         /* Flush, not debounce: a skip or a finish in the last quarter second before
            the tab is closed must not be the one tap that is lost. */
-        void editActiveNow((a) => skipInterval(a, Date.now()));
+        void editActiveNow((a) => skipInterval(a, Date.now(), drawn));
     }, [editActiveNow]);
-    const intervalFinish = useCallback(() => {
+    const intervalFinish = useCallback((drawn?: IntervalStamp) => {
         /* Flush, not debounce: a skip or a finish in the last quarter second before
            the tab is closed must not be the one tap that is lost. */
-        void editActiveNow((a) => finishInterval(a, Date.now()));
+        void editActiveNow((a) => finishInterval(a, Date.now(), drawn));
     }, [editActiveNow]);
     const intervalEditPlan = useCallback((plan: Partial<IntervalRounds>) => {
         updateActive((a) => editIntervalPlan(a, plan));
@@ -1425,6 +1478,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         moveExerciseUp, swapExercise, skipExercise, shortenSession, applyShortening, openSummary, closeSummary,
         startInterval, intervalStart, intervalPause, intervalResume, intervalSkip, intervalFinish, intervalEditPlan, settleIntervalNow,
         patchSettings, deleteSession, addTemplate, deleteTemplate, addBody, addCheckin, addCardio,
+        planDraft, composeDraft, editDraft, fitDraft,
         replaceAll, clearTraining, exportBackup, importBackup,
         sync, syncEndpoint: endpoint, session, signInState, configureSync, signIn, signInWithGoogle, signOut,
         signOutBlocked, signOutAnyway, signingOut, retryFailed,

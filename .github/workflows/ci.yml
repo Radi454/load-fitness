@@ -70,6 +70,8 @@ jobs:
           LOAD_BASE_URL=http://127.0.0.1:8081/load-fitness-preview/ npx playwright test account-release-boundaries.spec.ts
       - name: build the preview flavour (storage suffixed; nutrition comes from the source flag)
         run: npm run build:preview
+      - name: the preview carries every file its own page references
+        run: npm run check:preview
       - name: serve the built site at the preview path
         run: |
           node scripts/serve-preview.mjs &
@@ -126,6 +128,30 @@ jobs:
         run: npm run test:stack -- --download
       - name: "two browser contexts, two real accounts: visible on the other device, and never across accounts"
         run: npm run test:e2e:sync
+
+  # The interval (Tabata) session's two-device run. The screen ships in the preview
+  # flavour only, so this job builds that flavour and adds the one spec that drives it:
+  # every round and its timing on the second device, which is what Ibrahim asked for on
+  # 14 December 2026. Same stack as sync-e2e above, same two browser contexts.
+  sync-e2e-interval:
+    name: "two devices, one database - the interval round log"
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: source/.nvmrc
+          cache: npm
+          cache-dependency-path: source/package-lock.json
+      - run: npm ci
+      - name: the Auth server, PostgREST and Postgres, downloaded onto the runner
+        run: npm run test:stack -- --download
+      - name: "a Tabata session run on one device, every round and its timing on the other"
+        run: npm run test:e2e:sync:interval
 
   # The hosted acceptance: the LOAD project, two test accounts, no database
   # connection anywhere. Dispatched by hand on the release candidate only, because it

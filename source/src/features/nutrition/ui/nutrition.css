@@ -145,10 +145,10 @@
     color: var(--ld-ink-2); white-space: nowrap;
 }
 .ld-nt-tag.is-quiet { background: transparent; border: 1px solid var(--ld-line); color: var(--ld-ink-3); }
-.ld-nt-tag.is-accent { background: var(--ld-accent-soft); color: var(--ld-accent); font-weight: 600; }
-.ld-nt-tag.is-warn { background: var(--ld-accent-soft); color: var(--ld-accent); }
+.ld-nt-tag.is-accent { background: var(--ld-accent-soft); color: var(--ld-accent-ink); font-weight: 600; }
+.ld-nt-tag.is-warn { background: var(--ld-accent-soft); color: var(--ld-accent-ink); }
 .ld-nt-tag.is-prep-raw { background: var(--ld-good-soft); color: var(--ld-good); font-weight: 600; }
-.ld-nt-tag.is-prep-cooked { background: var(--ld-accent-soft); color: var(--ld-accent); font-weight: 600; }
+.ld-nt-tag.is-prep-cooked { background: var(--ld-accent-soft); color: var(--ld-accent-ink); font-weight: 600; }
 .ld-nt-tag.is-prep-unspecified { background: transparent; border: 1px dashed var(--ld-line); color: var(--ld-ink-3); }
 
 .ld-nt-saved { display: flex; flex-direction: column; gap: 6px; }
@@ -368,7 +368,7 @@
 .ld-nt-mealicon {
     width: 38px; height: 38px; flex: 0 0 auto; border-radius: 12px;
     display: inline-flex; align-items: center; justify-content: center;
-    background: var(--ld-accent-soft); color: var(--ld-accent);
+    background: var(--ld-accent-soft); color: var(--ld-accent-ink);
 }
 .ld-nt-meal.is-open .ld-nt-mealicon { background: var(--ld-grad-primary); color: #fff; }
 .ld-nt-mealname {
@@ -381,7 +381,7 @@
 .ld-nt-mealnone { font-size: 11.5px; color: var(--ld-ink-3); }
 .ld-nt-mealadd {
     width: 34px; height: 34px; flex: 0 0 auto; border-radius: 50%; border: 0;
-    background: var(--ld-accent-soft); color: var(--ld-accent); font-size: 20px; line-height: 1;
+    background: var(--ld-accent-soft); color: var(--ld-accent-ink); font-size: 20px; line-height: 1;
     font-weight: 600; display: inline-flex; align-items: center; justify-content: center;
     cursor: pointer; margin-inline-end: 6px;
 }

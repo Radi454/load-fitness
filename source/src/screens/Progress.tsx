@@ -3,8 +3,8 @@ import { Bars, Btn, Card, Line, Num, PageTitle, Seg } from '../ui';
 import { useDB } from '../lib/store';
 import { EX_BY_ID, exerciseName } from '../data/exercises';
 import {
-    DAY, checkinTrend, exerciseHistory, fmtDate, personalRecords, r1, sessionSets, sessionStats, sessionVolume,
-    setsByGroup, streakDays, weekStart, weeklySessions, weeklySets, weeklyVolume,
+    DAY, checkinTrend, exerciseHistory, fmtClock, fmtDate, personalRecords, r1, sessionRounds, sessionSets, sessionStats,
+    sessionVolume, sessionWorkMs, setsByGroup, streakDays, weekStart, weeklySessions, weeklySets, weeklyVolume,
 } from '../lib/logic';
 import { compareExercise, comparableExercises, fmtLoad } from '../lib/plan';
 import type { Checkin, Lang, Session, Unit } from '../lib/types';
@@ -227,9 +227,14 @@ export function Progress({ t, lang, go }: ShellProps) {
                     </div>
                     <div className="gx-pg-sub">
                         {delta === null
-                            ? <span className="gx-pg-flat">{t('pgPrevRange')}: 0</span>
+                            ? <span className="gx-pg-flat">{t('pgNoPrev')}</span>
                             : <span className={`gb-chip-delta ${deltaTone}`} dir="ltr">{`${delta > 0 ? '+' : ''}${delta}%`}</span>}
                         <span className="gx-pg-range">{rangeLabel}</span>
+                        {/* What the percentage is measured against, said out loud:
+                            «+12%» alone does not say «of the 4 weeks before». */}
+                        {delta !== null
+                            ? <span className="gx-pg-flat">{weeks === 4 ? t('pgVs4') : weeks === 8 ? t('pgVs8') : t('pgVs12')}</span>
+                            : null}
                     </div>
                 </div>
             </div>
@@ -261,8 +266,9 @@ export function Progress({ t, lang, go }: ShellProps) {
         <section className="gb-card">
             <div className="gb-card-h">
                 <div className="gb-card-t">{t('thisWeek')}</div>
-                {weekDelta !== null ? <span className={`gb-chip-delta ${weekDeltaTone}`}>
-                    <span dir="ltr">{`${weekDelta > 0 ? '+' : ''}${weekDelta}%`}</span>
+                {weekDelta !== null ? <span className="gb-week-delta">
+                    <span className={`gb-chip-delta ${weekDeltaTone}`} dir="ltr">{`${weekDelta > 0 ? '+' : ''}${weekDelta}%`}</span>
+                    <span className="gb-chip-note">{t('pgVsLastWeek')}</span>
                 </span> : null}
             </div>
             <div className="gb-lead">
@@ -373,8 +379,13 @@ export function Progress({ t, lang, go }: ShellProps) {
             </div>
             <div className="ld-list">{sessions.slice(0, 12).map((s: Session) => (
                 <div key={s.id} className="ld-listrow">
-                    <div className="ld-listrow-main"><b>{s.name}</b><span>{fmtDate(s.at, lang)} · {countPhrase(lang, sessionSets(s), 'set')} · {countPhrase(lang, sessionStats(s).exercisesDone, 'exercise')}</span></div>
-                    <div className="ld-listrow-v" dir="ltr">{sessionVolume(s)} kg</div>
+                    {/* An interval session's history is its rounds: a set count of 0 and a
+                        volume of 0 kg would be true and useless. The work is the rounds'
+                        own stamps, so a round that was cut short counts only what it ran. */}
+                    <div className="ld-listrow-main"><b>{s.name}</b><span>{s.mode === 'interval'
+                        ? `${fmtDate(s.at, lang)} · ${countPhrase(lang, sessionRounds(s), 'round')} · ${t('pgWork')} ${fmtClock(Math.round(sessionWorkMs(s) / 1000))}`
+                        : `${fmtDate(s.at, lang)} · ${countPhrase(lang, sessionSets(s), 'set')} · ${countPhrase(lang, sessionStats(s).exercisesDone, 'exercise')}`}</span></div>
+                    {s.mode === 'interval' ? null : <div className="ld-listrow-v" dir="ltr">{sessionVolume(s)} kg</div>}
                 </div>
             ))}</div>
         </Card>

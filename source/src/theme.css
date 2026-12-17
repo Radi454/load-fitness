@@ -27,10 +27,14 @@
     --ld-glass: rgba(255, 255, 255, .72);
     --ld-glass-line: rgba(255, 255, 255, .75);
 
-    /* ink */
+    /* ink
+       The muted ink and the three status inks are text colours, so they are held
+       to 4.5:1 against every light surface in this file (tests/a11y-contrast.test.ts
+       computes it): ink-3 was #6C7E99 at 3.87:1 on the page and 3.49:1 on the
+       glacier panel, which is the «light text» the review asked to fix. */
     --ld-ink: var(--gb-navy);
     --ld-ink-2: #3B4C68;
-    --ld-ink-3: #6C7E99;
+    --ld-ink-3: #57677F;
 
     /* lines */
     --ld-line: #E4EEFA;
@@ -44,11 +48,11 @@
     --ld-aqua: var(--gb-aqua);
 
     /* status */
-    --ld-good: #0E9F6E;
+    --ld-good: #0A7350;
     --ld-good-soft: #E3F7EF;
-    --ld-warn: #B4690E;
+    --ld-warn: #8F530A;
     --ld-warn-soft: #FDF3E3;
-    --ld-danger: #D93A2B;
+    --ld-danger: #B82B1F;
     --ld-danger-soft: #FDECEA;
 
     /* gradients */

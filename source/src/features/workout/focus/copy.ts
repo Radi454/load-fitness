@@ -25,6 +25,7 @@ const en = {
     minutesLeft: 'Minutes left', review: 'Review changes', estimate: 'Estimated time left',
     applyChanges: 'Apply changes', changeTime: 'Change time', noChanges: 'No changes to apply.',
     complete: 'Session complete', exercises: 'Exercises', skipped: 'Skipped', timeSplit: 'Time breakdown',
+    summaryNow: 'Session summary', backToSet: 'Back to the set',
     workTime: 'Work time', restTime: 'Rest time', logged: 'Logged sets', records: 'Personal records',
     noRecords: 'No personal records for this session.', noSets: 'No sets were logged.', finish: 'Done',
     kg: 'kg', lb: 'lb', sec: 'sec', min: 'min', body: 'Bodyweight',
@@ -55,6 +56,7 @@ const ar: Record<keyof typeof en, string> = {
     minutesLeft: 'الوقت الباقي بالدقايق', review: 'راجع التغييرات', estimate: 'الوقت المتبقي المتوقع',
     applyChanges: 'طبّق التغييرات', changeTime: 'غيّر الوقت', noChanges: 'مفيش تغييرات تتطبّق.',
     complete: 'الحصة خلصت', exercises: 'تمارين', skipped: 'تمارين اتخطّت', timeSplit: 'تقسيم الوقت',
+    summaryNow: 'ملخص الحصة', backToSet: 'رجوع للمجموعة',
     workTime: 'وقت الشغل', restTime: 'وقت الراحة', logged: 'المجموعات المسجّلة', records: 'الأرقام القياسية',
     noRecords: 'مفيش أرقام قياسية في الحصة دي.', noSets: 'مفيش مجموعات اتسجّلت.', finish: 'تم',
     kg: 'كجم', lb: 'رطل', sec: 'ث', min: 'دقيقة', body: 'وزن الجسم',
@@ -88,6 +90,9 @@ export function progressLabel(lang: Lang, done: number, total: number): string {
 export function clockText(seconds: number): string {
     const s = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
     const pair = (n: number) => String(n).padStart(2, '0');
-    const tail = `${Math.floor(s / 60) % 60}:${pair(s % 60)}`;
-    return s < 3600 ? tail : `${Math.floor(s / 3600)}:${pair(Math.floor(s / 60) % 60)}:${pair(s % 60)}`;
+    /* One clock, one shape, on both session screens and in every total: m:ss with
+       both fields two digits wide (0:15 and 00:15 were two spellings of the same
+       fifteen seconds, and the acceptance run read the wrong one). */
+    const tail = `${pair(Math.floor(s / 60) % 60)}:${pair(s % 60)}`;
+    return s < 3600 ? tail : `${Math.floor(s / 3600)}:${tail}`;
 }

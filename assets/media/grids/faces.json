@@ -1,0 +1,96 @@
+{
+  "bench-press": {
+    "mode": "pixels",
+    "boxes": [
+      [
+        225,
+        125,
+        305,
+        200
+      ],
+      [
+        805,
+        140,
+        885,
+        215
+      ],
+      [
+        1368,
+        140,
+        1428,
+        178
+      ]
+    ],
+    "sha256": "dd15782c2294f9db7729b24323a17c0397e7fe08e07a29904e0f385a2d885dff",
+    "features": [
+      {
+        "headTop": 0,
+        "eyeX": 28.9,
+        "eyeY": 12.2,
+        "headWidth": 80,
+        "lowerDark": 593
+      },
+      {
+        "headTop": 0,
+        "eyeX": 34.9,
+        "eyeY": 12.5,
+        "headWidth": 80,
+        "lowerDark": 637
+      },
+      {
+        "headTop": 0,
+        "eyeX": 22.4,
+        "eyeY": 5.9,
+        "headWidth": 60,
+        "lowerDark": 312
+      }
+    ]
+  },
+  "t-bar-row": {
+    "mode": "features",
+    "boxes": [
+      [
+        250,
+        12,
+        355,
+        135
+      ],
+      [
+        825,
+        18,
+        940,
+        145
+      ],
+      [
+        1430,
+        30,
+        1545,
+        160
+      ]
+    ],
+    "sha256": "901f25909b07cca79302182580fecbcf0a693b082155402a96efa1bbe3a3e05c",
+    "features": [
+      {
+        "headTop": 0,
+        "eyeX": 60.0,
+        "eyeY": 20.1,
+        "headWidth": 80,
+        "lowerDark": 1393
+      },
+      {
+        "headTop": 0,
+        "eyeX": 72.2,
+        "eyeY": 18.8,
+        "headWidth": 68,
+        "lowerDark": 1226
+      },
+      {
+        "headTop": 0,
+        "eyeX": 62.3,
+        "eyeY": 18.6,
+        "headWidth": 85,
+        "lowerDark": 1157
+      }
+    ]
+  }
+}

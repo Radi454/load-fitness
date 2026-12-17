@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
 import { appReady, emptySnapshot, seed } from './load-helpers';
 import { addFromLabel, nutritionDbNames } from './nutrition-helpers';
-import { SKIP, STACK_ANON_KEY, STACK_URL, device as deviceWithAccount, withDb, serverFoodRows as serverMeals, opCount, emptyFoodAccount } from './sync-helpers';
+import { SKIP, STACK_ANON_KEY, STACK_URL, device as deviceWithAccount, withDb, serverFoodRows as serverMeals, opCount, emptyFoodAccount, storedSession } from './sync-helpers';
 
 /* A meal logged on one device, seen on the other (11 December 2026).
  *
@@ -243,7 +243,7 @@ test('a different account cannot see the meal at all', async ({ browser }) => {
 
         /* And the server hands it nothing: the pull's own query, with that
            account's token, comes back empty. */
-        const bToken = await other.page.evaluate(() => JSON.parse(localStorage.getItem('load.sync.session') || '{}').accessToken);
+        const bToken = (await storedSession(other.page)).accessToken;
         expect(bToken, "the other account's device is signed in").toBeTruthy();
         const pulled = await other.page.evaluate(async ({ url, key, token }) => {
             const res = await fetch(`${url}/rest/v1/nutrition_entries?select=*&sync_xid=gte.0`, {

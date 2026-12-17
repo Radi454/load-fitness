@@ -548,7 +548,7 @@ export function createNutritionPorts(deps: NutritionPortDeps = {}): NutritionPor
                     exportedAt: now().toISOString(),
                     data: slice,
                 }, null, 1);
-                return { filename: `load-nutrition-${todayKey(now())}.json`, json };
+                return { filename: `one-more-nutrition-${todayKey(now())}.json`, json };
             },
             /* clearNutrition clears entries, saved meals, typed foods and the
                settings key in one readwrite transaction, in the nutrition

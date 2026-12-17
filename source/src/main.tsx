@@ -2,6 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { FileRouter } from '@instinct/files';
 import { App } from './App';
+import { APP_NAME } from './i18n';
 import { registerOffline } from './lib/sw/client';
 import './style.css';
 
@@ -19,7 +20,7 @@ const embedded = (() => {
 const Preview = (
     <div className="ld-prev" dir="rtl" lang="ar">
         <div className="ld-prev-head">
-            <div className="ld-prev-h">LOAD — الشكل القديم</div>
+            <div className="ld-prev-h">{APP_NAME} — الشكل القديم</div>
             <p className="ld-prev-p">
                 نفس التطبيق ونفس المحرّك، بالشكل القديم على كل شاشة. جرّب التابات السبعة، ابدأ حصة،
                 وسجّل مجموعة. اللغة والثيم والوحدات من تاب الإعدادات.

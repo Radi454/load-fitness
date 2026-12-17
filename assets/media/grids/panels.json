@@ -20,7 +20,7 @@
       "file": "assets/media/grids/t-bar-row-v14.png",
       "width": 1728,
       "height": 517,
-      "sha256": "cdc6a64a87f938e5c2deb54fd40775b39102ad41bbd1b0b62a3166cf200fddc5"
+      "sha256": "68f64ef1c7a8545a8875ab2c77bb27474b942912c3b43e2021e6074d97843f8b"
     }
   },
   "panels": [
@@ -78,7 +78,7 @@
         576,
         440
       ],
-      "sha256": "ec8b7192931e06b319e11499812c1dfa3416b20573ee71783c4a845eca0b8bd5"
+      "sha256": "a564f044be698c9b82bb68c75cf9eecaef54f7c3eeaad563d3c08b5d3dfceeb4"
     },
     {
       "exercise": "t-bar-row",
@@ -92,7 +92,7 @@
         1152,
         440
       ],
-      "sha256": "bae49e4d12c4c5d508d06cd9b645eaa6bd0f47ee40c326f41005273caf02ea83"
+      "sha256": "b06a8aea1b95bf6bf24e6711b821efa75e20667e928e495e41a7c56b66643044"
     },
     {
       "exercise": "t-bar-row",
@@ -106,7 +106,7 @@
         1728,
         440
       ],
-      "sha256": "b140d93de7d6cda3c9616de8cd7b7e2b5e6539398a95af029c74394c01c9bbb5"
+      "sha256": "4637bff117d2dfe20d91ad3ee9a0d0461cf7c26adf27c5da7b59a331e5afde93"
     }
   ]
 }

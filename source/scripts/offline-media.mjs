@@ -61,7 +61,11 @@ async function mediaOnDisk(dir, prefix = 'assets/media') {
     return found.sort();
 }
 
-const allMedia = await mediaOnDisk(path.join(repoDir, 'assets/media'));
+/* Only the files the app reads as pictures or fonts. The grids directory also
+   carries the JSON the build script reads (panels.json, faces.json), which is not
+   something the app ever fetches, so it is not media. */
+const MEDIA_FILE = /\.(webp|png|svg|jpe?g|ttf)$/i;
+const allMedia = (await mediaOnDisk(path.join(repoDir, 'assets/media'))).filter((p) => MEDIA_FILE.test(p));
 if (!allMedia.length) {
     console.error('offline-media: no media in assets/media - run npm run build first');
     process.exit(1);

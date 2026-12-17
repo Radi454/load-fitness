@@ -37,6 +37,7 @@ export const GRID_SOURCE: Record<string, { file: string; version: number }> = {
     'barbell-step-up': { file: 'source-art/grids/barbell-step-up-v1.png', version: 1 },
     'bench-dip': { file: 'source-art/grids/bench-dip-v1.png', version: 1 },
     'bench-press': { file: 'source-art/grids/bench-press-v15.png', version: 15 },
+    'bulgarian-split-squat': { file: 'source-art/grids/bulgarian-split-squat-v1.png', version: 1 },
     'cable-crunch': { file: 'source-art/grids/cable-crunch-v1.png', version: 1 },
     'cable-kickback': { file: 'source-art/grids/cable-kickback-v3.png', version: 3 },
     'close-grip-bench': { file: 'source-art/grids/close-grip-bench-v1.png', version: 1 },
@@ -50,6 +51,7 @@ export const GRID_SOURCE: Record<string, { file: string; version: number }> = {
     'good-morning': { file: 'source-art/grids/good-morning-v1.png', version: 1 },
     'hack-squat': { file: 'source-art/grids/hack-squat-v1.png', version: 1 },
     'incline-dumbbell-press': { file: 'source-art/grids/incline-dumbbell-press-v1.png', version: 1 },
+    'incline-push-up': { file: 'source-art/grids/incline-push-up-v1.png', version: 1 },
     'leg-extension': { file: 'source-art/grids/leg-extension-v1.png', version: 1 },
     'leg-raise': { file: 'source-art/grids/leg-raise-v1.png', version: 1 },
     'lying-leg-curl': { file: 'source-art/grids/lying-leg-curl-v2.png', version: 2 },
@@ -118,6 +120,13 @@ export const EX_GRID: Record<string, ExerciseGrid> = {
             { stage: 'start', src: './assets/media/grids/panels/bench-press-start.png' },
             { stage: 'mid', src: './assets/media/grids/panels/bench-press-mid.png' },
             { stage: 'end', src: './assets/media/grids/panels/bench-press-end.png' },
+        ],
+    },
+    'bulgarian-split-squat': {
+        panels: [
+            { stage: 'start', src: './assets/media/grids/panels/bulgarian-split-squat-start.png' },
+            { stage: 'mid', src: './assets/media/grids/panels/bulgarian-split-squat-mid.png' },
+            { stage: 'end', src: './assets/media/grids/panels/bulgarian-split-squat-end.png' },
         ],
     },
     'cable-crunch': {
@@ -209,6 +218,13 @@ export const EX_GRID: Record<string, ExerciseGrid> = {
             { stage: 'start', src: './assets/media/grids/panels/incline-dumbbell-press-start.png' },
             { stage: 'mid', src: './assets/media/grids/panels/incline-dumbbell-press-mid.png' },
             { stage: 'end', src: './assets/media/grids/panels/incline-dumbbell-press-end.png' },
+        ],
+    },
+    'incline-push-up': {
+        panels: [
+            { stage: 'start', src: './assets/media/grids/panels/incline-push-up-start.png' },
+            { stage: 'mid', src: './assets/media/grids/panels/incline-push-up-mid.png' },
+            { stage: 'end', src: './assets/media/grids/panels/incline-push-up-end.png' },
         ],
     },
     'leg-extension': {

@@ -76,6 +76,14 @@
       "sha256": "51a5ea832fc7d2af9e64ed3c6e405b9cd17b23f1fd1f2b5869840a6bf0dd3bd9",
       "faceSha256": "dd15782c2294f9db7729b24323a17c0397e7fe08e07a29904e0f385a2d885dff"
     },
+    "bulgarian-split-squat": {
+      "file": "source-art/grids/bulgarian-split-squat-v1.png",
+      "version": 1,
+      "width": 1728,
+      "height": 517,
+      "background": 236,
+      "sha256": "1a23500dba663df71293d7cf064932fe38ee31a166a5ff3f5a51de9858b36277"
+    },
     "cable-crunch": {
       "file": "source-art/grids/cable-crunch-v1.png",
       "version": 1,
@@ -200,6 +208,14 @@
       "height": 517,
       "background": 236,
       "sha256": "c722dfac4319093a7d886dc6749eed4f6df9f9055c199eaca9fb38a4fd77b11b"
+    },
+    "incline-push-up": {
+      "file": "source-art/grids/incline-push-up-v1.png",
+      "version": 1,
+      "width": 1728,
+      "height": 517,
+      "background": 236,
+      "sha256": "85c42d75d02b1b8ea8982614c8d49b4ef7a23a382c0ca9d104c1ed584b39f3b2"
     },
     "leg-extension": {
       "file": "source-art/grids/leg-extension-v1.png",
@@ -668,6 +684,48 @@
         440
       ],
       "sha256": "eb6537d88e057c3c209c27d83c031065c08549ab45b2e2c2a719f3e72b65cf15"
+    },
+    {
+      "exercise": "bulgarian-split-squat",
+      "stage": "end",
+      "file": "assets/media/grids/panels/bulgarian-split-squat-end.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        0,
+        0,
+        576,
+        440
+      ],
+      "sha256": "62999dad20b1f5180c4991177b7fbf1c143992b1a72e3bb3191d9652843c6448"
+    },
+    {
+      "exercise": "bulgarian-split-squat",
+      "stage": "mid",
+      "file": "assets/media/grids/panels/bulgarian-split-squat-mid.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        576,
+        0,
+        1152,
+        440
+      ],
+      "sha256": "e198f674c02b327ba646af531b140df9d66371c0de0f7f5e5e9cd577d0c7e329"
+    },
+    {
+      "exercise": "bulgarian-split-squat",
+      "stage": "start",
+      "file": "assets/media/grids/panels/bulgarian-split-squat-start.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        1152,
+        0,
+        1728,
+        440
+      ],
+      "sha256": "3121a9afd54e3afbecc3dfd7b11c9fa4e7adf5646b02f74d00260c8fbf4816d4"
     },
     {
       "exercise": "cable-crunch",
@@ -1214,6 +1272,48 @@
         440
       ],
       "sha256": "dca5c3c884ca30880c256d5700b8455543fd6a5a710d8550b4f5e1db3581d9a3"
+    },
+    {
+      "exercise": "incline-push-up",
+      "stage": "end",
+      "file": "assets/media/grids/panels/incline-push-up-end.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        0,
+        0,
+        576,
+        440
+      ],
+      "sha256": "5f33fd85df51e84c4740e73d7f3218694526a52f49c62ba423293b06ce7abd9a"
+    },
+    {
+      "exercise": "incline-push-up",
+      "stage": "mid",
+      "file": "assets/media/grids/panels/incline-push-up-mid.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        576,
+        0,
+        1152,
+        440
+      ],
+      "sha256": "6aa8aceee7dfd9b86af5569f0816745747254d7c2c84eb63b132084d8cba44c6"
+    },
+    {
+      "exercise": "incline-push-up",
+      "stage": "start",
+      "file": "assets/media/grids/panels/incline-push-up-start.png",
+      "width": 576,
+      "height": 440,
+      "sourceBox": [
+        1152,
+        0,
+        1728,
+        440
+      ],
+      "sha256": "87d357810dd9247e058e697f568aa12be5c86d3ae7c2c0eeb44b7406beb85f0c"
     },
     {
       "exercise": "leg-extension",

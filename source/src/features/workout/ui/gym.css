@@ -167,9 +167,19 @@
     background: linear-gradient(180deg, #EDF5FF 0%, var(--gb-glacier) 100%);
 }
 .gb-info-credit { margin: 0; font-size: 11px; color: var(--ld-ink-3); text-align: center; }
-/* The approved grid, at its own aspect ratio: the sheet's width decides how big
-   it reads, and the file itself is never resampled on the way in. */
-.gb-info-grid { display: block; width: 100%; height: auto; border-radius: var(--ld-radius-md); }
+/* The approved grid: three panels of the approved strip, with their stage names
+   as interface text. The strip ships without its baked-in captions because at
+   the size the sheet shows them they are about six pixels tall; the labels are
+   real text at 12.5px instead. Each label lives in the same cell as the panel it
+   names, so it cannot drift off it, and the row follows the page's direction:
+   start on the right in Arabic, on the left in English, drawings never mirrored.
+   The row is fitted to the sheet width and never scrolls sideways. */
+.gb-info-grid { display: flex; align-items: flex-start; }
+.gb-info-grid-cell { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.gb-info-grid-img { display: block; width: 100%; height: auto; }
+.gb-info-grid-cell:first-child .gb-info-grid-img { border-start-start-radius: var(--ld-radius-md); border-end-start-radius: var(--ld-radius-md); }
+.gb-info-grid-cell:last-child .gb-info-grid-img { border-start-end-radius: var(--ld-radius-md); border-end-end-radius: var(--ld-radius-md); }
+.gb-info-grid-label { font-size: 12.5px; line-height: 1.25; text-align: center; color: var(--ld-ink-2); }
 .gb-info-kv {
     display: flex; flex-direction: column; gap: 3px; background: var(--ld-surface-2);
     border-radius: 13px; padding: 11px 13px;

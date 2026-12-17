@@ -468,7 +468,7 @@ const SHOTS = [
             await p.evaluate(`window.__blob = null; const orig = URL.createObjectURL;
                 URL.createObjectURL = (b) => { window.__blob = b; return orig.call(URL, b); }; return true;`);
             await p.evaluate("const b = ALL('button').find((x) => T(x) === 'صدّر'); if (!b) throw new Error('no export button'); b.click(); return true;");
-            await poll(() => p.evaluate("return bodyText().includes('load-nutrition-') || bodyText().includes('اتحفظ');"), 8000, 'export toast');
+            await poll(() => p.evaluate("return bodyText().includes('one-more-nutrition-') || bodyText().includes('اتحفظ');"), 8000, 'export toast');
             const text = await p.evaluate("return window.__blob ? await window.__blob.text() : null;");
             if (!text) throw new Error('no file handed to the download');
             const parsed = JSON.parse(text);

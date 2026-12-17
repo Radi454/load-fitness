@@ -1,0 +1,218 @@
+[
+ [
+  2,
+  "bench-press",
+  "Barbell bench press",
+  "REDRAW"
+ ],
+ [
+  3,
+  "t-bar-row",
+  "T-bar row",
+  "REDRAW"
+ ],
+ [
+  4,
+  "arnold-press",
+  "Arnold press",
+  "REDRAW"
+ ],
+ [
+  5,
+  "dumbbell-shoulder-press",
+  "Dumbbell shoulder press",
+  "REDRAW"
+ ],
+ [
+  6,
+  "barbell-shoulder-press",
+  "Barbell shoulder press",
+  "REDRAW"
+ ],
+ [
+  7,
+  "lying-triceps-press",
+  "Lying triceps extension",
+  "EDIT"
+ ],
+ [
+  8,
+  "overhead-triceps-extension",
+  "Overhead dumbbell triceps extension",
+  "REDRAW"
+ ],
+ [
+  9,
+  "triceps-pushdown",
+  "Triceps pushdown",
+  "EDIT"
+ ],
+ [
+  10,
+  "cable-curl",
+  "Standing cable curl",
+  "EDIT"
+ ],
+ [
+  11,
+  "preacher-curl",
+  "Preacher curl",
+  "EDIT"
+ ],
+ [
+  12,
+  "hammer-curl",
+  "Hammer curl",
+  "EDIT"
+ ],
+ [
+  13,
+  "incline-curl",
+  "Incline dumbbell curl",
+  "EDIT"
+ ],
+ [
+  14,
+  "dumbbell-curl",
+  "Dumbbell curl",
+  "EDIT"
+ ],
+ [
+  15,
+  "barbell-curl",
+  "Barbell curl",
+  "EDIT"
+ ],
+ [
+  16,
+  "upright-row",
+  "Upright row",
+  "EDIT"
+ ],
+ [
+  17,
+  "rear-delt-raise",
+  "Bent-over cable rear delt raise",
+  "REDRAW"
+ ],
+ [
+  18,
+  "front-raise",
+  "Front raise",
+  "REDRAW"
+ ],
+ [
+  19,
+  "lateral-raise",
+  "Lateral raise",
+  "REDRAW"
+ ],
+ [
+  20,
+  "back-extension",
+  "Back extension",
+  "REDRAW"
+ ],
+ [
+  21,
+  "underhand-pulldown",
+  "Underhand lat pulldown",
+  "EDIT"
+ ],
+ [
+  22,
+  "straight-arm-pulldown",
+  "Straight-arm pulldown",
+  "EDIT"
+ ],
+ [
+  23,
+  "chin-up",
+  "Chin-up",
+  "REDRAW"
+ ],
+ [
+  24,
+  "pull-up",
+  "Pull-up",
+  "REDRAW"
+ ],
+ [
+  25,
+  "seated-cable-row",
+  "Seated cable row",
+  "EDIT"
+ ],
+ [
+  26,
+  "push-up",
+  "Push-up",
+  "EDIT"
+ ],
+ [
+  27,
+  "chest-dip",
+  "Chest dip",
+  "EDIT"
+ ],
+ [
+  28,
+  "cable-crossover",
+  "Cable crossover",
+  "EDIT"
+ ],
+ [
+  29,
+  "dumbbell-fly",
+  "Dumbbell fly",
+  "REDRAW"
+ ],
+ [
+  30,
+  "incline-barbell-press",
+  "Incline barbell press",
+  "EDIT"
+ ],
+ [
+  31,
+  "v-bar-pulldown",
+  "V-bar lat pulldown",
+  "REDRAW"
+ ],
+ [
+  32,
+  "dumbbell-bench",
+  "Dumbbell bench press",
+  "REDRAW"
+ ],
+ [
+  33,
+  "row",
+  "row",
+  "EDIT"
+ ],
+ [
+  34,
+  "leg-press",
+  "Leg press",
+  "EDIT"
+ ],
+ [
+  35,
+  "lat-pulldown-overhand",
+  "Overhand lat pulldown",
+  "REDRAW"
+ ],
+ [
+  36,
+  "goblet-squat",
+  "Goblet squat",
+  "EDIT"
+ ],
+ [
+  37,
+  "bodyweight-squat",
+  "Bodyweight squat",
+  "EDIT"
+ ]
+]

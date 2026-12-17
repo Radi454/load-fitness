@@ -1,0 +1,411 @@
+[
+ {
+  "id": "arnold-press",
+  "name": "Arnold press",
+  "path": "/downloads/gb-arnold-press-grid.png",
+  "mtime": 1797153301.3694851,
+  "dupes": [
+   "gb-arnold-press-grid.png"
+  ],
+  "photo": "src/photos/g00.png",
+  "var": "img00"
+ },
+ {
+  "id": "dumbbell-shoulder-press",
+  "name": "Dumbbell shoulder press",
+  "path": "/downloads/gb-dumbbell-shoulder-press-grid.png",
+  "mtime": 1797153300.9534853,
+  "dupes": [
+   "gb-dumbbell-shoulder-press-grid.png"
+  ],
+  "photo": "src/photos/g01.png",
+  "var": "img01"
+ },
+ {
+  "id": "barbell-shoulder-press",
+  "name": "Barbell shoulder press",
+  "path": "/downloads/gb-barbell-shoulder-press-grid.png",
+  "mtime": 1797153300.5254853,
+  "dupes": [
+   "gb-barbell-shoulder-press-grid.png"
+  ],
+  "photo": "src/photos/g02.png",
+  "var": "img02"
+ },
+ {
+  "id": "lying-triceps-press",
+  "name": "Lying triceps extension",
+  "path": "/downloads/gb-lying-triceps-press-grid.png",
+  "mtime": 1797143490.4550424,
+  "dupes": [
+   "gb-lying-triceps-press-grid.png"
+  ],
+  "photo": "src/photos/g03.png",
+  "var": "img03"
+ },
+ {
+  "id": "overhead-triceps-extension",
+  "name": "Overhead dumbbell triceps extension",
+  "path": "/downloads/gb-overhead-triceps-extension-grid.png",
+  "mtime": 1797143367.8910422,
+  "dupes": [
+   "gb-overhead-triceps-extension-grid.png"
+  ],
+  "photo": "src/photos/g04.png",
+  "var": "img04"
+ },
+ {
+  "id": "triceps-pushdown",
+  "name": "Triceps pushdown",
+  "path": "/downloads/gb-triceps-pushdown-grid.png",
+  "mtime": 1797143367.0390422,
+  "dupes": [
+   "gb-triceps-pushdown-grid.png"
+  ],
+  "photo": "src/photos/g05.png",
+  "var": "img05"
+ },
+ {
+  "id": "cable-curl",
+  "name": "Standing cable curl",
+  "path": "/downloads/gb-cable-curl-grid.png",
+  "mtime": 1797143366.6030424,
+  "dupes": [
+   "gb-cable-curl-grid.png"
+  ],
+  "photo": "src/photos/g06.png",
+  "var": "img06"
+ },
+ {
+  "id": "preacher-curl",
+  "name": "Preacher curl",
+  "path": "/downloads/gb-preacher-curl-grid.png",
+  "mtime": 1797143366.1310422,
+  "dupes": [
+   "gb-preacher-curl-grid.png"
+  ],
+  "photo": "src/photos/g07.png",
+  "var": "img07"
+ },
+ {
+  "id": "hammer-curl",
+  "name": "Hammer curl",
+  "path": "/downloads/gb-hammer-curl-grid.png",
+  "mtime": 1797143365.6390424,
+  "dupes": [
+   "gb-hammer-curl-grid.png"
+  ],
+  "photo": "src/photos/g08.png",
+  "var": "img08"
+ },
+ {
+  "id": "incline-curl",
+  "name": "Incline dumbbell curl",
+  "path": "/downloads/gb-incline-curl-grid.png",
+  "mtime": 1797143365.1270423,
+  "dupes": [
+   "gb-incline-curl-grid.png"
+  ],
+  "photo": "src/photos/g09.png",
+  "var": "img09"
+ },
+ {
+  "id": "dumbbell-curl",
+  "name": "Dumbbell curl",
+  "path": "/downloads/gb-dumbbell-curl-grid.png",
+  "mtime": 1797143364.6230423,
+  "dupes": [
+   "gb-dumbbell-curl-grid.png"
+  ],
+  "photo": "src/photos/g10.png",
+  "var": "img10"
+ },
+ {
+  "id": "barbell-curl",
+  "name": "Barbell curl",
+  "path": "/downloads/gb-barbell-curl-grid.png",
+  "mtime": 1797143364.1070423,
+  "dupes": [
+   "gb-barbell-curl-grid.png"
+  ],
+  "photo": "src/photos/g11.png",
+  "var": "img11"
+ },
+ {
+  "id": "upright-row",
+  "name": "Upright row",
+  "path": "/downloads/gb-upright-row-grid.png",
+  "mtime": 1797143363.6390424,
+  "dupes": [
+   "gb-upright-row-grid.png"
+  ],
+  "photo": "src/photos/g12.png",
+  "var": "img12"
+ },
+ {
+  "id": "rear-delt-raise",
+  "name": "Bent-over cable rear delt raise",
+  "path": "/downloads/gb-rear-delt-raise-grid.png",
+  "mtime": 1797143242.9350424,
+  "dupes": [
+   "gb-rear-delt-raise-grid.png"
+  ],
+  "photo": "src/photos/g13.png",
+  "var": "img13"
+ },
+ {
+  "id": "front-raise",
+  "name": "Front raise",
+  "path": "/downloads/gb-front-raise-grid.png",
+  "mtime": 1797143207.7950423,
+  "dupes": [
+   "gb-front-raise-grid.png"
+  ],
+  "photo": "src/photos/g14.png",
+  "var": "img14"
+ },
+ {
+  "id": "lateral-raise",
+  "name": "Lateral raise",
+  "path": "/downloads/gb-lateral-raise-grid.png",
+  "mtime": 1797143207.5550423,
+  "dupes": [
+   "gb-lateral-raise-grid.png"
+  ],
+  "photo": "src/photos/g15.png",
+  "var": "img15"
+ },
+ {
+  "id": "back-extension",
+  "name": "Back extension",
+  "path": "/downloads/gb-back-extension-grid.png",
+  "mtime": 1797143206.5270424,
+  "dupes": [
+   "gb-back-extension-grid.png"
+  ],
+  "photo": "src/photos/g16.png",
+  "var": "img16"
+ },
+ {
+  "id": "underhand-pulldown",
+  "name": "Underhand lat pulldown",
+  "path": "/downloads/gb-underhand-pulldown-grid.png",
+  "mtime": 1797143206.2830422,
+  "dupes": [
+   "gb-underhand-pulldown-grid.png"
+  ],
+  "photo": "src/photos/g17.png",
+  "var": "img17"
+ },
+ {
+  "id": "straight-arm-pulldown",
+  "name": "Straight-arm pulldown",
+  "path": "/downloads/gb-straight-arm-pulldown-grid.png",
+  "mtime": 1797143206.0350423,
+  "dupes": [
+   "gb-straight-arm-pulldown-grid.png"
+  ],
+  "photo": "src/photos/g18.png",
+  "var": "img18"
+ },
+ {
+  "id": "t-bar-row",
+  "name": "T-bar row",
+  "path": "/downloads/gb-t-bar-row-grid.png",
+  "mtime": 1797143205.7910423,
+  "dupes": [
+   "gb-t-bar-row-grid.png"
+  ],
+  "photo": "src/photos/g19.png",
+  "var": "img19"
+ },
+ {
+  "id": "chin-up",
+  "name": "Chin-up",
+  "path": "/downloads/gb-chin-up-grid.png",
+  "mtime": 1797142643.0790422,
+  "dupes": [
+   "gb-chin-up-grid.png"
+  ],
+  "photo": "src/photos/g20.png",
+  "var": "img20"
+ },
+ {
+  "id": "pull-up",
+  "name": "Pull-up",
+  "path": "/downloads/gb-pull-up-grid.png",
+  "mtime": 1797142642.9990423,
+  "dupes": [
+   "gb-pull-up-grid.png"
+  ],
+  "photo": "src/photos/g21.png",
+  "var": "img21"
+ },
+ {
+  "id": "seated-cable-row",
+  "name": "Seated cable row",
+  "path": "/downloads/gb-seated-cable-row-grid.png",
+  "mtime": 1797142642.9190423,
+  "dupes": [
+   "gb-seated-cable-row-grid.png"
+  ],
+  "photo": "src/photos/g22.png",
+  "var": "img22"
+ },
+ {
+  "id": "push-up",
+  "name": "Push-up",
+  "path": "/downloads/gb-push-up-grid.png",
+  "mtime": 1797142642.8270423,
+  "dupes": [
+   "gb-push-up-grid.png"
+  ],
+  "photo": "src/photos/g23.png",
+  "var": "img23"
+ },
+ {
+  "id": "chest-dip",
+  "name": "Chest dip",
+  "path": "/downloads/gb-chest-dip-grid.png",
+  "mtime": 1797142642.7670424,
+  "dupes": [
+   "gb-chest-dip-grid.png"
+  ],
+  "photo": "src/photos/g24.png",
+  "var": "img24"
+ },
+ {
+  "id": "cable-crossover",
+  "name": "Cable crossover",
+  "path": "/downloads/gb-cable-crossover-grid.png",
+  "mtime": 1797142642.6910424,
+  "dupes": [
+   "gb-cable-crossover-grid.png"
+  ],
+  "photo": "src/photos/g25.png",
+  "var": "img25"
+ },
+ {
+  "id": "dumbbell-fly",
+  "name": "Dumbbell fly",
+  "path": "/downloads/gb-dumbbell-fly-grid.png",
+  "mtime": 1797142642.6230423,
+  "dupes": [
+   "gb-dumbbell-fly-grid.png"
+  ],
+  "photo": "src/photos/g26.png",
+  "var": "img26"
+ },
+ {
+  "id": "incline-barbell-press",
+  "name": "Incline barbell press",
+  "path": "/downloads/gb-incline-barbell-press-grid.png",
+  "mtime": 1797142642.5390422,
+  "dupes": [
+   "gb-incline-barbell-press-grid.png"
+  ],
+  "photo": "src/photos/g27.png",
+  "var": "img27"
+ },
+ {
+  "id": "v-bar-pulldown",
+  "name": "V-bar lat pulldown",
+  "path": "/downloads/gb-v-bar-pulldown-grid.png",
+  "mtime": 1797142642.4590423,
+  "dupes": [
+   "gb-v-bar-pulldown-grid.png"
+  ],
+  "photo": "src/photos/g28.png",
+  "var": "img28"
+ },
+ {
+  "id": "dumbbell-bench",
+  "name": "Dumbbell bench press",
+  "path": "/downloads/gb-dumbbell-bench-grid.png",
+  "mtime": 1797142642.3830423,
+  "dupes": [
+   "gb-dumbbell-bench-grid.png"
+  ],
+  "photo": "src/photos/g29.png",
+  "var": "img29"
+ },
+ {
+  "id": "row",
+  "name": "row",
+  "path": "/downloads/gb-row-grid.png",
+  "mtime": 1797142642.2790422,
+  "dupes": [
+   "gb-row-grid.png",
+   "gb-row-grid2-cell-6.png",
+   "gb-row-grid2-cell-5.png",
+   "gb-row-grid2-cell-4.png",
+   "gb-row-grid2-cell-3.png",
+   "gb-row-grid2-cell-2.png",
+   "gb-row-grid2-cell-1.png",
+   "gb-row-grid2.png",
+   "gb-row-grid-cell-6.png",
+   "gb-row-grid-cell-5.png",
+   "gb-row-grid-cell-4.png",
+   "gb-row-grid-cell-3.png",
+   "gb-row-grid-cell-2.png",
+   "gb-row-grid-cell-1.png"
+  ],
+  "photo": "src/photos/g30.png",
+  "var": "img30"
+ },
+ {
+  "id": "leg-press",
+  "name": "Leg press",
+  "path": "/downloads/gb-leg-press-grid.png",
+  "mtime": 1797142641.9590423,
+  "dupes": [
+   "gb-leg-press-grid.png"
+  ],
+  "photo": "src/photos/g31.png",
+  "var": "img31"
+ },
+ {
+  "id": "lat-pulldown-overhand",
+  "name": "Overhand lat pulldown",
+  "path": "/downloads/gb-lat-pulldown-overhand-grid.png",
+  "mtime": 1797142641.8230424,
+  "dupes": [
+   "gb-lat-pulldown-overhand-grid.png"
+  ],
+  "photo": "src/photos/g32.png",
+  "var": "img32"
+ },
+ {
+  "id": "goblet-squat",
+  "name": "Goblet squat",
+  "path": "/downloads/gb-goblet-squat-grid.png",
+  "mtime": 1797142641.7430422,
+  "dupes": [
+   "gb-goblet-squat-grid.png"
+  ],
+  "photo": "src/photos/g33.png",
+  "var": "img33"
+ },
+ {
+  "id": "bodyweight-squat",
+  "name": "Bodyweight squat",
+  "path": "/downloads/gb-bodyweight-squat-grid.png",
+  "mtime": 1797142641.6710422,
+  "dupes": [
+   "gb-bodyweight-squat-grid.png"
+  ],
+  "photo": "src/photos/g34.png",
+  "var": "img34"
+ },
+ {
+  "id": "bench-press",
+  "name": "Barbell bench press",
+  "path": "/downloads/gb-bench-press-grid.png",
+  "mtime": 1797142641.6030424,
+  "dupes": [
+   "gb-bench-press-grid.png"
+  ],
+  "photo": "src/photos/g35.png",
+  "var": "img35"
+ }
+]

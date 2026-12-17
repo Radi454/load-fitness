@@ -2,6 +2,9 @@
    Edit that file, not this one. */
 "use strict";
 (() => {
+  // <define:__PRECACHE_ASSETS__>
+  var define_PRECACHE_ASSETS_default = ["assets/media/0006-a.19e89025009d.webp", "assets/media/0006-b.20945f676947.webp", "assets/media/0011-a.aac52d524412.webp", "assets/media/0011-b.943681761f92.webp", "assets/media/0012-a.c6fb2d6df47f.webp", "assets/media/0012-b.8c35295bcb14.webp", "assets/media/0014-a.9a2e7dbec2b3.webp", "assets/media/0014-b.b936557f25af.webp", "assets/media/0017-a.0220fecbdd86.webp", "assets/media/0017-b.a78dac52aeb4.webp", "assets/media/0018-a.f81f745697c9.webp", "assets/media/0018-b.dcfef2debf7d.webp", "assets/media/0021-a.ddd36723f888.webp", "assets/media/0021-b.7b3f56573a16.webp", "assets/media/0025-a.26092a85b7d1.webp", "assets/media/0025-b.344325f32fea.webp", "assets/media/0026-a.8cb267a0c29e.webp", "assets/media/0026-b.8e3f4e9b634c.webp", "assets/media/0029-a.d3bd444fa938.webp", "assets/media/0029-b.bf0da2bdadd1.webp", "assets/media/0033-a.3b1b338d39fa.webp", "assets/media/0033-b.b4ae483a4754.webp", "assets/media/0042-a.7f091abf22c6.webp", "assets/media/0042-b.b82a7725fcf0.webp", "assets/media/0043-a.78362521f1f1.webp", "assets/media/0043-b.b511c3d9ce39.webp", "assets/media/0048-a.5a6b220b057b.webp", "assets/media/0048-b.ad6121b84e2c.webp", "assets/media/0049-a.309887a84b5d.webp", "assets/media/0049-b.e245b0a914fc.webp", "assets/media/0054-a.71e214975582.webp", "assets/media/0054-b.360263536882.webp", "assets/media/0055-a.41f7c1c08a8a.webp", "assets/media/0055-b.3de08c6bd690.webp", "assets/media/0056-a.668c42c05810.webp", "assets/media/0056-b.56abc5b5cbf0.webp", "assets/media/0077-a.e9900a7dd1d4.webp", "assets/media/0077-b.1b9824cf2603.webp", "assets/media/0080-a.a5693144faf6.webp", "assets/media/0080-b.fcad7adb084f.webp", "assets/media/0087-a.9c4cdc35e3a8.webp", "assets/media/0087-b.a427444b8e3d.webp", "assets/media/0089-a.928a103d1906.webp", "assets/media/0089-b.9d1e3d23e8cf.webp", "assets/media/0092-a.48f3a102aa5b.webp", "assets/media/0092-b.c2e089669bc6.webp", "assets/media/0095-a.138bab39b454.webp", "assets/media/0095-b.67b865ed0cf2.webp", "assets/media/0096-a.91504e7ad4db.webp", "assets/media/0096-b.12a0e5fcbdf4.webp", "assets/media/0099-a.77c7f66ed561.webp", "assets/media/0099-b.438363e2400a.webp", "assets/media/0101-a.d217b4fbc685.webp", "assets/media/0101-b.3267396b4f70.webp", "assets/media/0103-a.cd62e2828d34.webp", "assets/media/0103-b.dabd0d816cdd.webp", "assets/media/0109-a.342acda17663.webp", "assets/media/0109-b.82426804450e.webp", "assets/media/0112-a.6c64f684fc3a.webp", "assets/media/0112-b.1ffa1623e3e1.webp", "assets/media/0113-a.9ffef04351d4.webp", "assets/media/0113-b.c08242c01944.webp", "assets/media/0117-a.2a35c109926f.webp", "assets/media/0117-b.a7458d327fc1.webp", "assets/media/0118-a.27a8709d8884.webp", "assets/media/0118-b.e720122b3e11.webp", "assets/media/0119-a.f88cac386299.webp", "assets/media/0119-b.17c95a827b28.webp", "assets/media/0121-a.fdea6c80f64b.webp", "assets/media/0121-b.7250a6ec6c21.webp", "assets/media/0122-a.7bda40ad88ef.webp", "assets/media/0122-b.cd33450e8e7e.webp", "assets/media/0123-a.5efa950c7d40.webp", "assets/media/0123-b.f52297c59370.webp", "assets/media/0127-a.a1a86f1ac17d.webp", "assets/media/0127-b.dadda3e3d6c6.webp", "assets/media/0128-a.ae662e4a80cc.webp", "assets/media/0128-b.76c0d69ef76f.webp", "assets/media/0129-a.ed5f55cb30a6.webp", "assets/media/0129-b.32300519c3b0.webp", "assets/media/0130-a.b6649cb8d8c5.webp", "assets/media/0130-b.3eb3b29d3db7.webp", "assets/media/0134-a.7ba69f2c7497.webp", "assets/media/0134-b.b95971963c54.webp", "assets/media/0137-a.8e5d952aef5a.webp", "assets/media/0137-b.411171209077.webp", "assets/media/0138-a.df976a4d7bc8.webp", "assets/media/0138-b.0f2e21220b22.webp", "assets/media/0142-a.d295149edf8b.webp", "assets/media/0142-b.499d72126ec1.webp", "assets/media/0152-a.38fe5c1793fa.webp", "assets/media/0152-b.88101179c74b.webp", "assets/media/0160-a.4da85cf50ffe.webp", "assets/media/0160-b.5ecb9284dc1b.webp", "assets/media/0162-a.3bd14f319699.webp", "assets/media/0162-b.b356019b92ee.webp", "assets/media/0183-a.07a408c3ae0b.webp", "assets/media/0183-b.4d30dc892a57.webp", "assets/media/0198-a.1e60d886441f.webp", "assets/media/0198-b.fe84101d2cb1.webp", "assets/media/0205-a.8b877f1f8433.webp", "assets/media/0205-b.efe0e213653f.webp", "assets/media/0206-a.dc33b0b87260.webp", "assets/media/0206-b.e2a355395763.webp", "assets/media/0211-a.3b9563567bbe.webp", "assets/media/0211-b.e750c62b07c3.webp", "assets/media/0212-a.ef7ee086c842.webp", "assets/media/0212-b.632aa0eac52c.webp", "assets/media/0213-a.731cda462758.webp", "assets/media/0213-b.2a9ae2720880.webp", "assets/media/0214-a.b12f14e3463c.webp", "assets/media/0214-b.5b92ad3a6896.webp", "assets/media/0224-a.a32f3aa8b35e.webp", "assets/media/0224-b.b2f8d7671d0e.webp", "assets/media/0239-a.5a6a04d2a9de.webp", "assets/media/0239-b.eab6b97728ac.webp", "assets/media/0241-a.9851ba101c72.webp", "assets/media/0241-b.c2621bbbb4a6.webp", "assets/media/0251-a.551b4675b2c4.webp", "assets/media/0251-b.0f10f690ea87.webp", "assets/media/0257-a.3fa5c5032f7a.webp", "assets/media/0257-b.7ee8be03558f.webp", "assets/media/0273-a.33f7ac721f82.webp", "assets/media/0273-b.3ae31e15ca80.webp", "assets/media/0275-a.a08bae5bcb14.webp", "assets/media/0275-b.6ab7e1b34b5d.webp", "assets/media/0279-a.7bcbd2e95067.webp", "assets/media/0279-b.35be125fc38c.webp", "assets/media/0282-a.24d21a3738ed.webp", "assets/media/0282-b.dddde4373d6a.webp", "assets/media/0284-a.82939b9c2d1c.webp", "assets/media/0284-b.5c380e0a5ddd.webp", "assets/media/0285-a.1a26ad907177.webp", "assets/media/0285-b.c4a15b80e0e9.webp", "assets/media/0288-a.681911be000a.webp", "assets/media/0288-b.7c9fd4599263.webp", "assets/media/0291-a.438e5075d91a.webp", "assets/media/0291-b.0ce0a941fe0a.webp", "assets/media/0292-a.c2dc5e36a48c.webp", "assets/media/0292-b.ef89a9cc56db.webp", "assets/media/NotoSansArabic-Regular-2CVCRAMG.ttf", "assets/media/NotoSansArabic-SemiBold-DN7Y7DHI.ttf", "assets/media/anatomy/back.webp", "assets/media/anatomy/front.webp", "assets/media/mark.03ab71c99ee8.png"];
+
   // src/lib/sw/policy.ts
   var PASS = { kind: "pass" };
   var API_MARKERS = [
@@ -96,8 +99,10 @@
   var CATALOG_CACHE = `load-catalog-${SCOPE_KEY}`;
   var shellCache = null;
   var buildId = null;
-  var BUILD = "55deb6318ca2";
+  var BUILD = "6b72929fd134";
   var BUILD_BAKED = !/^__BUILD/.test(BUILD);
+  var MEDIA = define_PRECACHE_ASSETS_default;
+  var MEDIA_CONCURRENCY = 6;
   var absolute = (path) => new URL(path, SCOPE).href;
   async function currentBuildId() {
     if (BUILD_BAKED) return BUILD;
@@ -153,6 +158,15 @@
       const res = await fetch(new Request(url, { cache: "reload", credentials: "same-origin", signal }));
       if (!mayStore(res)) throw new Error(`${path} answered ${res.status}`);
       await cache.put(url, res);
+    }));
+    const queue = [...MEDIA];
+    await Promise.all(Array.from({ length: MEDIA_CONCURRENCY }, async () => {
+      for (let path = queue.shift(); path !== void 0; path = queue.shift()) {
+        const url = absolute(path);
+        const res = await fetch(new Request(url, { cache: "reload", credentials: "same-origin", signal }));
+        if (!mayStore(res)) throw new Error(`${path} answered ${res.status}`);
+        await cache.put(url, res);
+      }
     }));
     return cacheName;
   }

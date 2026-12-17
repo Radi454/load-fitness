@@ -293,6 +293,10 @@ const T: Record<string, Row> = {
     targetInvalid: ['Type the target as a number of calories, for example 2000.', 'اكتب الهدف رقم سعرات، مثال 2000.'],
 };
 
+/* Every key in this file, so a test can read every string a nutrition screen
+ * can show instead of the four someone remembered. */
+export const NUTRITION_KEYS = Object.keys(T);
+
 /* `{app}` is the app's own name, read from the app dictionary in the same
  * language rather than written into the sentence: four nutrition hints spelled
  * the old name out by hand, so all four drifted from the rest of the app. */

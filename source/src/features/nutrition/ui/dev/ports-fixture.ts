@@ -461,7 +461,7 @@ export function createFixturePorts(options: FixtureOptions = {}): NutritionPorts
         export: async () => {
             if (unavailable) await refuse<never>();
             return {
-                filename: `load-nutrition-${todayKey}.json`,
+                filename: `one-more-nutrition-${todayKey}.json`,
                 json: JSON.stringify({
                     app: 'load', version: 2, exportedAt: now.toISOString(),
                     data: { settings: { nutrition: settings }, foodEntries: entries, savedMeals: saved },

@@ -46,15 +46,15 @@ const UPDATE_READY = 'A new version of ONE MORE is ready';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** Every file under `dir`, by name. The shell keeps the media the app reads as
- *  files, so the check has to name them the same way the build does: off the tree
- *  it wrote. */
-async function mediaFiles(dir) {
+/** Every file under `dir`, relative to it. The shell keeps the media the app reads
+ *  as files, so the check has to name them the same way the build does: off the
+ *  tree it wrote. */
+async function mediaFiles(dir, prefix = '') {
     const found = [];
     for (const entry of await readdir(dir, { withFileTypes: true })) {
         const full = path.join(dir, entry.name);
-        if (entry.isDirectory()) found.push(...await mediaFiles(full));
-        else if (entry.isFile()) found.push(entry.name);
+        if (entry.isDirectory()) found.push(...await mediaFiles(full, `${prefix}${entry.name}/`));
+        else if (entry.isFile()) found.push(`${prefix}${entry.name}`);
     }
     return found;
 }
@@ -396,11 +396,13 @@ async function runOnce(basePath, tag) {
             const namedCss = html.match(/assets\/(app\.[0-9a-f]+\.css)/);
             if (!named || !namedCss) throw new Error('the built index.html names no app script or stylesheet');
             /* The images and fonts that used to be base64 inside those two files
-               are files now, and the worker keeps every one of them: the media this
-               build emitted, and the art committed under assets/media (the anatomy
-               figures, the exercise grids). Read off the tree the build wrote, so a
-               stale name in the precache list still fails here. */
-            const media = await mediaFiles(path.join(repoDir, 'assets/media'));
+               are files now, and the worker keeps every one of them - except the
+               per-exercise Info art under assets/media/grids, which is 15 MB and
+               fetched when the sheet opens (scripts/build.mjs says why). Read off
+               the tree the build wrote, so a stale name still fails here. */
+            const media = (await mediaFiles(path.join(repoDir, 'assets/media')))
+                .filter((relative) => !relative.startsWith('grids/'))
+                .map((relative) => relative.split('/').pop());
             const expected = ['index.html', named[1], namedCss[1], ...media].sort();
             if (JSON.stringify(names) !== JSON.stringify(expected)) {
                 throw new Error(`cache holds ${JSON.stringify(names)}, the build made ${JSON.stringify(expected)}`);

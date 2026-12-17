@@ -61,11 +61,18 @@ async function mediaOnDisk(dir, prefix = 'assets/media') {
     return found.sort();
 }
 
-const expectedMedia = await mediaOnDisk(path.join(repoDir, 'assets/media'));
-if (!expectedMedia.length) {
+const allMedia = await mediaOnDisk(path.join(repoDir, 'assets/media'));
+if (!allMedia.length) {
     console.error('offline-media: no media in assets/media - run npm run build first');
     process.exit(1);
 }
+/* Two tiers, the same line scripts/build.mjs draws: everything the app draws on
+   its own screens is kept at install; the per-exercise Info art under
+   assets/media/grids is on demand, fetched when the sheet opens and kept after
+   that. This run proves both, and says what the second tier does not cover. */
+const ON_DEMAND = /^assets\/media\/grids\//;
+const expectedMedia = allMedia.filter((p) => !ON_DEMAND.test(p));
+const onDemandMedia = allMedia.filter((p) => ON_DEMAND.test(p));
 
 await mkdir(SHOTS, { recursive: true });
 const server = await startServer({ root: repoDir, port: 0 });
@@ -96,6 +103,14 @@ try {
         }
         return `${cached.media.length} files in ${cached.name} (${cached.total} entries with the shell)`;
     });
+
+    /* The on-demand tier is warmed the way the app warms it: one fetch from the
+       page, while the network is still there. */
+    const warmedPanel = onDemandMedia[0] || null;
+    if (warmedPanel) {
+        await page.evaluate((path) => fetch(`./${path}`).then((r) => r.ok), warmedPanel);
+        await sleep(400);
+    }
 
     /* --- 2. every tab closed, the server stopped ---------------------------- */
     await page.close();
@@ -131,6 +146,29 @@ try {
         if (answer.bad.length) throw new Error(`${answer.bad.length} of ${answer.count} did not answer: ${JSON.stringify(answer.bad.slice(0, 5))}`);
         return `${answer.count} files answered`;
     });
+
+    if (warmedPanel) {
+        await check('a grid panel fetched once answers offline afterwards', async () => {
+            const size = await offline.evaluate(async (path) => {
+                const res = await fetch(`./${path}`).catch(() => null);
+                return res && res.ok ? (await res.blob()).size : 0;
+            }, warmedPanel);
+            if (!size) throw new Error(`${warmedPanel} did not answer offline after being fetched once`);
+            return `${warmedPanel} (${size} bytes), kept after its first use`;
+        });
+
+        await check('a grid panel never opened does not answer offline, and that is the trade', async () => {
+            const cold = onDemandMedia.find((p) => p !== warmedPanel);
+            const answered = await offline.evaluate(async (path) => {
+                const res = await fetch(`./${path}`).catch(() => null);
+                return !!(res && res.ok);
+            }, cold);
+            if (answered) throw new Error(`${cold} answered although it was never fetched: the precache list is wrong`);
+            return `${onDemandMedia.length} panels are not precached, so a sheet opened for the first time offline has no drawing`;
+        });
+    } else {
+        console.log('note: no per-exercise grid art in this tree, so only the kept tier was checked');
+    }
 
     await check('an image element decodes offline (the header mark)', async () => {
         const size = await offline.evaluate(async () => {

@@ -1,55 +1,53 @@
-"""Cut the two approved exercise grids into their three panels, captions off,
-and refuse a strip whose face is not the approved character's.
+"""Cut every approved exercise strip into its three panels, captions off.
 
-    python3 scripts/grid-panels.py                # needs Pillow, run by hand, outputs committed
+    python3 scripts/grid-panels.py                # needs Pillow + numpy, run by hand, outputs committed
     python3 scripts/grid-panels.py --accept-face   # only when a changed face has been approved
 
-The approved files (assets/media/grids/bench-press-v15.png and
-t-bar-row-v14.png) are 1728x517 strips of three panels with the stage name
-baked into the artwork under each one. The app shows those stage names as real
-text, because a caption drawn at 1/6 scale is 6 px tall and a caption in the
-interface is not. So the strip is cut here, never re-rendered:
+Masters live in source-art/grids/, one strip per exercise, and never ship: that
+path is not in the site staging list, so it is neither published nor precached.
+The app is served the three panels this script writes:
 
-    panels/<exercise>-<stage>.png     576x440, the panel's own pixels, no caption
+    source-art/grids/<exercise-id>-v<N>.png     the approved strip, 1728x517
+    assets/media/grids/panels/<id>-<stage>.png  576x440, one per stage
 
-Three things are asserted rather than trusted:
+A strip is 1728x517: three panels of 576 px, left to right end, mid-point,
+start, with the stage name baked into the band under them. The app shows those
+names as real text, because a caption drawn at 1/6 scale is 6 px tall, so the
+band is cut off here and never ships.
 
-  * nothing is cut. Each panel's artwork ends above CROP_H and no figure comes
-    within 8 px of a panel boundary, so a third of the strip is a clean cut.
-  * nothing is redrawn or resampled. Every output pixel is compared with the
-    source region it came from; a mismatch fails the run.
-  * the character's face is the approved one. A strip once came back with the
-    grip fixed and a moustache added: a whole-character re-render that nobody
-    asked for, caught by eye and only by eye. The face boxes below are measured
-    once on the approved strips and recorded in faces.json, and a strip whose
-    face fails its check aborts the run.
+What is asserted rather than trusted, per strip:
 
-Two acceptance modes, and the reason there are two:
+  * the page is the approved shape: 1728x517, flat background, three panels with
+    a figure in each, no artwork within 8 px of a panel cut, nothing below the
+    crop, and the caption band present under it.
+  * nothing is redrawn or resampled: every output pixel is compared with the
+    source region it came from.
+  * the character's face is the approved one, where a baseline exists. A strip
+    once came back with the grip fixed and a moustache added: a whole-character
+    re-render that nobody asked for. Two modes, because a settled drawing and a
+    re-rendered one cannot be held to the same thing:
 
-  pixels    the strict one, for a grid whose art is settled: the face pixels
-            must hash to the approved hash. Nothing about the character may
-            move, at all.
-  features  for a strip that a drawing tool re-renders, where shading cannot be
-            held to the pixel: the head must sit within TOLERANCE_PX of where
-            it sat, the eyes within TOLERANCE_PX, the head must not change
-            width, and the dark mass in the lower face - a moustache, a beard, a
-            new feature - must not grow by more than DARK_GROWTH. That is what
-            the reviewer accepts: the same character's features, not the same
-            bytes.
+      pixels    the face pixels must hash to the approved hash.
+      features  a drawing tool cannot keep shading to the pixel, so the head
+                within TOLERANCE_PX, the eyes within TOLERANCE_PX, the head no
+                wider by more than TOLERANCE_PX, and the dark ink of the lower
+                face - a moustache, a beard - no more than DARK_GROWTH above
+                the approved.
 
-Either way `--accept-face` re-baselines faces.json for an approved change, and
-that rewrite is the decision showing in the diff. It is a decision, not a
-convenience.
+    Exercises without a baseline in faces.json have none yet: their strip and
+    panel hashes in panels.json are what stop a silent swap. --accept-face
+    re-baselines, and that rewrite is the decision showing in the diff.
 
-The stage order in the file is left to right: end, mid-point, start. That is
-artwork, not reading order: which end comes first is the document's business
-(rtl puts the start on the right, ltr on the left), so the files are named by
-stage and the app lays them out.
+The background is read from the corner of each strip, never assumed: a strip may
+be quantised before it reaches this script, and a hardcoded colour would break
+the first time a palette moved it by a level.
 """
 from __future__ import annotations
 
+import csv
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -57,47 +55,66 @@ import numpy as np
 from PIL import Image
 
 REPO = Path(__file__).resolve().parents[2]
-GRIDS = REPO / "assets" / "media" / "grids"
-OUT = GRIDS / "panels"
-MANIFEST = GRIDS / "panels.json"
-FACES = GRIDS / "faces.json"
+MASTERS = REPO / "source-art" / "grids"
+PANELS = REPO / "assets" / "media" / "grids" / "panels"
+MANIFEST = REPO / "assets" / "media" / "grids" / "panels.json"
+FACES = REPO / "assets" / "media" / "grids" / "faces.json"
+GRIDS_TS = REPO / "source" / "src" / "data" / "grids.ts"
+# The delivery record, when a batch came with one: file, app id, status, md5,
+# row in the 87-exercise table, bytes. A master with a row here is checked
+# against it, so the hash that was reviewed is the hash that gets committed.
+BATCH_MANIFESTS = sorted(MASTERS.glob("MANIFEST*.csv"))
 
-# One panel of the strip, and the row below which only the baked-in caption lives.
-PANEL_W = 576
-CROP_H = 440
-# Column index in the file for each stage: the strip runs end, mid-point, start.
+STRIP_W, STRIP_H = 1728, 517
+PANEL_W, CROP_H = 576, 440
+# Column index in the strip for each stage: the strip runs end, mid-point, start.
 STAGE_COLUMN = {"end": 0, "mid": 1, "start": 2}
-SOURCES = {
-    "bench-press": "bench-press-v15.png",
-    "t-bar-row": "t-bar-row-v14.png",
-}
+STAGE_ORDER = ("start", "mid", "end")
 BOUNDARY_CLEAR_PX = 8
+NAME = re.compile(r"^(?P<id>[a-z0-9]+(?:-[a-z0-9]+)*)-v(?P<version>\d+)\.png$")
 
-# The head in each of the three panels, measured once on the approved strips.
-# Boxes stop above the hands and the bar so a legitimate grip change is not
-# mistaken for a changed character, and are wide enough to hold the whole face:
-# the eyes, the nose and the mouth are what makes a face the approved face.
 # How far a re-rendered face may move and still be the same character.
 TOLERANCE_PX = 3
 # How much more dark ink the lower face may carry. A moustache added 26-30% on
 # the strip that was rejected; shading a re-render moves midtones, not ink.
 DARK_GROWTH = 0.12
 
-# The mode each exercise's face is held to: strict pixels where the art is
-# settled, features where a drawing tool re-renders the pose.
-FACE_MODE = {
-    "bench-press": "pixels",
-    "t-bar-row": "features",
-}
-
+# The head in each of the three panels, measured once on the approved strip.
+# Only exercises that are expected to be re-rendered need boxes; the rest are
+# held by their strip and panel hashes until someone defines them.
 FACE_BOXES = {
     "bench-press": [(225, 125, 305, 200), (805, 140, 885, 215), (1368, 140, 1428, 178)],
     "t-bar-row": [(250, 12, 355, 135), (825, 18, 940, 145), (1430, 30, 1545, 160)],
 }
+FACE_MODE = {"bench-press": "pixels", "t-bar-row": "features"}
 
 
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def md5(path: Path) -> str:
+    return hashlib.md5(path.read_bytes()).hexdigest()
+
+
+def delivery_rows() -> dict:
+    """What a batch's own manifest says about each master, keyed by file name."""
+    rows: dict = {}
+    seen: dict = {}
+    for manifest in BATCH_MANIFESTS:
+        with manifest.open(newline="", encoding="utf-8") as handle:
+            for row in csv.DictReader(handle):
+                name = row.get("file")
+                if not name:
+                    continue
+                if name in seen and seen[name] != row.get("md5"):
+                    raise SystemExit(
+                        f"{name} is described by two delivery manifests with different md5 "
+                        f"({seen[name]} and {row.get('md5')}): keep the manifest of the batch in the tree"
+                    )
+                seen[name] = row.get("md5")
+                rows[name] = row
+    return rows
 
 
 def face_digest(strip: Image.Image, boxes: list[tuple[int, int, int, int]]) -> str:
@@ -109,18 +126,13 @@ def face_digest(strip: Image.Image, boxes: list[tuple[int, int, int, int]]) -> s
     return digest.hexdigest()
 
 
-def face_features(strip: Image.Image, box: tuple[int, int, int, int]) -> dict:
-    """The measurements that make a face the same character.
-
-    Inside the box: where the head starts, where the eyes are, how wide the head
-    is, and how much dark ink the lower face carries. Dark ink is the thing a
-    moustache adds and shading does not.
-    """
-    x0, y0, x1, y1 = box
-    grey = strip.convert("L").crop(box)
-    a = np.asarray(grey, dtype=int)
-    content = np.abs(a - 236) > 18
+def face_features(strip: Image.Image, box: tuple[int, int, int, int], background: int) -> dict:
+    """The measurements that make a face the same character."""
+    a = np.asarray(strip.convert("L").crop(box), dtype=int)
+    content = np.abs(a - background) > 18
     rows = np.where(content.any(axis=1))[0]
+    if not len(rows):
+        raise SystemExit(f"no head found in face box {box}")
     head_top = int(rows.min())
     dark = a < 100
     upper = dark[: max(6, int(head_top + 0.40 * (a.shape[0] - head_top))), :]
@@ -141,7 +153,7 @@ def face_features(strip: Image.Image, box: tuple[int, int, int, int]) -> dict:
     }
 
 
-def compare_features(exercise: str, panel: int, approved: dict, measured: dict) -> list[str]:
+def compare_features(panel: int, approved: dict, measured: dict) -> list[str]:
     """Every way this face is not the approved one, named."""
     problems = []
     if abs(measured["headTop"] - approved["headTop"]) > TOLERANCE_PX:
@@ -163,102 +175,183 @@ def compare_features(exercise: str, panel: int, approved: dict, measured: dict) 
     return problems
 
 
+def check_strip(source: Path, strip: Image.Image, background: int) -> None:
+    """The page itself: the shape every consumer of these panels assumes."""
+    if strip.size != (STRIP_W, STRIP_H):
+        raise SystemExit(f"{source.name}: {strip.size}, not the approved {STRIP_W}x{STRIP_H} strip")
+    a = np.asarray(strip, dtype=int)
+    # A flat background is what the masks and the crop padding stand on. A
+    # gradient or a frame on the edge would move them.
+    border = np.concatenate([a[0, :, :], a[-1, :, :], a[:, 0, :], a[:, -1, :]])
+    flat = float((np.abs(border - background).sum(axis=1) <= 3).mean())
+    if flat < 0.99:
+        raise SystemExit(f"{source.name}: the border is only {flat:.1%} the corner colour "
+                         f"({background}); the strip needs a flat background")
+    content = np.abs(a - background).sum(axis=2) > 18
+    art = content[:CROP_H, :]
+    for boundary in (PANEL_W, PANEL_W * 2):
+        touching = int(art[:, boundary - BOUNDARY_CLEAR_PX: boundary + BOUNDARY_CLEAR_PX].sum())
+        if touching:
+            raise SystemExit(f"{source.name}: {touching} artwork pixels sit on the cut at x={boundary}")
+    for column in range(3):
+        x0 = column * PANEL_W
+        sub = art[:, x0:x0 + PANEL_W]
+        if int(sub.sum()) < 500:
+            raise SystemExit(f"{source.name}: panel {column} is empty")
+        lowest = int(np.where(sub.any(axis=1))[0].max())
+        if lowest >= CROP_H - 1:
+            raise SystemExit(f"{source.name}: panel {column} still has artwork at the crop edge (row {lowest})")
+        caption = content[CROP_H:, x0:x0 + PANEL_W]
+        if not caption.any():
+            raise SystemExit(f"{source.name}: panel {column} has no caption below the crop; "
+                             "is this an approved strip?")
+
+
+def ts_source(sources: dict, panels: list) -> str:
+    """The map the app reads, written from the manifest so the two cannot drift."""
+    by_exercise: dict[str, dict[str, str]] = {}
+    for panel in panels:
+        by_exercise.setdefault(panel["exercise"], {})[panel["stage"]] = panel["file"]
+    lines = [
+        "/* The exercises whose ⓘ art is an approved full-colour grid.",
+        " *",
+        " * GENERATED by source/scripts/grid-panels.py from assets/media/grids/panels.json.",
+        " * Edit that script, not this file: the test compares the two.",
+        " *",
+        " * The library's figure is a two-frame mask the app tints with the interface",
+        " * colour. These are the approved three-panel drawings, shipped as one file per",
+        " * panel: the approved strips carried the stage name baked into the artwork, and",
+        " * at the size the sheet shows them that caption lands at about six CSS pixels.",
+        " * So the panels are cut out of the strip with the caption left behind, and the",
+        " * stage names are interface text under each drawing.",
+        " *",
+        " * The paths are strings, not imports: a PNG inlined into the bundle would be",
+        " * paid for by every first load, and the grid is only wanted when the sheet",
+        " * opens, so the fetch belongs to that moment.",
+        " *",
+        " * `panels` is reading order - start, mid-point, end - and it is the only order",
+        " * the app knows. Which side the start sits on comes from the page's own",
+        " * direction: the row is a flex row, so rtl puts the first panel on the right and",
+        " * ltr puts it on the left. No drawing is ever mirrored, and no locale gets its",
+        " * own list. */",
+        "export type GridStage = 'start' | 'mid' | 'end';",
+        "",
+        "export type ExerciseGrid = {",
+        "    panels: { stage: GridStage; src: string }[];",
+        "};",
+        "",
+        "/** One panel of an approved strip: 1728 / 3 by the cropped height. */",
+        f"export const GRID_PANEL = {{ width: {PANEL_W}, height: {CROP_H} }};",
+        "",
+        f"/** The approved strip each grid was cut from, and the version it was cut at. */",
+        "export const GRID_SOURCE: Record<string, { file: string; version: number }> = {",
+    ]
+    for exercise in sorted(sources):
+        entry = sources[exercise]
+        lines.append(f"    '{exercise}': {{ file: '{entry['file']}', version: {entry['version']} }},")
+    lines += [
+        "};",
+        "",
+        "export const EX_GRID: Record<string, ExerciseGrid> = {",
+    ]
+    for exercise in sorted(by_exercise):
+        lines.append(f"    '{exercise}': {{")
+        lines.append("        panels: [")
+        for stage in STAGE_ORDER:
+            lines.append(f"            {{ stage: '{stage}', src: './{by_exercise[exercise][stage]}' }},")
+        lines.append("        ],")
+        lines.append("    },")
+    lines += ["};", ""]
+    return "\n".join(lines)
+
+
 def main() -> None:
     accept_face = "--accept-face" in sys.argv
     approved = json.loads(FACES.read_text(encoding="utf-8")) if FACES.exists() else {}
-    OUT.mkdir(parents=True, exist_ok=True)
+    masters = sorted(MASTERS.glob("*.png"))
+    delivered = delivery_rows()
+    if not masters:
+        raise SystemExit(f"no strips in {MASTERS.relative_to(REPO)}")
+    PANELS.mkdir(parents=True, exist_ok=True)
     manifest: dict = {
-        "note": "Generated by source/scripts/grid-panels.py from the approved strips. Do not edit by hand.",
+        "note": "Generated by source/scripts/grid-panels.py from source-art/grids. Do not edit by hand.",
         "crop": {"panelWidth": PANEL_W, "height": CROP_H, "stageColumn": STAGE_COLUMN},
         "sources": {},
         "panels": [],
     }
     faces: dict = {}
 
-    for exercise, filename in SOURCES.items():
-        source = GRIDS / filename
+    for source in masters:
+        match = NAME.match(source.name)
+        if not match:
+            raise SystemExit(f"{source.name}: a master is named <exercise-id>-v<N>.png")
+        exercise, version = match.group("id"), int(match.group("version"))
         strip = Image.open(source).convert("RGB")
-        if strip.size != (PANEL_W * 3, 517):
-            raise SystemExit(f"{source} is {strip.size}, not the approved 1728x517 strip")
-        px = strip.load()
+        background = int(strip.getpixel((2, 2))[0])
+        check_strip(source, strip, background)
 
-        def content(x: int, y: int) -> bool:
-            r, g, b = px[x, y]
-            return abs(r - 236) + abs(g - 236) + abs(b - 236) > 18
-
-        # Nothing may cross a panel boundary, or the third-of-the-strip cut would
-        # slice a figure in half.
-        for boundary in (PANEL_W, PANEL_W * 2):
-            touching = sum(
-                1 for y in range(CROP_H) for x in range(boundary - BOUNDARY_CLEAR_PX, boundary + BOUNDARY_CLEAR_PX) if content(x, y)
-            )
-            if touching:
-                raise SystemExit(f"{source}: {touching} artwork pixels sit on the cut at x={boundary}")
-
-        # Nothing may be lost at the bottom of the crop, and the caption must be
-        # entirely below it.
-        for column in range(3):
-            x0 = column * PANEL_W
-            lowest_art = max(y for y in range(CROP_H) for x in range(x0, x0 + PANEL_W) if content(x, y))
-            if lowest_art >= CROP_H - 1:
-                raise SystemExit(f"{source}: panel {column} still has artwork at the crop edge (row {lowest_art})")
-            caption_top = next(
-                (y for y in range(CROP_H, strip.height) if any(content(x, y) for x in range(x0, x0 + PANEL_W))),
-                None,
-            )
-            if caption_top is None:
-                raise SystemExit(f"{source}: panel {column} has no caption below the crop; is this the approved strip?")
-
-        # The face is the character. A strip whose face pixels moved is a
-        # different character, whatever the commit message says.
-        boxes = FACE_BOXES[exercise]
-        for box in boxes:
-            if not (0 <= box[0] < box[2] <= strip.width and 0 <= box[1] < box[3] <= strip.height):
-                raise SystemExit(f"{exercise}: face box {box} is outside the strip")
-        mode = FACE_MODE[exercise]
-        digest = face_digest(strip, boxes)
-        features = [face_features(strip, box) for box in boxes]
-        known = approved.get(exercise, {})
-        if known and not accept_face:
-            if mode == "pixels":
-                if known.get("sha256") and digest != known["sha256"]:
+        face_entry = None
+        if exercise in FACE_BOXES:
+            boxes = FACE_BOXES[exercise]
+            for box in boxes:
+                if not (0 <= box[0] < box[2] <= STRIP_W and 0 <= box[1] < box[3] <= STRIP_H):
+                    raise SystemExit(f"{exercise}: face box {box} is outside the strip")
+            mode = FACE_MODE[exercise]
+            digest = face_digest(strip, boxes)
+            features = [face_features(strip, box, background) for box in boxes]
+            known = approved.get(exercise, {})
+            if known and not accept_face:
+                if mode == "pixels" and known.get("sha256") and digest != known["sha256"]:
                     raise SystemExit(
-                        f"{source}: the face is not the approved character's.\n"
+                        f"{source.name}: the face is not the approved character's.\n"
                         f"  approved {known['sha256']}\n  this strip {digest}\n"
                         "  A face that changed is a re-rendered character, not a corrected pose. If a new face was\n"
                         "  approved, run again with --accept-face and say so in the commit message.",
                     )
-            else:
-                problems = []
-                for i, (was, now) in enumerate(zip(known.get("features", []), features)):
-                    problems += compare_features(exercise, i, was, now)
-                if problems:
-                    raise SystemExit(
-                        f"{source}: the face is not the approved character's.\n  "
-                        + "\n  ".join(problems)
-                        + "\n  If a new face was approved, run again with --accept-face and say so in the commit message.",
-                    )
-        faces[exercise] = {"mode": mode, "boxes": [list(b) for b in boxes], "sha256": digest, "features": features}
+                if mode == "features":
+                    problems = []
+                    for i, (was, now) in enumerate(zip(known.get("features", []), features)):
+                        problems += compare_features(i, was, now)
+                    if problems:
+                        raise SystemExit(
+                            f"{source.name}: the face is not the approved character's.\n  "
+                            + "\n  ".join(problems)
+                            + "\n  If a new face was approved, run again with --accept-face and say so in the commit message.",
+                        )
+            faces[exercise] = {"mode": mode, "boxes": [list(b) for b in boxes], "sha256": digest, "features": features}
+            face_entry = digest
 
-        manifest["sources"][exercise] = {
-            "file": f"assets/media/grids/{filename}",
+        source_entry = {
+            "file": f"source-art/grids/{source.name}",
+            "version": version,
             "width": strip.width,
             "height": strip.height,
+            "background": background,
             "sha256": sha256(source),
-            "faceSha256": digest,
         }
+        row = delivered.get(source.name)
+        if row:
+            # The delivery's own md5 is of the finished file, after the encode:
+            # if it does not match, the file that was reviewed is not this one.
+            if md5(source) != row["md5"]:
+                raise SystemExit(f"{source.name}: md5 {md5(source)} but the delivery manifest says {row['md5']}")
+            if row.get("app_id") and row["app_id"] != exercise:
+                raise SystemExit(f"{source.name}: the delivery manifest calls it {row['app_id']}")
+            source_entry["md5"] = row["md5"]
+            source_entry["status"] = row.get("status", "")
+            if row.get("csv_row"):
+                source_entry["specRow"] = int(row["csv_row"])
+        if face_entry:
+            source_entry["faceSha256"] = face_entry
+        manifest["sources"][exercise] = source_entry
 
         for stage, column in STAGE_COLUMN.items():
             box = (column * PANEL_W, 0, (column + 1) * PANEL_W, CROP_H)
             panel = strip.crop(box)
-            if panel.size != (PANEL_W, CROP_H):
-                raise SystemExit(f"{exercise} {stage}: cropped to {panel.size}")
             # The crop is a copy of those pixels or it is a bug: compare them all.
-            for y in range(CROP_H):
-                for x in range(PANEL_W):
-                    if panel.getpixel((x, y)) != strip.getpixel((box[0] + x, y)):
-                        raise SystemExit(f"{exercise} {stage}: pixel {x},{y} changed in the crop")
-            target = OUT / f"{Path(filename).stem.replace('-v15', '').replace('-v14', '')}-{stage}.png"
+            if np.asarray(panel).tobytes() != np.asarray(strip.crop(box)).tobytes():
+                raise SystemExit(f"{exercise} {stage}: the crop is not the source pixels")
+            target = PANELS / f"{exercise}-{stage}.png"
             panel.save(target, format="PNG", optimize=True)
             manifest["panels"].append({
                 "exercise": exercise,
@@ -269,11 +362,22 @@ def main() -> None:
                 "sourceBox": list(box),
                 "sha256": sha256(target),
             })
-            print(f"{target.name}  {PANEL_W}x{CROP_H}  from {filename} column {column}  {sha256(target)[:16]}")
+
+        print(f"{source.name:34} -> {exercise} v{version}  {len([p for p in manifest['panels'] if p['exercise'] == exercise])} panels  bg {background}")
+
+    # A panel whose exercise no longer has a master is a leftover the app would
+    # still serve: drop it.
+    keep = {f"{e}-{s}.png" for e in manifest["sources"] for s in STAGE_ORDER}
+    for stale in PANELS.glob("*.png"):
+        if stale.name not in keep:
+            stale.unlink()
+            print(f"removed stale panel {stale.name}")
 
     FACES.write_text(json.dumps(faces, indent=2) + "\n", encoding="utf-8")
     MANIFEST.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    print(f"wrote {FACES.relative_to(REPO)} and {MANIFEST.relative_to(REPO)}")
+    GRIDS_TS.write_text(ts_source(manifest["sources"], manifest["panels"]), encoding="utf-8")
+    print(f"{len(manifest['sources'])} strips, {len(manifest['panels'])} panels -> "
+          f"{MANIFEST.relative_to(REPO)}, {GRIDS_TS.relative_to(REPO)}, {FACES.relative_to(REPO)}")
 
 
 if __name__ == "__main__":

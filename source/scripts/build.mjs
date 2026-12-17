@@ -13,7 +13,7 @@
 import { build } from 'esbuild';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFile, writeFile, readdir, rm, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, readdir, rm, mkdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { previewSuffixFindings, PREVIEW_SUFFIX } from './production-suffix-guard.mjs';
 
@@ -334,15 +334,26 @@ async function main() {
        under assets/media is kept too, whether this build emitted it or it is art
        committed in the repository (the anatomy figures, the exercise grids): one
        rule for all of them, so a file the app can ask for is a file offline has. */
-    /* .json is in the list because assets/media carries manifests the app reads
-       (the grid panels' record of where each panel was cut from). It is produced
-       by the build like the images are, so the shell has to hold it: a file this
-       build produced and the shell does not keep is a file offline cannot open. */
-    const precacheAssets = [...new Set([
+    const allMedia = [...new Set([
         ...mediaPaths,
         ...fontPaths,
         ...(await walkFiles(path.join(assetsDir, 'media'))),
     ])].filter((relative) => /\.(webp|png|svg|jpe?g|ttf|json)$/i.test(relative)).sort();
+
+    /* Two tiers, and the line between them is what a first visit costs. The
+       pictures the app draws on its own screens are kept at install: the exercise
+       figures, the brand mark, the anatomy art and the fonts are about 5 MB and
+       every screen wants them. The per-exercise Info art under assets/media/grids
+       is on demand by design - only the Info sheet shows it - and it is 15 MB
+       across 120 panels, which every user would pay on their first visit to open
+       one sheet. Those are fetched when the sheet opens and kept from then on,
+       which is what the worker's cache-first rule for assets already does. */
+    const ON_DEMAND = /^assets\/media\/grids\//;
+    const precacheAssets = allMedia.filter((relative) => !ON_DEMAND.test(relative));
+    const onDemand = allMedia.filter((relative) => ON_DEMAND.test(relative));
+    let onDemandBytes = 0;
+    for (const relative of onDemand) onDemandBytes += (await stat(path.join(repoDir, relative))).size;
+    console.log(`kept for offline: ${precacheAssets.length} files; on demand, not precached: ${onDemand.length} files, ${(onDemandBytes / 1048576).toFixed(2)} MB`);
     const swResult = await build({
         bundle: true,
         minify: false,

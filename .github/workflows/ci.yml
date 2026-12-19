@@ -7,6 +7,24 @@ on:
   workflow_dispatch:
 
 jobs:
+  committed-artifacts:
+    name: committed artifacts are a production package
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: source/.nvmrc
+      # No build step, deliberately: this reads the bytes that are committed and
+      # served. `npm run build` in the job below overwrites assets/ before the
+      # bundle gates run, which is why a preview-flavoured package committed to a
+      # release branch went unnoticed.
+      - name: the committed bundle carries the production storage namespace
+        run: npm run check:production-namespace
+
   build-and-test:
     name: typecheck, unit tests, build, bundle gate
     runs-on: ubuntu-latest
